@@ -1,42 +1,42 @@
 {
-  "run": "alpha-baseline",
+  "run": "release",
   "rows": [
     [
       "Dev to first click",
-      "586 ms",
-      "808 ms",
-      "2560 ms"
+      "478 ms",
+      "322 ms",
+      "1395 ms"
     ],
     [
       "Edit to repaint",
-      "134.8 ms",
-      "143.4 ms",
-      "43.9 ms"
+      "59.8 ms",
+      "61.4 ms",
+      "43.5 ms"
     ],
     [
       "100 pages · clean build",
-      "1.31 s",
-      "1.31 s",
-      "5.39 s"
+      "1.13 s",
+      "1.13 s",
+      "3.27 s"
     ],
     [
       "Fresh SSR · p95 · 1 client",
-      "0.162 ms",
-      "0.147 ms",
-      "2.103 ms"
+      "0.124 ms",
+      "0.160 ms",
+      "1.621 ms"
     ],
     [
       "Fresh SSR · p95 · 32 clients",
-      "2.390 ms",
-      "2.650 ms",
-      "31.637 ms"
+      "2.457 ms",
+      "2.498 ms",
+      "27.066 ms"
     ],
     [
       "Initial JS · gzip",
-      "71.6 KiB",
-      "71.6 KiB",
+      "71.8 KiB",
+      "71.8 KiB",
       "137.6 KiB"
     ]
   ],
-  "note": "Apple M4 Pro · 100 pages · Next.js 16.5.3 · alpha-baseline. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs."
+  "note": "Apple M4 Pro · 100 pages · Next.js 16.5.3 · release. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs."
 }

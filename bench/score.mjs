@@ -48,6 +48,8 @@ for(const [name,key] of [['External JS','js'],['Page-specific JS','exclusive'],[
   metric(name+' · gzip',e=>browser(e)[key].median,v=>n(v)+' B')
 metric('Blue Hour to home, all resources · gzip',e=>browser(e).navTotal.median,v=>n(v)+' B')
 metric('Home to Blue Hour, all resources · gzip',e=>browser(e,'index').navTotal.median,v=>n(v)+' B')
+metric('Direct visit to Blue Hour, usable',e=>browser(e).interactive.median,ms)
+metric('Direct visit to home, usable',e=>browser(e,'index').interactive.median,ms)
 metric('Blue Hour to home, usable',e=>browser(e).navigation.median,ms)
 metric('Home to Blue Hour, usable',e=>browser(e,'index').navigation.median,ms)
 const byCell=(e,w,c)=>run.http.filter(r=>r.engine===e&&r.workload===w&&r.concurrency===c).sort((a,b)=>a.index-b.index)
@@ -67,9 +69,24 @@ for(const c of [1,32]) {
   phases.push([String(c),...['routing','ingress','modules','load','render','handler'].map(key=>
     [h.phases[key].p50.median,h.phases[key].p95.median].map(v=>(1000*v).toFixed(0)).join(' / '))])
 }
+// The headline uses a ratio of medians. A paired comparison and a leave-one-
+// round-out range expose rankings driven by just one noisy trial.
+const sensitivity=[]
+for (const key of ['ttfb','complete']) for (const c of [1,32]) for (const control of ['node','next']) {
+  const primary=byCell('blood','ssr',c), baseline=byCell(control,'ssr',c)
+  assert.deepEqual(primary.map(r=>r.index),baseline.map(r=>r.index))
+  const median=(rows,drop)=>spread(rows.filter(r=>r.index!==drop).map(r=>r[key].p95)).median
+  const ratio=drop=>median(primary,drop)/median(baseline,drop)
+  const paired=spread(primary.map((row,i)=>row[key].p95/baseline[i][key].p95))
+  const partial=spread(primary.map(row=>ratio(row.index)))
+  sensitivity.push([key==='ttfb'?'First byte':'Complete',c,control==='node'?'Node':'Next',
+    pct(ratio(),1),pct(paired.median,1),pct(ratio(primary.at(-1).index),1),
+    pct(partial.min,1)+' to '+pct(partial.max,1)])
+}
 const parts={
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
+  sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
   phases:table(['Clients','Route','Ingress','Setup','Load','Render','Handler'],phases)
 }
 const path=join(root,'BENCHMARKS.md')
@@ -83,4 +100,4 @@ for (const [key,contents] of Object.entries(parts)) {
   document=before+open+'\n'+contents+'\n'+close+after
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
-console.log('Checked runtime identity and all '+(metrics.length+server.length+phases.length)+' measured rows against the release run.')
+console.log('Checked runtime identity and all '+(metrics.length+server.length+phases.length+sensitivity.length)+' measured rows against the release run.')

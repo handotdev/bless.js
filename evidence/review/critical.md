@@ -1,6 +1,6 @@
 # Independent alpha review
 
-Reviewed on 23 December 2026 against the [overnight brief](../../.work/BLESS-OVERNIGHT.md), source, [alpha benchmark](../bench/alpha-baseline/SUMMARY.md), [clean install](../clean/smoke.json) and [integration evidence](../integration/blood-node.json). This was a read-only inspection of the implementation and existing evidence. No new build, traffic or browser run is implied. Locations describe the code during review. The integration owner began fixing issues while this review was in progress.
+Reviewed on 23 December 2026 against the original overnight brief, source, [alpha benchmark](../bench/alpha-baseline/SUMMARY.md), [clean install](../clean/smoke.json) and [integration evidence](../integration/blood-node.json). This was a read-only inspection of the implementation and existing evidence. No new build, traffic or browser run is implied. Locations describe the code during review. The integration owner began fixing issues while this review was in progress.
 
 **Verdict.** The packed starter and shop make a credible local demo. Treat the native engine as experimental. I would require the compiler, navigation and lifecycle regressions below to pass against the repacked runtime before relying on it. Strongest comparative evidence favors Bless on fresh dynamic renders and builds. The clearest distinct Blood benefit is serving the small preloaded file.
 
