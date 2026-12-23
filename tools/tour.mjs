@@ -16,6 +16,11 @@ if (starter) {
   assert.equal(digest('my-app/vendor/blessjs.tgz'),json('artifacts/manifest.json').framework.sha256)
 }
 const guide=text('START-HERE.md')
+const smallCheckout=(doc,heading)=>doc.split(heading)[1].split('```sh\n')[1].split('```')[0].trimEnd()
+const sparse=smallCheckout(guide,'## Small checkout')
+assert.equal(sparse,smallCheckout(text('README.md'),'## Try the record shop'),
+  'Keep both shop walkthroughs on the same small checkout')
+assert.ok(sparse.endsWith('npm ci --ignore-scripts --userconfig=/dev/null\nnpm run restore\nnpm run shop'))
 const commands=['npm run shop','npm run inspect -- /records/blue-hour','npm run create -- my-app --offline',
   'npm run dev -- --port 3001','npm run build && npm start -- --port 3001','npm run docs',
   'npm run --silent inspect -- /records/blue-hour --json','npm run docker:smoke -- --https']

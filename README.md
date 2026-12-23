@@ -209,11 +209,12 @@ Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching reco
 
 ![Runout Records catalog with original record sleeves, search, genre filters and saved picks](evidence/shop/blood-catalog.jpg)
 
-Stop the starter to free port 3000. For the full project with every benchmark sample, use the commands below. If you already have the checkout, start at `npm ci` in its root. To skip the benchmark archive, use the [small checkout](START-HERE.md#small-checkout).
+Stop the starter to free port 3000. Open a terminal **outside `my-app`**. The small checkout below gets the apps and packages and skips the raw benchmark archive. If you already have Bless, start at `npm ci` in the repository root.
 
 ```sh
-git clone https://github.com/handotdev/bless.git
+git clone --filter=blob:none --sparse https://github.com/handotdev/bless.js.git bless
 cd bless
+git sparse-checkout set artifacts docs examples native packages tests tools
 npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
@@ -224,6 +225,8 @@ Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List vie
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 
 **The docs run on Bless too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100), try [the record picker](http://127.0.0.1:3100/listen) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
+
+For the [full checkout](START-HERE.md#small-checkout), run `git sparse-checkout disable` while online. That brings in the test evidence, every timed request and the benchmark harness.
 
 ## How fast is it?
 

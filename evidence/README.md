@@ -6,7 +6,7 @@ For the short version, start with [verification](../VERIFICATION.md), [benchmark
 
 | Question | Evidence |
 | --- | --- |
-| What ran on the release? | [Offline verification report](verification.json), [package contents](../artifacts/manifest.json) and [the runner](../tools/verify.mjs) |
+| What ran on the release? | [Offline verification report](verification.json), [clean export](clean/startup-archive.json), [package contents](../artifacts/manifest.json) and [the runner](../tools/verify.mjs) |
 | Did native code really receive and route a request? | [First end-to-end proof](first/README.md), [native routing probe](first/native/probe.json), [macOS](first/native/reliability-darwin-arm64.json) and [Linux](first/native/reliability-linux-arm64.json) wire tests |
 | Did installation rely on a local workspace link? | [Packed clean-room run](clean/smoke.json), [installed lifecycle](integration/packed-lifecycle.json), [Linux container](docker/shop.json), [HTTPS and persistent volume](docker/proxy.json) |
 | Can I stop the server before it’s ready? | [First interrupted export](clean/onboarding-interrupt.json), [leaked directory](review/interrupt-before.json), [unexpected ready message](review/interrupt-ready-before.json) and [80 installed checks](integration/startup-interrupts.json) |

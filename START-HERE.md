@@ -48,7 +48,7 @@ Open [My crate](http://127.0.0.1:3001/crate) and type `i`. In `my-app/app/crate/
 To try the shop and the live guide without fetching the raw benchmark archive, ask Git for just the application files. Open a terminal in the parent directory where you want the new checkout.
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/handotdev/bless.git
+git clone --filter=blob:none --sparse https://github.com/handotdev/bless.js.git bless
 cd bless
 git sparse-checkout set artifacts docs examples native packages tests tools
 npm ci --ignore-scripts --userconfig=/dev/null
@@ -60,7 +60,7 @@ The generator, native listeners and both apps work here. For the full reports, t
 
 ## Starting from a fresh checkout
 
-Use Node 22.18.0 and npm 10.9.3 to reproduce the run. Here’s the full setup from the repository root. If you followed the shop walkthrough above, only the second install remains. That separate Next.js tree is for benchmarking and verification.
+Use Node 22.18.0 and npm 10.9.3 to reproduce the run. For a full clone from the start, use `git clone https://github.com/handotdev/bless.js.git bless` and enter `bless`. Run these commands from the repository root. If you followed the shop walkthrough and expanded the checkout above, only the second install remains. That separate Next.js tree is for benchmarking and verification.
 
 ```sh
 npm ci --ignore-scripts --userconfig=/dev/null
