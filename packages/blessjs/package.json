@@ -1,0 +1,21 @@
+{
+  "name": "blessjs",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "description": "React without the ceremony. File routes, colocated server data and ordinary hooks.",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "bin": { "bless": "./bin/bless.mjs" },
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" },
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "bin"],
+  "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "dependencies": {
+    "@babel/parser": "7.28.5",
+    "@babel/traverse": "7.28.5",
+    "esbuild": "0.28.2",
+    "react-refresh": "0.19.0"
+  }
+}

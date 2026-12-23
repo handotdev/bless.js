@@ -1,0 +1,71 @@
+{
+  "engine": "blood",
+  "compiler": "0.0.19",
+  "node": "v22.18.0",
+  "react": "19.3.1",
+  "ranAt": "2026-12-23T07:07:36.203Z",
+  "literalAndDynamic": {
+    "pid": 88136,
+    "listener": [
+      "p88136",
+      "cprobe",
+      "f3",
+      "n127.0.0.1:63972"
+    ],
+    "port": 63972,
+    "responses": [
+      {
+        "path": "/",
+        "status": 200,
+        "body": "Blood: index\n",
+        "route": "index"
+      },
+      {
+        "path": "/records/blue-hour",
+        "status": 200,
+        "body": "Blood: detail\n",
+        "route": "detail"
+      },
+      {
+        "path": "/missing",
+        "status": 404,
+        "body": "",
+        "route": null
+      }
+    ]
+  },
+  "toWarmReact": {
+    "pid": 88143,
+    "listener": [
+      "p88143",
+      "cprobe",
+      "f3",
+      "n127.0.0.1:63976"
+    ],
+    "port": 63976,
+    "responses": [
+      {
+        "path": "/",
+        "status": 200,
+        "body": "<h1>Records</h1>",
+        "route": "index",
+        "renderer": 88135,
+        "call": 1
+      },
+      {
+        "path": "/records/blue-hour",
+        "status": 200,
+        "body": "<h1>Blue Hour</h1>",
+        "route": "detail",
+        "renderer": 88135,
+        "call": 2
+      },
+      {
+        "path": "/missing",
+        "status": 404,
+        "body": "",
+        "route": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+namespace bless.probe
+
+// Deliberately small, serial protocol probe. Production uses the nonblocking server.
+priv fn route(path: str) -> str {
+    if path == "/" { return "index" }
+    if path == "/_bless/probe.js" { return "script" }
+    let parts = path.split("/")
+    if parts.len() == 3 && parts[1] == "records" && !parts[2].is_empty() { return "detail" }
+    ""
+}
+
+priv fn respond(client: std.os.Fd, socket: str) needs { std.sys.Net, std.sys.Unix } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.new()
+    while buf.len() < 8192 {
+        if std.sys.Net.recv_upto(client, mut buf, 2048)? == 0 { return }
+        let message = buf.to_str() ?? ""
+        if message.contains("\r\n\r\n") {
+            let request = message.split(" ")
+            if request.len() < 3 || request[0] != "GET" { return }
+            let path = request[1].split("?")[0].clone()
+            let id = route(path)
+            if id == "" {
+                std.sys.Net.send(client, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?
+            } else if socket == "" {
+                let body = "Blood: $id\n"
+                std.sys.Net.send(client, "HTTP/1.1 200 OK\r\nX-Bless-Route: $id\r\nContent-Length: ${body.len()}\r\nConnection: close\r\n\r\n$body")?
+            } else {
+                let renderer = std.sys.Unix.connect(socket)?
+                defer std.sys.Net.close_quiet(move renderer)
+                std.sys.Net.send(renderer, "GET $path HTTP/1.1\r\nHost: localhost\r\nX-Bless-Route: $id\r\nConnection: close\r\n\r\n")?
+                buf.clear()
+                while std.sys.Net.recv_upto(renderer, mut buf, 8192)? > 0 {
+                    std.sys.Net.send(client, buf)?
+                    buf.clear()
+                }
+            }
+            return
+        }
+    }
+}
+
+priv fn serve(port: u16, socket: str) needs { std.sys.Net, std.sys.Unix, std.sys.Stdio } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(port), std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    let bound = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.write_out("READY $bound\n")?
+    while true {
+        let client = std.sys.Net.accept(listener)?
+        respond(client, socket) ?? ()
+        std.sys.Net.close_quiet(move client)
+
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        std.sys.Process.ignore_sigpipe()
+        let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "0") ?? 65536
+        if n > 65535 { return 2 }
+        let socket = std.sys.Env.arg(1) ?? ""
+        try { serve(n.to_u16(), socket)?; 0 } catch { _ => 1 }
+    }
+}
+
+test "probe" {
+    assert route("/") == "index"
+    assert route("/records/blue-hour") == "detail"
+    assert route("/records/") == ""
+}

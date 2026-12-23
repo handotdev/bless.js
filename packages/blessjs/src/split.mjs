@@ -1,0 +1,127 @@
+import { parse } from '@babel/parser'
+import traverseModule from '@babel/traverse'
+
+const traverse = traverseModule.default
+const reserved = new Set(['load', 'cache'])
+const nameOf = node => node?.name ?? node?.value
+const erasedType = path => {
+  for (let at = path; at.parentPath; at = at.parentPath) {
+    const parent = at.parentPath
+    if (!parent.type.startsWith('TS')) continue
+    // An assertion has a runtime expression and an erased annotation.
+    if (at.key === 'expression' && ['TSAsExpression', 'TSSatisfiesExpression',
+      'TSNonNullExpression', 'TSTypeAssertion', 'TSInstantiationExpression'].includes(parent.type)) continue
+    if (parent.type === 'TSEnumMember' && at.key === 'initializer') continue
+    return true
+  }
+  return false
+}
+
+function closure(roots, edges) {
+  const reached = new Set(roots)
+  for (const node of reached) for (const target of edges.get(node) ?? []) reached.add(target)
+  return reached
+}
+
+// Split before esbuild resolves any page imports. Binding identity matters here:
+// a shadowed parameter called "load" must never pull a server import into a chunk.
+export function splitPage(source, filename = 'page.tsx') {
+  const ast = parse(source, { sourceType: 'module', sourceFilename: filename,
+    plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
+  const fail = (node, reason) => {
+    const { line, column } = node.loc.start
+    const error = new Error(`${filename}:${line}:${column + 1} — ${reason}`)
+    error.location = { line, column }
+    throw error
+  }
+  const serverRoots = new Set(), clientRoots = new Set(), edges = new Map()
+  const exported = new Set(), units = new Set(), remove = new Set(), edits = []
+  let bindings
+  traverse(ast, { Program(path) { bindings = path.scope.bindings; path.stop() } })
+  const bindingNode = name => bindings[name]?.path.node
+  for (const statement of ast.program.body) {
+    if (statement.type === 'ExportAllDeclaration' && statement.exportKind !== 'type')
+      fail(statement, 'A page cannot use export *. Name load and the browser exports separately.')
+    const named = statement.type === 'ExportNamedDeclaration'
+    const decl = statement.declaration ?? statement
+    if (decl.type === 'ImportDeclaration') {
+      for (const item of decl.specifiers) units.add(item)
+    } else if (decl.type === 'VariableDeclaration') {
+      for (const item of decl.declarations) {
+        units.add(item)
+        if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
+          exported.add(item.id.name)
+          serverRoots.add(item)
+        } else if (named) clientRoots.add(item)
+      }
+    } else if (['FunctionDeclaration', 'ClassDeclaration'].includes(decl.type)) {
+      units.add(decl)
+      if (named && reserved.has(decl.id?.name)) {
+        exported.add(decl.id.name)
+        serverRoots.add(decl)
+      } else if (named || statement.type === 'ExportDefaultDeclaration') clientRoots.add(decl)
+    }
+    if (named) for (const item of statement.specifiers ?? []) {
+      if (item.exportKind === 'type' || statement.exportKind === 'type') continue
+      const name = nameOf(item.exported)
+      if (reserved.has(name)) {
+        exported.add(name)
+        remove.add(item)
+        if (!statement.source) {
+          const local = bindingNode(nameOf(item.local))
+          if (local) serverRoots.add(local)
+        }
+      } else if (!statement.source) clientRoots.add(bindingNode(nameOf(item.local)))
+    }
+  }
+  for (const binding of Object.values(bindings)) {
+    const target = binding.path.node
+    if (!units.has(target)) continue
+    for (const ref of [...binding.referencePaths, ...binding.constantViolations]) {
+      if (ref.isExportNamedDeclaration() || ref.isExportDefaultDeclaration() || erasedType(ref)) continue
+      if (ref.parentPath?.isExportSpecifier()) continue
+      const owner = ref.findParent(p => units.has(p.node))?.node
+      if (owner) {
+        if (!edges.has(owner)) edges.set(owner, new Set())
+        edges.get(owner).add(target)
+      } else clientRoots.add(target)
+    }
+  }
+
+  const server = closure(serverRoots, edges)
+  // Keep top-level statements, explicit browser exports, shared helpers, and
+  // side effects that have no connection to a server root.
+  for (const node of units) if (!server.has(node)) clientRoots.add(node)
+  const client = closure(clientRoots, edges)
+  for (const node of server) {
+    if (client.has(node) && serverRoots.has(node)) {
+      fail(node, 'A browser expression uses load or cache. Read the result from PageProps data instead.')
+    }
+    if (!client.has(node)) remove.add(node)
+  }
+
+  function edit(node, replacement = '') {
+    const lines = source.slice(node.start, node.end).split('\n').length - replacement.split('\n').length
+    edits.push([node.start, node.end, replacement + '\n'.repeat(Math.max(0, lines))])
+  }
+  const raw = node => source.slice(node.start, node.end)
+  for (const statement of ast.program.body) {
+    const decl = statement.declaration ?? statement
+    if (remove.has(decl)) { edit(statement); continue }
+    if (decl.type === 'VariableDeclaration' && decl.declarations.some(d => remove.has(d))) {
+      const kept = decl.declarations.filter(d => !remove.has(d))
+      edit(statement, kept.length ? source.slice(statement.start, decl.declarations[0].start) + kept.map(raw).join(', ') + ';' : '')
+    } else if (statement.specifiers?.some(d => remove.has(d))) {
+      const kept = statement.specifiers.filter(d => !remove.has(d))
+      if (!kept.length) { edit(statement); continue }
+      const prefix = kept.filter(d => !['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
+      const named = kept.filter(d => ['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
+      if (named.length) prefix.push(`{ ${named.join(', ')} }`)
+      const suffix = statement.source ? ' from ' + source.slice(statement.source.start, statement.end) : ';'
+      edit(statement, (statement.type === 'ImportDeclaration' ? 'import ' : 'export ') + prefix.join(', ') + suffix)
+    }
+  }
+  let code = source
+  for (const [start, end, text] of edits.reverse()) code = code.slice(0, start) + text + code.slice(end)
+  return { code, exports: [...exported] }
+}
