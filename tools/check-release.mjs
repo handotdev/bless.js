@@ -7,6 +7,7 @@ import { digest,evidence,json,text } from '../tests/support.mjs'
 
 const {framework,generator,native}=json('artifacts/manifest.json')
 const guide=text('START-HERE.md')
+const onboarding=text('README.md')
 const review=text('VERIFICATION.md')
 const inventory=[framework,generator]
 const checksumList=inventory.map(pkg=>pkg.sha256+'  '+pkg.file).join('\n')
@@ -30,24 +31,30 @@ const fresh=path=>json(join(evidence,path+'.json'))
 const smoke=fresh('clean/smoke')
 assert.ok(smoke.passed)
 for (const pkg of inventory) assert.equal(smoke.artifacts[pkg.name],pkg.sha256)
-const readme=fresh('clean/readme')
-assert.ok(readme.passed)
-assert.equal(readme.readme,digest('README.md'))
-assert.equal(readme.generator,generator.sha256)
-assert.equal(readme.runtime,framework.sha256)
-assert.equal(readme.cold,false)
-assert.equal(readme.commands[0],'npx --yes ./'+generator.file+' my-app')
-assert.ok(readme.commands.includes("npm run explain -- '/crate?q=i'"))
-assert.equal(readme.chrome,smoke.browser)
-// A full document visit cancels the old tab's outstanding dev long poll.
-// Keep these in the report. Even a 502 on that endpoint is a failure.
-for (const failure of readme.networkErrors) assert.deepEqual(failure,['/_bless/dev','net::ERR_ABORTED'])
+// The cold rehearsal needs npm downloads. Verify its recorded inputs while
+// keeping the ordinary run offline and repeating the same journey live.
+const [excerpt,chain]=[...onboarding.matchAll(/^```text\n([\s\S]*?)^```/gm)].map(m=>m[1].trim())
+for(const [readme,cold] of [[fresh('clean/readme'),false],[json('evidence/clean/readme-cold.json'),true]]) {
+  assert.ok(readme.passed)
+  assert.equal(readme.readme,digest('README.md'))
+  assert.equal(readme.generator,generator.sha256)
+  assert.equal(readme.runtime,framework.sha256)
+  assert.equal(readme.cold,cold)
+  assert.equal(readme.commands[0],'npx --yes ./'+generator.file+' my-app')
+  assert.ok(readme.commands.includes("npm run explain -- '/crate?q=i'"))
+  assert.equal(readme.explanation.join('\n'),excerpt)
+  assert.deepEqual(readme.stops.map(s=>[s.dev,s.leftover]),[[true,[]],[false,[]]])
+  if(!cold) assert.equal(readme.chrome,smoke.browser)
+  // A full document visit can cancel a dev poll. Even a 502 is a failure.
+  for (const failure of readme.networkErrors) assert.deepEqual(failure,['/_bless/dev','net::ERR_ABORTED'])
+}
 const crate=fresh('clean/crate')
 assert.ok(crate.passed)
 assert.equal(crate.runtime,framework.sha256)
 assert.equal(crate.generator,generator.sha256)
 assert.equal(crate.example,digest('examples/docs/samples/crate.tsx'))
 assert.equal(crate.guide,digest('START-HERE.md'))
+assert.equal(crate.readme,digest('README.md'))
 assert.equal(crate.chrome,smoke.browser)
 assert.deepEqual(crate.checks.map(c=>c.engine+'/'+c.mode),['blood/dev','blood/start','node/dev','node/start'])
 for(const c of crate.checks) {
@@ -112,7 +119,6 @@ for(const entry of measured.build.filter(row=>row.cold))
   assert.ok(headline.includes((entry.ms.median/1000).toFixed(3)+' s'),'Stale build time in START-HERE.md')
 assert.ok(headline.includes(saving),'Stale JavaScript comparison in START-HERE.md')
 // The short GitHub table and diagnostic example are public entry points too.
-const onboarding=text('README.md')
 const metrics=onboarding.split('## How fast is it?')[1].replaceAll('**','')
 for (const [index,engine] of ['blood','next'].entries()) {
   const dev=measured.dev.find(row=>row.engine===engine)
@@ -126,8 +132,30 @@ for (const [index,engine] of ['blood','next'].entries()) {
   const rows=metrics.split('\n').filter(line=>line.startsWith('|')).slice(2)
   assert.deepEqual(rows.map(line=>line.split('|')[index+2].trim()),expected,'Stale '+engine+' measurements in README.md')
 }
-const chain=onboarding.split('```text\n')[1].split('\n')[0]
-assert.ok(text('evidence/explain/increased.txt').includes(chain),'Stale import path in README.md')
+// Check both the gain and the miss from unrounded medians. Inferring the
+// percentages from the rounded milliseconds on the first screen loses precision.
+const focused=json('evidence/bench/native-r3/summary.json').http
+const p95=(workload,engine,concurrency=1)=>{
+  const row=focused.find(r=>r.workload===workload && r.engine===engine && r.concurrency===concurrency)
+  assert.equal(row.trials,16)
+  assert.equal(row.errors,0)
+  return row.ttfb.p95.median
+}
+const nativeDelta=(workload,clients)=>100*(p95(workload,'blood',clients)/p95(workload,'node',clients)-1)
+for(const value of [p95('ssr','blood').toFixed(3),p95('ssr','node').toFixed(3),
+    nativeDelta('ssr',1).toFixed(1)+'%',(-nativeDelta('static',1)).toFixed(1)+'%']) {
+  assert.ok(headline.includes(value),'Stale native comparison in START-HERE.md · '+value)
+  assert.ok(metrics.includes(value),'Stale native comparison in README.md · '+value)
+}
+for(const clients of [1,32]) {
+  const extra=(p95('ssr','blood',clients)-p95('ssr','node',clients)).toFixed(3)
+  assert.ok(review.includes(extra+' ms') && review.includes(nativeDelta('ssr',clients).toFixed(1)+'%'),
+    'Stale native comparison in VERIFICATION.md · '+clients+' clients')
+}
+const increased=text(join(evidence,'explain/increased.txt'))
+assert.ok(chain && increased.includes(chain),'Stale import path in README.md')
+const change=increased.match(/Change\s+\+([\d.]+ KiB) JS gzip/)[1]
+assert.ok(onboarding.includes('**'+change+'**'),'Stale import size in README.md')
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.ok(docs.scans>=18)

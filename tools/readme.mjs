@@ -153,6 +153,11 @@ try {
   const trace=execute('npm',['run','explain','--',path],app,env)
   assert.match(trace,/app\/crate\/page\.tsx/)
   assert.match(trace,/LAST REQUEST/)
+  const selected=trace.split('\n').map(line=>line.trim())
+    .filter(line=>/^(app\/crate\/page\.tsx |Policy +|Data +)/.test(line))
+  assert.equal(selected.length,3)
+  assert.deepEqual(selected,block('text').split('\n'),'README and installed explain output differ')
+  report.explanation=selected
   step('Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit')
   put('app/weather/[city]/page.tsx',block('tsx',2))
   await eventually(async()=> (await fetch(dev+'/weather/Test')).status===200,8000)

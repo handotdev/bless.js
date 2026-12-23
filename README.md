@@ -103,13 +103,30 @@ In a second terminal, from `my-app`, inspect the exact URL you just visited.
 npm run explain -- '/crate?q=i'
 ```
 
-**BUILD** identifies the matching file, layouts, server imports and compressed JavaScript. **LAST REQUEST** breaks down loading and rendering and explains the cache decision. Bless reads a local trace without sending another request. If no trace matches, reload that URL once.
+Look for these lines under **BUILD** and **LAST REQUEST**.
+
+```text
+app/crate/page.tsx  ·  Exact literal wins before parameters
+Policy   Fresh loader on every request by default.
+Data     fresh · no shared policy
+```
+
+The first two lines describe the build. The last one confirms what happened on this visit. Your next request will run the query again. Compare **Load** and **Render** to see where the time went. Bless reads a local trace without sending another request. If no trace matches, reload that URL once.
 
 What if a page suddenly gets heavier? Compare [Blue Hour](evidence/explain/detail.txt) with [the next build](evidence/explain/increased.txt). Bless traced the extra **51.7 KiB** of compressed JavaScript to a single import.
 
 ```text
 app/records/[slug]/page.tsx → lib/notes.ts → @fixture/liner-notes
 ```
+
+<details>
+<summary><strong>Break a type on purpose</strong> · See how a database change reaches JSX</summary>
+
+In the `load` function of `app/crate/page.tsx`, change `year: Number(r.year)` to `released: Number(r.year)`. Leave the SQL alone. Run `npm run check` from `my-app`.
+
+TypeScript points to `{r.year}` in the JSX. The loader’s return type changed, and `PageProps<typeof load>` carried that change into the component. Replace `{r.year}` with `{r.released}` and run `npm run check` again. It passes and the years reappear. [See the exact diagnostic](evidence/clean/crate.json)
+
+</details>
 
 <details>
 <summary><strong>Build another page</strong> · Typed URL parameters, a response header and a button</summary>
@@ -192,7 +209,7 @@ Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching reco
 
 ![Runout Records catalog with original record sleeves, search, genre filters and saved picks](evidence/shop/blood-catalog.jpg)
 
-Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
+Stop the starter to free port 3000. For the full project with every benchmark sample, use the commands below. If you already have the checkout, start at `npm ci` in its root. To skip the benchmark archive, use the [small checkout](START-HERE.md#small-checkout).
 
 ```sh
 git clone https://github.com/handotdev/bless.git
@@ -210,15 +227,15 @@ Visit **Blue Hour** again. From another terminal at the repository root, run `np
 
 ## How fast is it?
 
-On an Apple M4 Pro, the same 100-page catalog produced these medians across five local trials. Both builds included strict type checks. The edit test kept React state across 25 saves per engine.
+These are medians from five trials of the same 100-page catalog on an Apple M4 Pro. Both builds included strict type checks. The [repeat](evidence/bench/alpha-1-r3-repeat/power.json) ran on battery. The edit test kept React state across 25 saves per engine.
 
 | Measurement | Bless · Blood | Next.js 16.5.3 |
 | --- | ---: | ---: |
-| Clean build | **1.075 s** | 3.283 s |
-| Dev start to first working button | **467 ms** | 1,313 ms |
-| Stateful edit to repaint | 72.88 ms | **43.29 ms** |
+| Clean build | **1.184 s** | 3.734 s |
+| Dev start to first working button | **436 ms** | 1,527 ms |
+| Stateful edit to repaint | 60.30 ms | **43.17 ms** |
 | Blue Hour external JavaScript, gzip | **71.8 KiB** | 137.6 KiB |
 
-Blood served a small poster faster than direct Node. For fresh HTML, passing requests from Blood to Node added **8.1%** to single-client p95 time to first byte in the [16-round comparison](BENCHMARKS.md#focused-native-repeat). That missed the 5% target.
+In a [16-round comparison with direct Node](BENCHMARKS.md#focused-native-repeat), Blood cut the wait for a small poster’s first byte by **19.4%** at single-client p95. For fresh HTML, the wait rose from 0.130 to 0.164 ms. That **26.4%** increase missed the 5% overhead target.
 
 [Reproduce the benchmarks](BENCHMARKS.md#reproduce) · [Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)

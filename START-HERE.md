@@ -21,9 +21,9 @@ npm run dev -- --port 3001
 
 Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title update. Both stars stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
-**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on an M4 Pro. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
+**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.184 s versus 3.734 s for Next.js on an M4 Pro. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
-**Biggest weakness** · Sending React work to a second process cost CPU and [added 8.1% to single-client SSR p95](BENCHMARKS.md#focused-native-repeat) versus direct Node in the 16-round test. Serving a small poster directly through Blood cut p95 by 26%. Use this [local alpha](VERIFICATION.md) for prototypes and keep the experimental listener off the public internet.
+**Biggest weakness** · The [16-round repeat](BENCHMARKS.md#focused-native-repeat) measured 0.164 ms versus 0.130 ms for the first byte of fresh HTML at single-client p95. That put Blood 26.4% behind direct Node. The small poster arrived 19.4% sooner through Blood. Use this [local alpha](VERIFICATION.md) for prototypes and keep the experimental listener off the public internet.
 
 ## Go one step further
 
@@ -42,6 +42,21 @@ mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/pa
 ```
 
 Open [My crate](http://127.0.0.1:3001/crate) and type `i`. In `my-app/app/crate/page.tsx` change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The query survives in the URL. From `my-app`, run `npm run explain -- '/crate?q=i'`. [The guide](http://127.0.0.1:3100/data#part-3) shows how to check the browser code and deliberately break and repair the inferred type.
+
+## Small checkout
+
+To try the shop and the live guide without fetching the raw benchmark archive, ask Git for just the application files. Open a terminal in the parent directory where you want the new checkout.
+
+```sh
+git clone --filter=blob:none --sparse https://github.com/handotdev/bless.git
+cd bless
+git sparse-checkout set artifacts docs examples native packages tests tools
+npm ci --ignore-scripts --userconfig=/dev/null
+npm run restore
+npm run shop
+```
+
+The generator, native listeners and both apps work here. For the full reports, test suite and benchmark harness, run `git sparse-checkout disable` while online. Then add the second install below.
 
 ## Starting from a fresh checkout
 

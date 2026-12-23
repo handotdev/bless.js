@@ -1,6 +1,6 @@
-# Bless · working handoff
+# Bless · earlier checkpoints
 
-Goal — build a self-hosted, small React framework with a genuine Blood listener, ordinary hooks and measured tradeoffs. Use /Users/han/Desktop/bless (the user's existing Git repo). Full brief copied to .work/BLESS-OVERNIGHT.md from ../fun/BLESS-OVERNIGHT.md. Local work only, no push.
+The current handoff is [PROGRESS.md](../../PROGRESS.md). The entries below describe earlier snapshots of the framework. Each next step reflects the state at that checkpoint.
 
 ## Checkpoint 1 · 2026-12-23 07:09 UTC
 
@@ -90,3 +90,15 @@ Current runtime cbd42feb8b96fdca, generator 143707ec58420957. Copies in .work/ch
 ## Tracked-source release check · 08:52 UTC
 
 At 71e9675 the two offline npm ci runs, npm run restore, npm run pack:local and byte equality checks passed in this checkout. `node tools/archive-check.mjs` also recreated the two archives exactly in a fresh Git export outside the checkout, from just tracked files and copied npm caches. It built a generated app and ran 23 verification groups successfully. See evidence/clean/source-archive.json. Next action — collect the full 100-page release comparison in isolation, check the raw trials and synchronize the results.
+
+## Root changes and first use
+
+An [export](../clean/distribution-cold.json) of `d8df1fe` passed 37 groups. A further check showed both adapters missing changes to root CSS and JSON imports. The fix at `8a0fb90` used both module graphs to watch the inputs. The [installed test](../../tests/root-inputs.mjs) covers malformed input and recovery. At `9253465`, the [new export](../clean/final-archive.json) passed 44 groups and reproduced both packages byte for byte.
+
+## One archive to start
+
+At `3646fb1` the README switched to one download, a real SQLite query and a stateful edit. The clean and offline rehearsals passed. The [full export](../clean/onboarding-interrupt.json) caught an intermittent startup race. The first fix cleaned up the directory, but the Node path could still [announce a cancelled start](interrupt-ready-before.json).
+
+## Safe startup and shutdown
+
+At `dc53320` the launcher took ownership of both signals before creating its directory and deferred readiness until pending signals could run. Both installed engines passed [80 attempts](../integration/startup-interrupts.json) without a leftover directory or a misleading ready URL. The new [archives](../../artifacts/SHA256SUMS) triggered a fresh performance and distribution review.

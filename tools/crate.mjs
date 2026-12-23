@@ -11,6 +11,12 @@ const source='examples/docs/samples/crate.tsx'
 const example=text(source)
 const {framework,generator}=json('artifacts/manifest.json')
 const guide=text('START-HERE.md')
+const onboarding=text('README.md')
+assert.equal(onboarding.split('```tsx\n')[1].split('```')[0].trimEnd(),example.trimEnd())
+const lesson=onboarding.split('Break a type on purpose')[1].split('</details>')[0]
+for(const snippet of ['year: Number(r.year)','released: Number(r.year)','{r.year}','{r.released}'])
+  assert.ok(lesson.includes('`'+snippet+'`'),'Missing field edit in README.md · '+snippet)
+assert.equal(lesson.split('`npm run check`').length,3)
 const install='mkdir my-app/app/crate && cp '+source+' my-app/app/crate/page.tsx'
 assert.ok(guide.includes(install))
 assert.ok(guide.includes("npm run explain -- '/crate?q=i'"))
@@ -21,7 +27,7 @@ const room=realpathSync(mkdtempSync('/tmp/bless-crate-'))
 const env={HOME:room,LANG:'en_US.UTF-8',PATH:[dirname(process.execPath),'/usr/local/bin','/usr/bin','/bin'].join(':'),
   npm_config_userconfig:'/dev/null',npm_config_offline:'true',npm_config_cache:join(root,'.work/npm'),
   npm_config_update_notifier:'false',npm_config_ignore_scripts:'true'}
-const report={started:new Date(),passed:false,example:digest(source),guide:digest('START-HERE.md'),
+const report={started:new Date(),passed:false,example:digest(source),guide:digest('START-HERE.md'),readme:digest('README.md'),
   runtime:framework.sha256,generator:generator.sha256,install,node:process.version,checks:[]}
 const path='/crate?q=i'
 const original=['Melt Index','Blue Hour','After Rain']
