@@ -50,9 +50,12 @@ test('retiring a development build preserves shared and lazy dependencies for ou
     const graph = Object.fromEntries(files.map(f=>['server/'+f+'.mjs',{imports:[]}]))
     graph['server/'+key+'.mjs'].imports.push({path:'server/shared.mjs',kind:'dynamic-import'})
     const outputFiles=Object.keys(graph).map(path=>({path:join(dir,path),contents:'export default 1'}))
-    return devOutputs(dir,dir,[{outputFiles:[]},{outputFiles,metafile:{outputs:graph}}],undefined,references)
+    const client={outputFiles:[],metafile:{inputs:{'app/page.tsx':{},'theme.css':{},'print.svg?dark':{}}}}
+    const server={outputFiles,metafile:{inputs:{'record.json':{},'lib/read.ts':{}},outputs:graph}}
+    return devOutputs(dir,dir,[client,server],undefined,references)
   }
   const old=version('first')
+  assert.deepEqual([...old.rootInputs].sort(),['print.svg','record.json','theme.css'])
   old.activate()
   old.begin()
   old.prepare(['server/first.mjs'])

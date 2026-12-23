@@ -24,3 +24,4 @@
 - Keep the return-path clocks in a disposable native build. Calibrate the instrumentation against the stock binary. For an ordinary page, explain only reports what the unmodified renderer can observe.
 - Ship small, checked trial data only with the benchmark guide. Every chart position comes from an archived trial. Keep a common zero and scale when selecting individual rounds, and show exact values in a keyboard-accessible table.
 - Test a private HTTPS proxy and an external SQLite volume locally. Production users must choose their own ingress and storage policies. No launcher option trusts client-supplied forwarding headers.
+- Use both build graphs to recognize top-level development inputs. A directory-only watcher missed edits to a stylesheet and a loader’s JSON beside `package.json`. A root watcher that treats every file as an input would rerun loaders when logs and scratch files change.

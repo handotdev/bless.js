@@ -6,11 +6,12 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { join, dirname } from 'node:path'
 import { chromium } from 'playwright'
 import { root, digest, json, watchErrors, eventually } from '../tests/support.mjs'
+import { editInputs } from './starter-inputs.mjs'
 
 const {framework,generator,native}=json('artifacts/manifest.json')
 const base=json('evidence/docker/shop.json').base
 const proof={base,generator:generator.sha256,runtime:framework.sha256,
-  native:native.find(n=>n.file==='bless-linux-arm64').sha256,test:digest('tools/linux-starter.mjs')}
+  native:native.find(n=>n.file==='bless-linux-arm64').sha256,test:digest('tools/linux-starter.mjs'),inputTest:digest('tools/starter-inputs.mjs')}
 const results='evidence/docker/starter.json'
 function audit(record) {
   assert.ok(record.passed && record.cleaned)
@@ -18,7 +19,7 @@ function audit(record) {
   assert.equal(record.engine,'blood')
   assert.equal(record.platform,'linux-arm64')
   assert.ok(record.chrome && record.user===1000)
-  assert.deepEqual(record.checks,['install','dev','edit','create','rename','remove','restore','check','build','start','explain'])
+  assert.deepEqual(record.checks,['install','dev','edit','rootInputs','create','rename','remove','restore','check','build','start','explain'])
   console.log('Verified Linux arm64 clean starter, edit, route changes and production on '+proof.runtime.slice(0,12))
 }
 if(process.argv.includes('--audit')) audit(json(results))
@@ -124,6 +125,9 @@ export default function Shows({data}: PageProps<typeof load>) {
     assert.equal(await tab.locator('button span').innerText(),'✦ 2')
     assert.equal(await tab.title(),'Welcome, world. · Bless')
     check('edit')
+    await editInputs([tab],inside('cat','app/page.tsx'),(name,contents)=>
+      js('require("node:fs").writeFileSync(process.argv[1],process.argv[2])',name,contents))
+    check('rootInputs')
     const write=()=>js('const fs=require("node:fs");fs.mkdirSync("app/shows/[city]",{recursive:true});fs.writeFileSync(process.argv[1],process.argv[2])',file,pageSource)
     write()
     await has(route,200,'Oslo')
@@ -146,6 +150,7 @@ export default function Shows({data}: PageProps<typeof load>) {
     inside('npm','run','build')
     check('build')
     const stopProd=await start('start')
+    await has('/',200,'Evening')
     const live=await browser.newPage()
     live.setDefaultTimeout(9000)
     const prodIssues=watchErrors(live)

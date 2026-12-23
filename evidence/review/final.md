@@ -26,6 +26,7 @@ Scope · runtime at `21d6d4b` and starter at `4865b30`, both local packages, bot
 | An early stream failure produced 502 | [Direct Web Response reading](../../packages/blessjs/src/responses.mjs#L41) waits for a first chunk before committing. [Both adapters](../integration/packed-streaming.json) return a traced 500 for an early error, close an interrupted response and serve the next request. |
 | Explanation could report a dynamic page for a public file | [Static precedence](../../packages/blessjs/src/explain.mjs#L28) now matches the server and client. [The static example](../explain/static.txt) claims no React timing. |
 | The first text substitution in the starter only changed the browser tab | The [Linux reproduction](../docker/starter-edit-before.json) preserved the old heading. A single greeting now changes both strings. The [second install](../docker/starter.json) and [two other browser engines](../integration/browsers.json) checked the heading, tab title and retained state. |
+| An imported stylesheet and loader JSON beside `package.json` changed only after the next component edit | The same Chrome test ran on installed Blood and Node [before](root-inputs-before.json) and [after](root-inputs-after.json). The [watcher](../../packages/blessjs/src/dev.mjs) now checks root inputs from both graphs. [Additional checks](../integration/packed-root-inputs.json) cover atomic saves, CSS module undo, invalid JSON, recovery, retained state and unused files. |
 
 ## Engineering assessment
 

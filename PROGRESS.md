@@ -2,7 +2,7 @@
 
 Build a self-hosted React framework with a genuine Blood listener. All work in `/Users/han/Desktop/bless`. No push or publication. The brief is `../fun/BLESS-OVERNIGHT.md` with a copy at `.work/BLESS-OVERNIGHT.md`. [Earlier checkpoints](evidence/review/checkpoints.md) · [decisions](DECISIONS.md)
 
-## 23 December 2026 · 10:26 UTC
+## 23 December 2026 · 10:32 UTC
 
 **Frozen runtime `21d6d4b` and starter `4865b30`.** [Distribution](artifacts/) · `193166262e80` and `3d6093ef6c48`. Backup in `.work/checkpoints/distribution`. Blood 0.0.19 on macOS arm64 and Linux arm64 glibc. Node 22.18.0, npm 10.9.3, React 19.3.1, TypeScript 6.0.3, Chrome 159.0.8154.113, Firefox 162.0.1, WebKit 27.2 and Next.js 16.5.3.
 
@@ -16,4 +16,6 @@ Build a self-hosted React framework with a genuine Blood listener. All work in `
 
 `node tools/archive-check.mjs --cold` passed [the same 37 groups](evidence/clean/distribution-cold.json) in an export of `d8df1fe`. It reproduced [both exact packages](evidence/clean/distribution.json) with empty npm caches. A subsequent [edit outside app/](evidence/review/root-inputs-before.json) exposed a watcher omission. Project-root CSS and JSON edits appeared only after saving the page too. The one-page build also printed “1 routes”.
 
-**Next action** — include actual root-level dependencies in development updates, test them on the installed packages and repeat the distribution gates. Keep the native listener, production request handler, application API and benchmark workload fixed.
+**Revised local packages** — `fafdafb02594` and `df158c3b459d` in `artifacts/`, copied to `.work/checkpoints/root-inputs`. Both build graphs now supply root input names to the watcher. [The same rehearsal passed](evidence/review/root-inputs-after.json) on the revised packages. The new test also checks two build labels, CSS module undo, atomic saves and repair of an invalid input. `npm test` passed 30 checks, `npm run smoke` and `node tools/packed.mjs` passed after repacking from both offline locks. `node tools/browser-matrix.mjs` passed 14 steps in each of four combinations. `node tools/linux-starter.mjs --record` and `npm run docker:smoke -- --https --record` passed. The request path, browser runtime, native bytes and app API are unchanged.
+
+**Next action** — complete `node tools/edit-soak.mjs edit-r2-undo 500 blood --undo` and `node tools/edit-soak.mjs edit-r2 4200 blood --gc`. Repeat the comparison, mixed traffic, verification and cold export on these package bytes.

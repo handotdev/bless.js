@@ -39,7 +39,9 @@ export async function development(root, directory, onBuild) {
   const watchers = new Map()
   const active = new Set()
   const known = new Set()
+  let rootInputs
   function remember(manifest) {
+    rootInputs = manifest.memory.rootInputs
     known.clear()
     for (const route of manifest.routes) {
       known.add(route.file)
@@ -126,10 +128,16 @@ export async function development(root, directory, onBuild) {
     remember(initial)
     changes.notify(initial.id)
     attach()
-    watchers.set('', watch(root, { recursive: false }, (_, file) => {
-      if (!file || file.startsWith('.') || file.includes('/') || file.endsWith('.tsbuildinfo')) return
-      attach()
-      if (/^(app|lib|public|components)$|\.[cm]?[jt]sx?$|^tsconfig\.json$/.test(file)) schedule()
+    watchers.set('', watch(root, { recursive: false }, (event, file) => {
+      if (!file) { attach(); return schedule() }
+      if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
+      if (event === 'rename') attach()
+      if (rootInputs.has(file)) return schedule(false)
+      if (file.startsWith('.')) return
+      // An unresolved or malformed new input is absent from the last good
+      // graph. Retry on creation and correction, but never watch output logs.
+      if ((changes.error && (event === 'rename' || /\.(?:css|json|txt)$/.test(file))) ||
+          /^(app|lib|public|components)$|\.[cm]?[jt]sx?$|^tsconfig\.json$/.test(file)) schedule()
     }))
   } catch (error) { await builder.dispose(); throw error }
   return async () => {

@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { root, digest, json, text, build, serve, execute, evidence } from '../tests/support.mjs'
+import { editInputs } from './starter-inputs.mjs'
 
 const browsers=['firefox','webkit'], engines=['blood','node']
 const out=join(evidence,'integration','browsers.json')
@@ -20,9 +21,9 @@ for(const dir of ['app','lib','public']){
 const proof={
   shop:shopSource.digest('hex'),
   driver:json('node_modules/playwright/package.json').version,
-  runtime:framework.sha256, generator:generator.sha256, test:digest('tools/browser-matrix.mjs')
+  runtime:framework.sha256, generator:generator.sha256, test:digest('tools/browser-matrix.mjs'), inputTest:digest('tools/starter-inputs.mjs')
 }
-const expectations=['starter','edit','undo','search','list','focus','save','back','forward','reload','separateSession','jsOff','touch']
+const expectations=['starter','edit','undo','rootInputs','search','list','focus','save','back','forward','reload','separateSession','jsOff','touch']
 function audit(report) {
   assert.ok(report.passed)
   assert.deepEqual(report.proof,proof)
@@ -106,8 +107,14 @@ async function exercise() {
             row.steps.push(kind)
           }
         }
-        for(const {tab} of views) await tab.close()
+        await editInputs(views.map(v=>v.tab),starter,(file,data)=>writeFileSync(join(app,file),data))
+        for(const {tab,row} of views) {
+          assert.equal(await tab.evaluate(()=>window._visit),'same document')
+          row.steps.push('rootInputs')
+          await tab.close()
+        }
       } finally { await dev.stop() }
+      writeFileSync(source,starter)
       const server=await serve(shop,{engine,bin,env:{...env,BLESS_SHOP_DB:join(dir,engine+'.sqlite')}})
       try {
         for(const view of views){

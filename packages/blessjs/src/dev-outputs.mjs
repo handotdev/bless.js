@@ -38,6 +38,14 @@ export function devOutputs(root, dir, results, previous, references = new Map())
   const name = file => relative(dir, resolve(root, file))
   const browser = new Map(results[0].outputFiles.map(f => [name(f.path), f.contents]))
   const server = new Map(results[1].outputFiles.map(f => [name(f.path), f.contents]))
+  // Directory watchers handle nested files. Keep just the root inputs of
+  // both graphs so a stylesheet, font or loader import at ../ also refreshes.
+  const rootInputs = new Set()
+  for (const {metafile} of results) {
+    for (const path of Object.keys(metafile.inputs)) {
+      if (!path.includes('/')) rootInputs.add(path.split(/[?#]/,1)[0])
+    }
+  }
   const imports = new Map()
   for (const [file, details] of Object.entries(results[1].metafile.outputs)) {
     imports.set(name(file), details.imports.filter(dep => !dep.external).map(dep => name(dep.path)))
@@ -64,7 +72,7 @@ export function devOutputs(root, dir, results, previous, references = new Map())
     retained.clear()
   }
   return {
-    root, browser, sizes,
+    root, browser, sizes, rootInputs,
     // Current and draining requests may share an unchanged dependency.
     // Transfer those references before retiring the prior generation.
     activate() {

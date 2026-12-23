@@ -31,7 +31,8 @@ async function main() {
   if (command === 'build') {
     const { buildApp } = await import('../src/build.mjs')
     const result = await buildApp(root)
-    console.log(`✦ Bless · ${result.manifest.routes.length} routes · ${result.totalMs} ms\n  Bundle ${result.bundleMs} ms and type check ${result.typeMs} ms ran in parallel.\n  Ready in .bless/build · bless start`)
+    const count = result.manifest.routes.length
+    console.log(`✦ Bless · ${count} ${count === 1 ? 'route' : 'routes'} · ${result.totalMs} ms\n  Bundle ${result.bundleMs} ms and type check ${result.typeMs} ms ran in parallel.\n  Ready in .bless/build · bless start`)
     return
   }
   const port = Number(values.port ?? 3000), host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'

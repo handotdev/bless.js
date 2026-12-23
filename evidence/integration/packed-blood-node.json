@@ -1,9 +1,9 @@
 {
-  "started": "2026-12-23T10:22:13.306Z",
+  "started": "2026-12-23T10:31:08.052Z",
   "node": "v22.18.0",
   "platform": "darwin",
   "arch": "arm64",
-  "runtime": "193166262e8098ff7c8f1547e45651b714db78befa1ec459db9d997ba7d86e27",
+  "runtime": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
   "engines": [
     "blood",
     "node"
@@ -35,7 +35,7 @@
     {
       "engine": "blood",
       "name": "Nine-second handler deadline aborts stalled work, traces the failed phase, then accepts the next request",
-      "ms": 9062,
+      "ms": 9059,
       "observed": {
         "route": "r491bca5ecc159a79",
         "engine": "blood",
@@ -44,26 +44,26 @@
         "stoppedAt": "API handler",
         "kind": "api",
         "timings": {
-          "routing": 0.002,
-          "ingress": 0.053,
-          "modules": 0.062,
-          "load": 9002.275,
+          "routing": 0.006,
+          "ingress": 0.1,
+          "modules": 0.086,
+          "load": 9002.662,
           "render": null,
-          "handler": 9002.351
+          "handler": 9002.771
         },
         "reuse": {
           "decision": "none",
           "reason": "API handler"
         },
-        "at": "2026-12-23T10:22:24.216Z"
+        "at": "2026-12-23T10:31:19.139Z"
       }
     },
     {
       "engine": "blood",
       "name": "Renderer process restarted behind the same native listener",
-      "old": 25446,
-      "next": 25554,
-      "listener": 25447
+      "old": 31929,
+      "next": 32025,
+      "listener": 31930
     },
     {
       "engine": "blood",
@@ -86,7 +86,7 @@
     {
       "engine": "blood",
       "name": "Real typed fixture hydrates safely. Compatible component and loader edits preserve session",
-      "editMs": 77
+      "editMs": 78
     },
     {
       "engine": "blood",
@@ -142,7 +142,7 @@
     {
       "engine": "node",
       "name": "Nine-second handler deadline aborts stalled work, traces the failed phase, then accepts the next request",
-      "ms": 9062,
+      "ms": 9072,
       "observed": {
         "route": "r491bca5ecc159a79",
         "engine": "node",
@@ -151,18 +151,18 @@
         "stoppedAt": "API handler",
         "kind": "api",
         "timings": {
-          "routing": 0.006,
+          "routing": 0.063,
           "ingress": null,
-          "modules": 0.077,
-          "load": 9001.763,
+          "modules": 0.086,
+          "load": 9002.335,
           "render": null,
-          "handler": 9001.857
+          "handler": 9002.528
         },
         "reuse": {
           "decision": "none",
           "reason": "API handler"
         },
-        "at": "2026-12-23T10:22:40.310Z"
+        "at": "2026-12-23T10:31:35.896Z"
       }
     },
     {
@@ -186,7 +186,7 @@
     {
       "engine": "node",
       "name": "Real typed fixture hydrates safely. Compatible component and loader edits preserve session",
-      "editMs": 76
+      "editMs": 179
     },
     {
       "engine": "node",
@@ -219,5 +219,5 @@
   ],
   "passed": true,
   "chrome": "159.0.8154.113",
-  "finished": "2026-12-23T10:22:47.698Z"
+  "finished": "2026-12-23T10:31:41.662Z"
 }

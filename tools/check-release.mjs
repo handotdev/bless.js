@@ -35,7 +35,7 @@ assert.equal(readme.chrome,smoke.browser)
 // A full document visit cancels the old tab's outstanding dev long poll.
 // Keep these in the report. Even a 502 on that endpoint is a failure.
 for (const failure of readme.networkErrors) assert.deepEqual(failure,['/_bless/dev','net::ERR_ABORTED'])
-for (const name of ['active','blood-node','lifecycle','streaming']) {
+for (const name of ['active','blood-node','lifecycle','root-inputs','streaming']) {
   const result=fresh('integration/packed-'+name)
   assert.equal(result.runtime,framework.sha256)
   assert.ok(result.passed)
