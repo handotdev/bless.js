@@ -76,6 +76,30 @@ In Blood batch 2211 all seven dynamic requests spent 171.59–175.97 ms in ingre
 
 The client clock includes time spent in the kernel, scheduling, queues and response transfer. Server phases account for only part of it. Ten minutes cannot establish a bound on long-term memory use.
 
+### Did the renderer pause?
+
+The [diagnostic collector](../../tools/pause.mjs) repeats the same workload with a [Node preload](../../tools/pause-watch.mjs) in the JavaScript server. It records a 10 ms timer when the interval exceeds 30 ms, garbage collection entries and the durations of three synchronous operations used by [local traces](../../packages/blessjs/src/trace.mjs). Those operations check a manifest, write a temporary file and rename it. It records times and CPU use without recording paths, headers, SQL or response contents. The extra clocks and wrapped calls can affect the process. These samples stay separate from release numbers.
+
+The [calibration](pause-calibration/pause.json) deliberately blocks one measured write on each engine for 210 ms. It tests detection only. The longest request in Blood batch 44 overlapped that operation by 152.61 ms. Seven bodies took more than 100 ms. In Node batch 44 the overlap was 159.56 ms and eight bodies took more than 100 ms. The calibrated delay does not identify what happened during the earlier uninstrumented runs.
+
+The [instrumented repeat](renderer-pause/run.json) then ran for another ten minutes per engine **with the delay off**. All 48,000 Blood responses and 48,008 Node responses passed. Neither had a response over 100 ms. The [overlap calculation](renderer-pause/pause.json) found no recorded timer gap, GC entry or measured file operation overlapping either engine’s longest request.
+
+- [Blood renderer](renderer-pause/blood-events.json.gz) · The longest response was a 27.50 ms user API read. Its reported ingress was 23.49 ms. The longest callback interval was 30.31 ms. Across 6,000 writes, the median write took 0.85 ms and the maximum was 10.40 ms. The longest rename was 7.05 ms. The longest GC entry was 5.28 ms.
+- [Direct Node](renderer-pause/node-events.json.gz) · The longest response was a 21.60 ms SVG. The longest callback interval was 33.83 ms. Across 6,001 writes, the median write took 0.85 ms and the maximum was 22.86 ms. The longest rename was 13.48 ms. The longest GC entry was 6.21 ms.
+
+Those maxima come from different events. The original 187 ms wait did not recur. Its cause is unresolved. A future reproduction should record scheduling and disk activity on the affected host along with these clocks.
+
+The collector uses Node 22.18.0’s [module preload](https://nodejs.org/download/release/v22.18.0/docs/api/cli.html#--importmodule), [built-in ESM bindings](https://nodejs.org/download/release/v22.18.0/docs/api/module.html#modulesyncbuiltinesmexports), [GC entries](https://nodejs.org/download/release/v22.18.0/docs/api/perf_hooks.html#garbage-collection-gc-details) and [monotonic clock](https://nodejs.org/download/release/v22.18.0/docs/api/process.html#processhrtimebigint). The two processes each record a time origin before comparing intervals on the same host. Timer gaps are entire periods between callbacks. Overlaps describe intervals that coincide. They do not partition a request into independent causes.
+
+To repeat both experiments, use unused labels. The calibration inserts a wait. Collection leaves that branch off. Auditing replays both sets of samples offline.
+
+```sh
+node tools/pause.mjs local-calibration calibrate
+node tools/pause.mjs local-calibration audit
+node tools/pause.mjs local-pause collect
+node tools/pause.mjs local-pause audit
+```
+
 ## Edit retention
 
 `node tools/edit-soak.mjs local-edits 500 blood` makes 500 distinct component and loader revisions under one browser session. Every revision must paint its own text, preserve the filter and show only Blue Hour. At each 25th revision a separate request must return the new loader version. The tool records Chrome heap and DOM counters, process snapshots and all checked elapsed times.

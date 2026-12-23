@@ -42,6 +42,8 @@
 .track b { position:absolute; border:1.5px solid #fffdf7; background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
 .track b[data-active] { outline:1px solid var(--paint) }
 .delta { font-size:15px; letter-spacing:-.01em; margin:18px 0 }
+.delta p + p { margin-top:5px }
+.delta strong { font-variant-numeric:tabular-nums }
 .rounds { display:grid; grid-template-columns:2.1fr repeat(5,1fr); gap:5px }
 .rounds button { height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
 .rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }

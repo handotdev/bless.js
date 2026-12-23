@@ -26,6 +26,8 @@ type Metric = keyof typeof measures
 const format = (n:number,places:number)=>n.toLocaleString("en-US",{
   minimumFractionDigits:places,maximumFractionDigits:places
 })
+const middle = (values:number[])=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)]
+const signed = (n:number)=>Math.abs(n)<0.05?"≈0%":(n>0?"+":"−")+format(Math.abs(n),1)+"%"
 
 export function Trials({data}:{data:typeof measurements}) {
   const [load,setLoad] = useState("ssr")
@@ -39,8 +41,7 @@ export function Trials({data}:{data:typeof measurements}) {
   const blocks = data.series.filter(b=>b.clients===clients && b.load===load)
   const entries = engines.filter(([id])=>!zoom || id!=="next").map(([id,title])=>{
     const values = blocks.filter(b=>b.engine===id).sort((a,b)=>a.round-b.round).map(b=>b[metric])
-    const sorted = values.slice().sort((a,b)=>a-b)
-    const value = round ? values[round-1] : sorted[Math.floor(sorted.length/2)]
+    const value = round ? values[round-1] : middle(values)
     return { id, title, value, values }
   })
   // Keep the same axis when selecting a different round. The dots mark every
@@ -48,6 +49,10 @@ export function Trials({data}:{data:typeof measurements}) {
   const max = Math.max(...entries.flatMap(item=>item.values))
   const percent = (value:number)=>100*value/max+"%"
   const delta = (entries[0].value/entries[1].value-1)*100
+  // The median of five ratios can disagree with a ratio of the medians.
+  // Pair the same chronological round, even while a single bar is selected.
+  const paired = entries[0].values.map((value,i)=>(value/entries[1].values[i]-1)*100)
+  const leads = paired.filter(n=>metric==="rate"?n>0:n<0).length
   return <div className={styles.panel}>
     <div className={styles.pickers}>
       <label>Workload
@@ -81,7 +86,10 @@ export function Trials({data}:{data:typeof measurements}) {
             </div>
           </div>
         )}
-        <p className={styles.delta}>{round?"Round "+round:"Across five rounds"} · Blood’s {names[metric]} is <strong>{Math.abs(delta)<0.05?"within 0.05% of":format(Math.abs(delta),1)+"% "+(delta>0?"higher than":"lower than")}</strong> direct Node’s.</p>
+        <div className={styles.delta}>
+          <p>{round?"Round "+round:"Comparing medians"} · Blood’s {names[metric]} is <strong>{Math.abs(delta)<0.05?"within 0.05% of":format(Math.abs(delta),1)+"% "+(delta>0?"higher than":"lower than")}</strong> direct Node’s.</p>
+          <p data-pairs="">Blood led Node in <strong>{leads} of {data.rounds}</strong> rounds. The median paired change was <strong>{signed(middle(paired))}</strong>.</p>
+        </div>
       </div>
       <div role="group" aria-label="Show round" className={styles.rounds}>
         <button aria-pressed={!round} onClick={()=>setRound(0)}>Median</button>
@@ -97,9 +105,9 @@ export function Trials({data}:{data:typeof measurements}) {
         <summary>All values in {unit}</summary>
         <div className="table-scroll" role="region" aria-label="Trial values" tabIndex={0}>
           <table>
-            <thead><tr><th scope="col">Round</th>{entries.map(r=><th scope="col" key={r.id}>{r.title}</th>)}</tr></thead>
+            <thead><tr><th scope="col">Round</th>{entries.map(r=><th scope="col" key={r.id}>{r.title}</th>)}<th scope="col">Blood vs Node</th></tr></thead>
             <tbody>{Array.from({length:data.rounds},(_,i)=>
-              <tr key={i}><th scope="row">{i+1}</th>{entries.map(r=><td key={r.id}>{format(r.values[i],places)}</td>)}</tr>)}</tbody>
+              <tr key={i}><th scope="row">{i+1}</th>{entries.map(r=><td key={r.id}>{format(r.values[i],places)}</td>)}<td>{signed(paired[i])}</td></tr>)}</tbody>
           </table>
         </div>
       </details>

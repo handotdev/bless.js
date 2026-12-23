@@ -1,0 +1,270 @@
+{
+  "calibration": false,
+  "measures": "Times in ms relative to the client start. Gaps are full periods between 10 ms timer calls when the total exceeded 30 ms. Overlap is temporal only.",
+  "sources": {
+    "tools/soak.mjs": "e8397694d9f5dbf15257671de149cf6a00db052ea8b1da483f7ff4f43debba07",
+    "tools/pause-watch.mjs": "235232dedd5276bcbe6d79e39a072bb905609b08d4e697f8e393fa0bebe77ec1",
+    "tools/pause.mjs": "da139a5efe6ffc879cf02635e849e77ee86e8d9fa015d2f260e96a16a9bce3d4",
+    "packages/blessjs/src/trace.mjs": "9309140442995e0538f83d4f56c107d032a198a120aec64dfeac2050650913fd"
+  },
+  "blood": {
+    "responses": 48000,
+    "cancellations": 120,
+    "slow": 0,
+    "completion": {
+      "n": 48000,
+      "min": 0.331,
+      "p50": 4.51133,
+      "p95": 8.05567,
+      "p99": 10.72792,
+      "max": 27.50008,
+      "weakP95": false,
+      "weakP99": false
+    },
+    "clocks": {
+      "gaps": {
+        "durations": {
+          "n": 1,
+          "min": 30.30754,
+          "p50": 30.30754,
+          "p95": 30.30754,
+          "p99": 30.30754,
+          "max": 30.30754,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          210527.67996,
+          30.30754,
+          0.086,
+          0.039
+        ],
+        "over30": 1
+      },
+      "gc": {
+        "durations": {
+          "n": 485,
+          "min": 0.06596,
+          "p50": 1.12783,
+          "p95": 1.64029,
+          "p99": 2.92863,
+          "max": 5.27529,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "longest": [
+          305989.74629,
+          5.27529,
+          1
+        ],
+        "over30": 0
+      },
+      "stat": {
+        "durations": {
+          "n": 6000,
+          "min": 0.01496,
+          "p50": 0.11208,
+          "p95": 0.16046,
+          "p99": 0.21942,
+          "max": 2.10508,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          395522.66233,
+          2.10508
+        ],
+        "over30": 0
+      },
+      "write": {
+        "durations": {
+          "n": 6000,
+          "min": 0.13279,
+          "p50": 0.85129,
+          "p95": 1.13412,
+          "p99": 2.10783,
+          "max": 10.39683,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          267524.01937,
+          10.39683
+        ],
+        "over30": 0
+      },
+      "rename": {
+        "durations": {
+          "n": 6000,
+          "min": 0.07137,
+          "p50": 0.5085,
+          "p95": 0.75858,
+          "p99": 1.21721,
+          "max": 7.05104,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          27033.3515,
+          7.05104
+        ],
+        "over30": 0
+      }
+    },
+    "outliers": [
+      {
+        "batch": 1264,
+        "late": 0,
+        "kind": "user API",
+        "at": 126485.28788,
+        "elapsed": 27.50008,
+        "handler": 0.468,
+        "ingress": 23.486,
+        "longestOverlap": {
+          "gaps": 0,
+          "gc": 0,
+          "stat": 0,
+          "write": 0,
+          "rename": 0
+        },
+        "spans": {
+          "gaps": [],
+          "gc": [],
+          "stat": [],
+          "write": [],
+          "rename": []
+        }
+      }
+    ]
+  },
+  "node": {
+    "responses": 48008,
+    "cancellations": 121,
+    "slow": 0,
+    "completion": {
+      "n": 48008,
+      "min": 1.00267,
+      "p50": 4.80242,
+      "p95": 7.79496,
+      "p99": 10.63817,
+      "max": 21.59533,
+      "weakP95": false,
+      "weakP99": false
+    },
+    "clocks": {
+      "gaps": {
+        "durations": {
+          "n": 5,
+          "min": 30.252,
+          "p50": 31.47554,
+          "p95": 33.82783,
+          "p99": 33.82783,
+          "max": 33.82783,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          373242.74234,
+          33.82783,
+          0.99,
+          1.027
+        ],
+        "over30": 5
+      },
+      "gc": {
+        "durations": {
+          "n": 485,
+          "min": 0.07842,
+          "p50": 1.07679,
+          "p95": 1.79387,
+          "p99": 3.80262,
+          "max": 6.21496,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "longest": [
+          548006.34524,
+          6.21496,
+          1
+        ],
+        "over30": 0
+      },
+      "stat": {
+        "durations": {
+          "n": 6001,
+          "min": 0.01504,
+          "p50": 0.112,
+          "p95": 0.15917,
+          "p99": 0.21554,
+          "max": 10.42188,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          215835.54488,
+          10.42188
+        ],
+        "over30": 0
+      },
+      "write": {
+        "durations": {
+          "n": 6001,
+          "min": 0.11637,
+          "p50": 0.84538,
+          "p95": 1.1645,
+          "p99": 2.28725,
+          "max": 22.85521,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          491337.19104,
+          22.85521
+        ],
+        "over30": 0
+      },
+      "rename": {
+        "durations": {
+          "n": 6001,
+          "min": 0.1065,
+          "p50": 0.49946,
+          "p95": 0.77738,
+          "p99": 1.53221,
+          "max": 13.48483,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "longest": [
+          587938.16304,
+          13.48483
+        ],
+        "over30": 0
+      }
+    },
+    "outliers": [
+      {
+        "batch": 5668,
+        "late": 0,
+        "kind": "SVG",
+        "at": 566802.44646,
+        "elapsed": 21.59533,
+        "handler": null,
+        "ingress": null,
+        "longestOverlap": {
+          "gaps": 0,
+          "gc": 0,
+          "stat": 0,
+          "write": 0,
+          "rename": 0
+        },
+        "spans": {
+          "gaps": [],
+          "gc": [],
+          "stat": [],
+          "write": [],
+          "rename": []
+        }
+      }
+    ]
+  }
+}

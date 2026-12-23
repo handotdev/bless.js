@@ -6,7 +6,7 @@ Local alpha `fafdafb02594` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm
 
 [Full tables and ranges](evidence/bench/alpha-1-r2/SUMMARY.md) · [Recorded trial data](evidence/bench/alpha-1-r2/run.json) · [Raw HTTP samples](evidence/bench/alpha-1-r2/samples/) · [Method and commands](bench/README.md)
 
-Run `npm run docs` and open [Explore the trials](http://127.0.0.1:3100/benchmarks#part-2) to see all five rounds, with selectable workloads, client counts, response times, CPU and memory. The [data check](tools/docs-sync.mjs) reads the same HTTP blocks used for this report.
+Run `npm run docs` and open [Explore the trials](http://127.0.0.1:3100/benchmarks#part-2) to see all five rounds, with selectable workloads, client counts, response times, CPU and memory. Try **Fresh HTML** at 32 clients. The ratio of medians favors Blood, while the median within-round change favors Node. Expand **All values** to inspect each pair. The [data check](tools/docs-sync.mjs) reads the same HTTP blocks used for this report.
 
 ## How the six goals held up
 

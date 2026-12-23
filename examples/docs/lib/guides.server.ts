@@ -127,7 +127,7 @@ const pages: Record<string,Section[]> = {
       "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
     ] },
     { title:"Explore the trials", text:[
-      "Change the workload or client count. Compare the time to the first byte with the time to finish the response. Select a round to see how much the result moved."
+      "Select a round to see its measurements. Median compares the middle result for each engine. Pairing compares Blood with direct Node in each round first, then takes the middle percentage. Watch how the two answers can disagree."
     ] },
     { title:"Repeat the comparison", text:[
       "Start from the checkout with both dependency locks installed, Chrome available and the host quiet. Run `npm run bench`. Every run gets a new directory in `evidence/bench`. Keep the raw trial files with their summaries.",
@@ -135,7 +135,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Know the limits", text:[
       "This is one local interactive fixture. It cannot predict your database, internet latency or deployment. Shared loader hits and misses, fresh SSR, JSON and static responses are measured separately. Production latency uses identity encoding. Browser repaint timing has frame-level resolution.",
-      "Blood adds a private hop to React and can answer small files itself. Measure those paths separately. Direct Node is the control for that tradeoff. Review the sample counts before interpreting p99."
+      "Blood adds a private hop to React and can answer small files itself. Direct Node is the control for that tradeoff. In the separate 16-round repeat in `BENCHMARKS.md`, Blood missed the 5% overhead target for fresh HTML. The poster benefited from direct delivery. Review the sample counts before interpreting p99."
     ] }
   ],
   "/from-next":[

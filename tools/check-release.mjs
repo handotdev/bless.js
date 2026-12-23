@@ -100,6 +100,7 @@ assert.ok(headline.includes(saving),'Stale JavaScript comparison in START-HERE.m
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.ok(docs.scans>=18)
+assert.equal(docs.checks.filter(c=>c.combinations===84 && c.changes===420).length,2)
 assert.deepEqual(docs.issues,[])
 assert.equal(docs.chrome,smoke.browser)
 for (const engine of ['blood','node']) {

@@ -70,6 +70,53 @@ async function examples() {
       {files:Object.keys(listings)})
   } finally { await tab.close(); await server.stop() }
 }
+// Reconstruct every pair from the original HTTP blocks. In particular, the
+// five-round p95 ratio and the median within-round ratio can disagree.
+async function readEveryPair(tab,engine,label) {
+  const {http}=json(join(root,'evidence/bench',label,'run.json'))
+  const workload=tab.getByRole('combobox',{name:'Workload'})
+  const clients=tab.getByRole('combobox',{name:'Clients'})
+  const measurement=tab.getByRole('combobox',{name:'Measurement'})
+  const metric={
+    first:r=>r.ttfb.p95,median:r=>r.ttfb.p50,tail:r=>r.ttfb.p99,end:r=>r.complete.p95,
+    rate:r=>r.okPerSecond,cpu:r=>1000*r.cost.cpuMs/r.count,rss:r=>r.cost.rssMiB
+  }
+  const compare=(shown,expected)=>{
+    if(Math.abs(expected)<0.05) assert.equal(shown,'≈0%')
+    else {
+      assert.match(shown,/^[+−][\d,]+\.\d%$/)
+      const n=Number(shown.slice(0,-1).replaceAll(',','').replace('−','-'))
+      assert.ok(Math.abs(n-expected)<=0.050001,shown+' compared with '+expected)
+    }
+  }
+  await tab.getByRole('button',{name:'Median'}).click()
+  await tab.getByLabel('Bless only').uncheck()
+  let combinations=0
+  for (const count of [1,32]) {
+    await clients.selectOption(String(count))
+    for (const key of ['ssr','json','static','wave','hit','miss']) {
+      await workload.selectOption(key)
+      const rows=http.filter(row=>row.workload===key&&row.concurrency===count)
+      assert.equal(rows.length,15)
+      for (const [name,value] of Object.entries(metric)) {
+        await measurement.selectOption(name)
+        const differences=Array.from({length:5},(_,i)=>{
+          const read=id=>value(rows.find(row=>row.index===i&&row.engine===id))
+          return (read('blood')-read('node'))*100/read('node')
+        })
+        const cells=await tab.locator('details tbody td:last-child').allTextContents()
+        assert.equal(cells.length,5)
+        cells.forEach((s,i)=>compare(s,differences[i]))
+        const [wins,middle]=await tab.locator('[data-pairs] strong').allTextContents()
+        assert.equal(wins,differences.filter(v=>name==='rate'?v>0:v<0).length+' of 5')
+        compare(middle,differences.sort((x,y)=>x-y)[2])
+        combinations++
+      }
+    }
+  }
+  assert.equal(combinations,84)
+  check(engine+' verified paired directions, medians and every displayed round change',{combinations,changes:combinations*5})
+}
 async function site(engine) {
   const server=await serve(docs,{engine})
   const tab=await browser.newPage({viewport:{width:1440,height:960}})
@@ -154,6 +201,7 @@ async function site(engine) {
         await tab.locator('summary').click()
         assert.equal(await tab.locator('details tbody tr').count(),5)
         await clean('/benchmarks · expanded')
+        await readEveryPair(tab,engine,all.run)
         check(engine+' reproduced the median and an individual trial from the archived HTTP blocks')
       }
       await tab.locator('a.next').click()
