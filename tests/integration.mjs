@@ -9,12 +9,13 @@ import { root, cli, digest, build, serve, explain, eventually, watchErrors, json
 const stamp = 'BLESS_PRIVATE_6c9a42_fixture'
 const shopStamp = 'BLESS_SHOP_SERVER_ONLY_7f4219'
 const dataHeader = { Accept:'application/vnd.bless+json' }
-const local = join(root,'.work')
+const local = process.env.BLESS_TEST_TREE ?? join(root,'.work')
 mkdirSync(local,{recursive:true})
 const dir = mkdtempSync(join(local,'accept-'))
 const reportDir = join(root,'evidence/integration')
 mkdirSync(reportDir,{recursive:true})
 const report = { started:new Date(), node:process.version, platform:process.platform, arch:process.arch,
+  runtime:process.env.BLESS_TEST_SHA ?? 'working tree',
   engines:process.argv.slice(2).length ? process.argv.slice(2) : ['blood','node'], checks:[], passed:false }
 const check = (engine, name, extra={}) => {
   report.checks.push({engine,name,...extra})
@@ -39,10 +40,11 @@ function copyApp(source, name) {
 function checkFiles(app, target, marker) {
   const directory = join(app,'.bless',target)
   const manifest = json(join(directory,'manifest.json'))
-  const out = join(directory,'server')
+  const run = target === 'dev' && readdirSync(join(app,'.bless')).find(f=>f.startsWith('run-'))
+  const out = run ? join(app,'.bless',run,'dev','server') : join(directory,'server')
   assert.ok(readdirSync(out).some(file=>text(join(out,file)).includes(marker)), 'Marker must really be present on the server.')
   for (const asset of manifest.assets) {
-    if (target !== 'dev' || asset.kind !== 'asset') privateCheck(readFileSync(join(directory,asset.file)),asset.path)
+    if (target !== 'dev' || asset.kind !== 'asset') privateCheck(readFileSync(join(target==='dev' ? app : directory,asset.file)),asset.path)
     assert.ok(!asset.path.endsWith('.map'))
     if (target !== 'dev' && asset.path.endsWith('.js')) assert.doesNotMatch(text(join(directory,asset.file)),/sourceMappingURL=|catalog\.server\.[tj]s/)
   }
@@ -69,7 +71,7 @@ async function requestChecks(app, server, engine, dev) {
     const body = await response.text()
     privateCheck(body,asset.path)
     if (asset.path.endsWith('.js')) assert.doesNotMatch(body,/sourceMappingURL=|catalog\.server\.[tj]s/)
-    if (!dev) assert.match(response.headers.get('cache-control'),/immutable/)
+    if (!dev) assert.match(response.headers.get('cache-control'),asset.kind==='public'? /must-revalidate/ : /immutable/)
     if (asset.path === manifest.boot && !dev) {
       assert.equal(response.headers.get('content-encoding'),'gzip')
       assert.match(response.headers.get('vary'),/Accept-Encoding/i)
@@ -220,7 +222,7 @@ export async function main() {
       const server = await serve(app,{engine,env:testEnv})
       try {
         await requestChecks(app,server,engine,false)
-        await cacheProof(server,engine)
+        await Promise.all([cacheProof(server,engine), historyProof(app,server,engine,browser), deadlineProof(server,engine)])
         await checkRestart(app,server,engine,testEnv)
       } finally { await server.stop() }
       const devApp = copyApp('tests/fixture','editing '+engine)
@@ -233,6 +235,7 @@ export async function main() {
       try {
         await shopChecks(shop,shopServer,engine,browser)
       } finally { await shopServer.stop() }
+      await deploymentChecks(shop,engine,testEnv)
     }
     report.passed = true
   } catch (error) {
@@ -242,7 +245,8 @@ export async function main() {
     await browser?.close()
     rmSync(dir,{recursive:true,force:true})
     report.finished = new Date()
-    writeFileSync(join(reportDir,report.engines.join('-')+'.json'),JSON.stringify(report,null,2)+'\n')
+    const prefix = process.env.BLESS_TEST_SHA ? 'packed-' : ''
+    writeFileSync(join(reportDir,prefix+report.engines.join('-')+'.json'),JSON.stringify(report,null,2)+'\n')
   }
 }
 
@@ -252,7 +256,7 @@ async function editing(app,server,engine,browser) {
   tab.setDefaultTimeout(9000)
   const path = join(app,'app/page.tsx')
   const original = text(path)
-  const binary = join(root,'packages/blessjs/bin','bless-'+process.platform+'-'+process.arch)
+  const binary = join(dirname(cli),'bless-'+process.platform+'-'+process.arch)
   const before = digest(binary)
   const heading = str=>tab.getByRole('heading',{name:str,exact:true}).waitFor()
   const edit = code=>writeFileSync(path,code)
@@ -372,7 +376,9 @@ async function shopChecks(app,server,engine,browser) {
     const session = await page.evaluate(()=>window.shopSession = Math.random())
     await page.getByLabel('List view').click()
     await page.getByLabel('Search records').fill('Blue')
-    assert.equal(new URL(page.url()).searchParams.get('q'),'Blue')
+    await page.waitForURL(url=>url.searchParams.get('q')==='Blue')
+    assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.get('q')),'Blue')
+    assert.equal(await page.locator('li[data-slug]').count(),1)
     const opened = page.context().waitForEvent('page',{timeout:6000})
     await link.click({modifiers:[process.platform==='darwin'?'Meta':'Control']})
     const second = await opened
@@ -498,6 +504,83 @@ async function shopChecks(app,server,engine,browser) {
     console.error('Shop diagnostic',server.logs().slice(-1000),page.url(),await page.locator('body').innerText().then(s=>s.slice(0,350)).catch(()=>''),errors)
     throw error
   } finally { await Promise.all([page.close(),guest.close(),noJS.close()]) }
+}
+
+async function historyProof(app,server,engine,browser) {
+  const tab = await browser.newPage()
+  const errors = watchErrors(tab)
+  const visit = async slug => {
+    await tab.goto(server.url+'/records/'+slug)
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+  }
+  const home = async () => {
+    await tab.getByRole('link',{name:'Home'}).click()
+    await tab.getByRole('heading',{name:'Records'}).waitFor()
+  }
+  tab.setDefaultTimeout(5000)
+  try {
+    await visit('slow')
+    const token = await tab.evaluate(()=>window.historyProof = Math.random())
+    await home()
+    const pending = tab.waitForRequest(request=>request.url().endsWith('/records/slow') && request.resourceType()==='fetch')
+    await tab.evaluate(()=>history.back())
+    await pending
+    await tab.evaluate(()=>history.forward())
+    await tab.waitForURL(server.url+'/')
+    await wait(700)
+    assert.equal(tab.url(),server.url+'/')
+    assert.equal(await tab.title(),'Records')
+    assert.equal(await tab.locator('h1').innerText(),'Records')
+    assert.equal(await tab.locator('#bless').getAttribute('aria-busy'),null)
+    assert.equal(await tab.evaluate(()=>window.historyProof),token)
+    await visit('return')
+    await home()
+    await tab.context().addCookies([{name:'redirectBack',value:'yes',url:server.url}])
+    await tab.evaluate(()=>history.back())
+    await tab.getByRole('heading',{name:'blue-hour'}).waitFor()
+    assert.equal(tab.url(),server.url+'/records/blue-hour')
+    assert.equal(await tab.title(),'blue-hour')
+    assert.equal(await tab.locator('#bless').getAttribute('aria-busy'),null)
+    assert.equal(explain(app,'/records/cover.svg').build.kind,'public')
+    for (const [name,path] of [['Cover','/records/cover.svg'],['API','/api/proof']]) {
+      await visit('blue-hour')
+      const kinds = []
+      const capture = req => { if (req.url()===server.url+path) kinds.push(req.resourceType()) }
+      tab.on('request',capture)
+      await tab.getByRole('link',{name}).click()
+      await tab.waitForURL(server.url+path)
+      tab.off('request',capture)
+      assert.deepEqual(kinds,['document'])
+    }
+    assert.deepEqual(errors,[])
+    check(engine,'Slow Back then Forward, redirected Back and single native visits for public and API links')
+  } finally { await tab.close() }
+}
+
+async function deadlineProof(server,engine) {
+  const before = (await (await server.get('/api/proof')).json()).cancelled
+  const start = performance.now()
+  const response = await server.get('/api/proof?mode=stall')
+  assert.equal(response.status,504)
+  assert.match(await response.text(),/Request timed out/)
+  await eventually(async()=> (await (await server.get('/api/proof')).json()).cancelled > before)
+  check(engine,'Nine-second handler deadline aborts stalled work, then accepts the next request',
+    {ms:Math.round(performance.now()-start)})
+}
+
+async function deploymentChecks(app,engine,env) {
+  const origin = 'https://records.example'
+  const server = await serve(app,{engine,env:{...env,BLESS_ORIGIN:origin}})
+  try {
+    const save = referrer=>server.get('/api/records',{method:'POST',headers:{Origin:referrer,
+      'Content-Type':'application/json','X-Forwarded-Proto':'http','X-Forwarded-Host':'ignored.example'},
+      body:JSON.stringify({slug:'blue-hour',saved:true})})
+    assert.equal((await save('https://other.example')).status,400)
+    const response = await save(origin)
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('set-cookie'),/; Secure/)
+    check(engine,'Pinned public origin honors HTTPS cookies and refuses foreign writes on loopback')
+  } finally { await server.stop() }
 }
 
 await main()

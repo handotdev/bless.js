@@ -25,10 +25,18 @@ export function describe(root, target) {
   if (!path) throw new Error('Pass a local absolute path such as /records/blue-hour. No request was made.')
   const directory = selectedDirectory(root)
   const build = readBuild(directory)
+  const files = new Map(build.assets.map(asset => [asset.path, asset]))
+  const asset = files.get(path)
+  if (asset) return { build: {
+    id:build.id, mode:build.dev ? 'development' : 'production',
+    kind:asset.kind, route:asset.path, file:asset.file, layouts:[],
+    precedence:'Static file before dynamic routes', serverOnly:[], loader:false,
+    asset:{ type:asset.type, bytes:asset.bytes, wireBytesWithGzip:asset.compressed ? asset.gzip : asset.bytes },
+    cache:{ seconds:null, source:asset.kind === 'public' ? 'public/' : 'fingerprinted build output', policy:asset.cache, invalidation:null }
+  }, observed:null }
   const found = router(build.routes)(path)
   if (!found) throw new Error('No page or API matches this path. Check app/ and run bless build after adding routes.')
   const { route } = found
-  const files = new Map(build.assets.map(asset => [asset.path, asset]))
   const chunks = (route.js ?? []).map(path => {
     const asset = files.get(path)
     const gzip = asset.gzip ?? gzipSync(readFileSync(join(directory, asset.file)), { level: 6 }).length
@@ -59,6 +67,11 @@ export function describe(root, target) {
 export function formatExplanation({ build: b, observed: t }) {
   const lines = [`✦ Bless  ${b.route}     ${b.mode} · ${b.id.slice(0, 8)}`,
     '', 'BUILD', `  ${b.file}  ·  ${b.precedence}`]
+  if (b.asset) return [...lines,
+    `  File     ${b.asset.type} · ${bytes(b.asset.bytes)} · ${bytes(b.asset.wireBytesWithGzip)} with gzip accepted`,
+    `  Policy   ${b.cache.policy}`, '',
+    'STATIC FILE  ·  No React loader or renderer trace. No request was sent.'
+  ].join('\n')
   if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
   if (b.loader || b.serverOnly.length) lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...b.serverOnly].join('  '))
   const browser = b.browser

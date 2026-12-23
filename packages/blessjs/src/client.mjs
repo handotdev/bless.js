@@ -124,13 +124,19 @@ async function navigate(url, mode = 'push') {
   main.setAttribute('aria-busy', 'true')
   let error, nextParts, snapshot, dest = url
   try {
+    const match = await readIndex(shown.index)
+    if (signal.aborted) return
+    const path = pathname(url.pathname)
+    const route = path && match?.(path)?.route
+    if (route && !route.modules) {
+      // A public file or API route can shadow a dynamic page. Hand it to
+      // the browser once, without executing the page or issuing a data GET.
+      if (mode === 'push') location.assign(url)
+      else location.replace(url)
+      return
+    }
     const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
-    const prediction = readIndex(shown.index).then(match => {
-      const path = pathname(url.pathname)
-      const route = path && match?.(path)?.route
-      if (!route) return null
-      return loadModules(route).then(parts => ({ route, parts }))
-    }).catch(() => null)
+    const prediction = route ? loadModules(route).then(parts => ({ route, parts })).catch(() => null) : null
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)
@@ -144,6 +150,7 @@ async function navigate(url, mode = 'push') {
       error = snapshot.error
       if (!error && !snapshot.route) { if (!signal.aborted) location.assign(dest); return }
     }
+    if (signal.aborted) return
     if (!error) {
       const css = styles(snapshot.route.css)
       const predicted = await prediction

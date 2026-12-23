@@ -1,0 +1,43 @@
+{
+  "started": "2026-12-23T07:56:30.187Z",
+  "base": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "name": "bless-runout:5e4b4e46e95f",
+  "dockerfile": "9d0e6e233324d88fa1c1bf8490fde088536051b168707fcee399f491c1cf3eac",
+  "artifacts": [
+    {
+      "file": "bless-darwin-arm64",
+      "sha256": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1"
+    },
+    {
+      "file": "bless-linux-arm64",
+      "sha256": "b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c"
+    }
+  ],
+  "framework": "5e4b4e46e95fdef959925a70bfc78d316a77694827f94525c60ad8f4cca24874",
+  "generator": "4823107c4cf7df5f6e510b68f190766459ff6735efee72e5c65590ed37cd6339",
+  "checks": [
+    "Uncached Linux arm64 app build, type check and production dependency install",
+    "Verified native checksum, nonroot runtime and absence of app sources, vendor and dev tools",
+    "Chrome hydrated a direct visit, saved a pick in SQLite, reloaded and navigated. An independent session stayed empty.",
+    "Public SVG bytes, missing record and in-container request explanation matched the running image",
+    "Stopped and removed the disposable loopback container"
+  ],
+  "passed": true,
+  "docker": "29.4.1",
+  "buildCommand": "docker build --no-cache --platform linux/arm64 --progress=plain --tag bless-runout:5e4b4e46e95f .",
+  "buildMs": 6811,
+  "image": {
+    "id": "sha256:1f9190eaeb020e4669cf9ba3ee27d5dc2525feaf042acb25dfffceeddc6e6a46",
+    "platform": "linux-arm64",
+    "bytes": 94701995,
+    "user": "node"
+  },
+  "inside": {
+    "uid": 1000,
+    "version": "v22.18.0",
+    "absent": true
+  },
+  "chrome": "159.0.8154.113",
+  "build": "f2f89d6899bd4c43",
+  "finished": "2026-12-23T07:56:39.278Z"
+}

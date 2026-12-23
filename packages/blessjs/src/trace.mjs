@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const key = target => createHash('sha256').update(target).digest('hex')
@@ -7,6 +7,8 @@ export const roundMs = number => number == null ? null : Math.round(number * 100
 
 export function traceLog(directory, id) {
   const file = join(directory, 'requests.json')
+  const manifest = join(directory, 'manifest.json')
+  const inode = statSync(manifest, { throwIfNoEntry:false })?.ino
   let queue
   const entries = new Map()
   function flush() {
@@ -14,8 +16,9 @@ export function traceLog(directory, id) {
     clearTimeout(queue)
     queue = undefined
     try {
+      if (inode && statSync(manifest).ino !== inode) return
       const tmp = file + '.' + process.pid
-      writeFileSync(tmp, JSON.stringify({ build: id, entries: Object.fromEntries(entries) }), { mode: 0o600 })
+      writeFileSync(tmp, JSON.stringify({ build: id, entries: Object.fromEntries(entries) }), { mode: 0o600, flag:'wx' })
       renameSync(tmp, file)
     } catch {
       // An app may run from a read-only build. Diagnostics must never fail a request.

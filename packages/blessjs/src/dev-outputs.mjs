@@ -17,7 +17,7 @@ export function devOutputs(root, dir, results, previous) {
   }
   const sizes = new Map()
   return {
-    browser, sizes,
+    root, browser, sizes,
     asset(path, file) {
       const contents = browser.get(file)
       const entry = { path, kind:'asset', file, type:mime(file), bytes:contents.length, cache:'no-store' }

@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, symlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { splitPage } from '../packages/blessjs/src/split.mjs'
 import { compiler, buildApp } from '../packages/blessjs/src/build.mjs'
-import { describe } from '../packages/blessjs/src/explain.mjs'
+import { describe, formatExplanation } from '../packages/blessjs/src/explain.mjs'
+import { outputRoot } from '../packages/blessjs/src/manifest.mjs'
+import { publicOrigin } from '../packages/blessjs/src/origin.mjs'
 import { root, text, digest, json } from './support.mjs'
 
 function temp(t) {
@@ -23,6 +25,94 @@ function temp(t) {
 
 const sample = text('tests/fixture/app/page.tsx')
 const marker = 'BLESS_PRIVATE_6c9a42_fixture'
+
+test('reserved destructuring is diagnosed before a private value can become a public export', () => {
+  for (const pattern of ['{ load }', '{ loader: load }', '{ nested: { load = () => 0 } }',
+     '[, load]', '[...load]', '{ x, ...cache }', '{ cache }']) {
+    const source = `export const ${pattern} = getPrivate("${marker}")\nexport default () => null`
+    assert.throws(()=>splitPage(source,'app/page.tsx'),error=>{
+      assert.match(error.message,/app\/page\.tsx:1:\d+ — Declare load and cache directly/)
+      assert.match(error.message,/export const load/)
+      assert.ok(!error.message.includes(marker))
+      return true
+    })
+  }
+  const alias = splitPage(`const read = () => "${marker}"; export { read as load }; export default () => null`)
+  assert.deepEqual(alias.exports,['load'])
+  assert.ok(!alias.code.includes(marker))
+})
+
+test('resolved siblings, symlinks, JSON imports and client side effects respect the server boundary', async t => {
+  const {dir,put} = temp(t)
+  const app = join(dir,'site')
+  put('site/tsconfig.json',text('tests/fixture/tsconfig.json'))
+  put('shared/db.server.ts',`export const title = "${marker}"`)
+  put('shared/plain.ts','export const title = "safe"')
+  put('site/app/page.tsx','import {title} from "../../shared/bridge"; export default () => <p>{title}</p>')
+  put('shared/bridge.ts','export { title } from "./db.server"')
+  const c = compiler(app,join(app,'.bless/test'))
+  t.after(()=>c.dispose())
+  await assert.rejects(c.run(),error=>{
+    assert.match(error.message,/shared\/bridge\.ts:1:\d+/)
+    assert.match(error.message,/app\/page.tsx → ..\/shared\/bridge.ts → .*db.server/)
+    assert.match(error.message,/Move the import and its use into load/)
+    assert.ok(!error.message.includes(marker))
+    return true
+  })
+  put('shared/bridge.ts','export { title } from "./plain"')
+  const result = await c.run()
+  assert.ok(result.assets.every(f=>!text(join(app,'.bless/test',f.file)).includes(marker)))
+  symlinkSync('db.server.ts', join(dir,'shared/alias.ts'))
+  put('shared/bridge.ts','export { title } from "./alias"')
+  await assert.rejects(c.run(),/belongs on the server|Server-only/)
+  put('shared/secret.server.json',JSON.stringify({title:marker}))
+  symlinkSync('secret.server.json', join(dir,'shared/data.json'))
+  put('shared/bridge.ts','import data from "./data.json"; export const title = data.title')
+  await assert.rejects(c.run(),/belongs on the server|Server-only/)
+})
+
+test('explain and browser index select public files and API routes before a parameter', async t => {
+  const {dir,put} = temp(t)
+  put('public/mark.svg','<svg/>')
+  put('app/[slug]/page.tsx','export const load = () => 42; export default () => <h1>Page</h1>')
+  put('app/check/route.ts','export const GET = () => new Response("ok")')
+  const folder = join(dir,'.bless/build')
+  const c = compiler(dir,folder)
+  t.after(()=>c.dispose())
+  const manifest = await c.run()
+  const facts = describe(dir,'/mark.svg?rev=2')
+  assert.equal(facts.build.file,'public/mark.svg')
+  assert.equal(facts.build.loader,false)
+  assert.equal(facts.build.asset.bytes,6)
+  assert.equal(facts.observed,null)
+  assert.match(formatExplanation(facts),/STATIC FILE/)
+  assert.equal(describe(dir,'/check').build.kind,'api')
+  assert.equal(describe(dir,'/page').build.loader,true)
+  const entries = json(join(folder,manifest.assets.find(a=>a.path===manifest.index).file))
+  assert.deepEqual(entries.filter(r=>!r.modules).map(r=>r.pattern).sort(),['/check','/mark.svg'])
+  assert.ok(!JSON.stringify(entries).includes('route.ts'))
+})
+
+test('output roots reject symlinks even if a target does not exist', t => {
+  const {dir} = temp(t)
+  for (const name of ['.bless','.bless/dev','.bless/build']) {
+    mkdirSync(dirname(join(dir,name)),{recursive:true})
+    const path = join(dir,name)
+    symlinkSync(join(dir,'outside'),path,'dir')
+    assert.throws(()=>outputRoot(dir,name.endsWith('dev') ? 'dev' : 'build'),/symlink/)
+    assert.ok(!existsSync(join(dir,'outside')))
+    rmSync(path)
+  }
+})
+
+test('deployments can pin one canonical origin and reject URLs with extra parts', () => {
+  assert.equal(publicOrigin(undefined),undefined)
+  assert.equal(publicOrigin('https://RECORDS.example:443/'),'https://records.example')
+  assert.equal(publicOrigin('http://[::1]:1234'),'http://[::1]:1234')
+  for (const value of ['', 'example.org','https://host/a','https://host?','https://host#frag','https://user@host',
+    'file:///a','https://example.com:66000','http://example.com\\bad','https://example.com extra'])
+    assert.throws(()=>publicOrigin(value),/BLESS_ORIGIN must/)
+})
 
 test('the exact typed page from the brief stays executable', () => {
   assert.equal(digest('tests/fixture/app/page.tsx'), 'fb2f610021b091a931e1833b01fb0aa335b53b6f5ff5f0ae3d228060f7238d39')

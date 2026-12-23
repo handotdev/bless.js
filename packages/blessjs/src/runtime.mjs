@@ -9,6 +9,7 @@ import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
 import { serialize } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
+import { publicOrigin } from './origin.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_BODY = 1024 * 1024
@@ -16,7 +17,7 @@ const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer'])
 const invalidation = Symbol.for('bless.invalidate')
 
-async function toRequest(req, signal) {
+async function toRequest(req, signal, origin) {
   const host = req.headers.host || 'localhost'
   if (!/^(?:\[[0-9a-f:]+\]|[a-z0-9._-]+)(?::\d{1,5})?$/i.test(host)) throw new Response(null, { status: 400 })
   const headers = new Headers()
@@ -35,7 +36,7 @@ async function toRequest(req, signal) {
     }
     body = Buffer.concat(parts)
   }
-  try { return new Request(`http://${host}${req.url}`, { method: req.method, headers, body, signal }) }
+  try { return new Request((origin ?? 'http://' + host) + req.url, { method: req.method, headers, body, signal }) }
   catch { throw new Response(null, { status: 400 }) }
 }
 
@@ -46,15 +47,20 @@ function apiMethods(module) {
   return available
 }
 
-function appState(directory, manifest, engine) {
+function appState(directory, manifest, engine, metadata) {
   const match = router(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
   if (manifest.memory) {
-    for (const entry of assets.values()) entry.raw = manifest.memory.browser.get(entry.file.slice(directory.length + 1))
+    for (const entry of assets.values()) {
+      const path = entry.file.slice(directory.length + 1)
+      if (entry.kind === 'public') entry.file = join(manifest.memory.root, path)
+      else entry.raw = manifest.memory.browser.get(path)
+    }
   }
   const cache = new DataCache()
-  const log = traceLog(directory, manifest.id)
+  const log = traceLog(metadata, manifest.id)
+  const origin = publicOrigin(process.env.BLESS_ORIGIN)
   const modules = new Map()
   function select(req, path) {
     if (engine === 'node') return match(path)
@@ -71,11 +77,11 @@ function appState(directory, manifest, engine) {
     }
     return modules.get(route.id)
   }
-  return { manifest, cache, log, select, assets, loadModules }
+  return { manifest, cache, log, select, assets, loadModules, origin }
 }
 
-export function startRuntime({ directory, manifest, engine, changes }) {
-  let state = appState(directory, manifest, engine)
+export function startRuntime({ directory, manifest, engine, changes, metadata = directory }) {
+  let state = appState(directory, manifest, engine, metadata)
   globalThis[invalidation] = () => state.cache.clear()
   let active = 0
   const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 10000,
@@ -104,7 +110,7 @@ export function startRuntime({ directory, manifest, engine, changes }) {
     server,
     update(next) {
       const previous = state
-      state = appState(directory, next, engine)
+      state = appState(directory, next, engine, metadata)
       previous.log.flush()
       previous.cache.clear()
     },
@@ -160,7 +166,7 @@ async function handle(req, res, app, engine, signal, changes) {
   }
   try {
     const beforeImport = performance.now()
-    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal)])
+    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
     const page = components.at(-1)

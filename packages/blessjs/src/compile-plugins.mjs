@@ -6,7 +6,8 @@ import { transform as transformCSS } from 'lightningcss'
 import { splitPage } from './split.mjs'
 import { hash } from './routes.mjs'
 
-const serverOnly = /(?:^|[./])server(?:\.[cm]?[jt]sx?)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
+const serverOnly = /(?:^|[./])server(?:\.[a-z0-9]+)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
+const application = path => !path.includes('/node_modules/')
 const local = (root, path) => path.startsWith(root + sep) && !path.includes('/node_modules/')
 const codeFile = /\.[cm]?[jt]sx?$/
 
@@ -52,9 +53,9 @@ export function clientBoundary(root, pageFiles, dev, policies) {
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path
-      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly.test(name)) && local(root, args.importer))
+      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly.test(name)) && application(args.importer))
         return importError(root, args, parents, name)
-      if (!local(root, args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
+      if (!application(args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
       if (['react','react-dom','react/jsx-runtime','react/jsx-dev-runtime','blessjs'].includes(name)) return
       // Keep esbuild's resolver on its native path for ordinary relative imports.
       // Only the diagnostic needs a parent pointer. onLoad still guards the
@@ -71,11 +72,11 @@ export function clientBoundary(root, pageFiles, dev, policies) {
       if (!parents.has(result.path)) parents.set(result.path, args.importer)
       return { path: result.path, external: result.external, sideEffects: result.sideEffects, namespace: result.namespace, suffix: result.suffix }
     })
-    build.onLoad({ filter: codeFile }, ({ path }) => {
+    build.onLoad({ filter: /(?:\.[cm]?[jt]sx?$|[./]server\.)/, namespace:'file' }, ({ path }) => {
       // Check the final physical path, including symlinks, workspace packages
       // and imports reached through a shared module outside the app directory.
       if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
-      if (!local(root, path)) return
+      if (!local(root, path) || !codeFile.test(path)) return
       const file = relative(root, path)
       if (!pageFiles.has(file) && !dev) return
       const original = readFileSync(path, 'utf8')

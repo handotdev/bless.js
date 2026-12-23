@@ -2,8 +2,8 @@ import { once } from 'node:events'
 import { startRuntime } from './runtime.mjs'
 import { readBuild } from './manifest.mjs'
 
-const [directory, socket] = process.argv.slice(2)
-const runtime = startRuntime({ directory, manifest: readBuild(directory), engine: 'blood' })
+const [directory, socket, metadata] = process.argv.slice(2)
+const runtime = startRuntime({ directory, metadata, manifest: readBuild(directory), engine: 'blood' })
 let stopping = false
 async function stop() {
   if (stopping) return

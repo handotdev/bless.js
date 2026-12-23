@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { spawn, fork } from 'node:child_process'
-import { readBuild, writeNativeRoutes } from './manifest.mjs'
+import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
+import { publicOrigin } from './origin.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const binary = join(here, '..', 'bin', `bless-${process.platform}-${process.arch}`)
@@ -39,11 +40,14 @@ async function stopChild(child) {
 export async function serve({ root, dev, engine, port, host }) {
   if (engine === 'blood' && !existsSync(binary))
     throw new Error(`No bundled Blood listener for ${process.platform}-${process.arch}. Use --engine node explicitly or install a tested native build.`)
-  const out = join(root, '.bless')
-  mkdirSync(out, { recursive: true })
-  const directory = join(out, dev ? 'dev' : 'build')
-  if (!dev) readBuild(directory)
+  publicOrigin(process.env.BLESS_ORIGIN)
+  const mode = dev ? 'dev' : 'build'
+  const out = outputRoot(root, mode)
+  const metadata = join(out, mode)
+  if (dev) mkdirSync(metadata, {recursive:true,mode:0o700})
+  else readBuild(metadata)
   const run = mkdtempSync(join(out, 'run-'))
+  const directory = join(run,mode)
   // Relative socket names also work with deeply nested project paths.
   const socket = relative(root, join(run, 'http.sock'))
   const table = join(run, 'routes.tsv')
@@ -74,7 +78,7 @@ export async function serve({ root, dev, engine, port, host }) {
   async function startWorker() {
     if (stopping) return
     if (existsSync(socket)) unlinkSync(socket)
-    const proc = renderer = fork(join(here, 'renderer.mjs'), [directory, socket], {
+    const proc = renderer = fork(join(here, 'renderer.mjs'), [directory, socket, metadata], {
       cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: []
     })
     await waitFor(proc, once(proc, 'message'), 'React renderer')
@@ -90,6 +94,7 @@ export async function serve({ root, dev, engine, port, host }) {
   }
   async function onBuild(manifest, changes) {
     if (cancelled || stopping) return
+    if (dev) renameSync(join(directory,'manifest.json'), join(metadata,'manifest.json'))
     if (engine === 'blood') writeNativeRoutes(table, directory, manifest)
     if (runtime) return runtime.update(manifest)
     if (engine === 'blood' && !dev) {
@@ -97,7 +102,7 @@ export async function serve({ root, dev, engine, port, host }) {
     } else {
       const { startRuntime } = await import('./runtime.mjs')
       if (cancelled) return
-      runtime = startRuntime({ directory, manifest, engine, changes })
+      runtime = startRuntime({ directory, metadata, manifest, engine, changes })
       if (engine === 'blood') runtime.server.listen(socket)
       else runtime.server.listen(port, host)
       await once(runtime.server, 'listening')
@@ -118,7 +123,10 @@ export async function serve({ root, dev, engine, port, host }) {
     if (dev) {
       const { development } = await import('./dev.mjs')
       dispose = await development(root, directory, onBuild)
-    } else await onBuild(readBuild(directory))
+    } else {
+      pinBuild(metadata,directory)
+      await onBuild(readBuild(directory))
+    }
     if (cancelled) return stop()
     if (stopping) return
     ready = true

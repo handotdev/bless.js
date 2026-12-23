@@ -1,11 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync, lstatSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
 import { discover, hash } from './routes.mjs'
 import { devOutputs } from './dev-outputs.mjs'
+import { outputRoot } from './manifest.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, styles } from './compile-plugins.mjs'
 
@@ -21,13 +22,6 @@ export function diagnostic(error) {
     const fix = text.startsWith('Could not resolve') ? '. Check the path or install the dependency in this project.' : ''
     return at + text + fix
   }).join('\n')
-}
-
-export function outputRoot(root) {
-  const path = join(root, '.bless')
-  if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error('Use a local directory for .bless, not a symlink.')
-  mkdirSync(path, { recursive: true })
-  return path
 }
 
 function typeCheck(root) {
@@ -157,7 +151,10 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
 
-  const index = JSON.stringify(routes.map(r => r.browser).filter(Boolean))
+  const index = JSON.stringify([
+    ...routes.map(r => r.browser ?? { pattern:r.pattern }),
+    ...manifest.publicFiles.map(f => ({ pattern:f.path }))
+  ])
   const indexName = `routes-${hash(index)}.json`
   if (memory) {
     const file = 'client/' + indexName
@@ -168,6 +165,13 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
     assets.push(inventory(url(indexName), 'asset', 'client/' + indexName, dir, dev))
   }
   for (const { file, path } of manifest.publicFiles) {
+    if (dev) {
+      // The public input tree was checked during discovery. Keep its bytes
+      // out of the compiler's per-save copying and compression work.
+      assets.push(inventory(path, 'public', file, root, true))
+      continue
+    }
+    if (file.endsWith('.bless-gzip')) throw new Error(`Rename ${file}. The .bless-gzip extension is reserved for compressed public files.`)
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     cpSync(join(root, file), join(dir, file))
     assets.push(inventory(path, 'public', file, dir, dev))
@@ -211,7 +215,7 @@ export function compiler(root, dir, dev = false) {
 
 export async function buildApp(root) {
   const start = performance.now()
-  const out = outputRoot(root)
+  const out = outputRoot(root, 'build')
   const stage = mkdtempSync(join(out, 'stage-'))
   const build = compiler(root, stage)
   try {

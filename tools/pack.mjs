@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 import './stage.mjs'
@@ -8,6 +8,7 @@ import './stage.mjs'
 const home = process.cwd()
 const output = resolve('artifacts')
 const runtime = resolve('packages/create-bless/runtime')
+mkdirSync(resolve('.work'),{recursive:true})
 const staging = mkdtempSync(resolve('.work/pack-'))
 const env = {
   PATH: process.env.PATH, HOME: staging, npm_config_cache: join(home, '.work/npm'),
@@ -31,18 +32,23 @@ try {
   assert.ok(framework.files.includes(`bin/bless-${process.platform}-${process.arch}`))
   const vendor = join(runtime,'blessjs.tgz')
   copyFileSync(join(staging, framework.file), vendor)
-  const fixture = join(staging,'starter')
-  mkdirSync(join(fixture,'vendor'),{recursive:true})
-  copyFileSync(vendor, join(fixture,'vendor/blessjs.tgz'))
-  copyFileSync('packages/create-bless/template/package.json', join(fixture,'package.json'))
-  npm(fixture, ['install','--package-lock-only','--workspaces=false'])
-  const lock = JSON.parse(readFileSync(join(fixture,'package-lock.json')))
-  assert.equal(lock.packages['node_modules/blessjs'].resolved, 'file:vendor/blessjs.tgz')
+  // Only the local package's integrity changes between builds. Re-resolving
+  // transitive ranges makes packs depend on the author's npm metadata cache.
+  const lock = JSON.parse(readFileSync('packages/create-bless/locked-deps.json'))
+  const pinned = lock.packages['node_modules/blessjs']
+  const core = JSON.parse(readFileSync('packages/blessjs/package.json'))
+  const starter = JSON.parse(readFileSync('packages/create-bless/template/package.json'))
+  for (const field of ['version','dependencies','peerDependencies','engines'])
+    assert.deepEqual(pinned[field],core[field],'Refresh starter dependencies after changing the runtime '+field)
+  for (const field of ['version','dependencies','devDependencies','name'])
+    assert.deepEqual(lock.packages[''][field],starter[field],'Refresh starter dependencies after changing the template '+field)
+  assert.equal(pinned.resolved, 'file:vendor/blessjs.tgz')
+  pinned.integrity = 'sha512-' + createHash('sha512').update(readFileSync(vendor)).digest('base64')
   for (const [key, dependency] of Object.entries(lock.packages)) {
     if (key === '' || key === 'node_modules/blessjs') continue
     assert.ok(key.startsWith('node_modules/') && dependency.resolved?.startsWith('https://registry.npmjs.org/') && dependency.integrity, key)
   }
-  copyFileSync(join(fixture,'package-lock.json'), join(runtime,'starter-lock.json'))
+  writeFileSync(join(runtime,'starter-lock.json'),JSON.stringify(lock,null,2)+'\n')
   const generator = pack('create-bless')
   for (const path of ['runtime/blessjs.tgz','runtime/starter-lock.json','template/app/page.tsx','template/package.json','template/tsconfig.json'])
     assert.ok(generator.files.includes(path), 'Missing ' + path)
