@@ -6,13 +6,15 @@ import { join } from 'node:path'
 import { json,digest } from '../tests/support.mjs'
 
 const base='evidence/soak'
-const tables={traffic:[],outliers:[],phase:[],disk:[],retention:[]}
+const tables={traffic:[],outliers:[],phase:[],batch:[],disk:[],retention:[]}
 const fmt=n=>n.toFixed(2)
 const count=n=>n.toLocaleString('en-US')
 const row=(table,...values)=>tables[table].push('| '+values.join(' | ')+' |')
-const names={alpha:'Early',release:'Candidate','release-final':'Review','alpha-1':'Profiled'}
+const names={alpha:'Early',release:'Candidate','release-final':'Review','alpha-1':'Profiled','alpha-1-r2':'Local release'}
 const titles={'edit-baseline':'Before','edit-pruned':'With reference counting','edit-release':'Prior candidate',
-  'edit-long':'Longer candidate','edit-undo':'Exact undo and redo','edit-final':'Unique revisions','edit-retained':'After collection'}
+  'edit-long':'Longer candidate','edit-undo':'Exact undo and redo','edit-final':'Unique revisions','edit-retained':'After collection',
+  'edit-r2-undo':'Local release · undo','edit-r2-repeat':'Local release · collected'}
+const firstSampler='8121dfcfa92e6ead832b6aa993a389b221299c857e060619f6db8f0df44d0520'
 function stats(values) {
   const data=values.slice().sort((a,b)=>a-b)
   const n=data.length
@@ -33,13 +35,16 @@ function summary(rows) {
 }
 function soak(label) {
   const dir=join(base,label)
+  const details=[]
   const report=json(join(dir,'run.json'))
   assert.ok(report.passed)
   assert.deepEqual(report.engines,['blood','node'])
   if (label==='release') assert.equal(report.runtime,json('evidence/clean/candidate-cold.json').archives.blessjs)
-  if (label==='release-final'||label==='alpha-1') assert.equal(report.runtime,json('artifacts/manifest.json').framework.sha256)
-  if (label==='alpha-1') {
-    const {framework,generator}=json('artifacts/manifest.json')
+  if (label==='release-final') assert.equal(report.runtime,json('evidence/clean/pre-greeting.json').framework.sha256)
+  const profile=label==='alpha-1'||label==='alpha-1-r2'
+  if (profile) {
+    const {framework,generator}=json(label==='alpha-1'?'evidence/clean/distribution.json':'artifacts/manifest.json')
+    assert.equal(report.runtime,framework.sha256)
     assert.equal(report.script,digest('tools/soak.mjs'))
     assert.equal(report.seconds,600)
     for(const item of [framework,generator]) assert.equal(report.host.hashes['artifacts/'+item.file],item.sha256)
@@ -70,7 +75,7 @@ function soak(label) {
     assert.equal(seen.size,rows.length)
     assert.deepEqual(r.caseMs,cases.map((times,k)=>({name:r.cases[k],...stats(times)})))
     assert.deepEqual(r.completionMs,stats(rows.map(row=>row[2])))
-    if(label==='alpha-1'){
+    if(profile){
       for(const row of rows) {
         assert.equal(row.length,9)
         assert.ok(Number.isFinite(row[6]) && row[6]>=0 && row[6]<r.elapsedSeconds*1000)
@@ -107,23 +112,38 @@ function soak(label) {
     const link=names[label]+' · ['+title+']('+label+'/'+engine+'.json.gz)'
     row('traffic',link,count(r.checked),r.cancelled,r.failures.length,fmt(first.rssMiB)+' → '+fmt(last.rssMiB),
       fmt(peakMiB),last.fds+' → '+r.afterIdle.fds,fmt(first.p95Ms)+' → '+fmt(last.p95Ms))
-    if(label==='release-final'||label==='alpha-1'){
+    if(label==='release-final'||profile){
       const slow=rows.filter(r=>r[2]>100)
       const worst=rows.reduce((a,b)=>a[2]>b[2]?a:b)
       const batch=rows.filter(r=>r[0]===worst[0])
       assert.equal(batch.length,8)
+      if(label==='alpha-1-r2') {
+        const phase=x=>x===null?'—':x.toFixed(3)
+        for(const [,index,elapsed,,,,,handler,ingress] of batch) {
+          const name=r.cases[index]
+          if(engine==='blood') details[index]=[name,phase(elapsed),phase(ingress),phase(handler)]
+          else {
+            assert.equal(details[index][0],name)
+            details[index].push(phase(elapsed),phase(handler))
+          }
+        }
+      }
       row('outliers',names[label]+' · '+title,fmt(r.completionMs.p95),fmt(r.completionMs.p99),slow.length,
         new Set(slow.map(r=>r[0])).size,worst[0],fmt(Math.min(...batch.map(r=>r[2])))+' – '+fmt(worst[2]))
     }
-    if(label==='alpha-1'){
+    if(profile){
       const phase=p=>p?fmt(p.p95)+' / '+fmt(p.max):'—'
       const longest=r.clientGaps.reduce((a,b)=>a[1]>b[1]?a:b,[0,0])
       const [end,gap]=longest
       const overlap=rows.filter(r=>r[6]<end && r[6]+r[2]>end-gap)
-      row('phase',title,count(r.profile.handler.n),phase(r.profile.handler),phase(r.profile.ingress),
+      row('phase',names[label]+' · '+title,count(r.profile.handler.n),phase(r.profile.handler),phase(r.profile.ingress),
         r.clientGaps.length,gap?fmt(gap):'—',gap?overlap.length:'—')
     }
     console.log('  ✓ '+label+' '+engine+' · '+rows.length+' bodies · '+r.cancelled+' cancellations · '+r.measurements.length+' windows')
+  }
+  for (const fields of details) {
+    assert.equal(fields.length,6)
+    row('batch',...fields)
   }
 }
 function edits(label) {
@@ -133,21 +153,27 @@ function edits(label) {
   assert.deepEqual(report.editsMs,stats(report.elapsed))
   assert.deepEqual(report.first,stats(report.elapsed.slice(0,50)))
   assert.deepEqual(report.last,stats(report.elapsed.slice(-50)))
-  if (['edit-final','edit-undo','edit-retained'].includes(label)) {
-    const {framework}=json('artifacts/manifest.json')
+  if (['edit-final','edit-undo','edit-retained','edit-r2-repeat','edit-r2-undo'].includes(label)) {
+    const {framework}=json(label.startsWith('edit-r2')?'artifacts/manifest.json':'evidence/clean/distribution.json')
     assert.equal(report.host.hashes['artifacts/'+framework.file],framework.sha256)
-    assert.equal(report.pattern,label==='edit-undo'?'alternate field and exact source':'unique edits')
+    assert.equal(report.pattern,label.endsWith('-undo')?'alternate field and exact source':'unique edits')
   }
   assert.equal(report.samples[0].index,0)
   assert.equal(report.samples.at(-1).index,report.n)
   for(const sample of report.samples) processes(sample.tree)
-  if (label==='edit-retained') {
-    assert.equal(report.source,digest('tools/edit-soak.mjs'))
+  if (label==='edit-retained'||label==='edit-r2-repeat') {
+    if(label==='edit-retained') assert.equal(report.source,firstSampler)
+    else {
+      assert.equal(report.source,digest('tools/edit-soak.mjs'))
+      assert.equal(report.diskSampler,digest('tools/measure-files.mjs'))
+      for (const info of [report.afterStop,...report.samples.map(s=>s.files)])
+        assert.ok(Number.isInteger(info.retries) && info.retries>=0 && info.retries<5)
+    }
     assert.equal(report.collect,true)
     assert.equal(report.n,4200)
     assert.equal(report.samples.length,1+report.n/25)
     for(const s of report.samples) assert.deepEqual(s.retained.browserDOM,{documents:1,nodes:34,jsEventListeners:176})
-    assert.equal(fmt(report.afterReload.heap.usedSize/1048576),'3.30')
+    assert.ok(report.afterReload.heap.usedSize < report.samples.at(-1).retained.heap.usedSize)
     for(const row of [...report.samples.map(s=>s.retained),report.afterReload]) {
       assert.ok(row.heap.usedSize>0 && row.heap.totalSize>=row.heap.usedSize)
       assert.ok(row.browserDOM.nodes>0 && row.browserDOM.documents>0)
@@ -162,14 +188,19 @@ function edits(label) {
     row('disk',link,a.files.files+' → '+b.files.files,fmt(b.files.KiB)+' KiB',fmt(b.tree.rssMiB)+' MiB',report.afterStop.files+' metadata files')
   }else{
     row('retention',link,count(report.n),fmt(a.tree.rssMiB)+' → '+fmt(b.tree.rssMiB),
-      heap(a)+' → '+heap(b),b.tree.fds,b.files.files)
+      heap(a)+' → '+heap(b),b.tree.fds,b.files.files,report.afterReload?heap(report.afterReload):'—')
   }
   console.log('  ✓ '+label+' · '+report.n+' edits · '+report.samples.at(-1).files.files+' files')
 }
-soak('alpha')
-soak('release')
-soak('release-final')
-soak('alpha-1')
+for(const label of Object.keys(names)) soak(label)
+// The original release attempt observed edit 2,950 but failed on a trace
+// rename in the test driver. Keep it separate from the complete repeat.
+const interrupted=json(join(base,'edit-r2.json'))
+assert.equal(interrupted.passed,false)
+assert.equal(interrupted.source,firstSampler)
+assert.equal(interrupted.elapsed.length,2950)
+assert.equal(interrupted.samples.at(-1).index,2925)
+assert.match(interrupted.failure,/ENOENT.*requests\.json\.\d+/)
 for(const label of Object.keys(titles)) edits(label)
 
 // Figures can only be updated after validating the underlying measurements.

@@ -8,23 +8,34 @@ import { comparison } from './options.mjs'
 import { spread,summarize } from './report.mjs'
 import { sha } from './system.mjs'
 
-const dir=join(root,'evidence/bench/alpha-1')
+const dir=join(root,'evidence/bench/alpha-1-r2')
 const loadRun=label=>JSON.parse(readFileSync(join(root,'evidence/bench',label,'run.json'),'utf8'))
 const read=name=>readFileSync(join(dir,name),'utf8')
 const run=JSON.parse(read('run.json'))
 assert.equal(run.status,'checked')
 assert.ok(comparison(run.config))
 assert.equal(run.audit.errors,0)
-const verifyIdentity=(trial,prior=false)=>{
-  const source=prior?'evidence/clean/pre-greeting.json':'artifacts/manifest.json'
+// Only three files in the installed runtime changed between the last two
+// distributions. Confirm the exact boundary and check the old bytes against
+// all six historical runs. Native binaries and production code must match.
+const previous=loadRun('alpha-1')
+const revised=Object.keys(previous.host.hashes).filter(name=>
+  name.startsWith('packages/blessjs/') && previous.host.hashes[name]!==sha(join(root,name))).sort()
+assert.deepEqual(revised,['packages/blessjs/bin/bless.mjs','packages/blessjs/src/dev-outputs.mjs','packages/blessjs/src/dev.mjs'])
+const verifyIdentity=(trial,source='artifacts/manifest.json')=>{
+  const prior=source!=='artifacts/manifest.json'
   const manifest=JSON.parse(readFileSync(join(root,source),'utf8'))
   assert.equal(trial.host.hashes['artifacts/manifest.json'],sha(join(root,source)))
   for (const pkg of [manifest.framework,manifest.generator])
     assert.equal(trial.host.hashes['artifacts/'+pkg.file],pkg.sha256,'Recorded artifact differs · '+pkg.file)
   for (const [name,digest] of Object.entries(trial.host.hashes)) {
-    // The earlier archive has the same runtime. Only the starter's title,
-    // heading and README changed. Match its own inventory for the generator.
-    if(prior && (name==='artifacts/manifest.json'||name==='artifacts/'+manifest.generator.file)) continue
+    // An older package has its own inventory. Its recorded tarball hashes
+    // were checked above, before validating the corresponding source graph.
+    if(prior && name.startsWith('artifacts/')) continue
+    if(prior && revised.includes(name)) {
+      assert.equal(digest,previous.host.hashes[name],name)
+      continue
+    }
     if (/^(artifacts\/|packages\/blessjs\/|package-lock\.json|bench\/(shared\/|next\/|bless\/|fixture\.mjs|http\.mjs|browser\.mjs|run\.mjs))/.test(name))
       assert.equal(sha(join(root,name)),digest,'Release code changed since the benchmark · '+name)
   }
@@ -94,7 +105,7 @@ for (const key of ['ttfb','complete']) for (const c of [1,32]) for (const contro
     pct(ratio(),1),pct(paired.median,1),pct(ratio(primary.at(-1).index),1),
     pct(partial.min,1)+' to '+pct(partial.max,1)])
 }
-const repeat=loadRun('native-a1')
+const repeat=loadRun('native-r2')
 assert.equal(repeat.status,'checked')
 assert.equal(repeat.audit.errors,0)
 assert.equal(repeat.audit.requests,1280000)
@@ -114,7 +125,7 @@ for(const w of ['ssr','static']) for(const c of [1,32]) {
   native.push([w+' · '+c,med(blood,'ttfb').toFixed(3),med(node,'ttfb').toFixed(3),ratio('ttfb'),
     pct(spread(pairs).median,1),ratio('complete'),pairs.filter(v=>v<1).length+'/'+pairs.length,cpu(blood)+' / '+cpu(node)])
 }
-const probe=loadRun('hop-a1')
+const probe=loadRun('hop-r2')
 assert.ok(probe.passed)
 assert.equal(probe.audit.checked,131072)
 assert.equal(probe.audit.timedJoins,65536)
@@ -126,14 +137,18 @@ const hops=probe.audit.summary.map(({concurrency,phases})=>[
   String(concurrency),...['route','dispatchToNode','nodeToEnd','endToNative','replyCheck','socketWrite','dispatchToWrite']
     .map(stage=>['p50','p95'].map(q=>phases[stage][q].median.toFixed(2)).join(' / '))
 ])
-// Both collections used the same application code, server and inputs. Report
-// their results side by side. Preserve the first run even if a ranking flips.
+// Keep all three full comparisons side by side, including reversals.
 const old=loadRun('release-final'),oldNative=loadRun('native-final'),oldProbe=loadRun('hop-final')
-for(const trial of [old,oldNative,oldProbe]) verifyIdentity(trial,true)
-assert.deepEqual(run.fixtures,old.fixtures)
-assert.deepEqual(repeat.fixtures.bless,oldNative.fixtures.bless)
-assert.deepEqual(probe.fixture,oldProbe.fixture)
-for (const [a,b] of [[run,old],[repeat,oldNative]]) {
+const previousNative=loadRun('native-a1'),previousProbe=loadRun('hop-a1')
+for(const trial of [old,oldNative,oldProbe]) verifyIdentity(trial,'evidence/clean/pre-greeting.json')
+for(const trial of [previous,previousNative,previousProbe]) verifyIdentity(trial,'evidence/clean/distribution.json')
+for (const earlier of [oldProbe,previousProbe]) {
+  assert.deepEqual(probe.fixture,earlier.fixture)
+  assert.deepEqual(probe.sources,earlier.sources)
+  assert.equal(earlier.audit.timedJoins,probe.audit.timedJoins)
+}
+for (const [a,b] of [[run,old],[repeat,oldNative],[run,previous],[repeat,previousNative]]) {
+  assert.deepEqual(a.fixtures,b.fixtures)
   for (const key of ['trials','samples','warmup','workloads','engines','concurrency']) assert.deepEqual(a.config[key],b.config[key])
   assert.equal(b.status,'checked')
   assert.equal(b.audit.errors,0)
@@ -174,19 +189,36 @@ goalRows.push(['Fewer initial and page-specific JS bytes, quicker navigation',
   results[0]+'/2 initial, '+results[1]+'/2 page-specific, '+results[2]+'/2 navigation medians'])
 const replication=[]
 function replicate(title,row,fn,digits=2) {
-  const [prior,current,engines]=row
+  const [prior,middle,current,engines]=row
   const format=s=>engines.map(engine=>fn(s,engine).toFixed(digits)).join(' / ')
-  replication.push([title,format(prior),format(current)])
+  replication.push([title,format(prior),format(middle),format(current)])
 }
-const three=[prior,data,engines],duo=[prevFocused,nowFocused,['blood','node']]
+const three=[prior,summarize(previous),data,engines],duo=[prevFocused,summarize(previousNative),nowFocused,['blood','node']]
 replicate('Dev interactive · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).interactive.median)
 replicate('Edit · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).edit.median)
 replicate('Clean · s',three,(d,e)=>d.build.find(r=>r.engine===(e==='next'?'next':'bless')&&r.cold).ms.median/1000,3)
 for(const c of [1,32]) replicate('SSR · '+c,three,(d,e)=>byEngine(d,e,'ssr',c),3)
 for(const w of ['ssr','static']) for(const c of [1,32]) replicate('16 rounds · '+w+' · '+c,duo,(d,e)=>byEngine(d,e,w,c),3)
+// The paired collector audits package bytes, schedule and the raw clocks.
+// Each report row has one CLI update and one browser repaint per save.
+const pairs=loadRun('edit-pairs')
+assert.ok(pairs.passed)
+assert.equal(pairs.audit.saves,320)
+for (const row of pairs.rows) assert.equal(row.log.match(/Updated in \d+ ms/g)?.length,row.editsMs.length)
+const change=value=>(value>0?'+':'')+value.toFixed(2)
+const edits=pairs.audit.summary.map(({engine,previous,release,pairedMs,lower,rebuild})=>{
+  assert.equal(previous.n,80)
+  assert.equal(release.n,80)
+  assert.equal(pairedMs.n,16)
+  const beforeAfter=(a,b)=>a.median.toFixed(2)+' → '+b.median.toFixed(2)
+  return [engine==='blood'?'Blood':'Direct Node',beforeAfter(previous,release),
+    change(pairedMs.median),change(pairedMs.min)+' to '+change(pairedMs.max),lower+'/'+pairedMs.n,
+    beforeAfter(rebuild.previous,rebuild.release)]
+})
 const parts={
   goals:parse([['Hypothesis','Result','Evidence'],['---','---','---'],...goalRows]),
-  replication:table(['Measurement','First collection','Release collection'],replication),
+  replication:table(['Measurement','First collection','Before root edits','Local release'],replication),
+  edits:table(['Engine','Repaint','Paired change','Paired range','Faster pairs','CLI rebuild'],edits),
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
   sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
@@ -205,4 +237,5 @@ for (const [key,contents] of Object.entries(parts)) {
   document=before+open+'\n'+contents+'\n'+close+after
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
-console.log('Checked release identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length+hops.length+replication.length+goalRows.length)+' measured rows across both collections and the private socket probe.')
+const rowCount=Object.values(parts).reduce((total,part)=>total+part.split('\n').length-2,0)
+console.log('Checked release identities, matching fixtures and '+rowCount+' rows across three collections, socket probes and paired edits.')

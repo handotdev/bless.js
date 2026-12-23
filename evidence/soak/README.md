@@ -1,6 +1,6 @@
 # Sustained operation
 
-These runs check whether a process keeps working. Use the [matched trials](../../BENCHMARKS.md) to compare speed. Run `node tools/audit-soak.mjs` to reconstruct the five tables from raw samples and check the figures here.
+These runs check whether a process keeps working. Use the [matched trials](../../BENCHMARKS.md) to compare speed. Run `node tools/audit-soak.mjs` to reconstruct the six tables from raw samples and check the figures here.
 
 ## Mixed traffic
 
@@ -19,9 +19,11 @@ Every 100 ms the driver asks for eight bodies at once, including a new cache key
 | Review · [Node](release-final/node.json.gz) | 47,664 | 120 | 0 | 96.34 → 115.50 | 115.69 | 27 → 18 | 2.92 → 6.23 |
 | Profiled · [Blood](alpha-1/blood.json.gz) | 47,992 | 120 | 0 | 146.89 → 155.38 | 183.88 | 63 → 41 | 6.82 → 6.18 |
 | Profiled · [Node](alpha-1/node.json.gz) | 48,000 | 120 | 0 | 96.42 → 113.41 | 122.08 | 26 → 18 | 7.60 → 2.47 |
+| Local release · [Blood](alpha-1-r2/blood.json.gz) | 47,984 | 120 | 0 | 146.13 → 156.58 | 180.86 | 63 → 41 | 8.75 → 7.84 |
+| Local release · [Node](alpha-1-r2/node.json.gz) | 48,000 | 120 | 0 | 95.50 → 118.20 | 123.14 | 26 → 18 | 7.19 → 7.43 |
 <!-- /traffic -->
 
-The [early run](alpha/run.json) used `5046cd0`. The [candidate](release/run.json) used `cbd42feb8b96`. The [review run](release-final/run.json) used the final runtime `193166262e80` with the earlier greeting. The [profiled repeat](alpha-1/run.json) used both final tarballs. The driver waits for each batch, so pauses reduce the number of batches that fit into 600 seconds. Every attempted response is counted. The active descriptor column uses the last six qualifying windows.
+The [early run](alpha/run.json) used `5046cd0`. The [candidate](release/run.json) used `cbd42feb8b96`. The [review run](release-final/run.json) used runtime `193166262e80` with the earlier starter. The [first profiled repeat](alpha-1/run.json) paired that runtime with the new greeting. The [local release](alpha-1-r2/run.json) uses `fafdafb02594` and the generator that includes the root input fix. The driver waits for each batch, so pauses reduce the number of batches that fit into 600 seconds. Every attempted response is counted. The active descriptor column uses the last six qualifying windows.
 
 ### Where did the longest requests wait?
 
@@ -34,22 +36,45 @@ The review run overlapped other checks. In Blood’s slowest batch the cover ima
 | Review · Node | 5.20 | 7.88 | 64 | 8 | 5315 | 1797.51 – 1798.64 |
 | Profiled · Blood | 6.88 | 9.92 | 0 | 0 | 56 | 1.83 – 23.86 |
 | Profiled · Node | 6.94 | 9.59 | 0 | 0 | 4248 | 46.93 – 47.21 |
+| Local release · Blood | 8.24 | 11.08 | 7 | 1 | 2211 | 1.51 – 186.83 |
+| Local release · Node | 7.62 | 10.55 | 0 | 0 | 1033 | 1.70 – 34.40 |
 <!-- /outliers -->
 
-For the repeat I stopped other project traffic and captured the server timing headers for each request. Handler and private ingress values below are p95 / maximum in ms, sampled only where the server provided that timing. Static responses have no React handler. Direct Node has no private hop. A 20 ms timer in the load generator records callback gaps above 40 ms. This includes the generator’s own process measurements.
+For both profiled runs I stopped other project traffic and captured the server timing headers for each request. Handler and private ingress values below are p95 / maximum in ms, sampled only where the server provided that timing. Static responses have no React handler. Direct Node has no private hop. A 20 ms timer in the load generator records callback gaps above 40 ms. This includes the generator’s own process measurements.
 
 <!-- phase -->
-| Engine | Timed handlers | Handler | Ingress | Timer gaps | Longest gap | Requests overlapping it |
+| Run · engine | Timed handlers | Handler | Ingress | Timer gaps | Longest gap | Requests overlapping it |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Blood | 41,993 | 1.32 / 18.88 | 4.45 / 21.79 | 4 | 267.66 | 0 |
-| Node | 42,000 | 1.17 / 11.83 | — | 2 | 40.60 | 0 |
+| Profiled · Blood | 41,993 | 1.32 / 18.88 | 4.45 / 21.79 | 4 | 267.66 | 0 |
+| Profiled · Node | 42,000 | 1.17 / 11.83 | — | 2 | 40.60 | 0 |
+| Local release · Blood | 41,986 | 1.58 / 16.51 | 4.81 / 175.97 | 3 | 217.32 | 0 |
+| Local release · Node | 42,000 | 1.52 / 19.66 | — | 7 | 73.15 | 0 |
 <!-- /phase -->
 
-Blood’s longest driver gap fell between batches 100 and 101, around the first process snapshot. It does not belong in a response time. In batch 56 the private detail page took 23.86 ms, with 2.397 ms of reported ingress and a 0.357 ms handler. The missing-record request in that same batch took 22.41 ms, with 21.792 ms of ingress and a 0.089 ms handler. Two similar waits at the client can have very different traces.
+In the first profiled repeat, Blood’s longest driver gap fell between batches 100 and 101, around the first process snapshot. It does not belong in a response time. In batch 56 the private detail page took 23.86 ms, with 2.397 ms of reported ingress and a 0.357 ms handler. The missing-record request in that same batch took 22.41 ms, with 21.792 ms of ingress and a 0.089 ms handler. Two similar waits at the client can have very different traces.
 
-All eight requests in Node’s batch 4248 took about 47 ms. Even its longest timed handler took only 0.353 ms. The last response was the SVG, which has no handler measurement. Neither engine repeated a 100 ms delay. No process restarted in either run. The earlier spikes remain unexplained.
+All eight requests in Node’s batch 4248 in that repeat took about 47 ms. Even its longest timed handler took only 0.353 ms. The last response was the SVG, which has no handler measurement. Neither engine repeated a 100 ms delay in this first repeat. The cause of the earlier spikes remains open.
 
-These maxima can come from different requests. The clocks do not separate all client, kernel, queueing and response transfer costs. Ten minutes cannot establish a bound on long-term memory use.
+### Inside the slowest batches on the local release
+
+Each group of columns describes one simultaneous batch of eight requests in milliseconds. For each engine, the batch is the one containing its longest request in the outlier table. The engines ran at different times. Read down each group to see which requests waited together.
+
+<!-- batch -->
+| Request | Blood client | Blood ingress | Blood handler | Node client | Node handler |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| filtered HTML | 176.616 | 171.590 | 1.798 | 34.402 | 0.421 |
+| anonymous detail | 177.281 | 173.834 | 0.402 | 28.649 | 0.115 |
+| cookie detail | 186.828 | 174.572 | 0.506 | 4.358 | 0.129 |
+| data | 176.662 | 175.322 | 0.115 | 1.702 | 0.021 |
+| user API | 186.093 | 175.455 | 0.407 | 1.769 | 0.128 |
+| guest API | 186.235 | 175.933 | 0.120 | 1.835 | 0.039 |
+| SVG | 1.514 | — | — | 2.040 | — |
+| missing | 186.139 | 175.973 | 0.173 | 1.941 | 0.056 |
+<!-- /batch -->
+
+In Blood batch 2211 all seven dynamic requests spent 171.59–175.97 ms in ingress, the time from dispatch in Blood until the request event in Node. The static sleeve arrived in 1.51 ms. No gap above 40 ms on the load generator overlapped that batch. Direct Node’s longest request came in batch 1033. Its 0.421 ms handler accounts for only a small part of the 34.40 ms response. Neither the ingress stamp nor the client clock identifies the underlying cause of a wait.
+
+The client clock includes time spent in the kernel, scheduling, queues and response transfer. Server phases account for only part of it. Ten minutes cannot establish a bound on long-term memory use.
 
 ## Edit retention
 
@@ -64,21 +89,25 @@ These maxima can come from different requests. The clocks do not separate all cl
 
 The improvement is removal of superseded files while outstanding requests keep their lazy dependencies. Node and browser ESM caches can retain modules by URL. Restart the dev process and refresh the tab if a very long session grows excessively. These polls use Playwright’s text observation. The main edit benchmark uses a separate repaint check.
 
+The [first attempt on the revised packages](edit-r2.json) stopped during sample 2,950. The browser had accepted that edit, but the driver listed a temporary trace file just before a rename and failed to read its size. The last complete sample was 2,925. None of this run contributes to the completed figures. The [revised sampler](../../tools/measure-files.mjs) retries the entire inventory if a name disappears or the list changes. Five consecutive failures stop the run. The [tests](../../tests/measure-files.test.mjs) also verify that access failures propagate immediately.
+
 ### How much stays alive?
 
-Each run below used the native listener and one tab. Sizes are MiB. The first four Chrome readings include memory the browser may later reclaim. In the final run, the driver asked Chrome to [collect garbage](https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-collectGarbage) every 25 saves and measured [used heap](https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-getHeapUsage) afterwards.
+Each run below used the native listener and one tab. Sizes are MiB. In both 4,200-save runs, the driver asked Chrome to [collect garbage](https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-collectGarbage) every 25 saves and measured [used heap](https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-getHeapUsage) afterwards. The other runs include memory the browser may later reclaim.
 
 <!-- retention -->
-| Run | Saves | Process RSS start → end | Chrome heap start → end | Final descriptors | Final files |
-| --- | ---: | --- | --- | ---: | ---: |
-| [Prior candidate](edit-release.json) | 500 | 144.89 → 234.67 | 3.92 → 10.79 | 37 | 6 |
-| [Longer candidate](edit-long.json) | 2,500 | 146.27 → 260.83 | 3.93 → 35.16 | 37 | 6 |
-| [Exact undo and redo](edit-undo.json) | 500 | 144.86 → 245.88 | 3.94 → 10.10 | 37 | 6 |
-| [Unique revisions](edit-final.json) | 2,500 | 145.06 → 263.84 | 3.93 → 35.37 | 37 | 6 |
-| [After collection](edit-retained.json) | 4,200 | 146.14 → 290.41 | 3.10 → 43.03 | 37 | 6 |
+| Run | Saves | Process RSS start → end | Chrome heap start → end | Final descriptors | Final files | Heap after reload |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| [Prior candidate](edit-release.json) | 500 | 144.89 → 234.67 | 3.92 → 10.79 | 37 | 6 | — |
+| [Longer candidate](edit-long.json) | 2,500 | 146.27 → 260.83 | 3.93 → 35.16 | 37 | 6 | — |
+| [Exact undo and redo](edit-undo.json) | 500 | 144.86 → 245.88 | 3.94 → 10.10 | 37 | 6 | — |
+| [Unique revisions](edit-final.json) | 2,500 | 145.06 → 263.84 | 3.93 → 35.37 | 37 | 6 | — |
+| [After collection](edit-retained.json) | 4,200 | 146.14 → 290.41 | 3.10 → 43.03 | 37 | 6 | 3.30 |
+| [Local release · undo](edit-r2-undo.json) | 500 | 145.45 → 237.13 | 3.93 → 9.97 | 35 | 6 | — |
+| [Local release · collected](edit-r2-repeat.json) | 4,200 | 146.88 → 302.58 | 3.10 → 43.03 | 35 | 6 | 3.30 |
 <!-- /retention -->
 
-The last three used runtime `193166262e80`. The undo run alternates exact source snapshots and renames both the field returned by the loader and its consumer. The 4,200-save run crosses the development registration history limit of 4,096 script names. All 169 collected snapshots held one document, 34 DOM nodes and 176 listeners. The page retained its input and result. A full refresh reduced the collected heap to **3.30 MiB**. The growth is consistent with module retention. The experiment does not attribute every byte. The 290.41 MiB server-side figure is a process-tree RSS sum, separate from Chrome.
+The first undo, unique revision and collected runs used runtime `193166262e80`. The final two runs used `fafdafb02594`. The undo test alternates exact source snapshots and renames both the field returned by the loader and its consumer. Both 4,200-save runs crossed the development registration history limit of 4,096 script names. All 169 collected snapshots in each run held one document, 34 DOM nodes and 176 listeners. The page retained its input and result. A full refresh reduced the collected heap to **3.30 MiB** in each run. The growth is consistent with module retention. The experiment does not attribute every byte. The final process-tree RSS measurements of 290.41 and 302.58 MiB exclude Chrome.
 
 ```sh
 node tools/edit-soak.mjs local-undo 500 blood --undo
