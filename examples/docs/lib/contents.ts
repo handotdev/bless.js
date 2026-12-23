@@ -9,4 +9,4 @@ export const chapters = [
   { path: "/from-next", title: "From Next.js", hint: "Move one App Router page at a time.", tags: "nextjs migration react server components" }
 ]
 
-export const command = "npm run create -- my-app --offline"
+export const command = "npm run create -- my-app"

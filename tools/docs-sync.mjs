@@ -42,10 +42,11 @@ compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='
 const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
   '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
 const readme = read('README.md')
-const fence = language => readme.split('```'+language+'\n')[1].split('```')[0].trimEnd()
+const fence = (language,n=1) => readme.split('```'+language+'\n')[n].split('```')[0].trimEnd()
+assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Keep the README SQLite example identical to the tested sample')
 const snippets = {
   player:read('examples/docs/app/listen/page.tsx').trimEnd(),
-  weather:fence('tsx'),api:fence('ts'),page:read('tests/fixture/app/page.tsx').trimEnd(),
+  weather:fence('tsx',2),api:fence('ts'),page:read('tests/fixture/app/page.tsx').trimEnd(),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()

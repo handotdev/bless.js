@@ -1,23 +1,25 @@
 {
-  "started": "2026-12-23T11:38:07.813Z",
+  "started": "2026-12-23T19:16:25.761Z",
   "passed": true,
-  "readme": "89f9a39cb09558526a098ca6b87543d5487d61520575f3051c7484f76c4d5ac1",
+  "readme": "825c67ba593ee144f3876d00d857a4fd80fe545da694a687d759376b073291e5",
   "generator": "df158c3b459d713788d8ce7c1779b1352833786ba67f3815efb28efd0429d211",
   "runtime": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
   "node": "v22.18.0",
   "engine": "blood",
+  "cold": false,
   "steps": [
-    "Installed from just the README tarballs under a fresh HOME with offline npm",
+    "Installed from the generator alone in a path with spaces and a fresh HOME, offline npm",
     "Opened npm run dev, added two stars and kept them through a live edit",
-    "Used both README examples, saved a city, followed Home and ran both explain commands",
+    "Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit",
+    "Saved a city, followed Home, called the API and checked both explain formats",
+    "Loaded the filtered records in production with JavaScript disabled and found all three in page source",
     "Type check, Ctrl-C, build, npm start, query, API and production stop all passed"
   ],
   "commands": [
-    "mkdir generator",
-    "npm install --prefix generator --ignore-scripts --no-audit --no-fund ./create-bless-0.1.0-alpha.1.tgz",
-    "./generator/node_modules/.bin/create-bless my-app",
+    "npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app",
     "cd my-app",
     "npm run dev",
+    "npm run explain -- '/crate?q=i'",
     "npm run --silent explain -- /weather/Oslo --json",
     "npm run explain -- /weather/Oslo",
     "npm run check",
@@ -42,10 +44,14 @@
     [
       "/_bless/dev",
       "net::ERR_ABORTED"
+    ],
+    [
+      "/_bless/dev",
+      "net::ERR_ABORTED"
     ]
   ],
-  "createMs": 814,
+  "createMs": 1033,
   "chrome": "159.0.8154.113",
-  "toTwoStarsMs": 2326,
-  "finish": "2026-12-23T11:38:12.840Z"
+  "toTwoStarsMs": 2495,
+  "finish": "2026-12-23T19:16:31.779Z"
 }

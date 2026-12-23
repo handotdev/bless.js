@@ -1,0 +1,57 @@
+{
+  "started": "2026-12-23T19:16:18.199Z",
+  "passed": true,
+  "readme": "825c67ba593ee144f3876d00d857a4fd80fe545da694a687d759376b073291e5",
+  "generator": "df158c3b459d713788d8ce7c1779b1352833786ba67f3815efb28efd0429d211",
+  "runtime": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
+  "node": "v22.18.0",
+  "engine": "blood",
+  "cold": true,
+  "steps": [
+    "Installed from the generator alone in a path with spaces and a fresh HOME, empty npm cache",
+    "Opened npm run dev, added two stars and kept them through a live edit",
+    "Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit",
+    "Saved a city, followed Home, called the API and checked both explain formats",
+    "Loaded the filtered records in production with JavaScript disabled and found all three in page source",
+    "Type check, Ctrl-C, build, npm start, query, API and production stop all passed"
+  ],
+  "commands": [
+    "npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app",
+    "cd my-app",
+    "npm run dev",
+    "npm run explain -- '/crate?q=i'",
+    "npm run --silent explain -- /weather/Oslo --json",
+    "npm run explain -- /weather/Oslo",
+    "npm run check",
+    "npm run build",
+    "npm start"
+  ],
+  "stops": [
+    {
+      "dev": true,
+      "code": 0,
+      "sig": null,
+      "leftover": []
+    },
+    {
+      "dev": false,
+      "code": 0,
+      "sig": null,
+      "leftover": []
+    }
+  ],
+  "networkErrors": [
+    [
+      "/_bless/dev",
+      "net::ERR_ABORTED"
+    ],
+    [
+      "/_bless/dev",
+      "net::ERR_ABORTED"
+    ]
+  ],
+  "createMs": 1568,
+  "chrome": "159.0.8154.113",
+  "toTwoStarsMs": 3735,
+  "finish": "2026-12-23T19:16:25.468Z"
+}

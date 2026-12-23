@@ -5,27 +5,32 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { chromium } from 'playwright'
 import { digest, evidence, eventually, execute, json, root, text, watchErrors } from '../tests/support.mjs'
 
 const readme = text('README.md')
 const { framework, generator } = json('artifacts/manifest.json')
-const installation = ['npm','install','--prefix','generator','--ignore-scripts','--no-audit','--no-fund','./'+generator.file]
-const creation = ['./generator/node_modules/.bin/create-bless','my-app']
-const block = kind=>readme.split('```'+kind+'\n')[1].split('```')[0].trim()
-assert.deepEqual(block('sh').split('\n'),['mkdir generator',installation.join(' '),creation.join(' '),'cd my-app','npm run dev'])
-const room = realpathSync(mkdtempSync('/tmp/bless-readme-'))
+const cold = process.argv.includes('--cold')
+const creation = ['npx','--yes','./'+generator.file,'my-app']
+const block = (kind,n=1)=>readme.split('```'+kind+'\n')[n].split('```')[0].trim()
+assert.deepEqual(block('sh').split('\n'),[creation.join(' '),'cd my-app','npm run dev'])
+assert.ok(readme.includes('](artifacts/'+generator.file+')'))
+assert.ok(readme.includes('"Welcome"'))
+const base = realpathSync(mkdtempSync('/tmp/bless-readme-'))
+const room = join(base,'First app')
+mkdirSync(room)
 const output = join(evidence,'clean')
 mkdirSync(output,{recursive:true})
 const env = {
-  HOME: room, LANG:'en_US.UTF-8', PATH:[dirname(process.execPath),'/usr/local/bin','/usr/bin','/bin'].join(':'),
-  npm_config_offline:'true', npm_config_cache:join(root,'.work/npm'), npm_config_userconfig:'/dev/null',
+  HOME: base, LANG:'en_US.UTF-8', PATH:[dirname(process.execPath),'/usr/local/bin','/usr/bin','/bin'].join(':'),
+  npm_config_offline:String(!cold), npm_config_cache:cold ? join(base,'cache') : join(root,'.work/npm'), npm_config_userconfig:'/dev/null',
   npm_config_fund:'false', npm_config_audit:'false', npm_config_update_notifier:'false'
 }
 const app = join(room,'my-app')
 const report = { started:new Date(), passed:false, readme:digest('README.md'), generator:generator.sha256,
-  runtime:framework.sha256, node:process.version, engine:'blood', steps:[], commands:[], stops:[], networkErrors:[] }
+  runtime:framework.sha256, node:process.version, engine:'blood', cold, steps:[], commands:[], stops:[], networkErrors:[] }
 const step = title=>{report.steps.push(title); console.log('  ✓ '+title)}
 const run = (args,cwd=app)=>{
   const cmd = args.join(' ')
@@ -82,19 +87,20 @@ async function launch(dev) {
   return url
 }
 try {
-  for(const pkg of [generator,framework]) {
-    const copy=join(room,pkg.file)
-    copyFileSync(join(root,'artifacts',pkg.file),copy)
-    assert.equal(digest(copy),pkg.sha256)
-  }
+  const copy=join(room,generator.file)
+  copyFileSync(join(root,'artifacts',generator.file),copy)
+  assert.equal(digest(copy),generator.sha256)
+  assert.deepEqual(readdirSync(room),[generator.file])
   const start=performance.now()
-  run(['mkdir','generator'],room)
-  run(installation,room)
   run(creation,room)
+  env.npm_config_offline='true'
   report.commands.push('cd my-app')
   assert.equal(digest(join(app,'vendor/blessjs.tgz')),framework.sha256)
+  const local=createRequire(join(app,'package.json'))
+  for (const name of ['blessjs','typescript','react','react-dom'])
+    assert.ok(realpathSync(local.resolve(name)).startsWith(join(app,'node_modules/')),name)
   report.createMs=Math.round(performance.now()-start)
-  step('Installed from just the README tarballs under a fresh HOME with offline npm')
+  step('Installed from the generator alone in a path with spaces and a fresh HOME, '+(cold?'empty npm cache':'offline npm'))
   browser=await chromium.launch({channel:'chrome',headless:true})
   report.chrome=browser.version()
   const tab=await browser.newPage()
@@ -111,18 +117,44 @@ try {
   report.toTwoStarsMs=Math.round(performance.now()-start)
   const home=join(app,'app/page.tsx')
   const key=await tab.evaluate(()=>window.kept=Math.random())
-  writeFileSync(home,text(home).replace('Hello','Morning'))
-  await tab.getByRole('heading',{name:'Morning, world.'}).waitFor()
-  assert.equal(await tab.title(),'Morning, world. · Bless')
+  writeFileSync(home,text(home).replace('Hello','Welcome'))
+  await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
+  assert.equal(await tab.title(),'Welcome, world. · Bless')
   assert.equal(await tab.evaluate(()=>window.kept),key)
   assert.match(await tab.locator('button').innerText(),/2/)
   step('Opened npm run dev, added two stars and kept them through a live edit')
-  const put = (name,lang)=>{
+  const put = (name,source)=>{
     const file=join(app,name)
     mkdirSync(dirname(file),{recursive:true})
-    writeFileSync(file,block(lang)+'\n')
+    writeFileSync(file,source+'\n')
   }
-  put('app/weather/[city]/page.tsx','tsx')
+  const crate = 'app/crate/page.tsx'
+  const path = '/crate?q=i'
+  put(crate,block('tsx'))
+  await eventually(async()=> (await fetch(dev+'/crate')).status===200,8000)
+  await tab.goto(dev+'/crate')
+  await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+  const query=tab.getByRole('searchbox',{name:'Search records'})
+  const years=tab.locator('[aria-live] code')
+  await query.fill('i')
+  await eventually(async()=> (await years.allTextContents()).join(',')==='1994,1972')
+  put(crate,block('tsx').replace('ORDER BY year DESC','ORDER BY year ASC'))
+  await eventually(async()=> (await years.allTextContents()).join(',')==='1972,1994')
+  assert.equal(await query.inputValue(),'i')
+  await tab.getByRole('link',{name:'Back to the starter'}).click()
+  await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
+  await tab.goBack()
+  await tab.getByText('After Rain',{exact:false}).waitFor()
+  assert.equal(tab.url(),dev+path)
+  assert.equal(await query.inputValue(),'i')
+  const inspect="npm run explain -- '"+path+"'"
+  assert.ok(readme.includes(inspect))
+  report.commands.push(inspect)
+  const trace=execute('npm',['run','explain','--',path],app,env)
+  assert.match(trace,/app\/crate\/page\.tsx/)
+  assert.match(trace,/LAST REQUEST/)
+  step('Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit')
+  put('app/weather/[city]/page.tsx',block('tsx',2))
   await eventually(async()=> (await fetch(dev+'/weather/Test')).status===200,8000)
   const visit = async (url,units)=>{
     const page=await tab.goto(url)
@@ -142,32 +174,41 @@ try {
   assert.equal(details.build.file,'app/weather/[city]/page.tsx')
   assert.match(run(['npm','run','explain','--','/weather/Oslo']),/LAST REQUEST/)
   await tab.getByRole('link',{name:'Home'}).click()
-  await tab.getByRole('heading',{name:'Morning, world.'}).waitFor()
-  put('app/api/records/route.ts','ts')
+  await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
+  put('app/api/records/route.ts',block('ts'))
   await eventually(async()=> (await fetch(dev+'/api/records?q=Blue')).status===200)
   const api=async url=>{
     const records=await fetch(url+'/api/records?q=Blue')
     assert.deepEqual(await records.json(),{q:'Blue',records:['Blue Hour']})
   }
   await api(dev)
-  step('Used both README examples, saved a city, followed Home and ran both explain commands')
+  step('Saved a city, followed Home, called the API and checked both explain formats')
   run(['npm','run','check'])
   await stop()
   run(['npm','run','build'])
   const prod=await launch(false)
+  const plain=await browser.newPage({javaScriptEnabled:false})
+  const html=await plain.goto(prod+path)
+  assert.equal(html.status(),200)
+  assert.deepEqual(await plain.locator('[aria-live] code').allTextContents(),['1972','1994'])
+  assert.doesNotMatch(await plain.locator('main').innerText(),/Blue Hour/)
+  assert.match(await html.text(),/Blue Hour/)
+  await plain.close()
+  step('Loaded the filtered records in production with JavaScript disabled and found all three in page source')
   await visit(prod+'/weather/Oslo?units=F','F')
   await api(prod)
   assert.deepEqual(errors,[])
   await stop()
+  for (const failure of report.networkErrors) assert.deepEqual(failure,['/_bless/dev','net::ERR_ABORTED'])
   step('Type check, Ctrl-C, build, npm start, query, API and production stop all passed')
   report.passed=true
 } catch(e) {
-  report.failure=e.message.slice(0,600).replaceAll(room,'<isolated>')
+  report.failure=e.message.slice(0,600).replaceAll(base,'<isolated>')
   throw e
 } finally {
   await browser?.close()
   await stop?.()
   report.finish=new Date()
-  writeFileSync(join(output,'readme.json'),JSON.stringify(report,null,2)+'\n')
-  rmSync(room,{recursive:true,force:true})
+  writeFileSync(join(output,cold?'readme-cold.json':'readme.json'),JSON.stringify(report,null,2)+'\n')
+  rmSync(base,{recursive:true,force:true})
 }

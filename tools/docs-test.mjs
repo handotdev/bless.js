@@ -176,7 +176,7 @@ async function site(engine) {
       await clean('/'+path)
       if (path==='start') {
         await shot('quick-start')
-        assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npm run create -- my-app --offline\ncd my-app\nnpm run dev')
+        assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npm run create -- my-app\ncd my-app\nnpm run dev')
       }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {

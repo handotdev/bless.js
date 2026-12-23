@@ -35,6 +35,9 @@ assert.ok(readme.passed)
 assert.equal(readme.readme,digest('README.md'))
 assert.equal(readme.generator,generator.sha256)
 assert.equal(readme.runtime,framework.sha256)
+assert.equal(readme.cold,false)
+assert.equal(readme.commands[0],'npx --yes ./'+generator.file+' my-app')
+assert.ok(readme.commands.includes("npm run explain -- '/crate?q=i'"))
 assert.equal(readme.chrome,smoke.browser)
 // A full document visit cancels the old tab's outstanding dev long poll.
 // Keep these in the report. Even a 502 on that endpoint is a failure.
@@ -97,6 +100,23 @@ const headline=guide.split('## Go one step further')[0]
 for(const entry of measured.build.filter(row=>row.cold))
   assert.ok(headline.includes((entry.ms.median/1000).toFixed(3)+' s'),'Stale build time in START-HERE.md')
 assert.ok(headline.includes(saving),'Stale JavaScript comparison in START-HERE.md')
+// The short GitHub table and diagnostic example are public entry points too.
+const onboarding=text('README.md')
+const metrics=onboarding.split('## How fast is it?')[1].replaceAll('**','')
+for (const [index,engine] of ['blood','next'].entries()) {
+  const dev=measured.dev.find(row=>row.engine===engine)
+  const build=measured.build.find(row=>row.cold && row.engine===(engine==='blood'?'bless':'next'))
+  const expected=[
+    (build.ms.median/1000).toFixed(3)+' s',
+    Math.round(dev.interactive.median).toLocaleString('en-US')+' ms',
+    dev.edit.median.toFixed(2)+' ms',
+    (js(engine)/1024).toFixed(1)+' KiB'
+  ]
+  const rows=metrics.split('\n').filter(line=>line.startsWith('|')).slice(2)
+  assert.deepEqual(rows.map(line=>line.split('|')[index+2].trim()),expected,'Stale '+engine+' measurements in README.md')
+}
+const chain=onboarding.split('```text\n')[1].split('\n')[0]
+assert.ok(text('evidence/explain/increased.txt').includes(chain),'Stale import path in README.md')
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.ok(docs.scans>=18)

@@ -10,8 +10,8 @@ const code = (source:string, file:string):Example => ({file,source})
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", text:[
-      "Start in the Bless checkout with Node 22.18.0 and npm 10. The installation on this Mac already has a populated dependency cache. In a fresh checkout, follow `START-HERE.md` first.",
-      "Use a new or empty directory. The generator unpacks the local framework and installs the starter’s locked dependencies. The offline option keeps this step local."
+      "Start in the Bless repository with Node 22.18+ and npm 10. The generator creates a new folder, unpacks the local framework and installs the starter’s locked dependencies.",
+      "Choose an empty directory if `my-app` already exists. The first run may download public dependencies. After the setup in `START-HERE.md`, add `--offline` to the first command to use the project cache."
     ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
     { title:"Make the first change", text:[
       "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay. Changing the order of hooks can reset state.",

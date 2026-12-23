@@ -1,16 +1,18 @@
 # ✦ Bless
 
-**React without the ceremony.** This checkout is ready on your Apple silicon Mac. It uses Node 22.18.0, npm 10.9.3 and the bundled Blood 0.0.19 listener. No global install.
+**React without the ceremony.** Use Node 22.18+ and npm 10. Bless bundles experimental Blood 0.0.19 listeners for Apple silicon Macs and Linux arm64 with glibc. For just the starter, [download one file](README.md#create-an-app).
+
+From the repository root, run the first two commands once per checkout. Then start the shop.
 
 ```sh
-cd /Users/han/Desktop/bless
+npm ci --ignore-scripts --userconfig=/dev/null
+npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal, inspect that visit and create an app.
+Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit and create an app.
 
 ```sh
-cd /Users/han/Desktop/bless
 npm run inspect -- /records/blue-hour
 npm run create -- my-app --offline
 cd my-app
@@ -19,14 +21,14 @@ npm run dev -- --port 3001
 
 Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title update. Both stars stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
-**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
+**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on an M4 Pro. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
-**Biggest weakness** · Sending React work to a second process cost CPU and [added 8.1% to single-client SSR p95](BENCHMARKS.md#focused-native-repeat) versus direct Node in the 16-round test. Serving a small poster directly through Blood cut p95 by 26%. I’d use this [local alpha](VERIFICATION.md) for a prototype and keep the experimental listener off the public internet.
+**Biggest weakness** · Sending React work to a second process cost CPU and [added 8.1% to single-client SSR p95](BENCHMARKS.md#focused-native-repeat) versus direct Node in the 16-round test. Serving a small poster directly through Blood cut p95 by 26%. Use this [local alpha](VERIFICATION.md) for prototypes and keep the experimental listener off the public internet.
 
 ## Go one step further
 
 - Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
-- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100) and press ⌘K. It runs on Bless. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **Bless only** and switch from **Fresh HTML** to **Small poster**. The [one-page README](README.md) adds a typed weather page and a GET handler.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100) and press ⌘K or Ctrl-K. It runs on Bless. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **Bless only** and switch from **Fresh HTML** to **Small poster**. The [one-page README](README.md) adds a typed weather page and a GET handler.
 - Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
 - Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
 - The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).
@@ -43,7 +45,7 @@ Open [My crate](http://127.0.0.1:3001/crate) and type `i`. In `my-app/app/crate/
 
 ## Starting from a fresh checkout
 
-Use Node 22.18.0 and npm 10.9.3 to reproduce the run. From the repository root, install the two locked dependency trees and restore the checksummed native listeners. The separate Next.js install is for benchmarking and verification. The current checkout already has both.
+Use Node 22.18.0 and npm 10.9.3 to reproduce the run. Here’s the full setup from the repository root. If you followed the shop walkthrough above, only the second install remains. That separate Next.js tree is for benchmarking and verification.
 
 ```sh
 npm ci --ignore-scripts --userconfig=/dev/null
