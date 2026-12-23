@@ -2,7 +2,7 @@
 
 Build a self-hosted React framework with a genuine Blood listener. All work in `/Users/han/Desktop/bless`. No push or publication. The brief is `../fun/BLESS-OVERNIGHT.md` with a copy at `.work/BLESS-OVERNIGHT.md`. [Earlier checkpoints](evidence/review/checkpoints.md) · [decisions](DECISIONS.md)
 
-## 23 December 2026 · 10:23 UTC
+## 23 December 2026 · 10:26 UTC
 
 **Frozen runtime `21d6d4b` and starter `4865b30`.** [Distribution](artifacts/) · `193166262e80` and `3d6093ef6c48`. Backup in `.work/checkpoints/distribution`. Blood 0.0.19 on macOS arm64 and Linux arm64 glibc. Node 22.18.0, npm 10.9.3, React 19.3.1, TypeScript 6.0.3, Chrome 159.0.8154.113, Firefox 162.0.1, WebKit 27.2 and Next.js 16.5.3.
 
@@ -14,4 +14,6 @@ Build a self-hosted React framework with a genuine Blood listener. All work in `
 
 `npm run verify -- --record` passed [all 37 groups](evidence/verification.json) on the two local packages in 118 seconds, including 38 focused tests and 55 checks using the installed framework.
 
-**Next action** — run `node tools/archive-check.mjs --cold` against the recorded checkpoint to complete [verification](VERIFICATION.md).
+`node tools/archive-check.mjs --cold` passed [the same 37 groups](evidence/clean/distribution-cold.json) in an export of `d8df1fe`. It reproduced [both exact packages](evidence/clean/distribution.json) with empty npm caches. A subsequent [edit outside app/](evidence/review/root-inputs-before.json) exposed a watcher omission. Project-root CSS and JSON edits appeared only after saving the page too. The one-page build also printed “1 routes”.
+
+**Next action** — include actual root-level dependencies in development updates, test them on the installed packages and repeat the distribution gates. Keep the native listener, production request handler, application API and benchmark workload fixed.
