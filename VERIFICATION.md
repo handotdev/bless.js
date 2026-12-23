@@ -4,7 +4,7 @@ Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Try it](START-HERE.md) · [P
 
 **Recommended for local prototypes on the two tested arm64 targets.** The packages run without a global Bless command or a Blood compiler. The guide, record shop and generated app use the same public API. Keep the native listener behind a trusted boundary. Browser coverage, an HTTPS rehearsal and the limits of the measurements are below.
 
-<!-- verification-verdict -->
+**[37 of 37 groups passed](evidence/verification.json)** in 118 seconds on the test Mac. That includes 38 unit, compiler and benchmark tests and 55 checks against installed builds across the integration, startup, multi-tab and stream suites. Chrome ran the guide and record shop on both engines. The 18 guide scans on Blood and 24 shop scans across both engines reported no axe violations. The [sustained test](#sustained-use) ran separately.
 
 ## Reproduce
 
@@ -46,11 +46,17 @@ Both listeners use [Anomaly Blood 0.0.19](native/README.md#provenance). The [fir
 | Process lifecycle | [Installed lifecycle](evidence/integration/packed-lifecycle.json) covers interrupts during startup, linked output refusal and an old server holding its original assets while a new build starts. Additional tests exercise a busy port, a 504 before headers, same-port restart and failure preserving the last good build. |
 | Distribution | [The smoke run](evidence/clean/smoke.json) starts outside the project and its parent tree with no global Bless or Blood. It checks tarball hashes and local dependency paths, installs into a path with spaces, runs strict types, dev and production on actual packages, and serves with app source removed. [The installed test harness](tools/packed.mjs) compares every packaged runtime file against the checkout. |
 
+## Sustained use
+
+The [profiled shop run](evidence/soak/alpha-1/run.json) used both final packages and ran the two engines separately for ten minutes each. All **95,992 responses** matched the expected status, content, engine and session. The client also cancelled 240 slow requests. The same processes survived and the final number of active descriptors matched the opening count on each engine. After 6.5 seconds idle, Blood’s tree held 41 descriptors and Node held 18.
+
+The [raw batches and timing tables](evidence/soak/README.md#where-did-the-longest-requests-wait) retain an earlier 1.8 s stall on Node and a 299 ms response on Blood during overlapping checks. Neither repeated with other project traffic stopped. The new maxima were 47.21 and 23.86 ms respectively. The cause of the earlier stalls remains open. `node tools/audit-soak.mjs` checks every body’s recorded result, process samples, timing summaries and all 21 rows of the sustained-use tables.
+
 ## A developer’s first visit
 
 The [independent first-use reviewer](evidence/review/first-use.md) built a walking-trail planner from just a README and local packages. That exposed a missing icon, unclear edit order and the need for `npm run --silent explain` when piping JSON. The revised instructions run in a [literal npm rehearsal](tools/readme.mjs). The [first interrupt](evidence/clean/readme-first-attempt.json) exposed a failed dev poll. The repaired shutdown passed [five repeats](evidence/clean/readme-repeat.json). Those are historical rehearsals. Timings count scripted steps without human typing. A full document navigation can cancel the previous page’s outstanding change poll. [Release verification](tools/check-release.mjs) accepts only a Chrome cancellation of `/_bless/dev` and rejects any failed HTTP status on that endpoint.
 
-The [current README rehearsal](evidence/clean/readme.json) began in a fresh directory with the local tarballs. It started dev, edited the page with both stars still present, added the weather page and API, followed a link, checked both explain formats, ran strict TypeScript, stopped dev, built and used production. The [shop walkthrough](evidence/clean/tour.json) also ran the guide in parallel, saved Blue Hour, restored its list and search on Back, then saw the public miss change to a cookie bypass.
+The [current README rehearsal](evidence/clean/readme.json) began in a fresh directory with the local tarballs and a warm npm cache. From the first setup command it took 921 ms to create the app and 2,335 ms to register two button clicks in Chrome. It edited the page with both stars still present, added the weather page and API, followed a link, checked both explain formats, ran strict TypeScript, stopped dev, built and used production. The [shop walkthrough](evidence/clean/tour.json) also ran the guide in parallel, saved Blue Hour, restored its list and search on Back, then saw the public miss change to a cookie bypass.
 
 The [first Linux edit](evidence/docker/starter-edit-before.json) changed the first occurrence of “Hello” in the file. That updated only the tab title. The [starter](packages/create-bless/template/app/page.tsx) now uses a single `greeting`. Its [clean Linux run](evidence/docker/starter.json) copied only the generator into a fresh Node container. An unprivileged user installed into `First show`, checked the runtime and native bytes, edited the heading and title, retained two stars, added, renamed, removed and restored a dynamic page, then type checked, built, started and inspected a real production visit.
 
@@ -92,5 +98,3 @@ The [integration review](evidence/review/final.md) follows the [independent audi
 - **Long sessions.** The [retention run](evidence/soak/README.md#how-much-stays-alive) kept six files and stable DOM counts across 4,200 edits. Collected Chrome heap rose from 3.10 to 43.03 MiB and fell to 3.30 MiB after a full refresh. Restart dev and reload the tab to reclaim a prolonged session. There is no general memory bound on loaded modules.
 - **Trust.** Experimental Blood serves a limited HTTP/1.1 subset. TLS terminates at the proxy. A local nginx pass cannot certify another ingress or a public service. Check the [limits](ARCHITECTURE.md#operating-boundary) before using uploads, slow handlers or streaming. Public cache correctness still depends on the application. A loader can publish a private value by returning it.
 - **Unrun.** No native certification on Intel Macs, Linux x64, musl or Windows. No physical device, shipping Safari, real WAN, production TLS, distributed invalidation or external deployment test. Public package installation and publishing were deliberately excluded.
-
-<!-- verification-review -->

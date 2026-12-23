@@ -1,11 +1,18 @@
 // Recompute window, endpoint and aggregate figures from the raw samples.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync,writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { json,digest } from '../tests/support.mjs'
 
 const base='evidence/soak'
+const tables={traffic:[],outliers:[],phase:[],disk:[],retention:[]}
+const fmt=n=>n.toFixed(2)
+const count=n=>n.toLocaleString('en-US')
+const row=(table,...values)=>tables[table].push('| '+values.join(' | ')+' |')
+const names={alpha:'Early',release:'Candidate','release-final':'Review','alpha-1':'Profiled'}
+const titles={'edit-baseline':'Before','edit-pruned':'With reference counting','edit-release':'Prior candidate',
+  'edit-long':'Longer candidate','edit-undo':'Exact undo and redo','edit-final':'Unique revisions','edit-retained':'After collection'}
 function stats(values) {
   const data=values.slice().sort((a,b)=>a-b)
   const n=data.length
@@ -95,6 +102,27 @@ function soak(label) {
     const n=Math.max(1,Math.min(6,Math.floor(windows.length/3)))
     assert.deepEqual(r.drift,{windows:n,first:summary(windows.slice(0,n)),last:summary(windows.slice(-n)),
       peakMiB:Math.max(...r.measurements.map(m=>m.rssMiB)),maxFds:Math.max(...r.measurements.map(m=>m.fds))})
+    const {first,last,peakMiB}=r.drift
+    const title=engine==='blood'?'Blood':'Node'
+    const link=names[label]+' · ['+title+']('+label+'/'+engine+'.json.gz)'
+    row('traffic',link,count(r.checked),r.cancelled,r.failures.length,fmt(first.rssMiB)+' → '+fmt(last.rssMiB),
+      fmt(peakMiB),last.fds+' → '+r.afterIdle.fds,fmt(first.p95Ms)+' → '+fmt(last.p95Ms))
+    if(label==='release-final'||label==='alpha-1'){
+      const slow=rows.filter(r=>r[2]>100)
+      const worst=rows.reduce((a,b)=>a[2]>b[2]?a:b)
+      const batch=rows.filter(r=>r[0]===worst[0])
+      assert.equal(batch.length,8)
+      row('outliers',names[label]+' · '+title,fmt(r.completionMs.p95),fmt(r.completionMs.p99),slow.length,
+        new Set(slow.map(r=>r[0])).size,worst[0],fmt(Math.min(...batch.map(r=>r[2])))+' – '+fmt(worst[2]))
+    }
+    if(label==='alpha-1'){
+      const phase=p=>p?fmt(p.p95)+' / '+fmt(p.max):'—'
+      const longest=r.clientGaps.reduce((a,b)=>a[1]>b[1]?a:b,[0,0])
+      const [end,gap]=longest
+      const overlap=rows.filter(r=>r[6]<end && r[6]+r[2]>end-gap)
+      row('phase',title,count(r.profile.handler.n),phase(r.profile.handler),phase(r.profile.ingress),
+        r.clientGaps.length,gap?fmt(gap):'—',gap?overlap.length:'—')
+    }
     console.log('  ✓ '+label+' '+engine+' · '+rows.length+' bodies · '+r.cancelled+' cancellations · '+r.measurements.length+' windows')
   }
 }
@@ -118,6 +146,8 @@ function edits(label) {
     assert.equal(report.collect,true)
     assert.equal(report.n,4200)
     assert.equal(report.samples.length,1+report.n/25)
+    for(const s of report.samples) assert.deepEqual(s.retained.browserDOM,{documents:1,nodes:34,jsEventListeners:176})
+    assert.equal(fmt(report.afterReload.heap.usedSize/1048576),'3.30')
     for(const row of [...report.samples.map(s=>s.retained),report.afterReload]) {
       assert.ok(row.heap.usedSize>0 && row.heap.totalSize>=row.heap.usedSize)
       assert.ok(row.browserDOM.nodes>0 && row.browserDOM.documents>0)
@@ -125,10 +155,35 @@ function edits(label) {
   }
   assert.equal(report.afterStop.files,3)
   if (label!=='edit-baseline') assert.ok(report.samples.at(-1).files.files<=report.samples[0].files.files+1)
+  const a=report.samples[0], b=report.samples.at(-1)
+  const link='['+titles[label]+']('+label+'.json)'
+  const heap=s=>fmt((s.retained??s).heap.usedSize/1048576)
+  if(label==='edit-baseline'||label==='edit-pruned'){
+    row('disk',link,a.files.files+' → '+b.files.files,fmt(b.files.KiB)+' KiB',fmt(b.tree.rssMiB)+' MiB',report.afterStop.files+' metadata files')
+  }else{
+    row('retention',link,count(report.n),fmt(a.tree.rssMiB)+' → '+fmt(b.tree.rssMiB),
+      heap(a)+' → '+heap(b),b.tree.fds,b.files.files)
+  }
   console.log('  ✓ '+label+' · '+report.n+' edits · '+report.samples.at(-1).files.files+' files')
 }
 soak('alpha')
 soak('release')
 soak('release-final')
 soak('alpha-1')
-for(const label of ['edit-baseline','edit-pruned','edit-release','edit-long','edit-final','edit-undo','edit-retained']) edits(label)
+for(const label of Object.keys(titles)) edits(label)
+
+// Figures can only be updated after validating the underlying measurements.
+const guide=join(base,'README.md')
+let source=readFileSync(guide,'utf8')
+for (const [name,lines] of Object.entries(tables)){
+  const key='<!-- '+name+' -->'
+  const end='<!-- /'+name+' -->'
+  const from=source.indexOf(key),to=source.indexOf(end)
+  assert.ok(from>=0 && to>from,name)
+  const block=source.slice(from+key.length,to).trim().split('\n')
+  const expected=[...block.slice(0,2),...lines].join('\n')
+  if(process.argv.includes('--write')) source=source.slice(0,from)+key+'\n'+expected+'\n'+source.slice(to)
+  else assert.equal(block.join('\n'),expected,'Sustained results changed · '+name)
+}
+if(process.argv.includes('--write')) writeFileSync(guide,source)
+console.log('  ✓ '+Object.values(tables).flat().length+' rows checked against the observed samples')

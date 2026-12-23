@@ -211,6 +211,10 @@ The [original stream test](evidence/integration/streaming-first-attempt.json) re
 
 [Four native code candidates](native/experiments/README.md#four-changes-left-out) stayed out of the release. In-place connection updates, direct descriptor I/O, vectored writes and borrowing header bytes each showed inconsistent benefits, worse results on another workload or both. Source patches and raw trials remain alongside the control.
 
+### Sustained shop traffic
+
+The [ten-minute runs](evidence/soak/README.md#mixed-traffic) measure a different question. Eight clients read HTML, navigation JSON, an SVG, a missing item and saved picks with rotating cookies. With the final packages, 47,992 Blood responses and 48,000 Node responses passed. Whole-run p95 to the complete body was 6.88 ms and 6.94 ms respectively. These paced, mixed requests include SQLite reads and client scheduling. Use the alternating matched trials above for engine comparisons. The [slowest batches](evidence/soak/README.md#where-did-the-longest-requests-wait) include earlier stalls and per-request timings from the repeat.
+
 ## Reproduce
 
 Use [the setup instructions](START-HERE.md) to install both locks once. Close competing builds and load generators. The default `npm run bench` uses five rounds with 1,000 measured requests per block. Use this command for the larger sample count in the release tables. Pick a fresh label each time.
