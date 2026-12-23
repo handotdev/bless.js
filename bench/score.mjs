@@ -8,20 +8,30 @@ import { comparison } from './options.mjs'
 import { spread,summarize } from './report.mjs'
 import { sha } from './system.mjs'
 
-const dir=join(root,'evidence/bench/alpha-1-r2')
+const dir=join(root,'evidence/bench/alpha-1-r3-repeat')
 const loadRun=label=>JSON.parse(readFileSync(join(root,'evidence/bench',label,'run.json'),'utf8'))
 const read=name=>readFileSync(join(dir,name),'utf8')
 const run=JSON.parse(read('run.json'))
 assert.equal(run.status,'checked')
 assert.ok(comparison(run.config))
 assert.equal(run.audit.errors,0)
-// Only three files in the installed runtime changed between the last two
-// distributions. Confirm the exact boundary and check the old bytes against
-// all six historical runs. Native binaries and production code must match.
+// Keep historical results tied to their own package inventories. Compare
+// every unchanged runtime file with the checkout, and check the exact list
+// of changed files between adjacent revisions before using prior hashes.
 const previous=loadRun('alpha-1')
-const revised=Object.keys(previous.host.hashes).filter(name=>
-  name.startsWith('packages/blessjs/') && previous.host.hashes[name]!==sha(join(root,name))).sort()
+const watcher=loadRun('alpha-1-r2')
+const firstPass=loadRun('alpha-1-r3')
+function changed(from,to) {
+  const files=new Set([...Object.keys(from.host.hashes),...Object.keys(to.host.hashes)])
+  return [...files].filter(name=>name.startsWith('packages/blessjs/') &&
+    from.host.hashes[name]!==to.host.hashes[name]).sort()
+}
+const revised=changed(previous,watcher)
 assert.deepEqual(revised,['packages/blessjs/bin/bless.mjs','packages/blessjs/src/dev-outputs.mjs','packages/blessjs/src/dev.mjs'])
+const startup=changed(watcher,run)
+assert.deepEqual(startup,['packages/blessjs/src/serve.mjs'])
+assert.deepEqual(changed(firstPass,run),[])
+const watcherInventory='evidence/clean/before-interrupt.json'
 const verifyIdentity=(trial,source='artifacts/manifest.json')=>{
   const prior=source!=='artifacts/manifest.json'
   const manifest=JSON.parse(readFileSync(join(root,source),'utf8'))
@@ -32,7 +42,11 @@ const verifyIdentity=(trial,source='artifacts/manifest.json')=>{
     // An older package has its own inventory. Its recorded tarball hashes
     // were checked above, before validating the corresponding source graph.
     if(prior && name.startsWith('artifacts/')) continue
-    if(prior && revised.includes(name)) {
+    if(prior && startup.includes(name)) {
+      assert.equal(digest,watcher.host.hashes[name],name)
+      continue
+    }
+    if(prior && source!==watcherInventory && revised.includes(name)) {
       assert.equal(digest,previous.host.hashes[name],name)
       continue
     }
@@ -41,6 +55,7 @@ const verifyIdentity=(trial,source='artifacts/manifest.json')=>{
   }
 }
 verifyIdentity(run)
+verifyIdentity(firstPass)
 const data=summarize(run)
 assert.deepEqual(data,JSON.parse(read('summary.json')))
 const n=x=>x.toLocaleString('en-US')
@@ -105,7 +120,7 @@ for (const key of ['ttfb','complete']) for (const c of [1,32]) for (const contro
     pct(ratio(),1),pct(paired.median,1),pct(ratio(primary.at(-1).index),1),
     pct(partial.min,1)+' to '+pct(partial.max,1)])
 }
-const repeat=loadRun('native-r2')
+const repeat=loadRun('native-r3')
 assert.equal(repeat.status,'checked')
 assert.equal(repeat.audit.errors,0)
 assert.equal(repeat.audit.requests,1280000)
@@ -125,7 +140,7 @@ for(const w of ['ssr','static']) for(const c of [1,32]) {
   native.push([w+' · '+c,med(blood,'ttfb').toFixed(3),med(node,'ttfb').toFixed(3),ratio('ttfb'),
     pct(spread(pairs).median,1),ratio('complete'),pairs.filter(v=>v<1).length+'/'+pairs.length,cpu(blood)+' / '+cpu(node)])
 }
-const probe=loadRun('hop-r2')
+const probe=loadRun('hop-r3')
 assert.ok(probe.passed)
 assert.equal(probe.audit.checked,131072)
 assert.equal(probe.audit.timedJoins,65536)
@@ -137,17 +152,20 @@ const hops=probe.audit.summary.map(({concurrency,phases})=>[
   String(concurrency),...['route','dispatchToNode','nodeToEnd','endToNative','replyCheck','socketWrite','dispatchToWrite']
     .map(stage=>['p50','p95'].map(q=>phases[stage][q].median.toFixed(2)).join(' / '))
 ])
-// Keep all three full comparisons side by side, including reversals.
+// Keep all four revisions and the first timing run, including reversals.
 const old=loadRun('release-final'),oldNative=loadRun('native-final'),oldProbe=loadRun('hop-final')
 const previousNative=loadRun('native-a1'),previousProbe=loadRun('hop-a1')
+const watcherNative=loadRun('native-r2'),watcherProbe=loadRun('hop-r2')
+for(const trial of [watcher,watcherNative,watcherProbe]) verifyIdentity(trial,watcherInventory)
 for(const trial of [old,oldNative,oldProbe]) verifyIdentity(trial,'evidence/clean/pre-greeting.json')
 for(const trial of [previous,previousNative,previousProbe]) verifyIdentity(trial,'evidence/clean/distribution.json')
-for (const earlier of [oldProbe,previousProbe]) {
+for (const earlier of [oldProbe,previousProbe,watcherProbe]) {
   assert.deepEqual(probe.fixture,earlier.fixture)
   assert.deepEqual(probe.sources,earlier.sources)
   assert.equal(earlier.audit.timedJoins,probe.audit.timedJoins)
 }
-for (const [a,b] of [[run,old],[repeat,oldNative],[run,previous],[repeat,previousNative]]) {
+for (const [a,b] of [[run,old],[repeat,oldNative],[run,previous],[repeat,previousNative],
+  [run,watcher],[repeat,watcherNative],[run,firstPass]]) {
   assert.deepEqual(a.fixtures,b.fixtures)
   for (const key of ['trials','samples','warmup','workloads','engines','concurrency']) assert.deepEqual(a.config[key],b.config[key])
   assert.equal(b.status,'checked')
@@ -187,38 +205,64 @@ const results=['js','exclusive','navigation'].map(wins)
 goalRows.push(['Fewer initial and page-specific JS bytes, quicker navigation',
   results.every(n=>n===2)?'Met':results.some(Boolean)?'Mixed':'Missed',
   results[0]+'/2 initial, '+results[1]+'/2 page-specific, '+results[2]+'/2 navigation medians'])
-const replication=[]
+const replication=[],power=[]
+const initial=summarize(firstPass)
 function replicate(title,row,fn,digits=2) {
-  const [prior,middle,current,engines]=row
-  const format=s=>engines.map(engine=>fn(s,engine).toFixed(digits)).join(' / ')
-  replication.push([title,format(prior),format(middle),format(current)])
+  const format=s=>row.engines.map(engine=>fn(s,engine).toFixed(digits)).join(' / ')
+  replication.push([title,...row.results.map(format)])
+  if(row===three) power.push([title,format(initial),format(data)])
 }
-const three=[prior,summarize(previous),data,engines],duo=[prevFocused,summarize(previousNative),nowFocused,['blood','node']]
+const three={results:[prior,summarize(previous),summarize(watcher),data],engines}
+const duo={results:[prevFocused,summarize(previousNative),summarize(watcherNative),nowFocused],engines:['blood','node']}
 replicate('Dev interactive · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).interactive.median)
 replicate('Edit · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).edit.median)
 replicate('Clean · s',three,(d,e)=>d.build.find(r=>r.engine===(e==='next'?'next':'bless')&&r.cold).ms.median/1000,3)
 for(const c of [1,32]) replicate('SSR · '+c,three,(d,e)=>byEngine(d,e,'ssr',c),3)
 for(const w of ['ssr','static']) for(const c of [1,32]) replicate('16 rounds · '+w+' · '+c,duo,(d,e)=>byEngine(d,e,w,c),3)
 // The paired collector audits package bytes, schedule and the raw clocks.
-// Each report row has one CLI update and one browser repaint per save.
-const pairs=loadRun('edit-pairs')
-assert.ok(pairs.passed)
-assert.equal(pairs.audit.saves,320)
-for (const row of pairs.rows) assert.equal(row.log.match(/Updated in \d+ ms/g)?.length,row.editsMs.length)
+// An editor save can trigger more than one compilation. Keep every event,
+// check the browser sample counts separately, and show both denominators.
 const change=value=>(value>0?'+':'')+value.toFixed(2)
-const edits=pairs.audit.summary.map(({engine,previous,release,pairedMs,lower,rebuild})=>{
-  assert.equal(previous.n,80)
-  assert.equal(release.n,80)
-  assert.equal(pairedMs.n,16)
-  const beforeAfter=(a,b)=>a.median.toFixed(2)+' → '+b.median.toFixed(2)
-  return [engine==='blood'?'Blood':'Direct Node',beforeAfter(previous,release),
-    change(pairedMs.median),change(pairedMs.min)+' to '+change(pairedMs.max),lower+'/'+pairedMs.n,
-    beforeAfter(rebuild.previous,rebuild.release)]
+function pairedEdits(label,tag='') {
+  const pairs=loadRun(label)
+  assert.ok(pairs.passed)
+  assert.equal(pairs.audit.saves,320)
+  const counts=new Map()
+  for (const row of pairs.rows) {
+    assert.equal(row.editsMs.length,pairs.config.saves)
+    const events=[...row.log.matchAll(/Updated in (\d+) ms/g)]
+    assert.ok(events.length>=row.editsMs.length,'Missing compiler observation in '+label)
+    if(label==='edit-pairs') assert.equal(events.length,row.editsMs.length)
+    const key=row.engine+'/'+row.side
+    counts.set(key,(counts.get(key)??0)+events.length)
+  }
+  return pairs.audit.summary.map(({engine,previous,release,pairedMs,lower,rebuild})=>{
+    assert.equal(previous.n,80)
+    assert.equal(release.n,80)
+    assert.equal(pairedMs.n,16)
+    const beforeAfter=(a,b)=>a.median.toFixed(2)+' → '+b.median.toFixed(2)
+    assert.equal(rebuild.previous.n,counts.get(engine+'/previous'))
+    assert.equal(rebuild.release.n,counts.get(engine+'/release'))
+    return [(engine==='blood'?'Blood':'Direct Node')+tag,beforeAfter(previous,release),
+      change(pairedMs.median),change(pairedMs.min)+' to '+change(pairedMs.max),lower+'/'+pairedMs.n,
+      rebuild.previous.n+' → '+rebuild.release.n,beforeAfter(rebuild.previous,rebuild.release)]
+  })
+}
+const editHeaders=['Engine','Repaint','Paired change','Paired range','Faster pairs','CLI updates','ms per update']
+const activity=[['First pass',firstPass],['Repeat',run],['16 rounds',repeat]].map(([name,trial])=>{
+  const values=trial.http.map(r=>r.hostBusyPercentIncludingWarmup)
+  assert.ok(values.every(x=>Number.isFinite(x)&&x>=0&&x<=100))
+  const {min,median,max}=spread(values)
+  return [name,String(values.length),...[min,median,max].map(x=>x.toFixed(1)+'%'),
+    String(values.filter(x=>x>80).length)]
 })
 const parts={
   goals:parse([['Hypothesis','Result','Evidence'],['---','---','---'],...goalRows]),
-  replication:table(['Measurement','First collection','Before root edits','Local release'],replication),
-  edits:table(['Engine','Repaint','Paired change','Paired range','Faster pairs','CLI rebuild'],edits),
+  replication:table(['Measurement','First collection','Before root edits','Root watcher','Startup fix'],replication),
+  power:table(['Measurement','First pass','Repeat with power samples'],power),
+  edits:table(editHeaders,pairedEdits('edit-pairs')),
+  startupEdits:table(editHeaders,[...pairedEdits('startup-edits',' · first'),...pairedEdits('startup-edits-repeat',' · repeat')]),
+  activity:table(['Collection','Blocks','Min busy','Median','Max busy','Above 80%'],activity),
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
   sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
@@ -238,4 +282,4 @@ for (const [key,contents] of Object.entries(parts)) {
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
 const rowCount=Object.values(parts).reduce((total,part)=>total+part.split('\n').length-2,0)
-console.log('Checked release identities, matching fixtures and '+rowCount+' rows across three collections, socket probes and paired edits.')
+console.log('Checked release identities, matching fixtures and '+rowCount+' rows across four revisions, a repeat with power observations, socket probes and paired edits.')

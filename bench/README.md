@@ -18,6 +18,8 @@ npm run bench
 
 The final line names the report in `evidence/bench/<timestamp>/SUMMARY.md`. A run never replaces earlier evidence. Add `-- --label=baseline` to choose a new directory name. The framework and the fixture stay local.
 
+On macOS, use `node bench/power.mjs my-power collect` to repeat the full release comparison with 5,000 timed requests and 512 warmups per block. It records the power source before launch, every 30 seconds and after the last trial. Run `node bench/power.mjs my-power audit` and `node bench/audit.mjs evidence/bench/my-power` to check the readings and the timed samples separately. The sampler cannot detect a change between readings.
+
 ## Smaller experiments
 
 | Command | What it checks |

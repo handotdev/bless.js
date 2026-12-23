@@ -1,0 +1,2277 @@
+{
+  "started": "2026-12-23T19:44:11.165Z",
+  "label": "startup-edits-repeat",
+  "config": {
+    "rounds": 16,
+    "saves": 5,
+    "pages": 100
+  },
+  "revisions": {
+    "previous": "8a0fb90",
+    "release": "dc53320"
+  },
+  "sources": {
+    "bench/fixture.mjs": "6d331df316550d00fd7d56894a4d983e3649482b05f0b23327fd3b56a6a21feb",
+    "bench/http.mjs": "73e5f5d39eaf7198e7626a6cddad8b74c665e41dec4eb7c713be08e68bd7e5bc",
+    "bench/browser.mjs": "cd4fb9d267031899ca6460bbec0f65c95bb45603311bf787409cc336903c010d",
+    "bench/system.mjs": "781d24fc98feac3c1bb036a9377152e1b208390ecf954abeb33cc819c409fb8b",
+    "bench/edit-pairs.mjs": "0a6fe9a8f6a410245270d7fc620893c03997d6d53b924776bf16aec915f4d96d",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+    "bench/bless/package.json": "f1ac8ba743593f4b49be82dd9d683a11f1f2a9b69e51c1798a8ba3b90309ba61"
+  },
+  "host": {
+    "os": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "memory": 51539607552,
+    "node": "v22.18.0",
+    "loadAverage": [
+      9.44580078125,
+      10.24560546875,
+      9.2353515625
+    ],
+    "power": "Battery Power",
+    "versions": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1",
+      "bloodCompilerPin": "0.0.19"
+    },
+    "hashes": {
+      "package-lock.json": "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+      "packages/blessjs/package.json": "e2dad4bbc52704ae0164bf6f00f490885afa7f4247c0b4f0899e64da56401d48",
+      "bench/next/package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+      "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+      "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+      "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+      "artifacts/manifest.json": "e78a5c58015b5aa05ccc9d61583c622b52f06e2bd0b61024deec95197f49bf92",
+      "artifacts/blessjs-0.1.0-alpha.1.tgz": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+      "artifacts/create-bless-0.1.0-alpha.1.tgz": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce",
+      "native/bin/bless-darwin-arm64": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "native/setup.sh": "e59e6c70b65ae38c4f949076a86f77d216ef563d7045f44553a482d3ad70a184",
+      "native/build.sh": "410075da1f1c1d5d97fcc595f4475806b5f85aec703b94c17ae17b1763c73cb7",
+      "packages/blessjs/bin/bless-darwin-arm64": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "packages/blessjs/bin/bless-linux-arm64": "b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c",
+      "packages/blessjs/bin/bless.mjs": "6feb6b19f3ccf27a30a33b4a651f725e7a0b93885f67a3ef860085558d43d142",
+      "packages/blessjs/src/assets.mjs": "fae845d49a6c533489caff06fdac98e066a9e4e612416667dc994f5efba6143e",
+      "packages/blessjs/src/build.mjs": "1b4356594b3b9af495a9c270ad3268ef30fdf515d5d43aec157c0417bac7106a",
+      "packages/blessjs/src/cache.mjs": "e7fe95507479e96b65c97e9d7ab7eb1841a3a9f4b8bbbc352415ce6de85dcaff",
+      "packages/blessjs/src/client.mjs": "835c561f5fe5daf1d00db80030eb2f3db213b6221283f32def9342087b1661c4",
+      "packages/blessjs/src/compile-plugins.mjs": "5d468fe7b10ab6330aec8ac4aa2e8efe98694c6410c70ded63933fb1cf0a636e",
+      "packages/blessjs/src/css.d.ts": "67f96812e30ba8a7efe1a63950583f1c938ab8dd83ae3c99fc1588c31431a36c",
+      "packages/blessjs/src/dev-entry.mjs": "32fd4cc2636ad726f1e7da28121ee73e38043058b045302f5bbb8047e16fdaa6",
+      "packages/blessjs/src/dev-outputs.mjs": "5ce71ef0606727ee1ad85b2d57b3a96ccf0de930a9d6184350d4ebb9bc8b5eb8",
+      "packages/blessjs/src/dev.mjs": "75a2df39e695a4c1ee815edc98105084877d40d36c54760ebdb9e73e7d64e2d2",
+      "packages/blessjs/src/explain.mjs": "53f745f7af910594c1768c808ed2976a65efe1da22605dc84677640d1590942e",
+      "packages/blessjs/src/footprint.mjs": "9b31e8272e83e850f5ef150a7f3b71e1c1897f4e7517003a180fa9c603ac20d9",
+      "packages/blessjs/src/index.d.ts": "e2a2864a7b961e1845f91755473f49b93a1b85fad6a9ac4913715ba24f0d22a9",
+      "packages/blessjs/src/index.mjs": "4bb4a480c7318e7062ad47d77b5293e8c166a0e2c6d53ebe4ff2066701fb8451",
+      "packages/blessjs/src/manifest.mjs": "660e3e11437e0aed46f7a2b0b722fba0a4e3cfc5013798d24ef047ee694d4b63",
+      "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f",
+      "packages/blessjs/src/nav-index.mjs": "b91b8f412390c34d58913b2ecdd9b1f16359c52a55f4ca2ee6963222067828a1",
+      "packages/blessjs/src/origin.mjs": "c06113dd0e892b4de07b1905af8f21c329d2934bc25cdb06ad8a929b1aca8e08",
+      "packages/blessjs/src/refresh.mjs": "c70c0c91635791e5a29f791e44a81d5d6ff5972e5f0e1f7b9cfabd527476e66e",
+      "packages/blessjs/src/renderer.mjs": "f214afc4244db65d55b84c0c21229153d21624fac80bb19016e72d32fd9b33b9",
+      "packages/blessjs/src/responses.mjs": "019a997fe1ccf82a70d697525eb0f3f86da7fc1e98fa86e8c3031242ba6b0afb",
+      "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+      "packages/blessjs/src/runtime.mjs": "fbf8043449620660788c80df4b0453a054168ac794a02c18109d7f09c54501b8",
+      "packages/blessjs/src/serialize.mjs": "d26261a0ded6cf523e549bc40afc20788e258e7432cd7647dd757ee23d5d6d5d",
+      "packages/blessjs/src/serve.mjs": "849a8f6355f823140e73e35f42e25c1d4e88658bde6eda46ce19461a4489fd30",
+      "packages/blessjs/src/server.d.ts": "46fa6842a207bebad71d33969bfb5edc2f14f06fd3f5b8b58fc9769e464d71ba",
+      "packages/blessjs/src/server.mjs": "20dae810359122a68a409081e3094ab8a5e19c6c6f94d50d00de517b6072153d",
+      "packages/blessjs/src/split.mjs": "a1b0dad0be8996200d1eee3ad46f48fb357de295bfa1682a72ae480933ab559f",
+      "packages/blessjs/src/trace.mjs": "9309140442995e0538f83d4f56c107d032a198a120aec64dfeac2050650913fd",
+      "packages/blessjs/src/tree.mjs": "f2a34e8a4b8449cdf24d7be2970c36345aee4feb4e4b263e9c3aabbcbceedb6d",
+      "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+      "bench/browser.mjs": "cd4fb9d267031899ca6460bbec0f65c95bb45603311bf787409cc336903c010d",
+      "bench/compare.mjs": "ceb21456b0263de6cb4dbc8574215dea9c55f41eebfd01912d0c30f0f93e057a",
+      "bench/edit-pairs.mjs": "0a6fe9a8f6a410245270d7fc620893c03997d6d53b924776bf16aec915f4d96d",
+      "bench/edit-profile.mjs": "7e9bd9483dfd0a7c41f3093662aee486301555b07bc707c10303af277096682e",
+      "bench/fixture.mjs": "6d331df316550d00fd7d56894a4d983e3649482b05f0b23327fd3b56a6a21feb",
+      "bench/harness.test.mjs": "017b94d6f320a67dc95986c05a9028bac69afd8b5dac26d023d196951c3379e3",
+      "bench/http.mjs": "73e5f5d39eaf7198e7626a6cddad8b74c665e41dec4eb7c713be08e68bd7e5bc",
+      "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+      "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+      "bench/power.mjs": "acf46f9600f7448cc65a01be2ba61b7c6fdc86f7be84ae84a322e2e98e964f97",
+      "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+      "bench/response-pairs.mjs": "3d31bbb9a96cb9c6c97592128ae5f9e823b975cf1b95225b1f725c4224065a95",
+      "bench/run.mjs": "784f6e0a880954c70cdd5929c5d4eee8c67ebb740953cf6f72f0edd87148d12d",
+      "bench/score.mjs": "f975a137fe3d3c78d4065e70c9cf394b89b6805c7c7a88dafc607994f1c2a267",
+      "bench/system.mjs": "781d24fc98feac3c1bb036a9377152e1b208390ecf954abeb33cc819c409fb8b",
+      "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+      "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058"
+    },
+    "macOS": "26.6.2",
+    "charging": "71%; discharging"
+  },
+  "packages": {
+    "previous": {
+      "fixture": {
+        "pages": 100,
+        "api": 1,
+        "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+      },
+      "generator": "df158c3b459d713788d8ce7c1779b1352833786ba67f3815efb28efd0429d211",
+      "framework": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
+      "native": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3"
+    },
+    "release": {
+      "fixture": {
+        "pages": 100,
+        "api": 1,
+        "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+      },
+      "generator": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce",
+      "framework": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+      "native": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3"
+    }
+  },
+  "rows": [
+    {
+      "i": 0,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 1273.30779,
+      "verifiedMs": 1346.08671,
+      "interactiveMs": 1386.16146,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        64.95579,
+        59.51812,
+        61.36063,
+        57.78442,
+        67.83337
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "58249"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:58249\n  Updated in 29 ms\n  Updated in 20 ms\n  Updated in 29 ms\n  Updated in 26 ms\n  Updated in 27 ms\n"
+    },
+    {
+      "i": 0,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 1156.47758,
+      "verifiedMs": 1249.04371,
+      "interactiveMs": 1259.19175,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        66.7515,
+        68.61963,
+        67.06267,
+        60.83429,
+        61.18675
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "58513"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:58513\n  Updated in 31 ms\n  Updated in 28 ms\n  Updated in 25 ms\n  Updated in 29 ms\n  Updated in 30 ms\n"
+    },
+    {
+      "i": 0,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 248.46754,
+      "verifiedMs": 308.09562,
+      "interactiveMs": 368.72204,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        69.71762,
+        60.35483,
+        57.53883,
+        108.68679,
+        73.99521
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "58758"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:58758\n  Updated in 28 ms\n  Updated in 23 ms\n  Updated in 22 ms\n  Updated in 33 ms\n  Updated in 29 ms\n"
+    },
+    {
+      "i": 0,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 231.15217,
+      "verifiedMs": 290.00579,
+      "interactiveMs": 345.76608,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        73.01288,
+        57.90621,
+        59.57817,
+        61.21804,
+        75.85421
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "58818"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:58818\n  Updated in 29 ms\n  Updated in 27 ms\n  Updated in 31 ms\n  Updated in 25 ms\n  Updated in 27 ms\n"
+    },
+    {
+      "i": 1,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 266.98479,
+      "verifiedMs": 323.88771,
+      "interactiveMs": 379.10171,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        63.24417,
+        68.38712,
+        59.928,
+        60.34283,
+        53.03221
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "58876"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:58876\n  Updated in 25 ms\n  Updated in 23 ms\n  Updated in 27 ms\n  Updated in 30 ms\n  Updated in 18 ms\n"
+    },
+    {
+      "i": 1,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 226.00829,
+      "verifiedMs": 283.68013,
+      "interactiveMs": 343.93763,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        74.37675,
+        74.91175,
+        60.24017,
+        95.97908,
+        75.48521
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "58945"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:58945\n  Updated in 29 ms\n  Updated in 30 ms\n  Updated in 23 ms\n  Updated in 34 ms\n  Updated in 30 ms\n"
+    },
+    {
+      "i": 1,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 224.70892,
+      "verifiedMs": 282.094,
+      "interactiveMs": 346.25892,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        74.23921,
+        76.50508,
+        55.91729,
+        92.01779,
+        60.67633
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59006"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59006\n  Updated in 29 ms\n  Updated in 38 ms\n  Updated in 28 ms\n  Updated in 36 ms\n  Updated in 31 ms\n"
+    },
+    {
+      "i": 1,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 235.23883,
+      "verifiedMs": 290.15483,
+      "interactiveMs": 336.16317,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        73.91188,
+        74.55838,
+        58.73612,
+        61.48396,
+        50.42221
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59063"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59063\n  Updated in 31 ms\n  Updated in 30 ms\n  Updated in 31 ms\n  Updated in 27 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 2,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 223.00587,
+      "verifiedMs": 283.66675,
+      "interactiveMs": 349.22608,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        69.61083,
+        76.19404,
+        70.0955,
+        75.30046,
+        66.66192
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59121"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59121\n  Updated in 24 ms\n  Updated in 33 ms\n  Updated in 26 ms\n  Updated in 29 ms\n  Updated in 26 ms\n"
+    },
+    {
+      "i": 2,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 229.53642,
+      "verifiedMs": 317.48462,
+      "interactiveMs": 376.76442,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        80.65963,
+        61.77337,
+        60.04504,
+        60.9335,
+        61.557
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59178"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59178\n  Updated in 38 ms\n  Updated in 23 ms\n  Updated in 25 ms\n  Updated in 18 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 2,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 234.67617,
+      "verifiedMs": 296.608,
+      "interactiveMs": 352.76925,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        62.40662,
+        54.88012,
+        61.68079,
+        60.73479,
+        64.52437
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59237"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59237\n  Updated in 22 ms\n  Updated in 25 ms\n  Updated in 24 ms\n  Updated in 20 ms\n  Updated in 24 ms\n"
+    },
+    {
+      "i": 2,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 227.46275,
+      "verifiedMs": 287.41617,
+      "interactiveMs": 345.60796,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.33388,
+        60.53604,
+        44.23225,
+        61.09021,
+        61.11729
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59298"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59298\n  Updated in 28 ms\n  Updated in 25 ms\n  Updated in 17 ms\n  Updated in 22 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 3,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 225.30321,
+      "verifiedMs": 284.09596,
+      "interactiveMs": 345.83471,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        74.38962,
+        76.02704,
+        58.653,
+        58.29446,
+        58.87696
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59356"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59356\n  Updated in 29 ms\n  Updated in 31 ms\n  Updated in 25 ms\n  Updated in 22 ms\n  Updated in 19 ms\n"
+    },
+    {
+      "i": 3,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 228.69796,
+      "verifiedMs": 295.64225,
+      "interactiveMs": 336.85213,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        73.17167,
+        73.91896,
+        76.42204,
+        75.85987,
+        60.78467
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59411"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59411\n  Updated in 33 ms\n  Updated in 28 ms\n  Updated in 31 ms\n  Updated in 27 ms\n  Updated in 28 ms\n"
+    },
+    {
+      "i": 3,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 224.94358,
+      "verifiedMs": 282.69575,
+      "interactiveMs": 329.58675,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        55.71858,
+        60.44321,
+        76.49475,
+        59.62579,
+        61.56737
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59472"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59472\n  Updated in 21 ms\n  Updated in 23 ms\n  Updated in 30 ms\n  Updated in 30 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 3,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 234.82687,
+      "verifiedMs": 293.12929,
+      "interactiveMs": 345.13312,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.08975,
+        76.94392,
+        61.22592,
+        61.20833,
+        57.17733
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59545"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59545\n  Updated in 24 ms\n  Updated in 18 ms\n  Updated in 17 ms\n  Updated in 22 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 4,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 240.169,
+      "verifiedMs": 305.30975,
+      "interactiveMs": 361.71412,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        70.91979,
+        57.55633,
+        74.49783,
+        55.32992,
+        59.63725
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59605"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59605\n  Updated in 25 ms\n  Updated in 26 ms\n  Updated in 35 ms\n  Updated in 22 ms\n  Updated in 21 ms\n"
+    },
+    {
+      "i": 4,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 225.30142,
+      "verifiedMs": 283.12508,
+      "interactiveMs": 346.66737,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        61.02483,
+        72.63538,
+        56.68008,
+        77.24196,
+        59.97771
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59664"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59664\n  Updated in 24 ms\n  Updated in 27 ms\n  Updated in 23 ms\n  Updated in 32 ms\n  Updated in 21 ms\n"
+    },
+    {
+      "i": 4,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 241.837,
+      "verifiedMs": 317.27133,
+      "interactiveMs": 384.38417,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        68.25913,
+        59.92429,
+        58.55567,
+        60.14688,
+        57.91633
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59721"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59721\n  Updated in 30 ms\n  Updated in 25 ms\n  Updated in 32 ms\n  Updated in 22 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 4,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 237.20783,
+      "verifiedMs": 296.15046,
+      "interactiveMs": 353.27171,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.84817,
+        60.43983,
+        60.91292,
+        61.69288,
+        65.40842
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59779"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59779\n  Updated in 29 ms\n  Updated in 24 ms\n  Updated in 29 ms\n  Updated in 25 ms\n  Updated in 26 ms\n"
+    },
+    {
+      "i": 5,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 228.69221,
+      "verifiedMs": 284.48525,
+      "interactiveMs": 334.28933,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        59.94837,
+        59.43258,
+        60.07121,
+        61.05021,
+        62.15479
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59843"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59843\n  Updated in 25 ms\n  Updated in 22 ms\n  Updated in 16 ms\n  Updated in 16 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 5,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 237.83421,
+      "verifiedMs": 303.02221,
+      "interactiveMs": 354.87488,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.53404,
+        60.28296,
+        60.33704,
+        60.9025,
+        59.379
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "59901"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:59901\n  Updated in 28 ms\n  Updated in 20 ms\n  Updated in 27 ms\n  Updated in 21 ms\n  Updated in 22 ms\n"
+    },
+    {
+      "i": 5,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 221.95883,
+      "verifiedMs": 278.77937,
+      "interactiveMs": 324.9395,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        59.58488,
+        75.767,
+        74.1005,
+        59.18308,
+        58.25883
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "59963"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:59963\n  Updated in 22 ms\n  Updated in 31 ms\n  Updated in 36 ms\n  Updated in 24 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 5,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 232.39846,
+      "verifiedMs": 291.3645,
+      "interactiveMs": 342.26567,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.27937,
+        59.56096,
+        60.06267,
+        58.0615,
+        60.51533
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60019"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60019\n  Updated in 21 ms\n  Updated in 22 ms\n  Updated in 28 ms\n  Updated in 21 ms\n  Updated in 28 ms\n"
+    },
+    {
+      "i": 6,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 229.46988,
+      "verifiedMs": 288.85612,
+      "interactiveMs": 350.38217,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        73.55021,
+        60.0145,
+        60.62987,
+        60.46283,
+        61.36988
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60076"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60076\n  Updated in 30 ms\n  Updated in 28 ms\n  Updated in 22 ms\n  Updated in 22 ms\n  Updated in 21 ms\n"
+    },
+    {
+      "i": 6,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 225.19858,
+      "verifiedMs": 281.24883,
+      "interactiveMs": 337.99363,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        68.92767,
+        82.81583,
+        66.65725,
+        69.11942,
+        72.39408
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60133"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60133\n  Updated in 26 ms\n  Updated in 28 ms\n  Updated in 33 ms\n  Updated in 24 ms\n  Updated in 25 ms\n"
+    },
+    {
+      "i": 6,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 227.69754,
+      "verifiedMs": 287.14904,
+      "interactiveMs": 339.05167,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.36162,
+        59.26358,
+        62.96092,
+        79.12712,
+        57.58375
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60194"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60194\n  Updated in 25 ms\n  Updated in 22 ms\n  Updated in 18 ms\n  Updated in 27 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 6,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 258.70475,
+      "verifiedMs": 320.54658,
+      "interactiveMs": 387.15087,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        70.423,
+        58.45337,
+        60.26071,
+        60.16133,
+        65.80233
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60251"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60251\n  Updated in 27 ms\n  Updated in 25 ms\n  Updated in 29 ms\n  Updated in 24 ms\n  Updated in 25 ms\n"
+    },
+    {
+      "i": 7,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 225.39612,
+      "verifiedMs": 281.58362,
+      "interactiveMs": 343.09304,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        69.41967,
+        60.22617,
+        59.23829,
+        77.41,
+        54.7785
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60318"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60318\n  Updated in 23 ms\n  Updated in 26 ms\n  Updated in 26 ms\n  Updated in 39 ms\n  Updated in 18 ms\n"
+    },
+    {
+      "i": 7,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 231.60492,
+      "verifiedMs": 291.16425,
+      "interactiveMs": 343.15188,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        69.94833,
+        59.46438,
+        58.42646,
+        61.11179,
+        60.52792
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60376"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60376\n  Updated in 30 ms\n  Updated in 25 ms\n  Updated in 26 ms\n  Updated in 24 ms\n  Updated in 22 ms\n"
+    },
+    {
+      "i": 7,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 213.86754,
+      "verifiedMs": 272.63525,
+      "interactiveMs": 327.24167,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.61158,
+        77.21417,
+        61.38483,
+        62.167,
+        54.27646
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60436"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60436\n  Updated in 31 ms\n  Updated in 31 ms\n  Updated in 17 ms\n  Updated in 20 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 7,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 226.05075,
+      "verifiedMs": 287.45017,
+      "interactiveMs": 339.40058,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        55.59308,
+        60.56079,
+        61.32875,
+        58.285,
+        60.97837
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60490"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60490\n  Updated in 25 ms\n  Updated in 24 ms\n  Updated in 17 ms\n  Updated in 21 ms\n  Updated in 24 ms\n"
+    },
+    {
+      "i": 8,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 229.55979,
+      "verifiedMs": 287.41175,
+      "interactiveMs": 346.05546,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        70.51388,
+        60.32663,
+        59.05413,
+        73.50704,
+        56.16371
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60547"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60547\n  Updated in 29 ms\n  Updated in 25 ms\n  Updated in 19 ms\n  Updated in 25 ms\n  Updated in 18 ms\n"
+    },
+    {
+      "i": 8,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 222.17212,
+      "verifiedMs": 278.4205,
+      "interactiveMs": 339.19904,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        62.98379,
+        57.86813,
+        60.75458,
+        58.65954,
+        66.53767
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60606"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60606\n  Updated in 25 ms\n  Updated in 21 ms\n  Updated in 26 ms\n  Updated in 24 ms\n  Updated in 29 ms\n"
+    },
+    {
+      "i": 8,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 221.94387,
+      "verifiedMs": 279.30896,
+      "interactiveMs": 334.08975,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        60.35708,
+        44.0015,
+        62.29729,
+        43.0075,
+        61.37192
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60662"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60662\n  Updated in 17 ms\n  Updated in 17 ms\n  Updated in 20 ms\n  Updated in 19 ms\n  Updated in 23 ms\n"
+    },
+    {
+      "i": 8,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 273.07558,
+      "verifiedMs": 333.76533,
+      "interactiveMs": 385.32954,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.08713,
+        59.91675,
+        61.13917,
+        60.12779,
+        59.60733
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60718"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60718\n  Updated in 24 ms\n  Updated in 25 ms\n  Updated in 28 ms\n  Updated in 26 ms\n  Updated in 28 ms\n"
+    },
+    {
+      "i": 9,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 238.34225,
+      "verifiedMs": 296.91958,
+      "interactiveMs": 345.21846,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        85.67946,
+        58.45875,
+        61.52246,
+        58.26337,
+        60.66933
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60784"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60784\n  Updated in 44 ms\n  Updated in 25 ms\n  Updated in 29 ms\n  Updated in 22 ms\n  Updated in 24 ms\n"
+    },
+    {
+      "i": 9,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 222.27808,
+      "verifiedMs": 278.28617,
+      "interactiveMs": 340.04379,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        55.15579,
+        60.47558,
+        57.28012,
+        59.85321,
+        60.85013
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "60845"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:60845\n  Updated in 23 ms\n  Updated in 27 ms\n  Updated in 20 ms\n  Updated in 21 ms\n  Updated in 24 ms\n"
+    },
+    {
+      "i": 9,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 221.38079,
+      "verifiedMs": 278.25842,
+      "interactiveMs": 329.89742,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        73.21817,
+        73.32696,
+        60.43371,
+        60.82263,
+        44.34417
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60900"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60900\n  Updated in 29 ms\n  Updated in 33 ms\n  Updated in 20 ms\n  Updated in 24 ms\n  Updated in 18 ms\n"
+    },
+    {
+      "i": 9,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 218.41796,
+      "verifiedMs": 273.75571,
+      "interactiveMs": 321.34087,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        59.23692,
+        75.66433,
+        74.79775,
+        76.63642,
+        45.787
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "60959"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:60959\n  Updated in 24 ms\n  Updated in 35 ms\n  Updated in 32 ms\n  Updated in 33 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 10,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 215.98888,
+      "verifiedMs": 270.67258,
+      "interactiveMs": 333.688,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        58.29138,
+        77.02854,
+        58.36263,
+        59.15054,
+        59.69542
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61015"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61015\n  Updated in 29 ms\n  Updated in 28 ms\n  Updated in 29 ms\n  Updated in 25 ms\n  Updated in 19 ms\n"
+    },
+    {
+      "i": 10,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 230.40238,
+      "verifiedMs": 336.57113,
+      "interactiveMs": 388.68183,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        72.05479,
+        58.97787,
+        76.1475,
+        72.555,
+        66.14083
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61073"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61073\n  Updated in 26 ms\n  Updated in 21 ms\n  Updated in 31 ms\n  Updated in 24 ms\n  Updated in 23 ms\n"
+    },
+    {
+      "i": 10,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 227.87175,
+      "verifiedMs": 291.46012,
+      "interactiveMs": 345.74863,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        56.59242,
+        59.05717,
+        60.215,
+        59.64121,
+        60.35837
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61128"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61128\n  Updated in 25 ms\n  Updated in 24 ms\n  Updated in 22 ms\n  Updated in 20 ms\n  Updated in 22 ms\n"
+    },
+    {
+      "i": 10,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 223.35704,
+      "verifiedMs": 278.84625,
+      "interactiveMs": 334.91671,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        67.61758,
+        58.74579,
+        74.90767,
+        59.00238,
+        59.51138
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61185"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61185\n  Updated in 25 ms\n  Updated in 25 ms\n  Updated in 30 ms\n  Updated in 22 ms\n  Updated in 19 ms\n"
+    },
+    {
+      "i": 11,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 215.89188,
+      "verifiedMs": 271.80542,
+      "interactiveMs": 323.92354,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        58.60871,
+        59.30233,
+        59.73187,
+        60.79525,
+        59.749
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61244"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61244\n  Updated in 24 ms\n  Updated in 25 ms\n  Updated in 30 ms\n  Updated in 23 ms\n  Updated in 31 ms\n"
+    },
+    {
+      "i": 11,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 217.48596,
+      "verifiedMs": 272.21604,
+      "interactiveMs": 328.34379,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        59.62975,
+        60.74388,
+        58.83933,
+        61.38125,
+        77.37846
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61298"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61298\n  Updated in 23 ms\n  Updated in 21 ms\n  Updated in 22 ms\n  Updated in 24 ms\n  Updated in 33 ms\n"
+    },
+    {
+      "i": 11,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 221.88788,
+      "verifiedMs": 276.06433,
+      "interactiveMs": 323.66346,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.87675,
+        74.92987,
+        58.69713,
+        75.36771,
+        58.19158
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61356"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61356\n  Updated in 29 ms\n  Updated in 31 ms\n  Updated in 29 ms\n  Updated in 30 ms\n  Updated in 22 ms\n"
+    },
+    {
+      "i": 11,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 223.79067,
+      "verifiedMs": 282.61825,
+      "interactiveMs": 334.99388,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        59.93742,
+        74.76963,
+        59.83062,
+        60.39608,
+        59.788
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61415"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61415\n  Updated in 25 ms\n  Updated in 33 ms\n  Updated in 30 ms\n  Updated in 27 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 12,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 237.41096,
+      "verifiedMs": 297.57596,
+      "interactiveMs": 350.83217,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        71.99854,
+        60.68892,
+        58.12896,
+        57.28704,
+        60.48646
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61471"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61471\n  Updated in 28 ms\n  Updated in 25 ms\n  Updated in 25 ms\n  Updated in 23 ms\n  Updated in 23 ms\n"
+    },
+    {
+      "i": 12,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 222.24175,
+      "verifiedMs": 279.21196,
+      "interactiveMs": 333.94621,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        58.98542,
+        60.78679,
+        58.82858,
+        60.85854,
+        59.81596
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61532"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61532\n  Updated in 24 ms\n  Updated in 30 ms\n  Updated in 28 ms\n  Updated in 18 ms\n  Updated in 26 ms\n"
+    },
+    {
+      "i": 12,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 218.77967,
+      "verifiedMs": 274.00504,
+      "interactiveMs": 330.95104,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        70.03137,
+        59.56404,
+        60.96621,
+        57.35683,
+        77.55467
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61590"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61590\n  Updated in 27 ms\n  Updated in 22 ms\n  Updated in 28 ms\n  Updated in 25 ms\n  Updated in 33 ms\n"
+    },
+    {
+      "i": 12,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 216.53913,
+      "verifiedMs": 270.65283,
+      "interactiveMs": 331.18038,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.74642,
+        59.99329,
+        61.19046,
+        60.89438,
+        59.55
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61650"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61650\n  Updated in 25 ms\n  Updated in 24 ms\n  Updated in 26 ms\n  Updated in 27 ms\n  Updated in 27 ms\n"
+    },
+    {
+      "i": 13,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 224.61942,
+      "verifiedMs": 279.83104,
+      "interactiveMs": 336.53996,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        61.4255,
+        55.983,
+        60.90817,
+        70.41396,
+        57.98746
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61705"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61705\n  Updated in 25 ms\n  Updated in 28 ms\n  Updated in 21 ms\n  Updated in 21 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 13,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 224.05825,
+      "verifiedMs": 278.65154,
+      "interactiveMs": 330.13258,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        60.39792,
+        57.97671,
+        56.72167,
+        57.53383,
+        58.90121
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "61761"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:61761\n  Updated in 21 ms\n  Updated in 23 ms\n  Updated in 22 ms\n  Updated in 22 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 13,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 222.64696,
+      "verifiedMs": 279.48467,
+      "interactiveMs": 339.49262,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.68079,
+        61.02112,
+        76.69721,
+        57.76288,
+        58.85762
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61820"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61820\n  Updated in 25 ms\n  Updated in 26 ms\n  Updated in 33 ms\n  Updated in 23 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 13,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 211.90571,
+      "verifiedMs": 266.50475,
+      "interactiveMs": 317.18442,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        72.36217,
+        59.70283,
+        60.60229,
+        60.52104,
+        62.03275
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61874"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61874\n  Updated in 33 ms\n  Updated in 28 ms\n  Updated in 29 ms\n  Updated in 27 ms\n  Updated in 29 ms\n"
+    },
+    {
+      "i": 14,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 228.24846,
+      "verifiedMs": 287.29642,
+      "interactiveMs": 334.97642,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        72.18342,
+        57.47625,
+        56.60917,
+        59.74862,
+        59.78363
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61928"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61928\n  Updated in 25 ms\n  Updated in 26 ms\n  Updated in 27 ms\n  Updated in 25 ms\n  Updated in 23 ms\n"
+    },
+    {
+      "i": 14,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 223.21217,
+      "verifiedMs": 279.66675,
+      "interactiveMs": 325.58787,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        74.84163,
+        60.40387,
+        59.22604,
+        76.37883,
+        58.03529
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "61987"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:61987\n  Updated in 29 ms\n  Updated in 26 ms\n  Updated in 21 ms\n  Updated in 29 ms\n  Updated in 22 ms\n"
+    },
+    {
+      "i": 14,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 228.93663,
+      "verifiedMs": 285.53942,
+      "interactiveMs": 340.30829,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        58.86346,
+        59.389,
+        59.823,
+        76.60583,
+        58.32058
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "62043"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:62043\n  Updated in 22 ms\n  Updated in 27 ms\n  Updated in 28 ms\n  Updated in 33 ms\n  Updated in 20 ms\n"
+    },
+    {
+      "i": 14,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 222.92588,
+      "verifiedMs": 276.95367,
+      "interactiveMs": 336.03196,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        56.75233,
+        61.76442,
+        57.44912,
+        60.44458,
+        55.03542
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "62102"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:62102\n  Updated in 23 ms\n  Updated in 19 ms\n  Updated in 22 ms\n  Updated in 20 ms\n  Updated in 19 ms\n  Updated in 17 ms\n"
+    },
+    {
+      "i": 15,
+      "engine": "node",
+      "side": "previous",
+      "readyMs": 222.23237,
+      "verifiedMs": 278.43283,
+      "interactiveMs": 337.09367,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        57.82454,
+        61.02867,
+        60.83225,
+        61.41033,
+        61.44017
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "62162"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:62162\n  Updated in 25 ms\n  Updated in 25 ms\n  Updated in 29 ms\n  Updated in 28 ms\n  Updated in 29 ms\n"
+    },
+    {
+      "i": 15,
+      "engine": "node",
+      "side": "release",
+      "readyMs": 215.10392,
+      "verifiedMs": 270.02662,
+      "interactiveMs": 328.74467,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        62.46292,
+        54.91383,
+        45.12117,
+        78.16133,
+        63.55488
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "node",
+        "--port",
+        "62220"
+      ],
+      "log": "✦ Bless · dev · node\n  http://127.0.0.1:62220\n  Updated in 26 ms\n  Updated in 26 ms\n  Updated in 24 ms\n  Updated in 28 ms\n  Updated in 28 ms\n"
+    },
+    {
+      "i": 15,
+      "engine": "blood",
+      "side": "release",
+      "readyMs": 223.95433,
+      "verifiedMs": 279.48208,
+      "interactiveMs": 338.87204,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        66.13071,
+        57.0435,
+        55.82825,
+        58.91237,
+        61.11833
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "62278"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:62278\n  Updated in 28 ms\n  Updated in 28 ms\n  Updated in 24 ms\n  Updated in 19 ms\n  Updated in 26 ms\n"
+    },
+    {
+      "i": 15,
+      "engine": "blood",
+      "side": "previous",
+      "readyMs": 222.49325,
+      "verifiedMs": 277.45654,
+      "interactiveMs": 338.80296,
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "editsMs": [
+        75.95208,
+        59.96275,
+        60.25542,
+        61.27767,
+        60.38471
+      ],
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "dev",
+        "--engine",
+        "blood",
+        "--port",
+        "62338"
+      ],
+      "log": "✦ Bless · dev · blood\n  http://127.0.0.1:62338\n  Updated in 29 ms\n  Updated in 24 ms\n  Updated in 30 ms\n  Updated in 23 ms\n  Updated in 22 ms\n"
+    }
+  ],
+  "passed": true,
+  "chrome": "159.0.8154.113",
+  "audit": {
+    "saves": 320,
+    "summary": [
+      {
+        "engine": "blood",
+        "previous": {
+          "n": 80,
+          "min": 54.88012,
+          "max": 95.97908,
+          "median": 60.34771
+        },
+        "release": {
+          "n": 80,
+          "min": 44.23225,
+          "max": 85.67946,
+          "median": 60.60269
+        },
+        "pairedMs": {
+          "n": 16,
+          "min": -14.56892,
+          "max": 5.39087,
+          "median": -0.46816
+        },
+        "lower": 10,
+        "rebuild": {
+          "previous": {
+            "n": 80,
+            "min": 17,
+            "max": 35,
+            "median": 24
+          },
+          "release": {
+            "n": 81,
+            "min": 16,
+            "max": 44,
+            "median": 25
+          }
+        }
+      },
+      {
+        "engine": "node",
+        "previous": {
+          "n": 80,
+          "min": 44.34417,
+          "max": 92.01779,
+          "median": 60.90365
+        },
+        "release": {
+          "n": 80,
+          "min": 43.0075,
+          "max": 108.68679,
+          "median": 60.61608
+        },
+        "pairedMs": {
+          "n": 16,
+          "min": -12.90425,
+          "max": 15.042,
+          "median": 0.70663
+        },
+        "lower": 6,
+        "rebuild": {
+          "previous": {
+            "n": 80,
+            "min": 17,
+            "max": 39,
+            "median": 26
+          },
+          "release": {
+            "n": 80,
+            "min": 17,
+            "max": 35,
+            "median": 26
+          }
+        }
+      }
+    ]
+  },
+  "finished": "2026-12-23T19:46:17.013Z"
+}

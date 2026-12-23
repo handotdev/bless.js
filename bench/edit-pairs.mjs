@@ -17,14 +17,26 @@ const [label='edit-pairs',action='audit']=process.argv.slice(2)
 assert.match(label,/^[a-z0-9-]+$/)
 const output=join(root,'evidence/bench',label)
 const file=join(output,'run.json')
-const revisions={previous:'d8df1fe',release:'8a0fb90'}
-const manifests={previous:json('evidence/clean/distribution.json'),release:json('artifacts/manifest.json')}
+// The first comparison isolates the root input watcher. Fresh comparisons
+// hold that watcher fixed and change only the CLI shutdown ordering.
+const historical=label==='edit-pairs'
+const revisions=historical?{previous:'d8df1fe',release:'8a0fb90'}:{previous:'8a0fb90',release:'dc53320'}
+const middle=json('evidence/clean/before-interrupt.json')
+const manifests=historical
+  ? {previous:json('evidence/clean/distribution.json'),release:middle}
+  : {previous:middle,release:json('artifacts/manifest.json')}
 const engines=['blood','node']
 const sides=Object.keys(manifests)
 const code=['fixture.mjs','http.mjs','browser.mjs','system.mjs']
 const sources=Object.fromEntries([...code,'edit-pairs.mjs','report.mjs','bless/tsconfig.json','bless/package.json']
   .map(path=>['bench/'+path,sha('bench/'+path)]))
-const reference=json('evidence/bench/alpha-1-r2/run.json')
+if(historical) {
+  assert.equal(action,'audit','Use a fresh label to compare the current packages')
+  // SHA-256 of the collector at 3646fb1. The timing and fixture modules
+  // continue to be checked directly against their current source files.
+  sources['bench/edit-pairs.mjs']='a2ab5106d1a4f01c9b7ed7f6f963a377f05d6e47d7745115cc39dcbc2bac9567'
+}
+const reference=json('evidence/bench/'+(historical?'alpha-1-r2':'alpha-1-r3')+'/run.json')
 const config={rounds:16,saves:5,pages:100}
 const alternate=(list,n)=>n%2?[...list].reverse():list
 function schedule(){
