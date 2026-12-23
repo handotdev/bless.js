@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { dirname, extname, relative, sep } from 'node:path'
+import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { parse } from '@babel/parser'
 import { transform as transformCSS } from 'lightningcss'
@@ -17,7 +17,8 @@ function importError(root, args, parents, target) {
   while (at && !visited.has(at)) {
     visited.add(at)
     chain.unshift(relative(root, at))
-    at = parents.get(at)
+    const stem = at.replace(/\.[cm]?[jt]sx?$/, '')
+    at = parents.get(at) ?? parents.get(stem) ?? (stem.endsWith('/index') ? parents.get(dirname(stem)) : null)
   }
   const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load() or an API route. Pass the result through data.`
   return { errors: [{ text }] }
@@ -45,6 +46,7 @@ export function refreshSource(code, file) {
 
 export function clientBoundary(root, pageFiles, dev, policies) {
   const parents = new Map()
+  const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
     build.onStart(() => { parents.clear() })
     build.onResolve({ filter: /.*/ }, async args => {
@@ -54,6 +56,14 @@ export function clientBoundary(root, pageFiles, dev, policies) {
         return importError(root, args, parents, name)
       if (!local(root, args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
       if (['react','react-dom','react/jsx-runtime','react/jsx-dev-runtime','blessjs'].includes(name)) return
+      // Keep esbuild's resolver on its native path for ordinary relative imports.
+      // Only the diagnostic needs a parent pointer. onLoad still guards the
+      // actual resolved file, including a symlink or a TS path substitution.
+      if (name.startsWith('./') || name.startsWith('../')) {
+        const path = resolve(args.resolveDir, name)
+        if (!parents.has(path)) parents.set(path, args.importer)
+        return
+      }
       const result = await build.resolve(name, { kind: args.kind, importer: args.importer, resolveDir: args.resolveDir,
         namespace: args.namespace, pluginData: { blessResolving: true } })
       if (result.errors.length) return { errors: [{ text: `Cannot resolve "${name}" from ${relative(root, args.importer)}. Check the path or install the dependency in this project.` }] }
@@ -62,11 +72,18 @@ export function clientBoundary(root, pageFiles, dev, policies) {
       return { path: result.path, external: result.external, sideEffects: result.sideEffects, namespace: result.namespace, suffix: result.suffix }
     })
     build.onLoad({ filter: codeFile }, ({ path }) => {
-      if (!local(root, path)) return
+      // Check the final physical path, including symlinks, workspace packages
+      // and imports reached through a shared module outside the app directory.
       if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
+      if (!local(root, path)) return
       const file = relative(root, path)
       if (!pageFiles.has(file) && !dev) return
-      let contents = readFileSync(path, 'utf8')
+      const original = readFileSync(path, 'utf8')
+      // Recompiling a shared view should not require parsing every page again.
+      // Compare actual contents, not timestamp granularity or file size.
+      const prior = transformed.get(path)
+      if (prior?.original === original) return prior.result
+      let contents = original
       if (pageFiles.has(file)) {
         const split = splitPage(contents, file)
         contents = split.code
@@ -74,7 +91,9 @@ export function clientBoundary(root, pageFiles, dev, policies) {
       }
       if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
-      return { contents, loader, resolveDir: dirname(path) }
+      const result = { contents, loader, resolveDir: dirname(path) }
+      if (dev) transformed.set(path, { original, result })
+      return result
     })
   } }
 }

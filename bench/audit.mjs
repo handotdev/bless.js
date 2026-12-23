@@ -45,7 +45,7 @@ function checkSamples(row, output, seen) {
   if (row.phases) assert.deepEqual(timingStats(samples), row.phases)
   assert.ok(row.cost.rssMiB > 0)
   assert.ok(row.cost.stable && row.cost.cpuMs >= 0, "Process tree changed during a block")
-  if (row.engine === "blood") assert.ok(row.cost.processes >= 2, "Missing native listener or renderer")
+  if (row.engine === "blood") assert.ok(row.cost.processes >= 3, "Missing native supervisor, listener or renderer")
 }
 
 export function audit(data, output) {

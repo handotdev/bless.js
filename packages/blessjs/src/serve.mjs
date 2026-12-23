@@ -27,7 +27,7 @@ function waitFor(child, event, label) {
 }
 
 async function stopChild(child) {
-  if (!child || child.exitCode != null || child.signalCode != null) return
+  if (!child?.pid || child.exitCode != null || child.signalCode != null) return
   const done = once(child, 'exit').catch(() => {})
   const timer = setTimeout(() => child.kill('SIGKILL'), 3200).unref()
   if (child.connected) child.send('close', () => {})
@@ -47,7 +47,7 @@ export async function serve({ root, dev, engine, port, host }) {
   // Relative socket names also work with deeply nested project paths.
   const socket = relative(root, join(run, 'http.sock'))
   const table = join(run, 'routes.tsv')
-  let renderer, native, runtime, dispose, stopping = false, ready = false
+  let renderer, native, runtime, dispose, stopping = false, ready = false, cancelled = false
   let restarts = []
   async function stop(code = 0) {
     if (stopping) return
@@ -58,7 +58,12 @@ export async function serve({ root, dev, engine, port, host }) {
     await Promise.all([stopChild(renderer), runtime?.close()])
     rmSync(run, { recursive: true, force: true })
   }
-  const shutdown = () => { void stop() }
+  const shutdown = () => {
+    // Startup owns all resources until it has installed the watcher disposer.
+    // Closing early here could leave a later async launch without an owner.
+    cancelled = true
+    if (ready) void stop()
+  }
   process.once('SIGINT', shutdown)
   process.once('SIGTERM', shutdown)
   const fail = error => {
@@ -84,19 +89,21 @@ export async function serve({ root, dev, engine, port, host }) {
     })
   }
   async function onBuild(manifest, changes) {
+    if (cancelled || stopping) return
     if (engine === 'blood') writeNativeRoutes(table, directory, manifest)
     if (runtime) return runtime.update(manifest)
     if (engine === 'blood' && !dev) {
       await startWorker()
     } else {
       const { startRuntime } = await import('./runtime.mjs')
+      if (cancelled) return
       runtime = startRuntime({ directory, manifest, engine, changes })
       if (engine === 'blood') runtime.server.listen(socket)
       else runtime.server.listen(port, host)
       await once(runtime.server, 'listening')
       if (engine === 'node') port = runtime.server.address().port
     }
-    if (engine === 'blood') {
+    if (engine === 'blood' && !cancelled) {
       native = spawn(binary, [String(port), socket, table, host], {
         cwd: root, stdio: ['ignore', 'pipe', 'inherit'], env: { BLESS_PARENT: String(process.pid) }
       })
@@ -112,6 +119,7 @@ export async function serve({ root, dev, engine, port, host }) {
       const { development } = await import('./dev.mjs')
       dispose = await development(root, directory, onBuild)
     } else await onBuild(readBuild(directory))
+    if (cancelled) return stop()
     if (stopping) return
     ready = true
     const marker = join(run, 'active')

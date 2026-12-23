@@ -1,0 +1,64 @@
+{
+  "started": "2026-12-23T07:46:53.993Z",
+  "node": "v22.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "engines": [
+    "blood"
+  ],
+  "checks": [
+    {
+      "engine": "blood",
+      "name": "Single initial load, escaped data and no browser access to source or markers",
+      "mode": "production",
+      "assets": 9,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Route decoding, status, redirects, multiple cookies, streaming and cancellation",
+      "mode": "production",
+      "assets": 9,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Concurrent public cache coalescing, query keys and private bypass",
+      "readers": 24
+    },
+    {
+      "engine": "blood",
+      "name": "Renderer process restarted behind the same native listener",
+      "old": 21601,
+      "next": 21644,
+      "listener": 21605
+    },
+    {
+      "engine": "blood",
+      "name": "Busy port, no orphan run directories, same-port clean restart"
+    },
+    {
+      "engine": "blood",
+      "name": "Single initial load, escaped data and no browser access to source or markers",
+      "mode": "dev",
+      "assets": 9,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Route decoding, status, redirects, multiple cookies, streaming and cancellation",
+      "mode": "dev",
+      "assets": 9,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Real typed fixture hydrates safely. Compatible component and loader edits preserve session",
+      "editMs": 82
+    }
+  ],
+  "passed": false,
+  "chrome": "159.0.8154.113",
+  "failure": "The input did not match the regular expression /Check the path|install the dependency/. Input:\n\n'✦ Bless · dev · blood\\n' +\n  '  http://127.0.0.1:57432\\n' +\n  'Bless · app/records/[slug]/page.tsx — load() failed. Check the data source and return a JSON value. Throw a Response for an expected HTTP status.\\n' +\n  'Bless · app/records/[slug]/page.tsx — render failed. Check the component and the shape of data.\\n' +\n  'Bless · app/records/[slug]/page.tsx — data validation failed. Return only plain JS",
+  "finished": "2026-12-23T07:47:02.184Z"
+}

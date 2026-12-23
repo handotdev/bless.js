@@ -50,6 +50,9 @@ function appState(directory, manifest, engine) {
   const match = router(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
+  if (manifest.memory) {
+    for (const entry of assets.values()) entry.raw = manifest.memory.browser.get(entry.file.slice(directory.length + 1))
+  }
   const cache = new DataCache()
   const log = traceLog(directory, manifest.id)
   const modules = new Map()
@@ -62,7 +65,10 @@ function appState(directory, manifest, engine) {
     return params ? { route, params } : null
   }
   function loadModules(route) {
-    if (!modules.has(route.id)) modules.set(route.id, Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file))))))
+    if (!modules.has(route.id)) {
+      manifest.memory?.prepare(route.server)
+      modules.set(route.id, Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file))))))
+    }
     return modules.get(route.id)
   }
   return { manifest, cache, log, select, assets, loadModules }

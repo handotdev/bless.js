@@ -1,0 +1,79 @@
+{
+  "time": "2026-12-23T07:41:30.311Z",
+  "node": "v22.18.0",
+  "cpu": "Apple M4 Pro",
+  "fixture": {
+    "pages": 100,
+    "api": 1,
+    "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+  },
+  "firstBuild": 356.22908,
+  "edits": [
+    107.68421,
+    86.24817,
+    81.08854,
+    92.40604,
+    97.57346,
+    87.18346,
+    99.05954,
+    94.72771,
+    89.88029,
+    87.16021,
+    88.84046,
+    123.55938,
+    127.948,
+    110.77671,
+    141.83638,
+    110.57337,
+    102.41008,
+    103.74104,
+    90.06475,
+    82.86117
+  ],
+  "summary": {
+    "n": 20,
+    "min": 81.08854,
+    "p50": 94.72771,
+    "p95": 127.948,
+    "p99": 141.83638,
+    "max": 141.83638,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "command": "node bench/edit-profile.mjs cached-transforms 100",
+  "process": "Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.",
+  "commit": "9f5ff1c",
+  "hashes": {
+    "packages/blessjs/src/build.mjs": "f07eb8fca9d2a1c8072c92226c0a555d7461f2b5bc440a490ecd953fb8803c05",
+    "packages/blessjs/src/compile-plugins.mjs": "57e7ffd83eaffceb6bfbdf47a2ebbf36b5974a5df5dab4054d112fa6eed0453b",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/split.mjs": "581d5518d80e9516df5b69795b7a57f44a6af8aa96066d788f8b6213720e99a1"
+  },
+  "sampledWallSharePercent": {
+    "idle or awaiting native work": 60.10037,
+    "esbuild JS bridge": 14.33541,
+    "filesystem": 12.734,
+    "other": 7.44899,
+    "manifest and graph": 2.48365,
+    "GC": 2.1358,
+    "parse and split": 0.7578
+  },
+  "hotFunctionsPercent": {
+    ":0 (idle)": 60.10037,
+    ":0 readFileUtf8": 5.23908,
+    ":0 readdir": 3.36743,
+    ":0 writeBuffer": 2.98167,
+    "main.js:1879 parseJSON": 2.70946,
+    ":0 (garbage collector)": 2.1358,
+    "node:inspector:115 post": 2.05167,
+    "main.js:173 read": 1.32785,
+    "main.js:898 handleRequest": 1.24972,
+    ":0 runMicrotasks": 1.18589,
+    ":0 (program)": 1.13967,
+    ":0 stat": 0.918,
+    ":0 cpSyncOverrideFile": 0.81784,
+    ":0 lstat": 0.77992,
+    "build.mjs:115 assemble": 0.60595,
+    ":0 writeFileUtf8": 0.57188
+  }
+}

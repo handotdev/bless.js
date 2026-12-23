@@ -4,6 +4,17 @@ import traverseModule from '@babel/traverse'
 const traverse = traverseModule.default
 const reserved = new Set(['load', 'cache'])
 const nameOf = node => node?.name ?? node?.value
+function reservedBinding(pattern) {
+  if (!pattern) return false
+  switch (pattern.type) {
+    case 'Identifier': return reserved.has(pattern.name)
+    case 'AssignmentPattern': return reservedBinding(pattern.left)
+    case 'RestElement': return reservedBinding(pattern.argument)
+    case 'ObjectPattern': return pattern.properties.some(p => reservedBinding(p.type === 'RestElement' ? p : p.value))
+    case 'ArrayPattern': return pattern.elements.some(reservedBinding)
+    default: return false
+  }
+}
 const erasedType = path => {
   for (let at = path; at.parentPath; at = at.parentPath) {
     const parent = at.parentPath
@@ -49,6 +60,8 @@ export function splitPage(source, filename = 'page.tsx') {
     } else if (decl.type === 'VariableDeclaration') {
       for (const item of decl.declarations) {
         units.add(item)
+        if (named && item.id.type !== 'Identifier' && reservedBinding(item.id))
+          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ...')
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)

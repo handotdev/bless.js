@@ -1,0 +1,79 @@
+{
+  "time": "2026-12-23T07:42:19.071Z",
+  "node": "v22.18.0",
+  "cpu": "Apple M4 Pro",
+  "fixture": {
+    "pages": 100,
+    "api": 1,
+    "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+  },
+  "firstBuild": 354.665,
+  "edits": [
+    75.3045,
+    80.15567,
+    80.41888,
+    88.30742,
+    87.929,
+    91.35404,
+    83.98775,
+    76.31621,
+    103.88779,
+    72.71012,
+    79.78696,
+    93.859,
+    78.38258,
+    69.11967,
+    73.89,
+    65.21187,
+    72.56396,
+    73.70946,
+    83.69187,
+    72.32337
+  ],
+  "summary": {
+    "n": 20,
+    "min": 65.21187,
+    "p50": 78.38258,
+    "p95": 93.859,
+    "p99": 103.88779,
+    "max": 103.88779,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "command": "node bench/edit-profile.mjs native-resolve 100",
+  "process": "Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.",
+  "commit": "9f5ff1c",
+  "hashes": {
+    "packages/blessjs/src/build.mjs": "f07eb8fca9d2a1c8072c92226c0a555d7461f2b5bc440a490ecd953fb8803c05",
+    "packages/blessjs/src/compile-plugins.mjs": "5e9f50f642f9d3a575cf0d99b6dbc1477cb1dd866a72ad1fd6c819b9ba7b33fa",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/split.mjs": "581d5518d80e9516df5b69795b7a57f44a6af8aa96066d788f8b6213720e99a1"
+  },
+  "sampledWallSharePercent": {
+    "idle or awaiting native work": 57.22178,
+    "filesystem": 19.84316,
+    "esbuild JS bridge": 9.03544,
+    "other": 6.71642,
+    "manifest and graph": 3.76915,
+    "parse and split": 2.19245,
+    "GC": 1.2042
+  },
+  "hotFunctionsPercent": {
+    ":0 (idle)": 57.22178,
+    ":0 readFileUtf8": 9.64582,
+    ":0 readdir": 4.37745,
+    "node:inspector:115 post": 2.19984,
+    ":0 stat": 1.26129,
+    ":0 (garbage collector)": 1.2042,
+    ":0 cpSyncOverrideFile": 1.08758,
+    "build.mjs:115 assemble": 1.07286,
+    "main.js:1879 parseJSON": 1.03288,
+    "node:fs:434 readFileSync": 1.00803,
+    "main.js:90 visit": 1.00064,
+    "main.js:173 read": 0.89886,
+    "build.mjs:123 (anonymous)": 0.88372,
+    ":0 writeBuffer": 0.87902,
+    ":0 lstat": 0.84404,
+    ":0 (program)": 0.78713
+  }
+}

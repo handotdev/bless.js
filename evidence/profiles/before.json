@@ -1,0 +1,79 @@
+{
+  "time": "2026-12-23T07:41:13.916Z",
+  "node": "v22.18.0",
+  "cpu": "Apple M4 Pro",
+  "fixture": {
+    "pages": 100,
+    "api": 1,
+    "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+  },
+  "firstBuild": 335.04925,
+  "edits": [
+    125.39396,
+    129.84354,
+    90.94754,
+    88.79379,
+    93.37304,
+    84.73208,
+    80.17758,
+    78.82637,
+    92.53492,
+    87.78254,
+    82.32667,
+    103.6645,
+    77.47946,
+    80.11321,
+    86.29625,
+    83.85675,
+    77.64546,
+    98.10783,
+    83.15371,
+    75.48829
+  ],
+  "summary": {
+    "n": 20,
+    "min": 75.48829,
+    "p50": 84.73208,
+    "p95": 125.39396,
+    "p99": 129.84354,
+    "max": 129.84354,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "command": "node bench/edit-profile.mjs before 100",
+  "process": "Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.",
+  "commit": "9f5ff1c",
+  "hashes": {
+    "packages/blessjs/src/build.mjs": "f07eb8fca9d2a1c8072c92226c0a555d7461f2b5bc440a490ecd953fb8803c05",
+    "packages/blessjs/src/compile-plugins.mjs": "7c3abab05db7ee16f5bb9ac8af442d8dbb5a22b758416f58b78581f808096f2e",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/split.mjs": "581d5518d80e9516df5b69795b7a57f44a6af8aa96066d788f8b6213720e99a1"
+  },
+  "sampledWallSharePercent": {
+    "idle or awaiting native work": 49.9264,
+    "parse and split": 13.31899,
+    "filesystem": 11.6,
+    "esbuild JS bridge": 10.53092,
+    "other": 7.18367,
+    "GC": 5.01566,
+    "manifest and graph": 2.41317
+  },
+  "hotFunctionsPercent": {
+    ":0 (idle)": 49.9264,
+    ":0 (garbage collector)": 5.01566,
+    ":0 readFileUtf8": 4.96952,
+    ":0 readdir": 2.75664,
+    "node:inspector:115 post": 2.20126,
+    "main.js:173 read": 1.44734,
+    ":0 writeBuffer": 1.4186,
+    "stream_base_commons:166 onStreamRead": 1.09289,
+    ":0 stat": 1.07486,
+    "cache.js:31 getOrCreateCachedPaths": 1.01924,
+    ":0 (program)": 1.01025,
+    "main.js:1879 parseJSON": 0.87858,
+    "compile-plugins.mjs:64 (anonymous)": 0.84298,
+    ":0 cpSyncOverrideFile": 0.78507,
+    ":0 lstat": 0.74037,
+    "split.mjs:39 splitPage": 0.7294
+  }
+}

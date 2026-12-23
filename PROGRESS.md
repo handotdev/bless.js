@@ -42,3 +42,11 @@ Fresh first-use review underway. The benchmark harness is ready. Next action —
 `npm run bench -- --label=alpha-baseline` and `node bench/audit.mjs evidence/bench/alpha-baseline` verified 180,000 timed requests (0 errors), 90,000 unique fresh values, 30 production Chrome loads, 75 stateful edits and 300 page checks. See evidence/bench/alpha-baseline/SUMMARY.md. Median clean build 1.314s vs Next 5.393s. Median Blood edit 134.77ms missed the 100ms goal. Blood SSR c1 first-byte p95 0.162ms exceeded direct Node 0.147ms by 10.2%. No broad performance claim. Native static serving helped. Separate patches and rejected alternatives live under native/experiments/.
 
 The fresh reviewer built an independent hiking route with just the packaged artifacts. See evidence/review/first-use.md. The generator favicon, dev instructions and npm JSON piping examples have been corrected. Hash-only history regression passed on both adapters. Next action — harden compiler patterns and startup teardown, finish the new integration suite, then profile and repeat the slow edit workload.
+
+## Faster development · 07:48 UTC
+
+An independent [critical review](evidence/review/critical.md) found four edge cases in loader exports, workspace boundaries, history and early stop. The source has initial fixes. The original integration pass used the earlier source. A rerun found two different missing-import hints after the resolver change, now unified. Verification against the exact new distributions remains open.
+
+`node bench/edit-profile.mjs` with distinct labels captured four 20-edit profiles under evidence/profiles. Caching source transforms alone was slower in wall time. Delegating relative resolution and keeping browser outputs in memory reduced the compiler median from 84.73 to 42.43 ms. `npm run bench -- --only=dev --engines=blood,node --trials=5 --label=dev-memory` measured 77.92 ms Blood and 77.96 ms direct for verified saves through repaint, 25 per engine. Original baseline preserved. `node native/experiments/audit.mjs` checked the seven native comparisons including the staged repeat. Hardware and versions unchanged.
+
+Next action — add regressions for all four review findings, output isolation and deployment, then repack and rerun the real CLI.

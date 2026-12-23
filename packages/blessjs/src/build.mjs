@@ -5,6 +5,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
 import { discover, hash } from './routes.mjs'
+import { devOutputs } from './dev-outputs.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, styles } from './compile-plugins.mjs'
 
@@ -17,7 +18,7 @@ export function diagnostic(error) {
   if (!error.errors) return error.message
   return error.errors.slice(0, 4).map(({ location, text }) => {
     const at = location ? `${location.file}:${location.line}:${location.column + 1} — ` : ''
-    const fix = text.startsWith('Could not resolve') ? '. Check the import path or install the missing dependency in this project.' : ''
+    const fix = text.startsWith('Could not resolve') ? '. Check the path or install the dependency in this project.' : ''
     return at + text + fix
   }).join('\n')
 }
@@ -64,7 +65,7 @@ function options(root, directory, routes, dev, policies) {
     }
   }
   const base = {
-    absWorkingDir: root, bundle: true, metafile: true, splitting: true, format: 'esm',
+    absWorkingDir: root, write: !dev, bundle: true, metafile: true, splitting: true, format: 'esm',
     jsx: 'automatic', jsxDev: dev, logLevel: 'silent', legalComments: 'none',
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', assetNames: 'a-[hash]',
     define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
@@ -112,13 +113,13 @@ function graph(root, metafile) {
   return { entries, closure, inputs }
 }
 
-function assemble(root, dir, manifest, dev, policies, browser, node) {
+function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
   const url = file => clientPrefix + basename(file)
   const fromOutput = file => relative(dir, resolve(root, file))
-  const assets = Object.keys(browser.outputs).map(file => inventory(url(file), 'asset', fromOutput(file), dir, dev))
+  const assets = Object.keys(browser.outputs).map(file => memory ? memory.asset(url(file), fromOutput(file)) : inventory(url(file), 'asset', fromOutput(file), dir, dev))
   const byURL = new Map(assets.map(asset => [asset.path, asset]))
   const routes = manifest.routes.map(original => {
     const route = { ...original }
@@ -131,6 +132,8 @@ function assemble(root, dir, manifest, dev, policies, browser, node) {
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
+      if (browser.outputs[file].exports.some(name => name === 'load' || name === 'cache'))
+        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load and cache directly in the page.`)
     }
     const policy = policies.get(route.file)
     if (!policy) throw new Error(`Could not analyze ${route.file}. Keep route files inside app/.`)
@@ -156,8 +159,14 @@ function assemble(root, dir, manifest, dev, policies, browser, node) {
 
   const index = JSON.stringify(routes.map(r => r.browser).filter(Boolean))
   const indexName = `routes-${hash(index)}.json`
-  writeFileSync(join(dir, 'client', indexName), index)
-  assets.push(inventory(url(indexName), 'asset', 'client/' + indexName, dir, dev))
+  if (memory) {
+    const file = 'client/' + indexName
+    memory.browser.set(file, Buffer.from(index))
+    assets.push(memory.asset(url(indexName), file))
+  } else {
+    writeFileSync(join(dir, 'client', indexName), index)
+    assets.push(inventory(url(indexName), 'asset', 'client/' + indexName, dir, dev))
+  }
   for (const { file, path } of manifest.publicFiles) {
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     cpSync(join(root, file), join(dir, file))
@@ -168,11 +177,12 @@ function assemble(root, dir, manifest, dev, policies, browser, node) {
     hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes])]))
   const build = { version: 1, id, dev, boot: url(boot), index: url(indexName), routes, assets }
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
+  if (memory) Object.defineProperty(build, 'memory', { value: memory })
   return build
 }
 
 export function compiler(root, dir, dev = false) {
-  let key, contexts
+  let key, contexts, sizes
   const policies = new Map()
   const dispose = async () => {
     await Promise.all((contexts || []).map(context => context.dispose()))
@@ -192,7 +202,9 @@ export function compiler(root, dir, dev = false) {
       const results = await Promise.allSettled(contexts.map(context => context.rebuild()))
       const failure = results.find(result => result.status === 'rejected')
       if (failure) throw new Error(diagnostic(failure.reason))
-      return assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile)
+      const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes)
+      sizes = memory?.sizes
+      return assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory)
     }
   }
 }

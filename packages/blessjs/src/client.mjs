@@ -107,6 +107,7 @@ function enter(url, mode) {
   activePath = url.pathname
   if (mode === 'pop') {
     current = history.state?.__blessID ?? ++next
+    if (location.href !== url.href) history.replaceState({ ...history.state, __blessID: current }, '', url)
     return positions.get(current) ?? [0,0]
   }
   current = ++next
@@ -180,6 +181,9 @@ window.addEventListener('popstate', event => {
   // already scroll and focus without running the loader or changing pages.
   const id = event.state?.__blessID
   if (location.pathname === activePath && (id == null || id === current)) {
+    active?.abort()
+    serial++
+    document.getElementById('bless').removeAttribute('aria-busy')
     if (id == null) {
       remember()
       current = ++next
