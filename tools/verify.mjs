@@ -48,6 +48,7 @@ try {
   step('Slow clients, deadlines, worker death and drain',['native/reliability.mjs',binary])
   step('Clean-room starter from local tarballs',['tools/smoke.mjs'])
   step('Literal README with npm, real Ctrl-C and production scripts',['tools/readme.mjs'])
+  step('SQLite and React in one page on the installed starter',['tools/crate.mjs'])
   step('Installed packages, lifecycle and full-stack integration',['tools/packed.mjs'],240000)
   step('Explain one real page and diagnose a heavy import',['tools/explain-proof.mjs'])
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
@@ -58,12 +59,13 @@ try {
   step('Verify Linux starter edit and route lifecycle',['tools/linux-starter.mjs','--audit'])
   step('Check the project guides and relative links',['tools/check-guides.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
-  for(const name of ['hop-final','hop-a1']) step('Recompute both private socket directions · '+name,['native/experiments/hops.mjs',name,'audit'])
+  for(const name of ['hop-final','hop-a1','hop-r2']) step('Recompute both private socket directions · '+name,['native/experiments/hops.mjs',name,'audit'])
   step('Recompute sustained traffic and edit retention',['tools/audit-soak.mjs'])
   step('Recompute navigation paths and deferred bytes',['tools/audit-sections.mjs'])
   step('Recompute paired API and unchanged SSR trials',['bench/response-pairs.mjs','response-alternating','audit'])
+  step('Compare saved edit pairs from installed distributions',['bench/edit-pairs.mjs','edit-pairs','audit'])
   for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery',
-    'response-before','response-direct','release','release-final','native-final','alpha-1','native-a1']) {
+    'response-before','response-direct','release','release-final','native-final','alpha-1','native-a1','alpha-1-r2','native-r2']) {
     const dir='evidence/bench/'+label
     step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }

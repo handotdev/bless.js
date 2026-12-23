@@ -19,16 +19,27 @@ npm run dev -- --port 3001
 
 Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title update. Both stars stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
-**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.112 s versus 3.610 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
+**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
-**Biggest weakness** · Blood serves small files efficiently, but sending React work to another process costs CPU. Its [single-client SSR overhead](BENCHMARKS.md#focused-native-repeat) ranged from 2.8% in the focused repeat to 50.1% in the three-way run. I’d use this [local alpha](VERIFICATION.md) for a prototype and keep the experimental listener off the public internet.
+**Biggest weakness** · Sending React work to a second process cost CPU and [added 8.1% to single-client SSR p95](BENCHMARKS.md#focused-native-repeat) versus direct Node in the 16-round test. Serving a small poster directly through Blood cut p95 by 26%. I’d use this [local alpha](VERIFICATION.md) for a prototype and keep the experimental listener off the public internet.
 
 ## Go one step further
 
+- Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
 - Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100) and press ⌘K. It runs on Bless. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **Bless only** and switch from **Fresh HTML** to **Small poster**. The [one-page README](README.md) adds a typed weather page and a GET handler.
 - Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
 - Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
 - The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).
+
+## Change a query without losing your search
+
+With the starter running in development on port 3001, add [this page](examples/docs/samples/crate.tsx) from another terminal in the repository root. It uses the starter stylesheet. The SQLite table lives for one request.
+
+```sh
+mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx
+```
+
+Open [My crate](http://127.0.0.1:3001/crate) and type `i`. In `my-app/app/crate/page.tsx` change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The query survives in the URL. From `my-app`, run `npm run explain -- '/crate?q=i'`. [The guide](http://127.0.0.1:3100/data#part-3) shows how to check the browser code and deliberately break and repair the inferred type.
 
 ## Starting from a fresh checkout
 

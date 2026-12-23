@@ -1,7 +1,7 @@
 export const chapters = [
   { path: "/start", title: "Quick start", hint: "Create a local app and make the first edit.", tags: "install npm starter dev setup" },
   { path: "/routing", title: "Routing", hint: "Match a URL, keep a layout and add an API.", tags: "links paths params layout css public tsx get methods" },
-  { path: "/data", title: "Data & privacy", hint: "Separate a loader from its public result.", tags: "server load hooks types json database headers cookies" },
+  { path: "/data", title: "Data & privacy", hint: "Separate a loader from its public result.", tags: "server load hooks types json database headers cookies sqlite crate" },
   { path: "/cache", title: "Caching", hint: "Share public results and invalidate them.", tags: "reuse fresh ttl cache policy invalidate coalesce" },
   { path: "/debugging", title: "Debugging", hint: "Read a trace and fix a broken page.", tags: "explain trace 404 500 errors bundle imports" },
   { path: "/deployment", title: "Deployment", hint: "Run a build behind your own server.", tags: "hosting tls docker node blood https start" },

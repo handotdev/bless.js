@@ -131,6 +131,7 @@ async function site(engine) {
         await shot('quick-start')
         assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npm run create -- my-app --offline\ncd my-app\nnpm run dev')
       }
+      if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {
         assert.equal(await tab.locator('td').first().innerText(),json(join(src,'lib/numbers.json')).rows[0][1])
         const all=json(join(src,'lib/trials.json'))

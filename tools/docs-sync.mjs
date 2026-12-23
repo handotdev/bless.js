@@ -46,6 +46,7 @@ const fence = language => readme.split('```'+language+'\n')[1].split('```')[0].t
 const snippets = {
   player:read('examples/docs/app/listen/page.tsx').trimEnd(),
   weather:fence('tsx'),api:fence('ts'),page:read('tests/fixture/app/page.tsx').trimEnd(),
+  crate:read('examples/docs/samples/crate.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()
 }

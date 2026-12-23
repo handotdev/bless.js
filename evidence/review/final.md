@@ -1,6 +1,6 @@
 # Review of the frozen alpha
 
-Scope · runtime at `21d6d4b` and starter at `4865b30`, both local packages, both HTTP paths, the production shop and the comparison. The [first-use exercise](first-use.md) and [independent code review](critical.md) are separate earlier assessments. This is the integration owner’s follow-up. It includes newly executed tests. The [verification record](../../VERIFICATION.md) identifies the exact artifacts.
+Scope · runtime and starter at `8a0fb90`, both local packages, both HTTP paths, the production shop and the comparison. The [first-use exercise](first-use.md) and [independent code review](critical.md) are separate earlier assessments. This is the integration owner’s follow-up. It includes newly executed tests. The [verification record](../../VERIFICATION.md) identifies the exact artifacts.
 
 **Recommendation** · Use it now for a small, self-hosted prototype or a local tool. Keep Blood on the loopback interface. Start with a small group that can report behavior on one tested platform. Before handing it to ten outside developers, address the first two findings below.
 

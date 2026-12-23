@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { digest,evidence,json,text } from '../tests/support.mjs'
 
 const {framework,generator,native}=json('artifacts/manifest.json')
+const guide=text('START-HERE.md')
+const review=text('VERIFICATION.md')
 const inventory=[framework,generator]
 const checksumList=inventory.map(pkg=>pkg.sha256+'  '+pkg.file).join('\n')
 assert.equal(text('artifacts/SHA256SUMS').trim(),checksumList)
@@ -13,9 +15,11 @@ for (const pkg of inventory) {
   const file=join('artifacts',pkg.file)
   assert.equal(statSync(file).size,pkg.size)
   assert.equal(digest(file),pkg.sha256)
+  assert.ok(review.includes(pkg.sha256) && review.includes(pkg.size.toLocaleString('en-US')),'Stale package in VERIFICATION.md')
 }
 for (const {file,sha256} of native) {
   assert.equal(digest(join('packages/blessjs/bin',file)),sha256)
+  assert.ok(review.includes(sha256),'Stale listener in VERIFICATION.md')
   const system=file.replace(/^bless-/,'')
   const wire=json('evidence/first/native/reliability-'+system+'.json')
   assert.equal(wire.sha256,sha256)
@@ -35,11 +39,31 @@ assert.equal(readme.chrome,smoke.browser)
 // A full document visit cancels the old tab's outstanding dev long poll.
 // Keep these in the report. Even a 502 on that endpoint is a failure.
 for (const failure of readme.networkErrors) assert.deepEqual(failure,['/_bless/dev','net::ERR_ABORTED'])
+const crate=fresh('clean/crate')
+assert.ok(crate.passed)
+assert.equal(crate.runtime,framework.sha256)
+assert.equal(crate.generator,generator.sha256)
+assert.equal(crate.example,digest('examples/docs/samples/crate.tsx'))
+assert.equal(crate.guide,digest('START-HERE.md'))
+assert.equal(crate.chrome,smoke.browser)
+assert.deepEqual(crate.checks.map(c=>c.engine+'/'+c.mode),['blood/dev','blood/start','node/dev','node/start'])
+for(const c of crate.checks) {
+  assert.equal(c.back,'/crate?q=i')
+  assert.equal(c.boundary.html.length,2)
+  assert.equal(c.boundary.publicJSON.length,3)
+  assert.ok(c.boundary.scriptsChecked>0)
+  if(c.mode==='dev') assert.match(c.expectedDiagnostic,/TS2339/)
+  else assert.equal(c.narrow,320)
+}
 for (const name of ['active','blood-node','lifecycle','root-inputs','streaming']) {
   const result=fresh('integration/packed-'+name)
   assert.equal(result.runtime,framework.sha256)
   assert.ok(result.passed)
 }
+const inputs=fresh('integration/packed-root-inputs')
+assert.equal(inputs.checks.length,6)
+assert.deepEqual(inputs.blood,inputs.node)
+assert.deepEqual(inputs.blood.at(-1),['dark','red','front','Repaired'])
 const visit=fresh('explain/detail')
 assert.equal(visit.observed.engine,'blood')
 assert.equal(visit.observed.status,200)
@@ -63,8 +87,20 @@ assert.ok(tour.passed)
 assert.equal(tour.guide,digest('START-HERE.md'))
 assert.equal(tour.firstVisit.reuse.decision,'miss')
 assert.equal(tour.returnVisit.reuse.reason,'Cookie')
+// The first-screen build and bundle claims should be as reproducible as the
+// interactive chapter. Its tables are independently audited from raw samples.
+const {run}=json('examples/docs/lib/numbers.json')
+const measured=json('evidence/bench/'+run+'/summary.json')
+const js=engine=>measured.browser.find(r=>r.slug==='blue-hour'&&r.engine===engine).js.median
+const saving=(100*(1-js('blood')/js('next'))).toFixed(1)+'%'
+const headline=guide.split('## Go one step further')[0]
+for(const entry of measured.build.filter(row=>row.cold))
+  assert.ok(headline.includes((entry.ms.median/1000).toFixed(3)+' s'),'Stale build time in START-HERE.md')
+assert.ok(headline.includes(saving),'Stale JavaScript comparison in START-HERE.md')
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
+assert.ok(docs.scans>=18)
+assert.deepEqual(docs.issues,[])
 assert.equal(docs.chrome,smoke.browser)
 for (const engine of ['blood','node']) {
   const shop=fresh('shop/'+engine)

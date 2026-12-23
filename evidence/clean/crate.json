@@ -1,0 +1,94 @@
+{
+  "started": "2026-12-23T11:16:11.242Z",
+  "passed": true,
+  "example": "f21ebc6fa6dd924fa3c107a2e975b2badcdd3e385997e9ad595f5ad57c4126ff",
+  "guide": "46683ad45b46a0b79ef7a6c1fe61b976d0f20c4e76aa82ee30dce55cb1765bbf",
+  "runtime": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
+  "generator": "df158c3b459d713788d8ce7c1779b1352833786ba67f3815efb28efd0429d211",
+  "install": "mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx",
+  "node": "v22.18.0",
+  "checks": [
+    {
+      "engine": "blood",
+      "mode": "dev",
+      "liveOrder": [
+        "After Rain",
+        "Melt Index"
+      ],
+      "back": "/crate?q=i",
+      "boundary": {
+        "html": [
+          "After Rain",
+          "Melt Index"
+        ],
+        "publicJSON": [
+          "After Rain",
+          "Blue Hour",
+          "Melt Index"
+        ],
+        "scriptsChecked": 6
+      },
+      "expectedDiagnostic": "app/crate/page.tsx(40,57): error TS2339: Property 'year' does not exist on type '{ title: string; released: number; }'."
+    },
+    {
+      "engine": "blood",
+      "mode": "start",
+      "narrow": 320,
+      "back": "/crate?q=i",
+      "boundary": {
+        "html": [
+          "Melt Index",
+          "After Rain"
+        ],
+        "publicJSON": [
+          "Melt Index",
+          "Blue Hour",
+          "After Rain"
+        ],
+        "scriptsChecked": 6
+      }
+    },
+    {
+      "engine": "node",
+      "mode": "dev",
+      "liveOrder": [
+        "After Rain",
+        "Melt Index"
+      ],
+      "back": "/crate?q=i",
+      "boundary": {
+        "html": [
+          "After Rain",
+          "Melt Index"
+        ],
+        "publicJSON": [
+          "After Rain",
+          "Blue Hour",
+          "Melt Index"
+        ],
+        "scriptsChecked": 6
+      },
+      "expectedDiagnostic": "app/crate/page.tsx(40,57): error TS2339: Property 'year' does not exist on type '{ title: string; released: number; }'."
+    },
+    {
+      "engine": "node",
+      "mode": "start",
+      "narrow": 320,
+      "back": "/crate?q=i",
+      "boundary": {
+        "html": [
+          "Melt Index",
+          "After Rain"
+        ],
+        "publicJSON": [
+          "Melt Index",
+          "Blue Hour",
+          "After Rain"
+        ],
+        "scriptsChecked": 6
+      }
+    }
+  ],
+  "chrome": "159.0.8154.113",
+  "finished": "2026-12-23T11:16:21.329Z"
+}

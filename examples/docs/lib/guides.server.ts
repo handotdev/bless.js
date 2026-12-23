@@ -56,6 +56,12 @@ const pages: Record<string,Section[]> = {
       "Open the page source. The records are already in the HTML. Hydration reads the same snapshot, so the initial loader runs once. Type Blue and React filters the list in memory. Add the detail page in Caching to open a record.",
       "Change `title` to `name` in the query result, then run `npm run check`. TypeScript points to each use of `title`. The component infers its prop from `PageProps<typeof load>`."
     ] },
+    { title:"Try a real query", text:[
+      "In an unmodified starter, save this one file as `app/crate/page.tsx`. It reuses the starter stylesheet. Node’s built-in SQLite creates three records in memory for each request. The driver and SQL stay in the loader. Node 22 prints an experimental warning.",
+      "Open `/crate`, type `i` and leave it there. Change `DESC` to `ASC` in the SQL. After Rain should jump ahead of Melt Index while the search stays put. Follow Back to the starter, then go Back in the browser. The filter returns from the URL.",
+      "View source on `/crate?q=i`. The two matches appear in the HTML. The public JSON also contains Blue Hour. Inspect the JS responses for `node:sqlite` and `SELECT title`. Neither belongs there. Run `npm run explain -- '/crate?q=i'` from the app to see which chunks loaded.",
+      "Rename `year: Number(r.year)` to `released: Number(r.year)` and run `npm run check`. The old `r.year` in JSX now fails. Change it to `r.released` and check again."
+    ], examples:[code(samples.crate,"app/crate/page.tsx")] },
     { title:"Treat the result as public", text:[
       "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
       "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Bless rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
