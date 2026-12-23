@@ -26,6 +26,7 @@ for (const f of ['app','lib','tsconfig.json','public','package.json']) {
 const file = join(work,'app/view.tsx')
 const original = readFileSync(file,'utf8')
 const build = compiler(work,dir,true)
+const active = new Set(['app/records/[slug]/page.tsx'])
 const session = new Session()
 const changes = []
 async function edit(n) {
@@ -33,7 +34,7 @@ async function edit(n) {
   assert.notEqual(next,original)
   writeFileSync(file,next)
   const start = performance.now()
-  const manifest = await build.run()
+  const manifest = await build.run(active)
   const elapsed = round(performance.now()-start)
   const detail = manifest.routes.find(r=>r.pattern==='/records/[slug]')
   const changed = detail.js.some(path=>{
@@ -46,7 +47,7 @@ async function edit(n) {
 }
 try {
   const start = performance.now()
-  await build.run()
+  await build.run(active)
   const firstBuild = round(performance.now()-start)
   for (let i=0;i<3;i++) await edit(i)
   session.connect()
@@ -85,7 +86,7 @@ try {
   const files = ['build','compile-plugins','routes','split'].map(name=>'packages/blessjs/src/'+name+'.mjs')
   const result = {
     time:new Date(),node:process.version,cpu:cpus()[0].model,fixture,firstBuild,edits:changes,summary:stats(changes),
-    command:`node bench/edit-profile.mjs ${label} ${count}`,
+    command:`node bench/edit-profile.mjs ${label} ${count}`,active:[...active],
     process:'Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.',
     commit:execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim(),
     hashes:Object.fromEntries(files.map(file=>[file,sha(join(root,file))])),

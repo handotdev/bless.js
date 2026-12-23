@@ -191,7 +191,9 @@ async function navigate(url, mode = 'push') {
     parts = nextParts
     readIndex(snapshot.index)
   }
-  if (__BLESS_DEV__ && mode === 'refresh') globalThis.__blessRefresh.perform()
+  // Activating a route can move an unchanged layout dependency to a shared
+  // chunk. Reconcile registered families before mounting the new page too.
+  if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform()
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
   root.render(h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css }))
@@ -226,7 +228,7 @@ window.addEventListener('popstate', event => {
 
 if (__BLESS_DEV__) {
   async function watch() {
-    let id = initial.build
+    let id = initial.edit ?? initial.build
     while (true) {
       try {
         const response = await fetch('/_bless/dev?since=' + id)

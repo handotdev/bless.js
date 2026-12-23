@@ -38,6 +38,11 @@ export function describe(root, target) {
   const found = router(build.routes)(path)
   if (!found) throw new Error('No page or API matches this path. Check app/ and run bless build after adding routes.')
   const { route } = found
+  if (route.pending) return { build:{
+    id:build.id, mode:'development', route:route.pattern, kind:route.kind, file:route.file, layouts:route.layouts,
+    precedence:route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
+    pending:true, loader:null, serverOnly:null, browser:null, cache:null
+  }, observed:null }
   const chunks = (route.js ?? []).map(path => {
     const asset = files.get(path)
     const gzip = asset.gzip ?? gzipSync(readFileSync(join(directory, asset.file)), { level: 6 }).length
@@ -85,6 +90,7 @@ export function formatExplanation({ build: b, observed: t }) {
     'STATIC FILE  ·  No React loader or renderer trace. No request was sent.'
   ].join('\n')
   if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
+  if (b.pending) return [...lines,'','UNCOMPILED  ·  Visit this route in dev or run bless build. No request was sent.'].join('\n')
   if (b.loader || b.serverOnly.length) lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...b.serverOnly].join('  '))
   const browser = b.browser
   if (browser.chunks.length) {
@@ -118,6 +124,7 @@ export function formatExplanation({ build: b, observed: t }) {
   if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
   else {
     const m = t.timings
+    if (m.compilation != null) lines.push(`FIRST USE  ${ms(m.compilation)} compiling in dev · included in handler`)
     lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}`,
       `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,

@@ -1,4 +1,4 @@
-import { existsSync, watch, readdirSync } from 'node:fs'
+import { existsSync, watch, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { compiler, diagnostic } from './build.mjs'
 import { json } from './responses.mjs'
@@ -37,17 +37,38 @@ export async function development(root, directory, onBuild) {
   const builder = compiler(root, directory, true)
   const changes = notifications()
   const watchers = new Map()
-  let timer, building, pending = false, closed = false
+  const active = new Set()
+  const known = new Set()
+  function remember(manifest) {
+    known.clear()
+    for (const route of manifest.routes) {
+      known.add(route.file)
+      for (const layout of route.layouts) known.add(layout)
+    }
+    for (const file of active) if (!known.has(file)) active.delete(file)
+  }
+  let scan = false
+  let timer, building, pending = false, dirty = false, closed = false
   async function compile() {
     do {
+      // Merge simultaneous cold visits. File saves use the watcher debounce.
+      if (!dirty) await new Promise(resolve=>setImmediate(resolve))
+      if (closed) return
+      const refresh = dirty || !!changes.error
+      const inspect = scan || !!changes.error
+      scan = false
+      dirty = false
       pending = false
       const start = performance.now()
       try {
-        const next = await builder.run()
+        const next = await builder.run(active,inspect)
         if (closed) return
-        await onBuild(next, changes)
-        changes.notify(next.id)
-        console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)
+        await onBuild(next, changes, !refresh)
+        remember(next)
+        if (refresh) {
+          changes.notify(next.id)
+          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)
+        }
       } catch (error) {
         const message = diagnostic(error)
         // The terminal gets source locations. Only a bounded, framework-owned
@@ -59,11 +80,23 @@ export async function development(root, directory, onBuild) {
       }
     } while (pending && !closed)
   }
-  function schedule() {
+  function launch() {
+    if (!building) building = compile().finally(()=>{building=undefined})
+    return building
+  }
+  changes.ensure = file=>{
     if (closed) return
+    if (!active.has(file)) { active.add(file); pending = true }
+    clearTimeout(timer)
+    return launch()
+  }
+  function schedule(structural = true) {
+    if (closed) return
+    scan ||= structural
+    dirty = true
     if (building) { pending = true; return }
     clearTimeout(timer)
-    timer = setTimeout(() => { building = compile().finally(() => { building = undefined }) }, 8)
+    timer = setTimeout(launch, 8)
   }
   function attach() {
     const dirs = new Set(readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() &&
@@ -74,14 +107,23 @@ export async function development(root, directory, onBuild) {
     }
     for (const name of dirs) {
       if (watchers.has(name) || !existsSync(join(root, name))) continue
-      watchers.set(name, watch(join(root, name), { recursive: true }, (_, file) => {
-        if (!file || (!file.startsWith('.') && !/\.tsbuildinfo$|\.sqlite(?:-.+)?$/.test(file))) schedule()
+      watchers.set(name, watch(join(root, name), { recursive: true }, (event, file) => {
+        if (file && (file.startsWith('.') || /\.tsbuildinfo$|\.sqlite(?:-.+)?$/.test(file))) return
+        // Only a plain edit to an existing source file can reuse discovery.
+        // Route creation, renames, removals, links, public assets, directory
+        // events and unknown events recheck the entire tree.
+        if (!file || event!=='change' || name==='public') return schedule()
+        const path = join(name,file)
+        if (name==='app' && /\/(?:(?:page|layout)\.tsx|route\.ts)$/.test(path) && !known.has(path)) return schedule()
+        try { schedule(!lstatSync(join(root,path)).isFile()) }
+        catch { schedule() }
       }))
     }
   }
   try {
-    const initial = await builder.run()
+    const initial = await builder.run(active)
     await onBuild(initial, changes)
+    remember(initial)
     changes.notify(initial.id)
     attach()
     watchers.set('', watch(root, { recursive: false }, (_, file) => {

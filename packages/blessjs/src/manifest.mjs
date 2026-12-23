@@ -40,7 +40,7 @@ export function readBuild(directory) {
 
 // The private TSV contains no JS module paths. Only literal prebuilt public
 // files can be served directly by the native listener.
-export function writeNativeRoutes(file, directory, manifest) {
+export function writeNativeRoutes(file, directory, manifest, prior) {
   const lines = manifest.routes.map(r => [r.id, r.kind, r.pattern])
   if (manifest.dev) lines.push(['__dev', 'dev', '/_bless/dev'], ['__assets', 'asset', '/_bless/*'])
   for (const asset of manifest.assets) {
@@ -54,6 +54,9 @@ export function writeNativeRoutes(file, directory, manifest) {
   }
   if (lines.some(line => line.some(column => /[\t\r\n]/.test(column))))
     throw new Error('Native manifest paths cannot contain tab or newline characters.')
-  writeFileSync(file + '.next', lines.map(line => line.join('\t')).join('\n') + '\n', { mode: 0o600 })
+  const text = lines.map(line => line.join('\t')).join('\n') + '\n'
+  if (prior === text) return prior
+  writeFileSync(file + '.next', text, { mode: 0o600 })
   renameSync(file + '.next', file)
+  return manifest.dev ? text : undefined
 }

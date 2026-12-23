@@ -83,6 +83,7 @@ function appState(directory, manifest, engine, metadata) {
 
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory }) {
   let state = appState(directory, manifest, engine, metadata)
+  const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
   let active = 0
   const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 10000,
@@ -103,7 +104,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       clearTimeout(deadline)
       if (!res.writableFinished) controller.abort()
     })
-    handle(req, res, state, engine, controller.signal, changes, observation).catch(() => {
+    handle(req, res, current, engine, controller.signal, changes, observation).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
     })
   })
@@ -111,9 +112,19 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   server.setTimeout(10000, socket => socket.destroy())
   return {
     server,
-    update(next) {
+    update(next, activation) {
       const previous = state
       state = appState(directory, next, engine, metadata)
+      // During first use another tab may still be fetching the previous
+      // graph. Retain bounded immutable bytes only until the next file save.
+      if (activation) {
+        let left = 16 * 1024 * 1024
+        for (const [path,entry] of previous.assets) {
+          if (!entry.raw || state.assets.has(path) || entry.bytes>left) continue
+          state.assets.set(path,entry)
+          left -= entry.bytes
+        }
+      }
       previous.log.flush()
       previous.cache.clear()
       previous.manifest.memory?.retire()
@@ -129,10 +140,10 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   }
 }
 
-async function handle(req, res, app, engine, signal, changes, observation) {
+async function handle(req, res, current, engine, signal, changes, observation) {
   const start = performance.now()
   const receivedUs = Number(process.hrtime.bigint() / 1000n)
-  const { manifest } = app
+  let app = current()
   const path = pathname(req.url)
   if (!path) return problem(req, res, 400)
   if (changes && path === '/_bless/dev') return changes.poll(req, res)
@@ -143,10 +154,22 @@ async function handle(req, res, app, engine, signal, changes, observation) {
     if (!['GET', 'HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
     return serveStatic(req, res, asset)
   }
-  const match = app.select(req, path)
+  let match = app.select(req, path)
   if (!match) return problem(req, res, 404)
-  const { route, params } = match
   const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
+  let compilation
+  if (match.route.pending) {
+    const before = performance.now()
+    await changes.ensure(match.route.file)
+    signal.throwIfAborted()
+    app = current()
+    match = app.select(req,path)
+    if (!match) return problem(req,res,404)
+    if (changes.error || match.route.pending) return problem(req,res,500,changes.error || undefined,changes.id)
+    compilation = roundMs(performance.now()-before)
+  }
+  const { route, params } = match
+  const { manifest } = app
   const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
   const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
   let phase = 'import', loadMs = null, renderMs = null, moduleMs = null, phaseStart = start
@@ -158,7 +181,7 @@ async function handle(req, res, app, engine, signal, changes, observation) {
     const timings = {
       routing: roundMs(Number.isFinite(routeMs) ? routeMs : null), ingress: roundMs(ingress),
       modules: roundMs(moduleMs), load: roundMs(loadMs), render: roundMs(renderMs),
-      handler: roundMs(performance.now() - start)
+      handler: roundMs(performance.now() - start), compilation
     }
     if (!res.headersSent) {
       const header = Object.entries(timings).filter(([,value]) => value != null).map(([key,value]) => `${key};dur=${value}`).join(', ')
@@ -234,6 +257,7 @@ async function handle(req, res, app, engine, signal, changes, observation) {
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
     const info = { build: manifest.id, route: route.browser, index: manifest.index }
+    if (changes) info.edit = changes.id
     const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
     if (navigation(req)) {
       record(200)

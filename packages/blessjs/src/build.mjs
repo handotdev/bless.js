@@ -48,14 +48,15 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies) {
+function options(root, directory, routes, dev, policies, allRoutes) {
   const client = { app: join(source, dev ? 'dev-entry.mjs' : 'client.mjs') }
   const server = {}
-  const pages = new Set()
+  // A component may import from another page, even one that hasn't been
+  // visited. Its server exports still have to be removed before resolution.
+  const pages = new Set(allRoutes.filter(r=>r.kind==='page').map(r=>r.file))
   for (const route of routes) {
     server[route.id] = route.file
     if (route.kind === 'page') {
-      pages.add(route.file)
       client[route.id] = route.file
       for (const file of route.layouts) server['l' + hash(file)] = client['l' + hash(file)] = file
     }
@@ -109,7 +110,7 @@ function graph(root, metafile) {
   return { entries, closure, inputs }
 }
 
-function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior) {
+function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior, pending) {
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
@@ -118,6 +119,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   const assets = Object.keys(browser.outputs).map(file => memory ? memory.asset(url(file), fromOutput(file)) : inventory(url(file), 'asset', fromOutput(file), dir, dev))
   const byURL = new Map(assets.map(asset => [asset.path, asset]))
   const routes = manifest.routes.map(original => {
+    if (pending.has(original.file)) return { ...original, pending:true }
     const route = { ...original }
     const files = [...route.layouts, route.file]
     const serverFiles = files.map(name => serverGraph.entries.get(name))
@@ -163,7 +165,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     return url(indexName)
   }
   const primary = partition([
-    ...routes.map(r => ({ pattern:r.pattern, modules:r.browser?.modules })),
+    ...routes.map(r => ({ pattern:r.pattern, modules:r.browser?.modules ?? (r.kind==='page' ? [] : undefined) })),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
   ],emitIndex)
   const sections = primary.filter(entry=>entry.prefix)
@@ -192,7 +194,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
 }
 
 export function compiler(root, dir, dev = false, prior) {
-  let key, contexts, sizes
+  let key, contexts, sizes, discovered
   const materialized = new Map()
   const policies = new Map()
   const dispose = async () => {
@@ -201,12 +203,20 @@ export function compiler(root, dir, dev = false, prior) {
   }
   return {
     dispose,
-    async run() {
-      const manifest = discover(root)
-      const next = JSON.stringify(manifest.routes)
+    async run(active, rescan = true) {
+      if (!dev || rescan || !discovered) discovered = discover(root)
+      const manifest = discovered
+      // Keep small projects eager. On large trees, register every pattern
+      // immediately and compile the home page plus routes used this session.
+      const pending = new Set()
+      if (dev && active && manifest.routes.length>32) {
+        for (const route of manifest.routes.slice(1)) if (!active.has(route.file)) pending.add(route.file)
+      }
+      const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
+      const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (key !== next || !contexts) {
         await dispose()
-        const settings = options(root, dir, manifest.routes, dev, policies)
+        const settings = options(root, dir, selected, dev, policies, manifest.routes)
         contexts = await Promise.all(settings.map(option => esbuild.context(option)))
         key = next
       }
@@ -215,7 +225,7 @@ export function compiler(root, dir, dev = false, prior) {
       if (failure) throw new Error(diagnostic(failure.reason))
       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes
-      const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior)
+      const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior,pending)
       // Exclude non-enumerable buffers and release the previous graph.
       prior = { ...nextBuild }
       return nextBuild

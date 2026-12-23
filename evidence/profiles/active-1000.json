@@ -1,0 +1,82 @@
+{
+  "time": "2026-12-23T08:34:19.456Z",
+  "node": "v22.18.0",
+  "cpu": "Apple M4 Pro",
+  "fixture": {
+    "pages": 1000,
+    "api": 1,
+    "sha256": "8bc2cd057b166c27fe6095b2df89e5bb619f48924247a995149c2631b1bcfac8"
+  },
+  "firstBuild": 287.38229,
+  "edits": [
+    43.78812,
+    40.75692,
+    40.81421,
+    42.93675,
+    41.39767,
+    40.78142,
+    42.81842,
+    44.36975,
+    45.72992,
+    47.62746,
+    48.10925,
+    45.10638,
+    51.11138,
+    45.26471,
+    49.58863,
+    45.31254,
+    43.67054,
+    38.87771,
+    39.57354,
+    40.91183
+  ],
+  "summary": {
+    "n": 20,
+    "min": 38.87771,
+    "p50": 43.67054,
+    "p95": 49.58863,
+    "p99": 51.11138,
+    "max": 51.11138,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "command": "node bench/edit-profile.mjs active-1000 1000",
+  "active": [
+    "app/records/[slug]/page.tsx"
+  ],
+  "process": "Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.",
+  "commit": "fc3dade",
+  "hashes": {
+    "packages/blessjs/src/build.mjs": "8932f5f36577edc5e07b6edd93beb9e9bd14178be0fc3188d0426988635be4db",
+    "packages/blessjs/src/compile-plugins.mjs": "7eb1f2cf21630b984cc2caa1785f32469e4670c7c243cc65f210d82075339135",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/split.mjs": "581d5518d80e9516df5b69795b7a57f44a6af8aa96066d788f8b6213720e99a1"
+  },
+  "sampledWallSharePercent": {
+    "filesystem": 55.81528,
+    "idle or awaiting native work": 22.72364,
+    "other": 13.84752,
+    "esbuild JS bridge": 2.71011,
+    "manifest and graph": 2.51283,
+    "GC": 1.25814,
+    "parse and split": 1.11446
+  },
+  "hotFunctionsPercent": {
+    ":0 readdir": 47.6363,
+    ":0 (idle)": 22.72364,
+    ":0 lstat": 4.91639,
+    "node:inspector:115 post": 3.01117,
+    "routes.mjs:22 visit": 1.31261,
+    ":0 (garbage collector)": 1.25814,
+    ":0 close": 1.11004,
+    "node:path:1210 resolve": 1.1054,
+    "edit-profile.mjs:40 (anonymous)": 0.99322,
+    "build.mjs:113 assemble": 0.96647,
+    "node:path:1297 join": 0.89,
+    "node:path:1321 relative": 0.85429,
+    "build.mjs:206 run": 0.66952,
+    "routes.mjs:37 discover": 0.65172,
+    ":0 writeFileUtf8": 0.59768,
+    "routes.mjs:10 byPrecedence": 0.5348
+  }
+}

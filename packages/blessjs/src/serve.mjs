@@ -51,6 +51,7 @@ export async function serve({ root, dev, engine, port, host }) {
   // Relative socket names also work with deeply nested project paths.
   const socket = relative(root, join(run, 'http.sock'))
   const table = join(run, 'routes.tsv')
+  let nativeRoutes
   let renderer, native, runtime, dispose, stopping = false, ready = false, cancelled = false
   let restarts = []
   async function stop(code = 0) {
@@ -94,11 +95,11 @@ export async function serve({ root, dev, engine, port, host }) {
       startWorker().catch(fail)
     })
   }
-  async function onBuild(manifest, changes) {
+  async function onBuild(manifest, changes, activation) {
     if (cancelled || stopping) return
     if (dev) renameSync(join(directory,'manifest.json'), join(metadata,'manifest.json'))
-    if (engine === 'blood') writeNativeRoutes(table, directory, manifest)
-    if (runtime) return runtime.update(manifest)
+    if (engine === 'blood') nativeRoutes = writeNativeRoutes(table, directory, manifest, nativeRoutes)
+    if (runtime) return runtime.update(manifest,activation)
     if (engine === 'blood' && !dev) {
       await startWorker()
     } else {
