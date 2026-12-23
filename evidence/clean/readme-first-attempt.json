@@ -1,0 +1,31 @@
+{
+  "started": "2026-12-23T08:28:23.421Z",
+  "passed": false,
+  "readme": "8285ca09e716f955b495e7e091532765fb6a4f94a6b361f8e80f8acc3b025d54",
+  "generator": "6c622fe2b4983070fe3fa3b6a883185770e7222e355d0dc98c81f56e23f70c2c",
+  "runtime": "be1dd222933e60459f7a242f570533bc3f5ab50ec2eb3ea62691ce68cfde19dc",
+  "node": "v22.18.0",
+  "engine": "blood",
+  "steps": [
+    "Installed from just the README tarballs under a fresh HOME with offline npm",
+    "Opened npm run dev, added two stars and kept them through a live edit",
+    "Used both README examples, saved a city, followed Home and ran both explain commands"
+  ],
+  "commands": [
+    "mkdir generator",
+    "npm install --prefix generator --ignore-scripts --no-audit --no-fund ./create-bless-0.1.0-alpha.1.tgz",
+    "./generator/node_modules/.bin/create-bless my-app",
+    "cd my-app",
+    "npm run dev",
+    "npm run --silent explain -- /weather/Oslo --json",
+    "npm run explain -- /weather/Oslo",
+    "npm run check",
+    "npm run build",
+    "npm start"
+  ],
+  "createMs": 1180,
+  "chrome": "159.0.8154.113",
+  "toTwoStarsMs": 3066,
+  "failure": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Failed to load resource: the server responded with a status of 502 (Bad Gateway)',\n+   'Failed to load resource: net::ERR_CONNECTION_REFUSED',\n+   'Failed to load resource: net::ERR_CONNECTION_REFUSED'\n+ ]\n- []\n",
+  "finish": "2026-12-23T08:28:29.387Z"
+}

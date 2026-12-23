@@ -1,0 +1,79 @@
+{
+  "time": "2026-12-23T08:31:02.975Z",
+  "node": "v22.18.0",
+  "cpu": "Apple M4 Pro",
+  "fixture": {
+    "pages": 1000,
+    "api": 1,
+    "sha256": "8bc2cd057b166c27fe6095b2df89e5bb619f48924247a995149c2631b1bcfac8"
+  },
+  "firstBuild": 569.94763,
+  "edits": [
+    235.48146,
+    232.64742,
+    252.236,
+    228.46192,
+    220.51321,
+    227.30033,
+    224.85554,
+    227.06808,
+    217.52442,
+    203.78892,
+    196.48533,
+    210.71883,
+    215.79937,
+    224.34658,
+    215.55221,
+    212.64754,
+    213.52383,
+    212.23125,
+    218.07487,
+    213.42146
+  ],
+  "summary": {
+    "n": 20,
+    "min": 196.48533,
+    "p50": 217.52442,
+    "p95": 235.48146,
+    "p99": 252.236,
+    "max": 252.236,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "command": "node bench/edit-profile.mjs original-1000 1000",
+  "process": "Compiler host only, esbuild service is external, excludes watcher, browser and app runtime. 3 warm-ups then 20 verified edits.",
+  "commit": "7300062",
+  "hashes": {
+    "packages/blessjs/src/build.mjs": "acfa5acf0438a1a6d6132e69dc38cfdc954f74022d1d1df6c63ad4c7eb51769f",
+    "packages/blessjs/src/compile-plugins.mjs": "7eb1f2cf21630b984cc2caa1785f32469e4670c7c243cc65f210d82075339135",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/split.mjs": "581d5518d80e9516df5b69795b7a57f44a6af8aa96066d788f8b6213720e99a1"
+  },
+  "sampledWallSharePercent": {
+    "idle or awaiting native work": 38.92938,
+    "filesystem": 24.01765,
+    "manifest and graph": 16.10727,
+    "esbuild JS bridge": 11.42308,
+    "other": 6.73611,
+    "GC": 2.568,
+    "parse and split": 0.21757
+  },
+  "hotFunctionsPercent": {
+    ":0 (idle)": 38.92938,
+    ":0 readFileUtf8": 12.84757,
+    ":0 readdir": 9.10792,
+    ":0 writeSync": 5.26532,
+    "node:path:1210 resolve": 2.97598,
+    ":0 (garbage collector)": 2.568,
+    "main.js:173 read": 2.14013,
+    "node:path:1321 relative": 1.87073,
+    "main.js:1879 parseJSON": 1.78698,
+    "build.mjs:112 assemble": 1.5824,
+    "footprint.mjs:5 identify": 1.5629,
+    "node:inspector:115 post": 1.32121,
+    ":0 writeBuffer": 1.07669,
+    "main.js:90 visit": 0.98096,
+    ":0 lstat": 0.86843,
+    "footprint.mjs:14 contributors": 0.83585
+  }
+}

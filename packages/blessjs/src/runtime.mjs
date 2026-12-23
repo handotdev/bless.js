@@ -92,7 +92,9 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     if (active >= 512) return problem(req, res, 503)
     active++
     const controller = new AbortController()
+    const observation = {}
     const deadline = setTimeout(() => {
+      observation.stopped?.(504)
       controller.abort()
       problem(req, res, 504)
     }, MAX_MS).unref()
@@ -101,7 +103,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       clearTimeout(deadline)
       if (!res.writableFinished) controller.abort()
     })
-    handle(req, res, state, engine, controller.signal, changes).catch(() => {
+    handle(req, res, state, engine, controller.signal, changes, observation).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
     })
   })
@@ -127,7 +129,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   }
 }
 
-async function handle(req, res, app, engine, signal, changes) {
+async function handle(req, res, app, engine, signal, changes, observation) {
   const start = performance.now()
   const receivedUs = Number(process.hrtime.bigint() / 1000n)
   const { manifest } = app
@@ -147,10 +149,10 @@ async function handle(req, res, app, engine, signal, changes) {
   const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
   const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
   const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
-  let phase = 'import', loadMs = null, renderMs = null, moduleMs = null
+  let phase = 'import', loadMs = null, renderMs = null, moduleMs = null, phaseStart = start
   let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : route.loader ? 'no reusable result' : 'no loader' }
   let traced = false
-  const record = status => {
+  const record = (status, stoppedAt) => {
     if (traced) return
     traced = true
     const timings = {
@@ -163,8 +165,19 @@ async function handle(req, res, app, engine, signal, changes) {
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
-    app.log.record(req.url, { route: route.id, engine, method:req.method, status, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
   }
+  // Record before aborting even if application code never settles. A late
+  // resolution cannot overwrite the response status that the visitor got.
+  function stopped(status) {
+    if (traced || res.headersSent) return
+    const elapsed = performance.now() - phaseStart
+    if (phase === 'import') moduleMs ??= elapsed
+    else if (phase === 'render') renderMs ??= elapsed
+    else loadMs ??= elapsed
+    record(status, phase)
+  }
+  observation.stopped = stopped
   if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) {
     reuse = {decision:'none',reason:'method not allowed'}
     record(405)
@@ -192,7 +205,7 @@ async function handle(req, res, app, engine, signal, changes) {
         return
       }
       const handler = page[req.method] ?? page.GET
-      const before = performance.now()
+      const before = phaseStart = performance.now()
       const result = await handler(request, { params })
       signal.throwIfAborted()
       loadMs = performance.now() - before
@@ -203,7 +216,7 @@ async function handle(req, res, app, engine, signal, changes) {
     let dataJSON = 'null'
     if (route.loader) {
       phase = 'load()'
-      const before = performance.now()
+      const before = phaseStart = performance.now()
       const result = await app.cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
         const headers = new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
@@ -227,7 +240,7 @@ async function handle(req, res, app, engine, signal, changes) {
       return json(req, res, 200, snapshot)
     }
     phase = 'render'
-    const before = performance.now()
+    const before = phaseStart = performance.now()
     const markup = renderToString(pageTree(components, JSON.parse(dataJSON)))
     const html = htmlDocument(markup, snapshot, manifest, route)
     renderMs = performance.now() - before
@@ -238,7 +251,7 @@ async function handle(req, res, app, engine, signal, changes) {
     const status = error instanceof Response ? error.status : 500
     if (error instanceof Response) {
       if (route.kind === 'api') {
-        record(status)
+        stopped(status)
         return await webResponse(req, res, error)
       }
       outgoing(res, error.headers)
@@ -259,7 +272,7 @@ async function handle(req, res, app, engine, signal, changes) {
       hint = `${route.file} — ${phase} failed. ${help}`
       console.error(`Bless · ${hint}`)
     }
-    record(status)
+    stopped(status)
     return problem(req, res, status, manifest.dev ? hint : undefined, manifest.dev ? changes?.id : undefined)
   } finally { manifest.memory?.end() }
 }

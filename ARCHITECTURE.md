@@ -36,6 +36,8 @@ Browser  ── TCP ──►  Blood 0.0.19  ◄── ordered routes + eligible
 
 The private JSON manifest includes source paths, server modules, shared browser entries, CSS, byte counts, contributors and policies. A smaller [native table](packages/blessjs/src/manifest.mjs) contains route IDs, patterns and optional allowlisted static paths. The browser receives only the information needed for matching and module selection. API and public path entries prevent a Link from speculatively running a shadowed page. Route names are discoverable. Access control belongs in the application.
 
+The [navigation index](packages/blessjs/src/nav-index.mjs) keeps root parameters and small literal groups together. A literal first segment whose entries exceed 8,192 JSON code units gets a separate fingerprinted map. Focus or pointer entry on a link can warm that map without fetching page code or data. A direct click first waits for the map. A missing entry falls back to root parameters. If either map is unavailable the browser follows the link as a document, so an API receives only one GET. Explain reports the primary map cost separately from JavaScript and identifies any deferred section for this path. The [1,000-page trial](evidence/bench/section-confirm/run.json) includes both intent and immediate click cases.
+
 ### Matching rules
 
 | Input | Behavior |
@@ -61,7 +63,7 @@ The [supervisor](packages/blessjs/src/serve.mjs) creates a private directory and
 
 ### What is private
 
-A server module is excluded from browser compilation. **Everything a loader returns is visible to its recipient.** A property unused by the component still appears in the snapshot. A string deliberately displayed as example code is also public. Keep credentials and private records out of props, public files, client helpers and application logs. The dev server has an explicit asset allowlist and no source-file endpoint or public source maps. Application code, its build inputs, installed packages, generated files and the local operator are trusted. This compiler is a boundary for ordinary application structure, not a sandbox for hostile packages or arbitrary dynamic evaluation.
+A server module is excluded from browser compilation. **Everything a loader returns is visible to its recipient.** A property unused by the component still appears in the snapshot. A string deliberately displayed as example code is also public. Keep credentials and private records out of props, public files, client helpers and application logs. The dev server has an explicit asset allowlist and no source-file endpoint or public source maps. Application code, its build inputs, installed packages, generated files and the local operator are trusted. The compiler enforces ordinary module boundaries. It provides no sandbox for hostile packages or arbitrary dynamic evaluation. Development checks the identity of the opened public file before serving it. Production build identity includes public file contents.
 
 ## One data policy
 

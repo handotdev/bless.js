@@ -47,12 +47,13 @@ try {
   step('Direct static delivery without renderer',['native/static-check.mjs',binary])
   step('Slow clients, deadlines, worker death and drain',['native/reliability.mjs',binary])
   step('Clean-room starter from local tarballs',['tools/smoke.mjs'])
+  step('Literal README with npm, real Ctrl-C and production scripts',['tools/readme.mjs'])
   step('Installed packages, lifecycle and full-stack integration',['tools/packed.mjs'],240000)
   step('Explain one real page and diagnose a heavy import',['tools/explain-proof.mjs'])
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
   step('Documentation site, code examples and screenshots',['tools/docs-test.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
-  for(const label of ['alpha-baseline','release','scale-1000']) {
+  for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','release']) {
     const dir='evidence/bench/'+label
     if (existsSync(join(dir,'SUMMARY.md'))) step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }

@@ -68,8 +68,10 @@ export async function serve({ root, dev, engine, port, host }) {
     cancelled = true
     if (ready) void stop()
   }
-  process.once('SIGINT', shutdown)
-  process.once('SIGTERM', shutdown)
+  // A terminal interrupt can reach the process group directly and then
+  // arrive a second time through npm. Keep the handlers through the drain.
+  process.on('SIGINT', shutdown)
+  process.on('SIGTERM', shutdown)
   const fail = error => {
     if (stopping) return
     console.error('Bless · ' + error.message)

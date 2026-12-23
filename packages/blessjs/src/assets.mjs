@@ -1,5 +1,7 @@
 import { extname, join } from 'node:path'
-import { createReadStream, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, readFileSync, lstatSync, writeFileSync, readSync, openSync, closeSync, constants } from 'node:fs'
+import { open } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { pipeline } from 'node:stream/promises'
 
@@ -16,18 +18,41 @@ const types = {
 export const mime = file => types[extname(file).toLowerCase()] || 'application/octet-stream'
 export const cacheFor = kind => kind === 'asset' ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate'
 
+// An unversioned public URL may keep the same byte count across two releases.
+// Include its contents in build identity without buffering large media files.
+function publicDigest(path, contents) {
+  const hash = createHash('sha256')
+  if (contents) return hash.update(contents).digest('hex')
+  const descriptor = openSync(path, 'r')
+  try {
+    const chunk = Buffer.allocUnsafe(64 * 1024)
+    let count
+    while ((count = readSync(descriptor, chunk, 0, chunk.length, null))) hash.update(chunk.subarray(0, count))
+    return hash.digest('hex')
+  } finally { closeSync(descriptor) }
+}
+const identity = stat => [stat.dev,stat.ino,stat.mtimeNs,stat.size].join('/')
+
 export function inventory(path, kind, file, directory, dev) {
   const absolute = join(directory, file)
-  const bytes = statSync(absolute).size
+  const stat = lstatSync(absolute, { bigint:true })
+  if (!stat.isFile()) throw new Error(`Expected a regular file at ${file}. Copy its contents here before building.`)
+  const bytes = Number(stat.size)
   const type = mime(path)
   const entry = { path, kind, file, type, bytes, cache: dev ? 'no-store' : cacheFor(kind) }
+  let contents
   if (!dev && bytes < 16 * 1024 * 1024 && /^(text\/|application\/(json|xml)|image\/svg)/.test(type)) {
-    const compressed = gzipSync(readFileSync(absolute), { level: 6 })
+    contents = readFileSync(absolute)
+    const compressed = gzipSync(contents, { level: 6 })
     entry.gzip = compressed.length
     if (bytes >= 1024 && compressed.length < bytes) {
       entry.compressed = file + '.bless-gzip'
       writeFileSync(join(directory, entry.compressed), compressed)
     }
+  }
+  if (kind === 'public') {
+    if (dev) entry.identity = identity(stat)
+    else entry.digest = publicDigest(absolute,contents)
   }
   return entry
 }
@@ -57,6 +82,27 @@ export function staticStore(directory, entries, preload) {
 }
 
 export async function serveStatic(req, res, entry) {
+  // A dev server reads public files directly from a mutable source tree.
+  // Check the opened descriptor before using it, including after an editor
+  // replaces a parent directory. Never reopen an already verified pathname.
+  if (entry.identity) {
+    let handle
+    try {
+      handle = await open(entry.file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+      const stat = await handle.stat({ bigint:true })
+      if (!stat.isFile() || identity(stat) !== entry.identity) throw new Error()
+    } catch {
+      await handle?.close()
+      return res.writeHead(404, { 'Cache-Control':'no-store' }).end()
+    }
+    try {
+      res.setHeader('Content-Type', entry.type)
+      res.setHeader('Cache-Control', entry.cache)
+      res.setHeader('Content-Length', entry.bytes)
+      if (req.method === 'HEAD' || !entry.bytes) return res.end()
+      return await pipeline(handle.createReadStream({end:entry.bytes-1}), res)
+    } finally { await handle.close() }
+  }
   const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
   res.setHeader('Content-Type', entry.type)
   res.setHeader('Cache-Control', entry.cache)

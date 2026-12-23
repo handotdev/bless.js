@@ -222,7 +222,7 @@ export async function main() {
       const server = await serve(app,{engine,env:testEnv})
       try {
         await requestChecks(app,server,engine,false)
-        await Promise.all([cacheProof(server,engine), historyProof(app,server,engine,browser), deadlineProof(server,engine)])
+        await Promise.all([cacheProof(server,engine), historyProof(app,server,engine,browser), deadlineProof(app,server,engine)])
         await checkRestart(app,server,engine,testEnv)
       } finally { await server.stop() }
       const devApp = copyApp('tests/fixture','editing '+engine)
@@ -557,15 +557,21 @@ async function historyProof(app,server,engine,browser) {
   } finally { await tab.close() }
 }
 
-async function deadlineProof(server,engine) {
+async function deadlineProof(app,server,engine) {
   const before = (await (await server.get('/api/proof')).json()).cancelled
   const start = performance.now()
   const response = await server.get('/api/proof?mode=stall')
   assert.equal(response.status,504)
   assert.match(await response.text(),/Request timed out/)
   await eventually(async()=> (await (await server.get('/api/proof')).json()).cancelled > before)
-  check(engine,'Nine-second handler deadline aborts stalled work, then accepts the next request',
-    {ms:Math.round(performance.now()-start)})
+  const observed = await eventually(()=>{
+    const trace = explain(app,'/api/proof?mode=stall').observed
+    return trace?.status===504 && trace.engine===engine && trace
+  })
+  assert.equal(observed.stoppedAt,'API handler')
+  assert.ok(observed.timings.load>8500)
+  check(engine,'Nine-second handler deadline aborts stalled work, traces the failed phase, then accepts the next request',
+    {ms:Math.round(performance.now()-start),observed})
 }
 
 async function deploymentChecks(app,engine,env) {

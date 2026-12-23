@@ -3,6 +3,7 @@ import { join, basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { readBuild } from './manifest.mjs'
 import { pathname, router } from './match.mjs'
+import { section } from './nav-index.mjs'
 import { inspectTrace } from './trace.mjs'
 
 const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B'
@@ -44,6 +45,11 @@ export function describe(root, target) {
   })
   const exclusive = chunks.filter(c => c.pages === 1 && c.url !== build.boot)
   const index = files.get(build.index)
+  const deferred = (build.sections ?? []).map(({prefix,url})=>{
+    const entry = files.get(url)
+    return { prefix, url, bytes:entry.bytes, gzip:entry.gzip ?? null,
+      wireBytesWithGzip:entry.compressed ? entry.gzip : entry.bytes }
+  })
   const fact = {
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
@@ -54,7 +60,9 @@ export function describe(root, target) {
       pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? [],
       change: route.change ?? null,
       index: route.kind === 'page' && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
-        wireBytesWithGzip:index.compressed ? index.gzip : index.bytes } : null
+        wireBytesWithGzip:index.compressed ? index.gzip : index.bytes,
+        deferred:{ count:deferred.length, wireBytesWithGzip:sum(deferred,'wireBytesWithGzip'),
+          forPath:deferred.find(row=>row.prefix===section(path)) ?? null } } : null
     },
     cache: {
       seconds: route.seconds ?? null, source: route.file,
@@ -92,6 +100,11 @@ export function formatExplanation({ build: b, observed: t }) {
     if (largest) lines.push(`  Largest  ${largest.file} · ${bytes(largest.bytes)} before gzip (excludes framework)`)
     const { index, change } = browser
     if (index) lines.push(`  Routes   ${bytes(index.wireBytesWithGzip)} index with gzip accepted · separate from JS`)
+    if (index?.deferred.count) {
+      const { count, wireBytesWithGzip, forPath } = index.deferred
+      const hint = forPath ? `${bytes(forPath.wireBytesWithGzip)} on intent for /${forPath.prefix}` : 'none needed for this path'
+      lines.push(`  Deferred ${bytes(wireBytesWithGzip)} in ${count} section${count===1?'':'s'} · ${hint}`)
+    }
     if (change) {
       const amount = change.gzipDeltaBytes
       const input = change.largestIncrease
@@ -105,7 +118,7 @@ export function formatExplanation({ build: b, observed: t }) {
   if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
   else {
     const m = t.timings
-    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}`,
+    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}`,
       `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,

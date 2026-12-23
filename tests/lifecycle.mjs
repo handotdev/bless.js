@@ -104,6 +104,14 @@ try {
   assert.deepEqual(runDirs(),[])
   check('Development and production refused reserved destructuring and a sibling re-export with a source chain')
   release('first')
+  const initialID = explain(app,'/').build.id
+  put('public/requests.json',JSON.stringify({label:'other'}))
+  build(app)
+  assert.notEqual(explain(app,'/').build.id,initialID)
+  put('public/requests.json',JSON.stringify({label:'first'}))
+  build(app)
+  assert.equal(explain(app,'/').build.id,initialID)
+  check('A same-size public edit changed the release ID. Reverting it restored the original ID.')
   for (const engine of ['blood','node']) await interrupt(engine,'dev')
   await interrupt('blood','start')
   const running = []

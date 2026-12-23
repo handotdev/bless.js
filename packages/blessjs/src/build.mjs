@@ -8,6 +8,7 @@ import { discover, hash } from './routes.mjs'
 import { devOutputs } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
 import { compareBuilds, contributors } from './footprint.mjs'
+import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, styles } from './compile-plugins.mjs'
 
@@ -149,19 +150,25 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
 
   // Prediction only needs precedence and module URLs. The authoritative
   // navigation response carries the CSS and versioned page snapshot.
-  const index = JSON.stringify([
+  const emitIndex = text => {
+    const indexName = `routes-${hash(text)}.json`
+    const file = 'client/' + indexName
+    if (memory) {
+      memory.browser.set(file, Buffer.from(text))
+      assets.push(memory.asset(url(indexName), file))
+    } else {
+      writeFileSync(join(dir, file), text)
+      assets.push(inventory(url(indexName), 'asset', file, dir, dev))
+    }
+    return url(indexName)
+  }
+  const primary = partition([
     ...routes.map(r => ({ pattern:r.pattern, modules:r.browser?.modules })),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
-  ])
-  const indexName = `routes-${hash(index)}.json`
-  if (memory) {
-    const file = 'client/' + indexName
-    memory.browser.set(file, Buffer.from(index))
-    assets.push(memory.asset(url(indexName), file))
-  } else {
-    writeFileSync(join(dir, 'client', indexName), index)
-    assets.push(inventory(url(indexName), 'asset', 'client/' + indexName, dir, dev))
-  }
+  ],emitIndex)
+  const sections = primary.filter(entry=>entry.prefix)
+  const index = JSON.stringify(primary)
+  const indexURL = emitIndex(index)
   for (const { file, path } of manifest.publicFiles) {
     if (dev) {
       // The public input tree was checked during discovery. Keep its bytes
@@ -176,9 +183,9 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   }
 
   const id = dev ? hash(`${Date.now()}-${performance.now()}`) :
-    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes])]))
+    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes,a.digest])]))
   compareBuilds(prior,routes,byURL)
-  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index: url(indexName), routes, assets }
+  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index:indexURL, sections, routes, assets }
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
   if (memory) Object.defineProperty(build, 'memory', { value: memory })
   return build

@@ -4,6 +4,28 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { join, dirname } from 'node:path'
 import { discover } from '../packages/blessjs/src/routes.mjs'
 import { pathname, router } from '../packages/blessjs/src/match.mjs'
+import { partition, navigationIndex } from '../packages/blessjs/src/nav-index.mjs'
+
+test('deferred route sections preserve precedence, public files and parameter fallbacks',async()=>{
+  const entries=['/','/api/check','/releases/poster.svg','/releases/new','/releases/[type]/[id]','/[artist]/[slug]','/[artist]']
+    .map(pattern=>({pattern}))
+  const emitted=[]
+  const main=partition(entries,body=>{emitted.push(body);return String(emitted.length)},30)
+  assert.equal(emitted.length,1)
+  assert.equal(main.find(e=>e.prefix)?.prefix,'releases')
+  let calls=0
+  const find=navigationIndex(main,async url=>{ calls++; return JSON.parse(emitted[Number(url)-1]) })
+  const full=router(entries)
+  assert.deepEqual(await find('/api/check'),full('/api/check'))
+  assert.equal(calls,0)
+  await Promise.all(['/releases/new','/releases','/releases/poster.svg','/releases/unknown','/releases/vinyl/7',
+    '/releases/unknown/a/b','/another/one','/','/_bless/private'].map(async path=>assert.deepEqual(await find(path),full(path))))
+  assert.equal(calls,1)
+  let retry=true
+  const flaky=navigationIndex(main,async()=>{if(retry){retry=false;throw Error()};return JSON.parse(emitted[0])})
+  assert.equal(await flaky('/releases/new'),undefined)
+  assert.deepEqual(await flaky('/releases/new'),full('/releases/new'))
+})
 
 function fixture(t, files) {
   mkdirSync('.work', { recursive: true })

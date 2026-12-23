@@ -1,7 +1,8 @@
 import { Component, createElement as h, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { Link } from './index.mjs'
-import { pathname, router } from './match.mjs'
+import { pathname } from './match.mjs'
+import { navigationIndex } from './nav-index.mjs'
 
 const initial = JSON.parse(document.getElementById('__bless').textContent)
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
@@ -69,10 +70,19 @@ function Screen({ parts, data, error, sequence, reset, move, css }) {
   return h(Boundary, { sequence }, content)
 }
 
+async function fetchIndex(url) {
+  const response = await fetch(url)
+  if (!response.ok) throw Error()
+  return response.json()
+}
+
 function readIndex(url) {
   if (indexURL !== url || !index) {
     indexURL = url
-    index = fetch(url).then(r => { if (!r.ok) throw Error(); return r.json() }).then(router).catch(() => { index = null; return null })
+    index = fetchIndex(url).then(rows=>navigationIndex(rows,fetchIndex)).catch(() => {
+      if (indexURL===url) index = null
+      return null
+    })
   }
   return index
 }
@@ -101,6 +111,17 @@ const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
 }))
 readIndex(initial.index)
 
+// Warm only a section's immutable URL map on intent. Never run a loader or
+// import a prospective page just because the pointer crossed a link.
+function anticipate(event) {
+  const anchor = event.target.closest?.('a[data-bless-link]')
+  if (!anchor || anchor.hasAttribute('download') || anchor.origin!==location.origin) return
+  const path = pathname(anchor.pathname)
+  if (path) void readIndex(shown.index).then(match=>match?.(path))
+}
+document.addEventListener('pointerover', anticipate)
+document.addEventListener('focusin', anticipate)
+
 function enter(url, mode) {
   if (mode === 'refresh') return null
   remember()
@@ -127,8 +148,10 @@ async function navigate(url, mode = 'push') {
     const match = await readIndex(shown.index)
     if (signal.aborted) return
     const path = pathname(url.pathname)
-    const route = path && match?.(path)?.route
-    if (route && !route.modules) {
+    const result = path ? await match?.(path) : undefined
+    const route = result?.route
+    if (signal.aborted) return
+    if ((result === undefined && mode !== 'refresh') || (route && !route.modules)) {
       // A public file or API route can shadow a dynamic page. Hand it to
       // the browser once, without executing the page or issuing a data GET.
       if (mode === 'push') location.assign(url)
