@@ -1,0 +1,86 @@
+// Keep the measured tables in the human report tied to raw release trials.
+// Run the ordinary audit first. This step separately verifies release identity.
+import assert from 'node:assert/strict'
+import { readFileSync,writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { root } from './fixture.mjs'
+import { comparison } from './options.mjs'
+import { spread,summarize } from './report.mjs'
+import { sha } from './system.mjs'
+
+const dir=join(root,'evidence/bench/release')
+const read=name=>readFileSync(join(dir,name),'utf8')
+const run=JSON.parse(read('run.json'))
+assert.equal(run.status,'checked')
+assert.ok(comparison(run.config))
+assert.equal(run.audit.errors,0)
+for (const [name,digest] of Object.entries(run.host.hashes)) {
+  if (/^(packages\/blessjs\/(bin|src)\/|package-lock\.json|bench\/next\/package-lock\.json)/.test(name)) {
+    assert.equal(sha(join(root,name)),digest,'Release code changed since the benchmark · '+name)
+  }
+}
+const data=summarize(run)
+assert.deepEqual(data,JSON.parse(read('summary.json')))
+const n=x=>x.toLocaleString('en-US')
+const ms=x=>x.toFixed(2)+' ms'
+const parse=rows=>rows.map(row=>'| '+row.join(' | ')+' |').join('\n')
+function table(head,rows) {
+  return parse([head,head.map((_,i)=>i?'---:':'---'),...rows])
+}
+const pct=(x,y)=>{
+  const v=100*(x/y-1)
+  return (v>0?'+':'')+v.toFixed(1)+'%'
+}
+const engines=['blood','node','next']
+const dev=e=>data.dev.find(r=>r.engine===e)
+const build=(e,cold)=>data.build.find(r=>r.engine===(e==='next'?'next':'bless')&&r.cold===cold).ms.median
+const browser=(e,slug='blue-hour')=>data.browser.find(r=>r.engine===e&&r.slug===slug)
+const http=(e,key,c)=>data.http.find(r=>r.engine===e&&r.workload===key&&r.concurrency===c)
+const metrics=[]
+const metric=(title,fn,format)=>metrics.push([title,...engines.map(e=>format(fn(e)))])
+metric('Cold dev to checked HTML',e=>dev(e).verified.median,ms)
+metric('Cold dev to a working button',e=>dev(e).interactive.median,ms)
+metric('Stateful save to repaint',e=>dev(e).edit.median,ms)
+for(const cold of [true,false]) metric(cold?'100 pages, clean build':'Unchanged rebuild',e=>build(e,cold),v=>(v/1000).toFixed(3)+' s')
+for(const c of [1,32]) for(const [name,key] of [['first byte','ttfb'],['complete','complete']])
+  metric('Fresh HTML p95, '+name+' · '+c+(c===1?' client':' clients'),e=>http(e,'ssr',c)[key].p95.median,v=>v.toFixed(3)+' ms')
+for(const [name,key] of [['External JS','js'],['Page-specific JS','exclusive'],['Route index','index'],['All captured initial resources','total']])
+  metric(name+' · gzip',e=>browser(e)[key].median,v=>n(v)+' B')
+metric('Blue Hour to home, all resources · gzip',e=>browser(e).navTotal.median,v=>n(v)+' B')
+metric('Home to Blue Hour, all resources · gzip',e=>browser(e,'index').navTotal.median,v=>n(v)+' B')
+metric('Blue Hour to home, usable',e=>browser(e).navigation.median,ms)
+metric('Home to Blue Hour, usable',e=>browser(e,'index').navigation.median,ms)
+const byCell=(e,w,c)=>run.http.filter(r=>r.engine===e&&r.workload===w&&r.concurrency===c).sort((a,b)=>a.index-b.index)
+const server=[]
+for (const w of ['ssr','json','static','wave','hit','miss']) for(const c of [1,32]) {
+  const a=http('blood',w,c),b=http('node',w,c),d=http('next',w,c)
+  const [blood,node]=[byCell('blood',w,c),byCell('node',w,c)]
+  const lower=blood.filter((r,i)=>r.ttfb.p95<node[i].ttfb.p95).length
+  const cpu=rows=>spread(rows.map(r=>1000*r.cost.cpuMs/r.count)).median.toFixed(1)
+  const diff=metric=>pct(a[metric].p95.median,b[metric].p95.median)
+  server.push([w+' · '+c,...[a,b,d].map(r=>r.ttfb.p95.median.toFixed(3)),diff('ttfb'),diff('complete'),
+    lower+'/'+blood.length,cpu(blood)+' / '+cpu(node)])
+}
+const phases=[]
+for(const c of [1,32]) {
+  const h=http('blood','ssr',c)
+  phases.push([String(c),...['routing','ingress','modules','load','render','handler'].map(key=>
+    [h.phases[key].p50.median,h.phases[key].p95.median].map(v=>(1000*v).toFixed(0)).join(' / '))])
+}
+const parts={
+  headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
+  server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
+  phases:table(['Clients','Route','Ingress','Setup','Load','Render','Handler'],phases)
+}
+const path=join(root,'BENCHMARKS.md')
+let document=readFileSync(path,'utf8')
+for (const [key,contents] of Object.entries(parts)) {
+  const open='<!-- '+key+' -->',close='<!-- /'+key+' -->'
+  const [before,rest]=document.split(open)
+  assert.ok(rest&&rest.includes(close),'Missing measured section '+key)
+  const [existing,after]=rest.split(close)
+  if (!process.argv.includes('--write')) assert.equal(existing.trim(),contents,'Stale table · '+key)
+  document=before+open+'\n'+contents+'\n'+close+after
+}
+if (process.argv.includes('--write')) writeFileSync(path,document)
+console.log('Checked runtime identity and all '+(metrics.length+server.length+phases.length)+' measured rows against the release run.')

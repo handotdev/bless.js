@@ -1,0 +1,84 @@
+{
+  "started": "2026-12-23T08:50:24.749Z",
+  "node": "v22.18.0",
+  "revision": "71e9675d7f4e6289709632f929a4b0be75cfc3a4",
+  "passed": true,
+  "isolation": "git archive HEAD to fresh path with spaces, clean HOME, only npm cache content copied, no NODE_PATH or parent node_modules",
+  "steps": [
+    {
+      "command": "npm ci --ignore-scripts --userconfig=/dev/null",
+      "ms": 839,
+      "output": "added 40 packages in 718ms"
+    },
+    {
+      "command": "npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --ignore-scripts --no-fund --no-audit",
+      "ms": 2935,
+      "output": "added 32 packages in 3s"
+    },
+    {
+      "command": "npm run restore",
+      "ms": 217,
+      "output": "> bless-workspace@0.1.0-alpha.1 restore\n> node tools/restore.mjs\n\nStaged packages/blessjs/bin/bless-darwin-arm64\nStaged packages/blessjs/bin/bless-linux-arm64"
+    },
+    {
+      "command": "npm run pack:local",
+      "ms": 652,
+      "output": "blessjs-0.1.0-alpha.1.tgz · 581410 bytes · cbd42feb8b96fdcadff1616226e982d71784d29d3e49b6c4a21b16380d291cb9\ncreate-bless-0.1.0-alpha.1.tgz · 594884 bytes · 143707ec58420957ffae1ac322d08d304ae00c53d1635b2f614b2b6f556a2ce4"
+    },
+    {
+      "command": "npm run create -- my-app --offline",
+      "ms": 745,
+      "output": "> bless-workspace@0.1.0-alpha.1 create\n> node tools/create.mjs my-app --offline\n\n\nadded 36 packages in 441ms\n\n✦ Bless is ready. Edit app/page.tsx to make it yours.\n\n  cd 'my-app'\n  npm run dev"
+    },
+    {
+      "command": "npm run check",
+      "ms": 778,
+      "output": "> my-app@0.0.0 check\n> tsc --noEmit"
+    },
+    {
+      "command": "npm run build",
+      "ms": 1077,
+      "output": "> my-app@0.0.0 build\n> bless build\n\n✦ Bless · 1 routes · 463 ms\n  Bundle 418 ms and type check 461 ms ran in parallel.\n  Ready in .bless/build · bless start"
+    },
+    {
+      "command": "npm run verify",
+      "ms": 101817,
+      "output": "locks: 56,\n  workingPages: 200,\n  browserLoads: 4,\n  edits: 0\n}\n\n✦ Audit response-direct from raw samples\n  blocks: 56,\n  workingPages: 200,\n  browserLoads: 4,\n  edits: 0\n}\n\nPassed · .work/verify-k16zUg/verification.json"
+    }
+  ],
+  "archives": {
+    "blessjs": "cbd42feb8b96fdcadff1616226e982d71784d29d3e49b6c4a21b16380d291cb9",
+    "create-bless": "143707ec58420957ffae1ac322d08d304ae00c53d1635b2f614b2b6f556a2ce4"
+  },
+  "locks": [
+    "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+    "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404"
+  ],
+  "identical": true,
+  "verified": [
+    "Unit, compiler and benchmark integrity",
+    "Native listener and private renderer",
+    "Direct static delivery without renderer",
+    "Slow clients, deadlines, worker death and drain",
+    "Clean-room starter from local tarballs",
+    "Literal README with npm, real Ctrl-C and production scripts",
+    "Installed packages, lifecycle and full-stack integration",
+    "Explain one real page and diagnose a heavy import",
+    "Shop keyboard, touch, session and accessibility checks",
+    "Documentation site, code examples and screenshots",
+    "Recompute seven native experiment summaries",
+    "Recompute sustained traffic and edit retention",
+    "Recompute paired API and unchanged SSR trials",
+    "Audit alpha-baseline from raw samples",
+    "Audit dev-memory from raw samples",
+    "Audit native-cost from raw samples",
+    "Audit scale-1000 from raw samples",
+    "Audit scale-index from raw samples",
+    "Audit scale-dev from raw samples",
+    "Audit scale-active from raw samples",
+    "Audit scale-discovery from raw samples",
+    "Audit response-before from raw samples",
+    "Audit response-direct from raw samples"
+  ],
+  "finished": "2026-12-23T08:52:16.574Z"
+}

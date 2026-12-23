@@ -86,3 +86,7 @@ The initial Web stream test returned 502 on a failure before the first chunk. Di
 ## Feature freeze · 08:49 UTC
 
 Current runtime cbd42feb8b96fdca, generator 143707ec58420957. Copies in .work/checkpoints/candidate. `npm test && npm run pack:local && node tools/explain-proof.mjs && npm run test:packed` passed with both adapters including real Web streams, unfamiliar identity headers and typed cold routes. Output in .work/review-gate1/. Request traces now show actual body, decoded and public JSON byte counts without content. No new features planned. Next action — reinstall two dependency locks, verify exact repacked hashes and test a fresh archive with no ignored inputs before the matched production run.
+
+## Tracked-source release check · 08:52 UTC
+
+At 71e9675 the two offline npm ci runs, npm run restore, npm run pack:local and byte equality checks passed in this checkout. `node tools/archive-check.mjs` also recreated the two archives exactly in a fresh Git export outside the checkout, from just tracked files and copied npm caches. It built a generated app and ran 23 verification groups successfully. See evidence/clean/source-archive.json. Next action — collect the full 100-page release comparison in isolation, check the raw trials and synchronize the results.
