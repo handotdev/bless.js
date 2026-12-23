@@ -1,0 +1,61 @@
+{
+  "time": "2026-12-23T07:30:30.276Z",
+  "host": {
+    "key": "darwin-arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "ram": 51539607552,
+    "node": "v22.18.0"
+  },
+  "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+  "engine": "blood",
+  "command": "node native/time-build.mjs",
+  "setupIncludes": "Cached release SHA-256 verification, unpack and compiler version. Excludes network and app dependencies.",
+  "cleanIncludes": "Fresh standalone package and compiler home, precompiled Blood standard library, cold local store, no app dependencies.",
+  "setup": {
+    "command": "./setup.sh",
+    "elapsedMs": 1656.6,
+    "stdout": "blood-0.0.19-macos-arm64.tar.gz: OK\nblood 0.0.19 (#54f5e63e, store vintage #c0ae8ad1)"
+  },
+  "clean": {
+    "command": "./blood.sh build bless.main -o bin/bless-darwin-arm64",
+    "elapsedMs": 5896,
+    "stdout": "ok: built bless.main -> bin/bless-darwin-arm64"
+  },
+  "warm": {
+    "command": "./blood.sh build bless.main -o bin/bless-darwin-arm64",
+    "elapsedMs": 384.3,
+    "stdout": "ok: built bless.main -> bin/bless-darwin-arm64"
+  },
+  "hashes": {
+    "package.blood": "017069d519ec1f6340ec14b01342de7c84ea4d3cc1feddedc9a8600a20bbcff8",
+    "src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+    "src/clock.blood": "bb61d1412100ea8139b00585dadb0446fe5be93fd2fa264d2885a4cbc38a8af5",
+    "src/http.blood": "139075a9e6f96e22d748b3cfb17d560e35065a539e6c75714e44ad7a0b8eddd8",
+    "src/probe.blood": "24d90bf0bbfaa1c4c93ed0a8ba8cfd934f22a3c54d8097bf5349aadf7a1407a3",
+    "src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+    "src/server.blood": "91318bb3a8e3621bbcd33ab25f3116e15deacde2847d3019c89dea5dd1470788",
+    "src/static.blood": "b5b5724b775b789233c4ea092cce7224b3106a6da7610c75f238d783d07f150e",
+    "src/transport.blood": "928b573208f5c9ddb67b48a8f0162afe0046b189701cdd345927ba7c0e135357"
+  },
+  "bytes": 551983,
+  "sha256": "776305042909352231f246972a554e023c6303945b5aff6e72bc0368a436d314",
+  "tests": [
+    {
+      "engine": "blood",
+      "calls": 267,
+      "connections": 42,
+      "cancelled": 1,
+      "medianIngressUs": 1193
+    },
+    {
+      "engine": "blood",
+      "directStatic": true,
+      "gzip": true,
+      "renderer": "absent",
+      "busyPort": 1,
+      "orphanExit": 0
+    }
+  ]
+}

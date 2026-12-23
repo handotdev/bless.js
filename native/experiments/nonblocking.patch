@@ -1,0 +1,83 @@
+--- a/src/server.blood
++++ b/src/server.blood
+@@ -39,7 +39,7 @@
+ }
+ 
+ priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
+-        needs { std.sys.Poll, std.sys.Net } {
++        needs { std.sys.Poll, std.sys.Net, std.os.Libc } {
+     let expired: Vec<u64> = []
+     for key in server.clients.keys_view() {
+         if server.clients.get_view(key) is .Some(c) {
+--- a/src/transport.blood
++++ b/src/transport.blood
+@@ -118,25 +118,27 @@
+     c.browser = -1
+ }
+ 
+-priv fn transient(err: std.sys.IoError) -> bool {
+-    err.kind is .WouldBlock || err.kind.is_interrupted()
++// Both descriptors are created O_NONBLOCK, so they need no worker-pool
++// handoff or descriptor-state probes on each read or write.
++priv fn transient(err: std.os.Errno) -> bool {
++    err.code == std.os.EAGAIN || err.code == std.os.EINTR
+ }
+ 
+ // Negative means EOF or terminal failure, zero means EAGAIN.
+-priv fn receive(fd: i32, mut dest: std.bytes.Bytes, limit: u64) -> i64 needs { std.sys.Net } {
++priv fn receive(fd: i32, mut dest: std.bytes.Bytes, limit: u64) -> i64 needs { std.os.Libc } {
+     let sock = std.os.from_raw(fd)
+     defer { let _ = std.os.into_raw(move sock) }
+     try {
+-        let n = std.sys.Net.recv_upto(sock, mut dest, limit)?
++        let n = dest.read_from_fd_upto(sock, limit)?
+         if n == 0 { -1 } else { n.to_i64() }
+     } catch { err => if transient(err) { 0 } else { -1 } }
+ }
+ 
+-priv fn send(fd: i32, mut src: std.bytes.Bytes, mut sent: u64) -> bool needs { std.sys.Net } {
++priv fn send(fd: i32, mut src: std.bytes.Bytes, mut sent: u64) -> bool needs { std.os.Libc } {
+     let sock = std.os.from_raw(fd)
+     defer { let _ = std.os.into_raw(move sock) }
+     try {
+-        let n = std.sys.Net.send_from(sock, src, sent)?
++        let n = std.os.send(sock, src.view_range(sent, src.len()))?
+         if n == 0 { return false }
+         sent += n
+         if sent == src.len() {
+@@ -207,7 +209,7 @@
+ }
+ 
+ priv fn dispatch(runtime: Runtime, mut c: Connection)
+-        needs { std.sys.Clock, std.sys.Net, std.os.Libc, DarwinClock } fails { Refusal } {
++        needs { std.sys.Clock, std.os.Libc, DarwinClock } fails { Refusal } {
+     if direct(runtime.routes, mut c) { return }
+     if c.upstream < 0 {
+         let .Some(sock) = (try std.os.unix_connect_nonblocking(runtime.socket)).ok() else {
+@@ -250,7 +252,7 @@
+ 
+ // Drive to the next I/O boundary. Never read ahead of a blocked downstream.
+ pub fn advance(mut runtime: Runtime, mut c: Connection)
+-        -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Fs, std.os.Libc, DarwinClock } {
++        -> bool needs { std.sys.Clock, std.sys.Fs, std.os.Libc, DarwinClock } {
+     while true {
+         if c.phase == WAIT { return true }
+         if c.to_client.len() > 0 {
+@@ -313,7 +315,7 @@
+ }
+ 
+ priv fn renderer_event(mut p: std.sys.Poller, mut c: Connection, ev: std.sys.PollEvent, now: u64)
+-        -> bool needs { std.sys.Net, std.sys.Poll } {
++        -> bool needs { std.sys.Net, std.sys.Poll, std.os.Libc } {
+     if c.upstream < 0 || c.back_watch == 0 { return true }
+     if c.phase == WAIT && c.to_node.len() > 0 {
+         if !send(c.upstream, mut c.to_node, mut c.sent) { refuse(mut c, 502) }
+@@ -354,7 +356,7 @@
+     advance(mut runtime, mut c)
+ }
+ 
+-pub fn timeout(mut c: Connection) needs { std.sys.Net } {
++pub fn timeout(mut c: Connection) needs { std.os.Libc } {
+     if c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
+         let status: u16 = if c.phase == WAIT { 504 } else { 408 }
+         refuse(mut c, status)

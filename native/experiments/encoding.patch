@@ -1,0 +1,66 @@
+--- a/src/static.blood
++++ b/src/static.blood
+@@ -50,24 +50,48 @@
+     }
+ }
+ 
+-// Match the renderer's explicit gzip negotiation, including q=0.
++// Trim only HTTP space and tab, leaving request bytes borrowed.
++priv fn trim_ows(s: [u8]) -> [u8] from { s } {
++    let left: u64 = 0
++    let right = s.len
++    while left < right && (s[left] == ' ' || s[left] == '\t') { left += 1 }
++    while right > left && (s[right - 1] == ' ' || s[right - 1] == '\t') { right -= 1 }
++    s[left..right]
++}
++
++priv fn zero_quality(raw: [u8]) -> bool {
++    let eq = std.bytes.find_byte(raw, 0, raw.len, '=')
++    if eq == raw.len { return false }
++    let key = trim_ows(raw[0..eq])
++    if !std.bytes.eq_ignore_ascii_case(key, 0, key.len, "q") { return false }
++    let value = trim_ows(raw[eq + 1..raw.len])
++    if value.len == 0 || value[0] != '0' { return false }
++    if value.len == 1 { return true }
++    if value[1] != '.' { return false }
++    for i in 2..value.len {
++        if value[i] != '0' { return false }
++    }
++    true
++}
++
++// Negotiate gzip directly over the raw field value without allocating and
++// lowercasing arrays of strings for every CSS, JS and image fetch.
+ pub fn accepts_gzip(raw: [u8]) -> bool {
+-    let value = std.bytes.to_str(raw) ?? ""
+-    for coding in value.split(",") {
+-        let parts = std.text.ascii_lower_str(coding).split(";")
+-        if parts[0].trim() == "gzip" {
+-            let accept = true
+-            for i in 1..parts.len() {
+-                let pair = parts[i].split("=")
+-                if pair.len() == 2 && pair[0].trim() == "q" {
+-                    let q = pair[1].trim()
+-                    if q == "0" || (q.starts_with("0.") && q.replace("0", "") == ".") {
+-                        accept = false
+-                    }
+-                }
++    let at: u64 = 0
++    while at < raw.len {
++        let end = std.bytes.find_byte(raw, at, raw.len, ',')
++        let sep = std.bytes.find_byte(raw, at, end, ';')
++        let key = trim_ows(raw[at..sep])
++        if std.bytes.eq_ignore_ascii_case(key, 0, key.len, "gzip") {
++            let good = true
++            while sep < end {
++                let start = sep + 1
++                sep = std.bytes.find_byte(raw, start, end, ';')
++                if zero_quality(raw[start..sep]) { good = false }
+             }
+-            if accept { return true }
++            if good { return true }
+         }
++        at = end + 1
+     }
+     false
+ }

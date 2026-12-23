@@ -1,0 +1,290 @@
+{
+  "time": "2026-12-23T07:38:28.389Z",
+  "label": "direct",
+  "host": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "cpus": 14,
+    "memory": 51539607552,
+    "power": "Now drawing from 'AC Power'",
+    "node": "v22.18.0"
+  },
+  "fixture": {
+    "id": "473b52fa1814f607",
+    "routes": 6,
+    "sha256": "489c24496b3007f85199bfc179510189f53e901045cbdd7547b75ae6f2662c08"
+  },
+  "command": [
+    "node",
+    "native/profile.mjs",
+    "direct",
+    "../forward/native/bless",
+    "../base/native/bless"
+  ],
+  "notes": "Isolated transport experiment, not an overall comparison. Both Blood builds share one warm Node renderer. Sends identity HTTP/1.1 on loopback. Each pair alternates order. Each timed block has a separate warmup. Nearest-rank per-trial percentiles then median across trials. Snapshots are [pid, cpuMs, RSS bytes, fd count].",
+  "sourceHashes": {
+    "bench/http.mjs": "73e5f5d39eaf7198e7626a6cddad8b74c665e41dec4eb7c713be08e68bd7e5bc",
+    "bench/fixture.mjs": "6d331df316550d00fd7d56894a4d983e3649482b05f0b23327fd3b56a6a21feb",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "native/profile.mjs": "1ea52557df09769a27f3d94a929de3dbf2627ef6f396e777e051426bd9efba6b",
+    "package-lock.json": "f8a7a8cad7ee417b4f5f6001979da369ace7ee75a6e18802d1db01362f0963a8",
+    "packages/blessjs/src/assets.mjs": "e00fa926fc9623643ab863a07bf69266bd40f36bdb18136a2b60dd409dd37c7e",
+    "packages/blessjs/src/build.mjs": "8349767687b518b3bbc7c08d4a7b5b7200eac5e4300ebbf490d5765e2b4b1fe2",
+    "packages/blessjs/src/cache.mjs": "1aa6c1b8f9824ad1fdcb4443eed668f4f81a64e8df034075991234876e0cfeb3",
+    "packages/blessjs/src/client.mjs": "a8da5543e9ffa80f75ec09ee04a70d898382e58db8365312168f7ee3d3300f68",
+    "packages/blessjs/src/compile-plugins.mjs": "685f825674497074bd717ae918e74fc5d4aca7511ca61433964e58db65321075",
+    "packages/blessjs/src/dev-entry.mjs": "32fd4cc2636ad726f1e7da28121ee73e38043058b045302f5bbb8047e16fdaa6",
+    "packages/blessjs/src/dev.mjs": "4a412aa646c0354b9496d16205a0fef9a6c5f7f214788ec24467d3c9ec1dfaae",
+    "packages/blessjs/src/explain.mjs": "92b23b27810082d75557e4fcaa504fe6258feb4241fb4ab1a102ab808d34630b",
+    "packages/blessjs/src/index.mjs": "4bb4a480c7318e7062ad47d77b5293e8c166a0e2c6d53ebe4ff2066701fb8451",
+    "packages/blessjs/src/manifest.mjs": "47c4e2e4704e0e18ee8c654aa17a66ad66ef834e2f410fffe33b3670d4e5d9f7",
+    "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f",
+    "packages/blessjs/src/refresh.mjs": "2b2581fa0687e655eec4480e18c62f76bde3e05d442246bf6509a657ee3cea08",
+    "packages/blessjs/src/renderer.mjs": "88dc30027e77029129b00be94e0039afefb8db60d0e71cb9614bf36fd1e2ee31",
+    "packages/blessjs/src/responses.mjs": "6022494d6459ccbba583ee9663e9f015b37892856f47cb57e648da0a39a24160",
+    "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+    "packages/blessjs/src/runtime.mjs": "70a7656410691418ded8c9dd34084011cd38abe7eb231797f6df04068819fcfe",
+    "packages/blessjs/src/serialize.mjs": "d26261a0ded6cf523e549bc40afc20788e258e7432cd7647dd757ee23d5d6d5d",
+    "packages/blessjs/src/serve.mjs": "62e9290e348f0a5ccb066fe7920b11b5ba2560ddfeeeabc48103f2a061a7467d",
+    "packages/blessjs/src/server.mjs": "20dae810359122a68a409081e3094ab8a5e19c6c6f94d50d00de517b6072153d",
+    "packages/blessjs/src/split.mjs": "3132361788af9405c6535f474df0ac4d79630b703eaccd974a928bf28804217b",
+    "packages/blessjs/src/trace.mjs": "b0970adb428ec1b9824a37079ac3a59a7fd7092bc851842bcfe3ebb8463a3d42",
+    "packages/blessjs/src/tree.mjs": "f2a34e8a4b8449cdf24d7be2970c36345aee4feb4e4b263e9c3aabbcbceedb6d"
+  },
+  "binaries": {
+    "baseline": "0f2664feb2ca009e97707925334c0ff05296fb01d487eb7eddc43d62ebad420b",
+    "candidate": "56915277b1140dccfd58afc3a5abee7c0888dba357b202ff286457f5c9426e99"
+  },
+  "rounds": 6,
+  "count": 1024,
+  "warmup": 192,
+  "cases": [
+    "ssr",
+    "static",
+    "wave"
+  ],
+  "loads": [
+    1,
+    32
+  ],
+  "aggregates": [
+    {
+      "workload": "ssr",
+      "concurrency": 1,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.09579,
+        "p95Ms": 0.28956,
+        "p99Ms": 0.83117,
+        "p95Range": [
+          0.17725,
+          0.77863
+        ],
+        "complete95Ms": 0.30944,
+        "okPerSecond": 6564.95523,
+        "listenerCpuUs": 20.98684,
+        "workerCpuUs": 70.20742
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.09225,
+        "p95Ms": 0.26777,
+        "p99Ms": 0.66393,
+        "p95Range": [
+          0.17004,
+          0.54258
+        ],
+        "complete95Ms": 0.28909,
+        "okPerSecond": 6942.5237,
+        "listenerCpuUs": 20.48177,
+        "workerCpuUs": 79.15597
+      },
+      "p95Pct": -7.52521,
+      "cpuPct": -2.4066
+    },
+    {
+      "workload": "ssr",
+      "concurrency": 32,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 1.16871,
+        "p95Ms": 2.28496,
+        "p99Ms": 3.0226,
+        "p95Range": [
+          1.94238,
+          5.21217
+        ],
+        "complete95Ms": 2.29158,
+        "okPerSecond": 23881.82319,
+        "listenerCpuUs": 16.39797,
+        "workerCpuUs": 43.29871
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 1.29396,
+        "p95Ms": 2.58106,
+        "p99Ms": 3.07921,
+        "p95Range": [
+          2.03104,
+          4.63875
+        ],
+        "complete95Ms": 2.60241,
+        "okPerSecond": 22188.17819,
+        "listenerCpuUs": 16.79032,
+        "workerCpuUs": 57.22654
+      },
+      "p95Pct": 12.95865,
+      "cpuPct": 2.39267
+    },
+    {
+      "workload": "static",
+      "concurrency": 1,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.05173,
+        "p95Ms": 0.12312,
+        "p99Ms": 0.32612,
+        "p95Range": [
+          0.08167,
+          0.34129
+        ],
+        "complete95Ms": 0.13762,
+        "okPerSecond": 13343.11371,
+        "listenerCpuUs": 17.41654,
+        "workerCpuUs": 22.39478
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.03171,
+        "p95Ms": 0.10261,
+        "p99Ms": 0.33846,
+        "p95Range": [
+          0.04642,
+          0.24567
+        ],
+        "complete95Ms": 0.12227,
+        "okPerSecond": 17953.96859,
+        "listenerCpuUs": 10.70705,
+        "workerCpuUs": 0
+      },
+      "p95Pct": -16.65854,
+      "cpuPct": -38.52367
+    },
+    {
+      "workload": "static",
+      "concurrency": 32,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.622,
+        "p95Ms": 1.38417,
+        "p99Ms": 1.85306,
+        "p95Range": [
+          1.13171,
+          5.37246
+        ],
+        "complete95Ms": 1.38992,
+        "okPerSecond": 42022.48881,
+        "listenerCpuUs": 13.16762,
+        "workerCpuUs": 15.37657
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.59889,
+        "p95Ms": 1.49135,
+        "p99Ms": 1.78383,
+        "p95Range": [
+          1.07721,
+          2.91208
+        ],
+        "complete95Ms": 1.49541,
+        "okPerSecond": 44145.60049,
+        "listenerCpuUs": 11.31928,
+        "workerCpuUs": 0
+      },
+      "p95Pct": 7.74327,
+      "cpuPct": -14.03701
+    },
+    {
+      "workload": "wave",
+      "concurrency": 1,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.06488,
+        "p95Ms": 0.16544,
+        "p99Ms": 0.54846,
+        "p95Range": [
+          0.09492,
+          0.22721
+        ],
+        "complete95Ms": 0.21308,
+        "okPerSecond": 9473.84108,
+        "listenerCpuUs": 27.41475,
+        "workerCpuUs": 34.00383
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.03633,
+        "p95Ms": 0.14732,
+        "p99Ms": 0.48213,
+        "p95Range": [
+          0.049,
+          0.56417
+        ],
+        "complete95Ms": 0.16892,
+        "okPerSecond": 14081.00065,
+        "listenerCpuUs": 12.81677,
+        "workerCpuUs": 0
+      },
+      "p95Pct": -10.95261,
+      "cpuPct": -53.24863
+    },
+    {
+      "workload": "wave",
+      "concurrency": 32,
+      "baseline": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.78846,
+        "p95Ms": 1.76356,
+        "p99Ms": 2.67188,
+        "p95Range": [
+          1.57204,
+          2.5555
+        ],
+        "complete95Ms": 2.32469,
+        "okPerSecond": 28784.45993,
+        "listenerCpuUs": 19.27692,
+        "workerCpuUs": 23.18123
+      },
+      "candidate": {
+        "n": 6144,
+        "errors": 0,
+        "p50Ms": 0.71415,
+        "p95Ms": 2.14506,
+        "p99Ms": 2.78377,
+        "p95Range": [
+          1.30483,
+          2.7885
+        ],
+        "complete95Ms": 2.15002,
+        "okPerSecond": 31754.42522,
+        "listenerCpuUs": 12.24351,
+        "workerCpuUs": 0
+      },
+      "p95Pct": 21.63238,
+      "cpuPct": -36.48617
+    }
+  ]
+}

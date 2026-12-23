@@ -1,0 +1,38 @@
+--- a/src/static.blood
++++ b/src/static.blood
+@@ -72,7 +72,25 @@
+     false
+ }
+ 
+-pub fn direct(routes: Routes, mut c: Connection) -> bool {
++// One scatter-gather write without staging a full static body on every hit.
++// Only retain the unsent suffix when a nonblocking write encounters pressure.
++priv fn send_static(mut c: Connection, body: std.bytes.Bytes) needs { std.sys.Net } {
++    let sock = std.os.from_raw(c.browser)
++    let sent = std.sys.Net.send_vectored2(sock, c.to_client, body) ?? 0
++    let _ = std.os.into_raw(move sock)
++    let head = c.to_client.len()
++    if sent < head {
++        c.to_client.consume(sent)
++        c.to_client.push_bytes(body)
++    } else {
++        c.to_client.clear()
++        if sent - head < body.len() {
++            c.to_client.push_bytes(body.view_range(sent - head, body.len()))
++        }
++    }
++}
++
++pub fn direct(routes: Routes, mut c: Connection) -> bool needs { std.sys.Net } {
+     if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
+     let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
+     let compressed = file.zipped.len() > 0 && c.request.gzip
+@@ -88,7 +106,7 @@
+     c.to_client.push_u64(if compressed { file.zipped.len() } else { file.raw.len() })
+     c.to_client.push_str("\r\n\r\n")
+     if !c.request.head_only {
+-        if compressed { c.to_client.push_bytes(file.zipped) } else { c.to_client.push_bytes(file.raw) }
++        if compressed { send_static(mut c, file.zipped) } else { send_static(mut c, file.raw) }
+     }
+     c.to_node.clear()
+     c.phase = COMPLETE

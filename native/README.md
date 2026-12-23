@@ -1,0 +1,88 @@
+# The Blood listener
+
+Bless ships a reusable native executable. The CLI starts it with one private manifest and one private Unix socket. A new app, route or edit requires no Blood compiler. The [framework architecture](../ARCHITECTURE.md) describes the React side.
+
+## Run the standalone proof
+
+From the checkout root after installing the workspace dependencies, run these on the tested Apple Silicon host with Xcode Command Line Tools.
+
+```sh
+native/setup.sh
+native/blood.sh build bless.probe.main -o bin/probe
+node native/probe.mjs
+```
+
+The [small probe](src/probe.blood) first answers GETs itself. It then connects to one persistent React process over a Unix socket. The [observed run](../evidence/first/native/probe.json) records the TCP owner with `lsof`, the route chosen in Blood, the renderer PID, successive calls 1 and 2, and a native 404 that never reached the renderer. This serial probe has a deliberately narrow wire format. Applications use [the nonblocking server](src/server.blood).
+
+## Rebuild or verify the release
+
+The compiler archives live in `.work/blood`. The native incremental store lives in `native/.blood`. The only tools installed there are private to this checkout.
+
+```sh
+native/build.sh
+node native/reliability.mjs
+node native/time-build.mjs
+```
+
+The build verifies the pinned archive, checks and lints the package, runs Blood release tests, then runs both wire checks on the candidate. A passing candidate replaces the previous executable in `native/bin`. To exercise a particular packaged file without recompilation, pass its path to each test.
+
+```sh
+node native/check.mjs packages/blessjs/bin/bless-darwin-arm64
+node native/static-check.mjs packages/blessjs/bin/bless-darwin-arm64
+node native/reliability.mjs packages/blessjs/bin/bless-darwin-arm64
+```
+
+The [cold-build measurement](../evidence/first/native/build-release-darwin-arm64.json) used a new package directory, new compiler home and fresh store on an M4 Pro. The cached archive took 1.657 s to verify and unpack. The first native compile took 5.896 s and its immediate repeat took 0.384 s. These are single observations. Network download, app build time and candidate checks are separate. The [earlier measurement](../evidence/first/native/build-darwin-arm64.json) predates the fix for relative Unix socket paths.
+
+### Linux arm64 with Docker BuildKit
+
+```sh
+native/linux.sh
+docker run --rm --network none \
+  -v "$PWD/native/reliability.mjs:/fixture/reliability.mjs:ro" \
+  -v "$PWD/native/bin/bless-linux-arm64:/fixture/bin/bless-linux-arm64:ro" \
+  --workdir /fixture \
+  node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e \
+  node reliability.mjs
+```
+
+[The build-only Dockerfile](Dockerfile) pins the Node base image by digest and Debian Clang and LLD by package version. It uses an allowlisted build context. The image pull and Debian package install require network access, as does an uncached compiler download. Compilation and tests run without external networking. BuildKit exports just the tested binary. No ports are published. The deployment image uses packaged bytes and needs no compiler. A Debian mirror can still change transitive packages or retire a pinned version.
+
+The initial [Clang 16 attempt](../evidence/first/native/linux-clang16-failure.txt) refused five compiler test cases with an LLVM intrinsic declaration and a thread-local storage linkage mismatch. The pinned Clang 19.1.7 and LLD 19 toolchain with release-mode Blood tests [passed on Linux arm64](../evidence/first/native/linux-arm64.txt). The build selects `BLOOD_CPU=generic`. The failure changed both toolchain and build mode, so the individual cause remains unisolated.
+
+### Verified files at the first production checkpoint
+
+| Target | Host | SHA-256 | Checks |
+| --- | --- | --- | --- |
+| darwin-arm64 | macOS 26.6.2, Apple Clang 17 | `7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1` | [Worker death, pressure, deadlines, drain](../evidence/first/native/reliability-darwin-arm64.json) |
+| linux-arm64 | Docker Desktop 29.4.1, Debian Bookworm glibc | `b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c` | [Same lifecycle suite](../evidence/first/native/reliability-linux-arm64.json) |
+
+Each lifecycle test killed its renderer during a request. The listener returned 502, accepted a new renderer on the same socket path, delivered a 1 MiB upload, enforced 413 above that bound and served unrelated traffic while a 24 MiB stream was paused. Disconnect cancelled the source. A partial header hit 408, a stalled renderer hit 504, and an active response completed during shutdown before rebinding the port. The static test also worked with **no renderer listening**. Resource snapshots cover this short test only. See [verification](../VERIFICATION.md) for the current package identities and longer application checks.
+
+Only these two platforms were exercised. The upstream Linux x86-64 toolchain targets x86-64-v3. Its download pin is present for development. No x86-64 artifact is certified here. Other macOS versions, musl and Windows remain unverified. Use the explicit Node adapter where appropriate. There is no automatic fallback.
+
+## What the process does
+
+1. It accepts IPv4 HTTP on `127.0.0.1` by default. The only explicit wider bind is `0.0.0.0`, used inside containers. A successful bind prints `READY <port>`, including the selected port for port zero. A failed bind exits nonzero.
+2. [routes.blood](src/routes.blood) reads the compiler's sorted tab-separated table. Fields are public route ID, kind and URL pattern. Literal matches win. Parameterized paths run in manifest order. An optional final slash is ignored. Repeated slashes, malformed UTF-8 or percent escapes, encoded separators, dot segments, controls and raw fragments return 400. Each path segment decodes once. The original query travels to Node and does not enter matching. A miss gets a local 404 with a Home link. A dev table uses file identity and modification time to recognize atomic replacement before selecting a route.
+3. An asset entry can also specify a trusted absolute file path, MIME type, cache policy and optional precompressed sibling. [static.blood](src/static.blood) opens regular files with no-follow on the final component. The compiler rejects symlinks in the source tree. The native process never joins a user URL to a path. It preloads up to 2 MiB per file and 32 MiB of content overall. A GET or HEAD can finish in Blood, including gzip and `Vary` when available. Large assets and development assets go through the renderer's allowlist. The dev-only wildcard covers compiler outputs under `/_bless/`, which the renderer validates against its own table.
+4. [http.blood](src/http.blood) validates framing and strips inbound `X-Bless-*` fields. [chunks.blood](src/chunks.blood) handles fragmented chunked uploads and tracks streamed responses. [transport.blood](src/transport.blood) forwards only matched requests to the private Unix stream. It places the route ID and two timing fields in the private request. Node validates the selected pattern and extracts parameters. The renderer sends ordinary HTTP back, preserving status and repeated cookie fields byte-for-byte.
+5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A dead renderer yields 502 before the response starts. After output has begun the listener can only close the incomplete response. The CLI owns restarts. SIGINT or SIGTERM stops new accepts and allows two seconds for active responses. An optional supervisor PID check also stops a listener whose parent disappeared.
+
+The private socket name can be relative to the common process directory. The shared 103-byte bound avoids platform truncation. The CLI creates a private directory and writes the manifest atomically. Only a trusted application and local operator may change generated files or the executable. Filesystem isolation between local users is part of that trust boundary.
+
+### Bounds and tradeoffs
+
+- IPv4, origin-form HTTP/1.1 and limited connection-closing HTTP/1.0. No TLS, WebSockets, HTTP/2, CONNECT, request trailers or chunk extensions. Only simple `close` and `keep-alive` connection tokens are accepted.
+- Up to 256 client connections. Request headers are limited to 16 KiB and 128 fields, response headers to 64 KiB. The upstream server also has its own header limit. Chunked request framing overhead is capped at 128 KiB. Uploads are buffered to 1 MiB before forwarding. Response streaming uses 32 KiB read increments with backpressure. A small amount of pipelined input can queue behind an active response. Excess read-ahead closes the connection.
+- The listener gives a request about ten seconds to arrive and the renderer about ten seconds to start responding, then resets this inactivity timer on upstream progress. The application can have a shorter deadline. It is a local alpha with a restricted parser, awaiting independent production security review.
+- Routing time includes the validated head, path lookup and dev refresh when applicable. One-way ingress spans dispatch into the Unix socket through Node's request handler, including scheduling, copy and parse time. The [Darwin clock bridge](src/clock.blood) reads `CLOCK_MONOTONIC_RAW` because [Node 22.18.0 libuv](https://github.com/nodejs/node/blob/v22.18.0/deps/uv/src/unix/darwin.c#L56-L59) includes sleep while Blood's native default monotonic clock on macOS excludes it. Linux uses the standard monotonic clock. The renderer rejects implausible deltas. No return-hop latency is inferred.
+- Public data cache decisions stay with the JavaScript renderer. Blood can see the route and wire framing. It cannot classify the privacy of arbitrary TypeScript.
+
+## Provenance
+
+[Anomaly's immutable Blood 0.0.19 release](https://github.com/anomalyco/blood/releases/tag/v0.0.19) points to source revision `2d107f137191b2c89b36998034017627a48fbf34`. The pinned [setup script](setup.sh) checks archive SHA-256 against the release digests before extraction. The compiler reports build ID `54f5e63e` on macOS arm64 and `834b4810` on Linux arm64. Both report standard store `c0ae8ad1`. Upstream describes the compiler as pre-alpha, prebuilt archives as privately built, and builds as lacking a bit-for-bit guarantee. Independently built executable hashes can differ. No unaudited Blood TLS or cryptography is used. [License and upstream notices](notices/THIRD-PARTY-NOTICES.md) come directly from both verified archives.
+
+The connected Mintlify tools did not expose the Index `context` endpoint. Following the brief's fallback, implementation used release-matched `blood guide`, `blood show`, the bundled standard-library signatures and examples, [Node's pinned libuv source](https://github.com/nodejs/node/tree/v22.18.0/deps/uv), and [React's server API](https://react.dev/reference/react-dom/server/renderToString).
+
+[Controlled native experiments](experiments/README.md) show where skipping a renderer trip helped and which alternative implementations were left out.

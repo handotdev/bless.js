@@ -1,0 +1,10 @@
+--- a/src/transport.blood
++++ b/src/transport.blood
+@@ -208,7 +208,6 @@
+ 
+ priv fn dispatch(runtime: Runtime, mut c: Connection)
+         needs { std.sys.Clock, std.sys.Net, std.os.Libc, DarwinClock } fails { Refusal } {
+-    if direct(runtime.routes, mut c) { return }
+     if c.upstream < 0 {
+         let .Some(sock) = (try std.os.unix_connect_nonblocking(runtime.socket)).ok() else {
+             fail Refusal { status: 502 }

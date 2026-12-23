@@ -1,0 +1,37 @@
+{
+  "engine": "blood",
+  "time": "2026-12-23T07:29:14.576Z",
+  "platform": "linux",
+  "arch": "arm64",
+  "sha256": "b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c",
+  "command": "node native/reliability.mjs",
+  "before": {
+    "kib": 1616,
+    "fd": 6
+  },
+  "inFlightDeath": 502,
+  "absentWorker": 502,
+  "preservedListener": true,
+  "whilePaused": {
+    "kib": 1664,
+    "fd": 11
+  },
+  "backpressure": "24 MiB source remained blocked, unrelated GET succeeded, disconnect cancelled source",
+  "acceptedBytes": 1048576,
+  "framing": [
+    "413",
+    "100 then 200",
+    "ordered pipeline"
+  ],
+  "backendIdleReconnects": 4,
+  "timeoutMs": 10063,
+  "timeouts": {
+    "partialHeader": 408,
+    "stalledRenderer": 504
+  },
+  "after": {
+    "kib": 3688,
+    "fd": 6
+  },
+  "gracefulDrainAndRebind": true
+}

@@ -1,0 +1,24 @@
+--- a/src/server.blood
++++ b/src/server.blood
+@@ -30,12 +30,16 @@
+ priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, ev: std.sys.PollEvent, now: u64)
+         needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
+     let key = ev.token.raw - ev.token.raw % 2
+-    let .Some(c) = server.clients.remove(key) else { return }
+-    if handle_event(mut runtime, mut p, mut c, ev, now) && (try arm(mut p, mut c)).is_ok() {
+-        server.clients.insert(key, move c)
+-    } else {
+-        end_client(mut p, mut c)
++    // Keep the per-client buffers in their slot. Only a terminal event
++    // should pay for removing a connection from the poll set and map.
++    let finished = false
++    let _ = server.clients.modify(key) { mut c =>
++        if !handle_event(mut runtime, mut p, mut c, ev, now) || (try arm(mut p, mut c)).is_err() {
++            end_client(mut p, mut c)
++            finished = true
++        }
+     }
++    if finished { let _ = server.clients.remove(key) }
+ }
+ 
+ priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
