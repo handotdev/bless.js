@@ -4,18 +4,36 @@
   "private": true,
   "description": "React without the ceremony. File routes, colocated server data and ordinary hooks.",
   "type": "module",
-  "engines": { "node": ">=22.18.0" },
-  "bin": { "bless": "./bin/bless.mjs" },
-  "exports": {
-    ".": { "types": "./src/index.d.ts", "default": "./src/index.mjs" },
-    "./package.json": "./package.json"
+  "engines": {
+    "node": ">=22.18.0"
   },
-  "files": ["src", "bin"],
-  "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "bin": {
+    "bless": "./bin/bless.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./package.json": "./package.json",
+    "./server": {
+      "types": "./src/server.d.ts",
+      "default": "./src/server.mjs"
+    }
+  },
+  "files": [
+    "src",
+    "bin"
+  ],
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
   "dependencies": {
     "@babel/parser": "7.28.5",
     "@babel/traverse": "7.28.5",
     "esbuild": "0.28.2",
-    "react-refresh": "0.19.0"
+    "react-refresh": "0.19.0",
+    "lightningcss": "1.33.0"
   }
 }

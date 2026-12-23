@@ -1,0 +1,224 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync, lstatSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as esbuild from 'esbuild'
+import { discover, hash } from './routes.mjs'
+import { inventory } from './assets.mjs'
+import { clientBoundary, styles } from './compile-plugins.mjs'
+
+const source = dirname(fileURLToPath(import.meta.url))
+const clientPrefix = '/_bless/'
+const js = file => file.endsWith('.js')
+const unique = values => [...new Set(values)]
+
+export function diagnostic(error) {
+  if (!error.errors) return error.message
+  return error.errors.slice(0, 4).map(({ location, text }) => {
+    const at = location ? `${location.file}:${location.line}:${location.column + 1} — ` : ''
+    const fix = text.startsWith('Could not resolve') ? '. Check the import path or install the missing dependency in this project.' : ''
+    return at + text + fix
+  }).join('\n')
+}
+
+export function outputRoot(root) {
+  const path = join(root, '.bless')
+  if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw new Error('Use a local directory for .bless, not a symlink.')
+  mkdirSync(path, { recursive: true })
+  return path
+}
+
+function typeCheck(root) {
+  if (!existsSync(join(root, 'tsconfig.json'))) throw new Error('Add a strict tsconfig.json to your project. See the starter for a working example.')
+  const require = createRequire(join(root, 'package.json'))
+  let cli
+  try { cli = require.resolve('typescript/bin/tsc') } catch {
+    throw new Error('TypeScript is missing. Install typescript and React types as development dependencies.')
+  }
+  const start = performance.now()
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [cli, '--noEmit', '--strict', '--pretty', 'false', '-p', 'tsconfig.json'], {
+      cwd: root, stdio: ['ignore', 'pipe', 'pipe']
+    })
+    let output = ''
+    const collect = chunk => { if (output.length < 12000) output += chunk }
+    child.stdout.on('data', collect)
+    child.stderr.on('data', collect)
+    child.once('error', reject)
+    child.once('close', code => code === 0 ? resolve(Math.round(performance.now() - start)) :
+      reject(new Error(`Type check failed. Fix the indicated source and rebuild.\n${output.trim()}`)))
+  })
+}
+
+function options(root, directory, routes, dev, policies) {
+  const client = { app: join(source, dev ? 'dev-entry.mjs' : 'client.mjs') }
+  const server = {}
+  const pages = new Set()
+  for (const route of routes) {
+    server[route.id] = route.file
+    if (route.kind === 'page') {
+      pages.add(route.file)
+      client[route.id] = route.file
+      for (const file of route.layouts) server['l' + hash(file)] = client['l' + hash(file)] = file
+    }
+  }
+  const base = {
+    absWorkingDir: root, bundle: true, metafile: true, splitting: true, format: 'esm',
+    jsx: 'automatic', jsxDev: dev, logLevel: 'silent', legalComments: 'none',
+    entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', assetNames: 'a-[hash]',
+    define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
+    ...(existsSync(join(root, 'tsconfig.json')) ? { tsconfig: join(root, 'tsconfig.json') } : {})
+  }
+  return [
+    {
+      ...base, platform: 'browser', target: 'es2022', minify: !dev,
+      entryPoints: client, outdir: join(directory, 'client'),
+      loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
+      define: { ...base.define, __BLESS_DEV__: String(dev) },
+      plugins: [clientBoundary(root, pages, dev, policies), styles(root, true)]
+    },
+    {
+      ...base, platform: 'node', target: 'node22', packages: 'external',
+      entryPoints: server, outdir: join(directory, 'server'), outExtension: { '.js': '.mjs' },
+      plugins: [styles(root, false)]
+    }
+  ]
+}
+
+function graph(root, metafile) {
+  const entries = new Map()
+  for (const [file, output] of Object.entries(metafile.outputs)) {
+    if (output.entryPoint) entries.set(relative(root, resolve(root, output.entryPoint)), file)
+  }
+  const closure = files => {
+    const reached = new Set(files)
+    for (const file of reached) {
+      const info = metafile.outputs[file]
+      if (!info) continue
+      for (const dep of info.imports) if (!dep.external && dep.kind !== 'dynamic-import') reached.add(dep.path)
+    }
+    return [...reached]
+  }
+  const inputs = (files, dynamic = false) => {
+    const reached = new Set(files)
+    for (const file of reached) {
+      const info = metafile.inputs[file]
+      if (!info) continue
+      for (const dep of info.imports) if (!dep.external && (dynamic || dep.kind !== 'dynamic-import')) reached.add(dep.path)
+    }
+    return [...reached].filter(path => !path.startsWith('..') && !path.startsWith('bless-style:') && !path.includes('node_modules/'))
+  }
+  return { entries, closure, inputs }
+}
+
+function assemble(root, dir, manifest, dev, policies, browser, node) {
+  const clientGraph = graph(root, browser)
+  const serverGraph = graph(root, node)
+  const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
+  const url = file => clientPrefix + basename(file)
+  const fromOutput = file => relative(dir, resolve(root, file))
+  const assets = Object.keys(browser.outputs).map(file => inventory(url(file), 'asset', fromOutput(file), dir, dev))
+  const byURL = new Map(assets.map(asset => [asset.path, asset]))
+  const routes = manifest.routes.map(original => {
+    const route = { ...original }
+    const files = [...route.layouts, route.file]
+    const serverFiles = files.map(name => serverGraph.entries.get(name))
+    route.server = serverFiles.map(fromOutput)
+    route.serverOnly = serverGraph.inputs(files, true)
+    if (route.kind === 'api') return route
+    const entries = files.map(name => clientGraph.entries.get(name))
+    for (const [i, file] of entries.entries()) {
+      if (!browser.outputs[file]?.exports.includes('default'))
+        throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
+    }
+    const policy = policies.get(route.file)
+    if (!policy) throw new Error(`Could not analyze ${route.file}. Keep route files inside app/.`)
+    route.loader = policy.loader
+    route.seconds = policy.seconds ?? null
+    const all = clientGraph.closure([boot, ...entries]).filter(js)
+    const used = new Set(clientGraph.inputs(files, true))
+    route.serverOnly = route.serverOnly.filter(path => !used.has(path)).sort()
+    const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
+    route.browser = { id: route.id, pattern: route.pattern, modules: entries.map(url), css }
+    route.js = all.map(url)
+    const totals = new Map()
+    for (const file of all) for (const [input, { bytesInOutput }] of Object.entries(browser.outputs[file].inputs)) {
+      if (input.startsWith('..') || input.includes('/node_modules/') || input.startsWith('node_modules/')) continue
+      totals.set(input, (totals.get(input) || 0) + bytesInOutput)
+    }
+    route.contributors = [...totals].sort((a,b) => b[1] - a[1]).slice(0, 6).map(([file, bytes]) => ({ file, bytes }))
+    return route
+  })
+  const users = new Map()
+  for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
+  for (const [path, count] of users) byURL.get(path).pages = count
+
+  const index = JSON.stringify(routes.map(r => r.browser).filter(Boolean))
+  const indexName = `routes-${hash(index)}.json`
+  writeFileSync(join(dir, 'client', indexName), index)
+  assets.push(inventory(url(indexName), 'asset', 'client/' + indexName, dir, dev))
+  for (const { file, path } of manifest.publicFiles) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
+    cpSync(join(root, file), join(dir, file))
+    assets.push(inventory(path, 'public', file, dir, dev))
+  }
+
+  const id = dev ? hash(`${Date.now()}-${performance.now()}`) :
+    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes])]))
+  const build = { version: 1, id, dev, boot: url(boot), index: url(indexName), routes, assets }
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
+  return build
+}
+
+export function compiler(root, dir, dev = false) {
+  let key, contexts
+  const policies = new Map()
+  const dispose = async () => {
+    await Promise.all((contexts || []).map(context => context.dispose()))
+    contexts = undefined
+  }
+  return {
+    dispose,
+    async run() {
+      const manifest = discover(root)
+      const next = JSON.stringify(manifest.routes)
+      if (key !== next || !contexts) {
+        await dispose()
+        const settings = options(root, dir, manifest.routes, dev, policies)
+        contexts = await Promise.all(settings.map(option => esbuild.context(option)))
+        key = next
+      }
+      const results = await Promise.allSettled(contexts.map(context => context.rebuild()))
+      const failure = results.find(result => result.status === 'rejected')
+      if (failure) throw new Error(diagnostic(failure.reason))
+      return assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile)
+    }
+  }
+}
+
+export async function buildApp(root) {
+  const start = performance.now()
+  const out = outputRoot(root)
+  const stage = mkdtempSync(join(out, 'stage-'))
+  const build = compiler(root, stage)
+  try {
+    const results = await Promise.allSettled([
+      build.run().then(manifest => ({ manifest, bundleMs: Math.round(performance.now() - start) })), typeCheck(root)
+    ])
+    const errors = results.filter(r => r.status === 'rejected').map(r => diagnostic(r.reason))
+    if (errors.length) throw new Error(errors.join('\n'))
+    const { manifest, bundleMs } = results[0].value
+    const previous = stage + '.previous', dest = join(out, 'build')
+    if (existsSync(dest)) renameSync(dest, previous)
+    try { renameSync(stage, dest) } catch (err) {
+      if (existsSync(previous)) renameSync(previous, dest)
+      throw err
+    }
+    if (existsSync(previous)) rmSync(previous, { recursive: true, force: true })
+    return { manifest, bundleMs, typeMs: results[1].value, totalMs: Math.round(performance.now() - start) }
+  } finally {
+    await build.dispose()
+    rmSync(stage, { recursive: true, force: true })
+  }
+}

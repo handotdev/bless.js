@@ -1,0 +1,112 @@
+// An opted-in loader may use its URL, path parameters and abort signal.
+// Identity-bearing requests take the fresh path. Shared loaders receive a
+// headerless Request, and no response with application headers is ever stored.
+export function privacyReason(headers) {
+  if (headers.has('cookie')) return 'Cookie'
+  if (headers.has('authorization') || headers.has('proxy-authorization')) return 'Authorization'
+  if (headers.has('range')) return 'Range'
+  if (/\b(?:no-cache|no-store)\b/i.test(headers.get('cache-control') || '')) return 'request cache control'
+  for (const [key] of headers)
+    if (key.startsWith('x-') || key === 'forwarded') return 'custom request headers'
+  return null
+}
+
+function pendingFor(promise, signal, release) {
+  if (signal.aborted) { release(); return Promise.reject(signal.reason) }
+  return new Promise((resolve, reject) => {
+    let done = false
+    const finish = (fn, value) => {
+      if (done) return
+      done = true
+      signal.removeEventListener('abort', abort)
+      release()
+      fn(value)
+    }
+    const abort = () => finish(reject, signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    promise.then(value => finish(resolve, value), error => finish(reject, error))
+  })
+}
+
+export class DataCache {
+  entries = new Map()
+  pending = new Map()
+  bytes = 0
+  epoch = 0
+
+  constructor({ maxEntries = 512, maxBytes = 16 * 1024 * 1024, now = () => performance.now() } = {}) {
+    this.maxEntries = maxEntries
+    this.maxBytes = maxBytes
+    this.now = now
+  }
+
+  clear() {
+    this.epoch++
+    this.entries.clear()
+    this.pending.clear()
+    this.bytes = 0
+  }
+
+  evict(key) {
+    const entry = this.entries.get(key)
+    if (entry) this.bytes -= entry.bytes
+    this.entries.delete(key)
+  }
+
+  async read(key, seconds, request, run) {
+    const signal = request.signal
+    const fresh = async reason => ({ ...await run(signal, false), decision: seconds ? 'bypass' : 'fresh', reason })
+    if (!seconds) return fresh('no shared policy')
+    const privateReason = privacyReason(request.headers)
+    if (privateReason) return fresh(privateReason)
+    signal.throwIfAborted()
+    const hit = this.entries.get(key)
+    if (hit && hit.expiry > this.now()) {
+      this.entries.delete(key)
+      this.entries.set(key, hit)
+      return { json: hit.json, decision: 'hit', reason: 'public data within TTL', expiresIn: Math.ceil((hit.expiry - this.now()) / 1000) }
+    }
+    if (hit) this.evict(key)
+    let entry = this.pending.get(key)
+    const joined = Boolean(entry)
+    if (!entry) {
+      if (this.pending.size >= this.maxEntries) return fresh('pending limit')
+      const epoch = this.epoch
+      entry = { controller: new AbortController(), observers: 0, done: false }
+      this.pending.set(key, entry)
+      entry.promise = Promise.resolve().then(() => run(entry.controller.signal, true)).then(result => {
+        const { json, headers } = result
+        const bytes = Buffer.byteLength(json)
+        const blocked = headers && !headers.keys().next().done ? 'loader set response headers' :
+          epoch !== this.epoch ? 'invalidated during load' : entry.controller.signal.aborted ? 'cancelled' :
+          bytes > this.maxBytes ? 'data exceeds cache budget' : null
+        if (blocked) return { ...result, decision: 'bypass', reason: blocked }
+        while (this.entries.size >= this.maxEntries || this.bytes + bytes > this.maxBytes)
+          this.evict(this.entries.keys().next().value)
+        this.entries.set(key, { json, bytes, expiry: this.now() + seconds * 1000 })
+        this.bytes += bytes
+        return { json, decision: 'miss', reason: hit ? 'expired' : 'empty public key', expiresIn: seconds }
+      }).finally(() => {
+        entry.done = true
+        if (this.pending.get(key) === entry) this.pending.delete(key)
+      })
+    }
+    entry.observers++
+    const release = () => {
+      entry.observers--
+      if (entry.observers === 0 && !entry.done) {
+        entry.controller.abort()
+        if (this.pending.get(key) === entry) this.pending.delete(key)
+      }
+    }
+    try {
+      const result = await pendingFor(entry.promise, signal, release)
+      if (!joined) return result
+      if (result.decision === 'bypass') return fresh(result.reason)
+      return { ...result, decision: 'coalesced', reason: 'shared an in-flight load' }
+    } catch (error) {
+      if (joined && !signal.aborted) return fresh('first request did not produce reusable data')
+      throw error
+    }
+  }
+}

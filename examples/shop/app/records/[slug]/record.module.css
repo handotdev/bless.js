@@ -1,0 +1,95 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 26px 0 32px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 580;
+}
+.back:hover { color: var(--red); }
+.back svg { width: 18px; }
+.detail {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: start;
+  gap: clamp(32px, 7vw, 110px);
+}
+.jacket {
+  position: relative;
+  width: 84%;
+  max-width: 600px;
+}
+.vinyl {
+  position: absolute;
+  width: 97%;
+  height: 97%;
+  top: 1.5%;
+  left: 22%;
+  border-radius: 50%;
+  border: 2px solid #1a1916;
+  background:
+    radial-gradient(circle, var(--paper) .8%, #151515 1% 1.3%, var(--red) 1.4% 23%, #191919 23.4% 26%, transparent 26.3%),
+    repeating-radial-gradient(circle, #1414143b 0px, #07070780 1px, transparent 1.8px, #93939321 2px, transparent 2.8px),
+    conic-gradient(#181819, #1e1e21 13%, #666661 20%, #242424 23%, #141416 26%, #101014 31%, #414142 39%, #181819 43%, #232323 64%, #565659 68%, #191919 73%, #19191a);
+  box-shadow: 0 3px 7px #211f194d, inset 0 0 0 4px #121214;
+  transition: transform .4s cubic-bezier(.2,.65,.25,1);
+}
+.jacket:hover .vinyl { transform: translateX(5%) rotate(12deg); }
+.copy { min-width: 0; max-width: 660px; }
+.copy h1 { font-size: clamp(58px, 6.1vw, 104px); letter-spacing: -.065em; }
+.kicker, .label {
+  color: var(--muted);
+  font: 500 13px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.kicker { margin: 3px 0 13px; color: var(--red); }
+.artist { font: 500 clamp(25px, 2.4vw, 38px)/1.15 var(--display); letter-spacing: -.04em; margin-top: 8px; }
+.buy {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.3vw, 20px);
+  border-block: 1px solid var(--line);
+  padding: 19px 0;
+  margin: 30px 0 25px;
+}
+.buy strong { font-size: 27px; font-weight: 680; letter-spacing: -.045em; }
+.buy span { color: var(--muted); font-size: 14px; }
+.buy button { margin-left: auto; min-width: 162px; }
+.note { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; letter-spacing: -.01em; }
+.tracklist h2 { margin: 32px 0 9px; font: 700 26px var(--display); letter-spacing: -.04em; }
+.tracklist li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  padding-block: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.tracklist strong { font-size: 15px; font-weight: 550; }
+.tracklist span, .label { color: var(--muted); font: 500 12px var(--mono); }
+.label { margin-top: 22px; }
+@media (max-width: 900px) {
+  .detail { grid-template-columns: 1fr 1.12fr; gap: 32px; }
+  .copy h1 { font-size: clamp(44px, 6.5vw, 56px); }
+  .buy button { padding-inline: 14px; min-width: 140px; }
+}
+@media (max-width: 760px) {
+  .back { margin: 12px 0 18px; }
+  .detail { display: block; }
+  .jacket { margin-bottom: 34px; width: 81%; max-width: 460px; }
+  .copy h1 { font-size: clamp(46px, 13vw, 76px); }
+  .artist { margin-top: 4px; }
+  .kicker { margin-bottom: 9px; font-size: 12px; }
+  .buy { margin: 21px 0; padding-block: 13px; }
+}
+@media (max-width: 380px) {
+  .buy { gap: 8px; }
+  .buy button { min-width: 0; gap: 6px; font-size: 14px; padding-inline: 11px; }
+  .buy strong { font-size: 23px; }
+  .buy span { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jacket:hover .vinyl { transform: none; }
+}

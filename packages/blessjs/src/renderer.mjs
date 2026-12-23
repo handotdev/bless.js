@@ -1,0 +1,20 @@
+import { once } from 'node:events'
+import { startRuntime } from './runtime.mjs'
+import { readBuild } from './manifest.mjs'
+
+const [directory, socket] = process.argv.slice(2)
+const runtime = startRuntime({ directory, manifest: readBuild(directory), engine: 'blood' })
+let stopping = false
+async function stop() {
+  if (stopping) return
+  stopping = true
+  await runtime.close()
+  if (process.connected) process.disconnect()
+}
+process.on('disconnect', stop)
+process.on('SIGINT', stop)
+process.on('SIGTERM', stop)
+process.on('message', message => { if (message === 'close') stop() })
+runtime.server.listen(socket)
+await once(runtime.server, 'listening')
+process.send?.('ready')

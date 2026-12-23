@@ -30,3 +30,9 @@ Next action — integrate deterministic routing, split production builds and dev
 The reusable Blood 0.0.19 binary now selects manifest routes, serves negotiated static files, and proxies the rest over a private Unix socket. macOS arm64 and Docker Linux arm64 native tests passed. First integration failed with a relative Unix socket, now fixed and covered. See evidence/first/native/ and .work/checkpoints/native/{bless-*,SHA256SUMS}. Rebuild with native/build.sh on this Mac or native/linux.sh for the Docker target. Run node native/check.mjs, node native/static-check.mjs and node native/reliability.mjs. Never substitute a Node result.
 
 In Chrome, production Blood ran the 12-record shop. Search, save, Back with list view, Forward and heading focus passed. A three-engine rehearsal with 2,304 checked HTTP samples passed, unrelated machine activity excludes comparative claims. Next action — package both binaries with a locked starter and exercise clean-room installation.
+
+## Usable alpha · 07:29 UTC
+
+`npm run pack:local && npm run smoke` passed from /Users/han/Desktop/bless with real Chrome 159.0.8154.113 and a fresh offline app outside the repo. Packed Blood dev preserved two stars, accepted a new README route and shut down cleanly. Both production adapters ran without source. The first smoke caught a poll after graceful stop. Fixed the dev close message and kept the failure under evidence/clean. Exact first passing tarballs and SHA256s are in .work/checkpoints/alpha, with public working copies in artifacts/. `npm run shop`, `npm run inspect -- /records/blue-hour` and `npm run create -- my-app --offline` are documented in START-HERE.md and shared with the user. A deeper hash-only history edge case is being retested.
+
+Fresh first-use review underway. The benchmark harness is ready. Next action — close the isolation, type and cache gates and exercise the combined CLI under repeated failures before final measurements.

@@ -1,0 +1,97 @@
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { join, basename } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { readBuild } from './manifest.mjs'
+import { pathname, router } from './match.mjs'
+import { inspectTrace } from './trace.mjs'
+
+const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B'
+const ms = n => n == null ? '—' : n.toFixed(3) + ' ms'
+const sum = (entries, key) => entries.reduce((total, e) => total + e[key], 0)
+
+function selectedDirectory(root) {
+  const out = join(root, '.bless')
+  const prod = join(out, 'build'), dev = join(out, 'dev')
+  const marker = join(out, 'current')
+  if (!existsSync(join(dev, 'manifest.json'))) return prod
+  if (!existsSync(join(prod, 'manifest.json'))) return dev
+  if (existsSync(marker) && readFileSync(marker, 'utf8') === 'dev' &&
+      statSync(marker).mtimeMs >= statSync(join(prod, 'manifest.json')).mtimeMs) return dev
+  return prod
+}
+
+export function describe(root, target) {
+  const path = pathname(target)
+  if (!path) throw new Error('Pass a local absolute path such as /records/blue-hour. No request was made.')
+  const directory = selectedDirectory(root)
+  const build = readBuild(directory)
+  const found = router(build.routes)(path)
+  if (!found) throw new Error('No page or API matches this path. Check app/ and run bless build after adding routes.')
+  const { route } = found
+  const files = new Map(build.assets.map(asset => [asset.path, asset]))
+  const chunks = (route.js ?? []).map(path => {
+    const asset = files.get(path)
+    const gzip = asset.gzip ?? gzipSync(readFileSync(join(directory, asset.file)), { level: 6 }).length
+    return { url: asset.path, bytes: asset.bytes, gzip, wireWithGzip: asset.compressed ? gzip : asset.bytes, pages: asset.pages }
+  })
+  const exclusive = chunks.filter(c => c.pages === 1 && c.url !== build.boot)
+  const fact = {
+    id: build.id, mode: build.dev ? 'development' : 'production',
+    route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
+    precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
+    serverOnly: route.serverOnly, loader: !!route.loader,
+    browser: {
+      chunks, css: route.browser?.css ?? [], gzipBytes: sum(chunks, 'gzip'), wireBytesWithGzip: sum(chunks, 'wireWithGzip'),
+      pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? []
+    },
+    cache: {
+      seconds: route.seconds ?? null, source: route.file,
+      policy: route.seconds ? 'Public loader data by route and full URL. Cookie, authorization, range, custom or no-cache requests and response headers bypass.' :
+        route.kind === 'api' ? 'Handler controls its response. No shared loader data.' :
+          route.loader ? 'Fresh loader on every request by default.' : 'No loader data.',
+      invalidation: route.seconds ? 'Expiry, invalidate(), rebuild or process restart.' : null
+    }
+  }
+  const trace = inspectTrace(directory, build.id, target)
+  return { build: fact, observed: trace?.route === route.id ? trace : null }
+}
+
+export function formatExplanation({ build: b, observed: t }) {
+  const lines = [`✦ Bless  ${b.route}     ${b.mode} · ${b.id.slice(0, 8)}`,
+    '', 'BUILD', `  ${b.file}  ·  ${b.precedence}`]
+  if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
+  if (b.loader || b.serverOnly.length) lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...b.serverOnly].join('  '))
+  const browser = b.browser
+  if (browser.chunks.length) {
+    lines.push(`  Initial  ${bytes(browser.gzipBytes)} JS gzip · ${bytes(browser.pageOnlyGzipBytes)} page-only · ${browser.css.length} CSS`)
+    let row = '  Chunks  '
+    for (const chunk of browser.chunks) {
+      const label = ` ${basename(chunk.url)} ${bytes(chunk.gzip)}`
+      if (row.length + label.length > 92) { lines.push(row); row = '          ' }
+      row += label
+    }
+    lines.push(row)
+    const largest = browser.contributors[0]
+    if (largest) lines.push(`  Largest app input  ${largest.file} · ${bytes(largest.bytes)} before gzip`)
+  }
+  lines.push(`  Policy   ${b.cache.seconds ? 'Public data for ' + b.cache.seconds + 's · full URL · change cache in ' + b.file : b.cache.policy}`)
+  if (b.cache.seconds) lines.push('           Identity headers and loader response headers bypass sharing.')
+  lines.push('')
+  if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
+  else {
+    const m = t.timings
+    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.kind} ${t.status}`,
+      `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
+      `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
+      `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
+      '  Handler includes setup, load or cache wait, and render. Do not add the rows.',
+      t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. — means unavailable.' :
+        '  Routing is inside the Node handler. No private hop. — means unavailable.')
+  }
+  return lines.join('\n')
+}
+
+export function explain(root, target, asJSON) {
+  const result = describe(root, target)
+  console.log(asJSON ? JSON.stringify(result, null, 2) : formatExplanation(result))
+}

@@ -1,0 +1,202 @@
+{
+  "label": "bless-http-preflight",
+  "config": {
+    "label": "bless-http-preflight",
+    "quick": true,
+    "only": [
+      "build"
+    ],
+    "engines": [
+      "node",
+      "blood"
+    ],
+    "pages": 5,
+    "trials": 1,
+    "edits": 2,
+    "samples": 64,
+    "warmup": 64,
+    "timeout": 10000,
+    "concurrency": [
+      1,
+      32
+    ],
+    "workloads": [
+      "ssr",
+      "json",
+      "static",
+      "wave",
+      "hit",
+      "miss"
+    ]
+  },
+  "status": "incomplete",
+  "comparison": false,
+  "started": "2026-12-23T07:20:21.344Z",
+  "command": "npm run bench -- --quick --only=build --engines=node,blood",
+  "host": {
+    "os": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "memory": 51539607552,
+    "node": "v22.18.0",
+    "loadAverage": [
+      8.76611328125,
+      11.04248046875,
+      12.03857421875
+    ],
+    "power": "AC Power",
+    "versions": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1",
+      "bloodCompilerPin": "0.0.19"
+    },
+    "hashes": {
+      "package-lock.json": "f8a7a8cad7ee417b4f5f6001979da369ace7ee75a6e18802d1db01362f0963a8",
+      "packages/blessjs/package.json": "e2dad4bbc52704ae0164bf6f00f490885afa7f4247c0b4f0899e64da56401d48",
+      "bench/next/package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+      "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+      "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+      "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+      "native/bin/bless-darwin-arm64": "d0afb200d53e6182cf2020884fe1557cbbe7d4f40a496a40a4d0705b9b83e7a5",
+      "native/setup.sh": "e59e6c70b65ae38c4f949076a86f77d216ef563d7045f44553a482d3ad70a184",
+      "native/build.sh": "410075da1f1c1d5d97fcc595f4475806b5f85aec703b94c17ae17b1763c73cb7",
+      "packages/blessjs/bin/bless-darwin-arm64": "d0afb200d53e6182cf2020884fe1557cbbe7d4f40a496a40a4d0705b9b83e7a5",
+      "packages/blessjs/bin/bless.mjs": "2f4c97930c27dced8f1ee3b37f21ce6581a7eff5af089cf7903d0534c0766ada",
+      "packages/blessjs/src/assets.mjs": "e00fa926fc9623643ab863a07bf69266bd40f36bdb18136a2b60dd409dd37c7e",
+      "packages/blessjs/src/build.mjs": "8349767687b518b3bbc7c08d4a7b5b7200eac5e4300ebbf490d5765e2b4b1fe2",
+      "packages/blessjs/src/cache.mjs": "1aa6c1b8f9824ad1fdcb4443eed668f4f81a64e8df034075991234876e0cfeb3",
+      "packages/blessjs/src/client.mjs": "85ee08767660b6bf310483080c1f3806af3ffd5d0dffa0681f5549ac2bfe753f",
+      "packages/blessjs/src/compile-plugins.mjs": "685f825674497074bd717ae918e74fc5d4aca7511ca61433964e58db65321075",
+      "packages/blessjs/src/css.d.ts": "67f96812e30ba8a7efe1a63950583f1c938ab8dd83ae3c99fc1588c31431a36c",
+      "packages/blessjs/src/dev-entry.mjs": "32fd4cc2636ad726f1e7da28121ee73e38043058b045302f5bbb8047e16fdaa6",
+      "packages/blessjs/src/dev.mjs": "3f6ffbb96b81e14e7b368539ee97bd76a73fceed0c20d78d39493b3883e87ca3",
+      "packages/blessjs/src/index.d.ts": "e2a2864a7b961e1845f91755473f49b93a1b85fad6a9ac4913715ba24f0d22a9",
+      "packages/blessjs/src/index.mjs": "4bb4a480c7318e7062ad47d77b5293e8c166a0e2c6d53ebe4ff2066701fb8451",
+      "packages/blessjs/src/manifest.mjs": "47c4e2e4704e0e18ee8c654aa17a66ad66ef834e2f410fffe33b3670d4e5d9f7",
+      "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f",
+      "packages/blessjs/src/refresh.mjs": "2b2581fa0687e655eec4480e18c62f76bde3e05d442246bf6509a657ee3cea08",
+      "packages/blessjs/src/renderer.mjs": "88dc30027e77029129b00be94e0039afefb8db60d0e71cb9614bf36fd1e2ee31",
+      "packages/blessjs/src/responses.mjs": "4dd9e7f11559e8fdd6487e4367345ef101d824428a9a75c180aca4424ab97910",
+      "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+      "packages/blessjs/src/runtime.mjs": "70a7656410691418ded8c9dd34084011cd38abe7eb231797f6df04068819fcfe",
+      "packages/blessjs/src/serialize.mjs": "d26261a0ded6cf523e549bc40afc20788e258e7432cd7647dd757ee23d5d6d5d",
+      "packages/blessjs/src/serve.mjs": "62e9290e348f0a5ccb066fe7920b11b5ba2560ddfeeeabc48103f2a061a7467d",
+      "packages/blessjs/src/server.d.ts": "46fa6842a207bebad71d33969bfb5edc2f14f06fd3f5b8b58fc9769e464d71ba",
+      "packages/blessjs/src/server.mjs": "20dae810359122a68a409081e3094ab8a5e19c6c6f94d50d00de517b6072153d",
+      "packages/blessjs/src/split.mjs": "3132361788af9405c6535f474df0ac4d79630b703eaccd974a928bf28804217b",
+      "packages/blessjs/src/trace.mjs": "b0970adb428ec1b9824a37079ac3a59a7fd7092bc851842bcfe3ebb8463a3d42",
+      "packages/blessjs/src/tree.mjs": "f2a34e8a4b8449cdf24d7be2970c36345aee4feb4e4b263e9c3aabbcbceedb6d",
+      "bench/audit.mjs": "c67fbe24523c207cecf4a59ae89c12ae0d8458c85b6c04c2a96fd944228a02cc",
+      "bench/browser.mjs": "cd4fb9d267031899ca6460bbec0f65c95bb45603311bf787409cc336903c010d",
+      "bench/fixture.mjs": "6d331df316550d00fd7d56894a4d983e3649482b05f0b23327fd3b56a6a21feb",
+      "bench/http.mjs": "73e5f5d39eaf7198e7626a6cddad8b74c665e41dec4eb7c713be08e68bd7e5bc",
+      "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+      "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+      "bench/report.mjs": "5edcbee88e1f438ebe0d36b86d00531a56bd127eada2fdfe96a39975de08157e",
+      "bench/run.mjs": "c9ba2136ce23518d43b605400f51f47ed6968118fe87614173f0ef423a528334",
+      "bench/system.mjs": "1b6d1d9f7f37850ae0335fb6101a88c355993aff7720c8d1671d0b52280a7fb7",
+      "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+      "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058"
+    },
+    "macOS": "26.6.2",
+    "charging": "77%; charging"
+  },
+  "fixtures": {
+    "bless": {
+      "pages": 5,
+      "api": 1,
+      "sha256": "63e76e139def24765f2c956dd9a7ae322ad64f4bc3c0f5c188dadb6793a781a6"
+    }
+  },
+  "typeProof": [
+    {
+      "engine": "bless",
+      "cold": true,
+      "code": 1,
+      "ms": 638.37029,
+      "cwd": "bench/bless",
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "build"
+      ],
+      "log": "Bless · Type check failed. Fix the indicated source and rebuild.\napp/page.tsx(13,7): error TS2322: Type 'null' is not assignable to type 'string'.\n"
+    }
+  ],
+  "checks": [
+    {
+      "engine": "node",
+      "pages": 5,
+      "requests": 12,
+      "port": 51111,
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "start",
+        "--engine",
+        "node",
+        "--port",
+        "51111"
+      ],
+      "verified": true
+    }
+  ],
+  "builds": [
+    {
+      "engine": "bless",
+      "cold": true,
+      "code": 0,
+      "ms": 594.61208,
+      "cwd": "bench/bless",
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "build"
+      ],
+      "log": "✦ Bless · 6 routes · 474 ms\n  Bundle 63 ms and type check 472 ms ran in parallel.\n  Ready in .bless/build · bless start\n",
+      "index": 0,
+      "setup": false
+    },
+    {
+      "engine": "bless",
+      "cold": false,
+      "code": 0,
+      "ms": 494.16233,
+      "cwd": "bench/bless",
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "build"
+      ],
+      "log": "✦ Bless · 6 routes · 370 ms\n  Bundle 60 ms and type check 365 ms ran in parallel.\n  Ready in .bless/build · bless start\n",
+      "index": 0,
+      "setup": false
+    }
+  ],
+  "dev": [],
+  "browser": [],
+  "http": [],
+  "servers": [],
+  "failure": {
+    "message": "blood start · Server did not listen within 45 seconds or exited\nInvalid port, host, or renderer socket. Use a short absolute Unix socket path.\nBless · Blood listener on 127.0.0.1:51129 exited before startup (2). Check for a busy port or incompatible binary.\n",
+    "stack": "Error: blood start · Server did not listen within 45 seconds or exited\nInvalid port, host, or renderer socket. Use a short absolute Unix socket path.\nBless · Blood listener on 127.0.0.1:51129 exited before startup (2). Check for a busy port or incompatible binary.\n\n    at withServer (file://./bench/system.mjs:231:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async checkAll (file://./bench/run.mjs:132:20)\n    at async file://./bench/run.mjs:219:5"
+  },
+  "finished": "2026-12-23T07:20:23.362Z",
+  "finalLoadAverage": [
+    8.86474609375,
+    11.02490234375,
+    12.0263671875
+  ]
+}

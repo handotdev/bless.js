@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs'
+import { dirname, extname, relative, sep } from 'node:path'
+import { isBuiltin } from 'node:module'
+import { parse } from '@babel/parser'
+import { transform as transformCSS } from 'lightningcss'
+import { splitPage } from './split.mjs'
+import { hash } from './routes.mjs'
+
+const serverOnly = /(?:^|[./])server(?:\.[cm]?[jt]sx?)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
+const local = (root, path) => path.startsWith(root + sep) && !path.includes('/node_modules/')
+const codeFile = /\.[cm]?[jt]sx?$/
+
+function importError(root, args, parents, target) {
+  const chain = [target]
+  let at = args.importer
+  const visited = new Set()
+  while (at && !visited.has(at)) {
+    visited.add(at)
+    chain.unshift(relative(root, at))
+    at = parents.get(at)
+  }
+  const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load() or an API route. Pass the result through data.`
+  return { errors: [{ text }] }
+}
+
+// Registers named top-level components without changing their identity or
+// wrapping functions. The signature is conservative when hook order changes.
+export function refreshSource(code, file) {
+  const ast = parse(code, { sourceType: 'module', plugins: ['jsx', 'typescript'], attachComment: false })
+  function register(id, fn) {
+    if (!id || !/^[A-Z]/.test(id.name) || !fn) return
+    const signature = [...code.slice(fn.start, fn.end).matchAll(/\b(use[A-Z]\w*)\s*\(/g)].map(m => m[1]).join(',')
+    const key = hash(file) + ':' + id.name
+    code += `\n;globalThis.__blessRefresh?.register(${id.name},${JSON.stringify(key)},${JSON.stringify(signature)});`
+  }
+  for (const statement of ast.program.body) {
+    const decl = statement.declaration ?? statement
+    if (decl.type === 'FunctionDeclaration' || decl.type === 'ClassDeclaration') register(decl.id, decl)
+    if (decl.type === 'VariableDeclaration') for (const item of decl.declarations)
+      if (item.id.type === 'Identifier' && ['ArrowFunctionExpression', 'FunctionExpression', 'CallExpression'].includes(item.init?.type))
+        register(item.id, item.init)
+  }
+  return code
+}
+
+export function clientBoundary(root, pageFiles, dev, policies) {
+  const parents = new Map()
+  return { name: 'bless-browser', setup(build) {
+    build.onStart(() => { parents.clear() })
+    build.onResolve({ filter: /.*/ }, async args => {
+      if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
+      const name = args.path
+      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly.test(name)) && local(root, args.importer))
+        return importError(root, args, parents, name)
+      if (!local(root, args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
+      if (['react','react-dom','react/jsx-runtime','react/jsx-dev-runtime','blessjs'].includes(name)) return
+      const result = await build.resolve(name, { kind: args.kind, importer: args.importer, resolveDir: args.resolveDir,
+        namespace: args.namespace, pluginData: { blessResolving: true } })
+      if (result.errors.length) return { errors: [{ text: `Cannot resolve "${name}" from ${relative(root, args.importer)}. Check the path or install the dependency in this project.` }] }
+      if (serverOnly.test(result.path)) return importError(root, args, parents, relative(root, result.path))
+      if (!parents.has(result.path)) parents.set(result.path, args.importer)
+      return { path: result.path, external: result.external, sideEffects: result.sideEffects, namespace: result.namespace, suffix: result.suffix }
+    })
+    build.onLoad({ filter: codeFile }, ({ path }) => {
+      if (!local(root, path)) return
+      if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
+      const file = relative(root, path)
+      if (!pageFiles.has(file) && !dev) return
+      let contents = readFileSync(path, 'utf8')
+      if (pageFiles.has(file)) {
+        const split = splitPage(contents, file)
+        contents = split.code
+        policies.set(file, { loader: split.exports.includes('load'), seconds: split.seconds })
+      }
+      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file)
+      const loader = extname(path).slice(1).replace(/^[cm]/,'')
+      return { contents, loader, resolveDir: dirname(path) }
+    })
+  } }
+}
+
+export function styles(root, browser) {
+  const sheet = new Map()
+  return { name: 'bless-styles', setup(build) {
+    build.onResolve({ filter: /^bless-style:/ }, args => ({ path: args.path.slice('bless-style:'.length), namespace: 'bless-style' }))
+    build.onLoad({ filter: /.*/, namespace: 'bless-style' }, ({ path }) => ({
+      contents: sheet.get(path), loader: 'css', resolveDir: dirname(path), watchFiles: [path]
+    }))
+    build.onLoad({ filter: /\.module\.css$/, namespace: 'file' }, ({ path }) => {
+      const { code, exports } = transformCSS({ filename: relative(root, path), code: readFileSync(path), cssModules: true })
+      const names = {}
+      for (const [key, value] of Object.entries(exports)) {
+        if (value.composes.some(item => item.type === 'dependency'))
+          throw new Error('Cross-file CSS composition is unsupported. Import both CSS modules and combine the classes.')
+        names[key] = [value.name, ...value.composes.map(item => item.name)].join(' ')
+      }
+      if (browser) sheet.set(path, code)
+      const css = browser ? `import ${JSON.stringify('bless-style:' + path)};\n` : ''
+      return { loader: 'js', contents: css + `export default ${JSON.stringify(names)};`, resolveDir: dirname(path) }
+    })
+    if (!browser) build.onLoad({ filter: /\.css$/ }, () => ({ loader: 'empty', contents: '' }))
+    build.onResolve({ filter: /^\// }, args => {
+      if (args.kind === 'url-token' || args.kind === 'import-rule') return { path: args.path, external: true }
+    })
+  } }
+}

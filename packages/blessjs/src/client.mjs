@@ -1,0 +1,216 @@
+import { Component, createElement as h, useLayoutEffect } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { Link } from './index.mjs'
+import { pathname, router } from './match.mjs'
+
+const initial = JSON.parse(document.getElementById('__bless').textContent)
+const loadModules = route => Promise.all(route.modules.map(url => import(url)))
+const positions = new Map()
+let index, indexURL, active, serial = 0, pageKey = 0
+let current = history.state?.__blessID ?? 0
+let activePath = location.pathname
+let next = Math.max(Date.now(), current)
+history.scrollRestoration = 'manual'
+history.replaceState({ ...history.state, __blessID: current }, '')
+
+function remember() {
+  if (positions.size >= 100 && !positions.has(current)) positions.delete(positions.keys().next().value)
+  positions.set(current, [scrollX, scrollY])
+}
+window.addEventListener('scroll', remember, { passive: true })
+
+function Failure({ status, title, detail }) {
+  return h('main', { role: 'alert', style: { maxWidth: 600, margin: '12vh auto', padding: '0 24px', fontFamily: 'system-ui' } },
+    h('title', null, title), h('strong', null, '✦　' + status),
+    h('h1', null, title), h('p', null, detail),
+    h(Link, { href: '/', style: { textDecoration: 'underline' } }, 'Go home'), ' · ',
+    h(Link, { href: location.pathname + location.search, style: { textDecoration: 'underline' } }, 'Try again'))
+}
+
+class Boundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidUpdate(prev) {
+    if (prev.sequence !== this.props.sequence && this.state.failed) this.setState({ failed: false })
+  }
+  render() {
+    if (this.state.failed) return h(Failure, { status: 500, title: 'This page could not be displayed', detail: 'Try again or return home.' })
+    return this.props.children
+  }
+}
+
+function Screen({ parts, data, error, sequence, reset, move, css }) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.blessReady = 'true'
+    for (const link of document.querySelectorAll('link[data-bless-css]')) {
+      if (css.includes(link.getAttribute('href'))) link.media = 'all'
+      else link.remove()
+    }
+    document.querySelector('title[data-bless-fallback]')?.remove()
+    if (!document.title) {
+      const title = document.createElement('title')
+      title.dataset.blessFallback = ''
+      title.textContent = document.querySelector('h1')?.textContent || 'Bless'
+      document.head.append(title)
+    }
+    if (!move) return
+    const heading = document.querySelector('main h1, main [data-focus], h1, [role=alert]') || document.querySelector('main')
+    if (heading instanceof HTMLElement) {
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+    let target
+    try { target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))) } catch {}
+    if (target) target.scrollIntoView()
+    else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
+  }, [sequence])
+  let content = error ? h(Failure, error) : h(parts.at(-1).default, { data, key: reset })
+  for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
+  return h(Boundary, { sequence }, content)
+}
+
+function readIndex(url) {
+  if (indexURL !== url || !index) {
+    indexURL = url
+    index = fetch(url).then(r => { if (!r.ok) throw Error(); return r.json() }).then(router).catch(() => { index = null; return null })
+  }
+  return index
+}
+
+async function styles(css) {
+  await Promise.all(css.map(href => new Promise((resolve, reject) => {
+    let link = document.querySelector('link[data-bless-css][href="' + href + '"]')
+    if (link?.sheet) return resolve()
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.media = 'print'
+      link.dataset.blessCss = ''
+      link.href = href
+    }
+    link.addEventListener('load', resolve, { once: true })
+    link.addEventListener('error', () => { link.remove(); reject(Error()) }, { once: true })
+    if (!link.isConnected) document.head.append(link)
+  })))
+}
+
+let shown = initial
+let parts = await loadModules(initial.route)
+const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
+  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css
+}))
+readIndex(initial.index)
+
+function enter(url, mode) {
+  if (mode === 'refresh') return null
+  remember()
+  activePath = url.pathname
+  if (mode === 'pop') {
+    current = history.state?.__blessID ?? ++next
+    return positions.get(current) ?? [0,0]
+  }
+  current = ++next
+  history.pushState({ __blessID: current }, '', url)
+  return [0,0]
+}
+
+async function navigate(url, mode = 'push') {
+  active?.abort()
+  active = new AbortController()
+  const { signal } = active
+  const sequence = ++serial
+  const main = document.getElementById('bless')
+  main.setAttribute('aria-busy', 'true')
+  let error, nextParts, snapshot, dest = url
+  try {
+    const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
+    const prediction = readIndex(shown.index).then(match => {
+      const path = pathname(url.pathname)
+      const route = path && match?.(path)?.route
+      if (!route) return null
+      return loadModules(route).then(parts => ({ route, parts }))
+    }).catch(() => null)
+    const response = await data
+    if (response.redirected) {
+      dest = new URL(response.url)
+      if (dest.origin !== location.origin) { if (!signal.aborted) location.assign(dest); return }
+    }
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      if (response.ok) { if (!signal.aborted) location.assign(dest); return }
+      error = { status: response.status, title: response.status === 404 ? 'Page not found' : 'Request failed', detail: 'Check this address or return home.' }
+    } else {
+      snapshot = await response.json()
+      error = snapshot.error
+      if (!error && !snapshot.route) { if (!signal.aborted) location.assign(dest); return }
+    }
+    if (!error) {
+      const css = styles(snapshot.route.css)
+      const predicted = await prediction
+      const same = predicted && predicted.route.modules.join(' ') === snapshot.route.modules.join(' ')
+      ;[nextParts] = await Promise.all([same ? predicted.parts : loadModules(snapshot.route), css])
+    }
+  } catch {
+    error = { status: 'Offline', title: 'Could not open this page', detail: 'Check your connection and try again.' }
+  } finally {
+    if (!signal.aborted) main.removeAttribute('aria-busy')
+  }
+  if (signal.aborted || sequence !== serial) return
+  if (!error) {
+    shown = snapshot
+    parts = nextParts
+    readIndex(snapshot.index)
+  }
+  if (__BLESS_DEV__ && mode === 'refresh') globalThis.__blessRefresh.perform()
+  const move = enter(dest, mode)
+  if (mode !== 'refresh') pageKey++
+  root.render(h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css }))
+}
+
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return
+  const anchor = event.target.closest?.('a[data-bless-link]')
+  if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return
+  const url = new URL(anchor.href)
+  if (url.origin !== location.origin || (url.hash && url.pathname === location.pathname && url.search === location.search)) return
+  event.preventDefault()
+  void navigate(url)
+})
+window.addEventListener('popstate', event => {
+  // Native hash links (including skip links) can dispatch popstate; they
+  // already scroll and focus without running the loader or changing pages.
+  const id = event.state?.__blessID
+  if (location.pathname === activePath && (id == null || id === current)) {
+    if (id == null) {
+      remember()
+      current = ++next
+      history.replaceState({ ...history.state, __blessID: current }, '')
+    }
+    return
+  }
+  void navigate(new URL(location.href), 'pop')
+})
+
+if (__BLESS_DEV__) {
+  async function watch() {
+    let id = initial.build
+    while (true) {
+      try {
+        const response = await fetch('/_bless/dev?since=' + id)
+        const event = await response.json()
+        if (event.closed) return
+        if (event.id === id) continue
+        id = event.id
+        document.getElementById('__bless_issue')?.remove()
+        if (event.error) {
+          const issue = document.createElement('aside')
+          issue.id = '__bless_issue'
+          issue.setAttribute('role', 'alert')
+          issue.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:2147483647;background:#411d1e;color:#fff5ec;border-radius:12px;font:15px/1.6 system-ui;padding:18px;white-space:pre-wrap'
+          issue.textContent = '✦ Bless  ·  ' + event.error
+          document.body.append(issue)
+        } else await navigate(new URL(location.href), 'refresh')
+      } catch { await new Promise(resolve => setTimeout(resolve, 500)) }
+    }
+  }
+  void watch()
+}

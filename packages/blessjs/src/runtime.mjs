@@ -1,0 +1,238 @@
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { renderToString } from 'react-dom/server'
+import { DataCache } from './cache.mjs'
+import { pageTree } from './tree.mjs'
+import { pathname, parameters, router } from './match.mjs'
+import { staticStore, serveStatic } from './assets.mjs'
+import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
+import { serialize } from './serialize.mjs'
+import { roundMs, traceLog } from './trace.mjs'
+
+const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+const MAX_BODY = 1024 * 1024
+const MAX_MS = 9000
+const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer'])
+const invalidation = Symbol.for('bless.invalidate')
+
+async function toRequest(req, signal) {
+  const host = req.headers.host || 'localhost'
+  if (!/^(?:\[[0-9a-f:]+\]|[a-z0-9._-]+)(?::\d{1,5})?$/i.test(host)) throw new Response(null, { status: 400 })
+  const headers = new Headers()
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (!skipped.has(key) && !key.startsWith('x-bless-')) headers.set(key, value)
+  }
+  let body
+  if (Number(req.headers['content-length']) > MAX_BODY) throw new Response(null, { status: 413 })
+  if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
+    let size = 0
+    const parts = []
+    for await (const part of req) {
+      size += part.length
+      if (size > MAX_BODY) throw new Response(null, { status: 413 })
+      parts.push(part)
+    }
+    body = Buffer.concat(parts)
+  }
+  try { return new Request(`http://${host}${req.url}`, { method: req.method, headers, body, signal }) }
+  catch { throw new Response(null, { status: 400 }) }
+}
+
+function apiMethods(module) {
+  const available = methods.filter(method => typeof module[method] === 'function')
+  if (available.includes('GET') && !available.includes('HEAD')) available.push('HEAD')
+  if (!available.includes('OPTIONS')) available.push('OPTIONS')
+  return available
+}
+
+function appState(directory, manifest, engine) {
+  const match = router(manifest.routes)
+  const byId = new Map(manifest.routes.map(r => [r.id, r]))
+  const assets = staticStore(directory, manifest.assets, manifest.dev)
+  const cache = new DataCache()
+  const log = traceLog(directory, manifest.id)
+  const modules = new Map()
+  function select(req, path) {
+    if (engine === 'node') return match(path)
+    // Blood has selected the winner. Validate the chosen pattern and extract
+    // parameters without running a second routing competition.
+    const route = byId.get(req.headers['x-bless-route'])
+    const params = route && parameters(route.pattern, path)
+    return params ? { route, params } : null
+  }
+  function loadModules(route) {
+    if (!modules.has(route.id)) modules.set(route.id, Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file))))))
+    return modules.get(route.id)
+  }
+  return { manifest, cache, log, select, assets, loadModules }
+}
+
+export function startRuntime({ directory, manifest, engine, changes }) {
+  let state = appState(directory, manifest, engine)
+  globalThis[invalidation] = () => state.cache.clear()
+  let active = 0
+  const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 10000,
+    keepAliveTimeout: 5000, connectionsCheckingInterval: 1000 }, (req, res) => {
+    res.setHeader('X-Bless-Engine', engine)
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (active >= 512) return problem(req, res, 503)
+    active++
+    const controller = new AbortController()
+    const deadline = setTimeout(() => {
+      controller.abort()
+      problem(req, res, 504)
+    }, MAX_MS).unref()
+    res.once('close', () => {
+      active--
+      clearTimeout(deadline)
+      if (!res.writableFinished) controller.abort()
+    })
+    handle(req, res, state, engine, controller.signal, changes).catch(() => {
+      if (!res.destroyed) problem(req, res, 500)
+    })
+  })
+  server.maxConnections = 1024
+  server.setTimeout(10000, socket => socket.destroy())
+  return {
+    server,
+    update(next) {
+      const previous = state
+      state = appState(directory, next, engine)
+      previous.log.flush()
+      previous.cache.clear()
+    },
+    async close() {
+      state.log.flush()
+      if (!server.listening) return
+      const timer = setTimeout(() => server.closeAllConnections(), 2500).unref()
+      await new Promise(resolve => server.close(resolve))
+      clearTimeout(timer)
+      state.log.flush()
+    }
+  }
+}
+
+async function handle(req, res, app, engine, signal, changes) {
+  const start = performance.now()
+  const receivedUs = Number(process.hrtime.bigint() / 1000n)
+  const { manifest } = app
+  const path = pathname(req.url)
+  if (!path) return problem(req, res, 400)
+  if (changes && path === '/_bless/dev') return changes.poll(req, res)
+  if (changes?.error && !path.startsWith('/_bless/')) return problem(req, res, 500, changes.error, changes.id)
+  const asset = app.assets.get(path)
+  if (asset) {
+    if (engine === 'blood' && !['__assets','__public'].includes(req.headers['x-bless-route'])) return problem(req,res,404)
+    if (!['GET', 'HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
+    return serveStatic(req, res, asset)
+  }
+  const match = app.select(req, path)
+  if (!match) return problem(req, res, 404)
+  const { route, params } = match
+  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
+  const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
+  const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
+  const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
+  let phase = 'import', loadMs = null, renderMs = null, moduleMs = null
+  let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : 'no loader' }
+  let traced = false
+  const record = status => {
+    if (traced) return
+    traced = true
+    const timings = {
+      routing: roundMs(Number.isFinite(routeMs) ? routeMs : null), ingress: roundMs(ingress),
+      modules: roundMs(moduleMs), load: roundMs(loadMs), render: roundMs(renderMs),
+      handler: roundMs(performance.now() - start)
+    }
+    if (!res.headersSent) {
+      const header = Object.entries(timings).filter(([,value]) => value != null).map(([key,value]) => `${key};dur=${value}`).join(', ')
+      res.setHeader('Server-Timing', header)
+      res.setHeader('X-Bless-Cache', reuse.decision)
+    }
+    app.log.record(req.url, { route: route.id, engine, status, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+  }
+  try {
+    const beforeImport = performance.now()
+    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal)])
+    signal.throwIfAborted()
+    moduleMs = performance.now() - beforeImport
+    const page = components.at(-1)
+    if (route.kind === 'api') {
+      phase = 'API handler'
+      const allowed = apiMethods(page)
+      if (!allowed.includes(req.method)) return methodError(req, res, allowed)
+      if (req.method === 'OPTIONS' && !page.OPTIONS) {
+        res.setHeader('Allow', allowed.join(', '))
+        res.writeHead(204).end()
+        return
+      }
+      const handler = page[req.method] ?? page.GET
+      const before = performance.now()
+      const result = await handler(request, { params })
+      signal.throwIfAborted()
+      loadMs = performance.now() - before
+      if (!(result instanceof Response)) throw new TypeError('Expected a Response.')
+      record(result.status)
+      return await webResponse(req, res, result)
+    }
+    let dataJSON = 'null'
+    if (route.loader) {
+      phase = 'load()'
+      const before = performance.now()
+      const result = await app.cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
+        const headers = new Headers()
+        const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
+        const data = await page.load({ params, request: loaderRequest, headers })
+        phase = 'data validation'
+        return { json: serialize(data), headers }
+      })
+      signal.throwIfAborted()
+      loadMs = performance.now() - before
+      dataJSON = result.json
+      reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
+      outgoing(res, result.headers)
+    }
+    // Browser history may remember scroll. A shared proxy must never remember
+    // arbitrary page snapshots. Even an opted-in policy stores loader data only.
+    res.setHeader('Cache-Control', 'private, no-store')
+    const info = { build: manifest.id, route: route.browser, index: manifest.index }
+    const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
+    if (navigation(req)) {
+      record(200)
+      return json(req, res, 200, snapshot)
+    }
+    phase = 'render'
+    const before = performance.now()
+    const markup = renderToString(pageTree(components, JSON.parse(dataJSON)))
+    const html = htmlDocument(markup, snapshot, manifest, route)
+    renderMs = performance.now() - before
+    record(200)
+    return send(req, res, 200, html)
+  } catch (error) {
+    if (signal.aborted || res.destroyed) return
+    const status = error instanceof Response ? error.status : 500
+    if (error instanceof Response) {
+      if (route.kind === 'api') return webResponse(req, res, error)
+      outgoing(res, error.headers)
+      if (status >= 300 && status < 400 && error.headers.has('location')) {
+        record(status)
+        res.statusCode = status
+        res.setHeader('Cache-Control', 'no-store')
+        return res.end()
+      }
+    }
+    let hint
+    if (status >= 500) {
+      const help = phase === 'data validation' ? 'Return only plain JSON values. Check for Date, undefined, cycles or class instances.' :
+        phase === 'load()' ? 'Check the data source and return a JSON value. Throw a Response for an expected HTTP status.' :
+        phase === 'API handler' ? 'Check the method and return a Web Response.' :
+        phase === 'import' ? 'Check the server imports and installed dependencies.' : 'Check the component and the shape of data.'
+      // Never interpolate exception messages, request parameters or stack traces.
+      hint = `${route.file} — ${phase} failed. ${help}`
+      console.error(`Bless · ${hint}`)
+    }
+    record(status)
+    return problem(req, res, status, manifest.dev ? hint : undefined, manifest.dev ? changes?.id : undefined)
+  }
+}

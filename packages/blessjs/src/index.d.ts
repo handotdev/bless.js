@@ -1,3 +1,4 @@
+/// <reference path="./css.d.ts" />
 import type { ComponentPropsWithRef, ReactElement } from 'react'
 
 export type LoadContext<Key extends string = never> = {

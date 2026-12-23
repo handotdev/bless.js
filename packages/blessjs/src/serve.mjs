@@ -1,0 +1,126 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { spawn, fork } from 'node:child_process'
+import { readBuild, writeNativeRoutes } from './manifest.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const binary = join(here, '..', 'bin', `bless-${process.platform}-${process.arch}`)
+
+function waitFor(child, event, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => finish(reject, new Error(`${label} did not become ready in 12 seconds.`)), 12000)
+    const failed = code => finish(reject, new Error(`${label} exited before startup (${code}). Check for a busy port or incompatible binary.`))
+    const failedSpawn = error => finish(reject, error)
+    function finish(fn, payload) {
+      clearTimeout(timer)
+      child.off('exit', failed)
+      child.off('error', failedSpawn)
+      fn(payload)
+    }
+    child.once('error', failedSpawn)
+    child.once('exit', failed)
+    event.then(result => finish(resolve, result), failedSpawn)
+  })
+}
+
+async function stopChild(child) {
+  if (!child || child.exitCode != null || child.signalCode != null) return
+  const done = once(child, 'exit').catch(() => {})
+  const timer = setTimeout(() => child.kill('SIGKILL'), 3200).unref()
+  if (child.connected) child.send('close', () => {})
+  else child.kill('SIGTERM')
+  await done
+  clearTimeout(timer)
+}
+
+export async function serve({ root, dev, engine, port, host }) {
+  if (engine === 'blood' && !existsSync(binary))
+    throw new Error(`No bundled Blood listener for ${process.platform}-${process.arch}. Use --engine node explicitly or install a tested native build.`)
+  const out = join(root, '.bless')
+  mkdirSync(out, { recursive: true })
+  const directory = join(out, dev ? 'dev' : 'build')
+  if (!dev) readBuild(directory)
+  const run = mkdtempSync(join(out, 'run-'))
+  // Relative socket names also work with deeply nested project paths.
+  const socket = relative(root, join(run, 'http.sock'))
+  const table = join(run, 'routes.tsv')
+  let renderer, native, runtime, dispose, stopping = false, ready = false
+  let restarts = []
+  async function stop(code = 0) {
+    if (stopping) return
+    stopping = true
+    process.exitCode = code
+    await dispose?.()
+    await stopChild(native)
+    await Promise.all([stopChild(renderer), runtime?.close()])
+    rmSync(run, { recursive: true, force: true })
+  }
+  const shutdown = () => { void stop() }
+  process.once('SIGINT', shutdown)
+  process.once('SIGTERM', shutdown)
+  const fail = error => {
+    if (stopping) return
+    console.error('Bless · ' + error.message)
+    void stop(1)
+  }
+  async function startWorker() {
+    if (stopping) return
+    if (existsSync(socket)) unlinkSync(socket)
+    const proc = renderer = fork(join(here, 'renderer.mjs'), [directory, socket], {
+      cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: []
+    })
+    await waitFor(proc, once(proc, 'message'), 'React renderer')
+    proc.once('exit', () => {
+      if (stopping) return
+      const now = Date.now()
+      restarts = restarts.filter(t => now - t < 30000)
+      if (restarts.length >= 3) return fail(new Error('React renderer exited repeatedly. Inspect the app and run bless start again.'))
+      restarts.push(now)
+      console.error('Bless · React renderer exited. Restarting on the same private socket.')
+      startWorker().catch(fail)
+    })
+  }
+  async function onBuild(manifest, changes) {
+    if (engine === 'blood') writeNativeRoutes(table, directory, manifest)
+    if (runtime) return runtime.update(manifest)
+    if (engine === 'blood' && !dev) {
+      await startWorker()
+    } else {
+      const { startRuntime } = await import('./runtime.mjs')
+      runtime = startRuntime({ directory, manifest, engine, changes })
+      if (engine === 'blood') runtime.server.listen(socket)
+      else runtime.server.listen(port, host)
+      await once(runtime.server, 'listening')
+      if (engine === 'node') port = runtime.server.address().port
+    }
+    if (engine === 'blood') {
+      native = spawn(binary, [String(port), socket, table, host], {
+        cwd: root, stdio: ['ignore', 'pipe', 'inherit'], env: { BLESS_PARENT: String(process.pid) }
+      })
+      const lines = createInterface({ input: native.stdout })
+      const [line] = await waitFor(native, once(lines, 'line'), `Blood listener on ${host}:${port}`)
+      if (!/^READY \d+$/.test(line)) throw new Error('Blood did not confirm its listening port.')
+      port = Number(line.split(' ')[1])
+      native.once('exit', () => { if (ready && !stopping) fail(new Error('Blood listener stopped unexpectedly. The engine has not been changed.')) })
+    }
+  }
+  try {
+    if (dev) {
+      const { development } = await import('./dev.mjs')
+      dispose = await development(root, directory, onBuild)
+    } else await onBuild(readBuild(directory))
+    if (stopping) return
+    ready = true
+    const marker = join(run, 'active')
+    writeFileSync(marker, dev ? 'dev' : 'build')
+    renameSync(marker, join(out, 'current'))
+    console.log(`✦ Bless · ${dev ? 'dev' : 'production'} · ${engine}\n  http://${host}:${port}`)
+  } catch (error) {
+    await stop(1)
+    if (error.code === 'EADDRINUSE') throw new Error(`Port ${port} is busy. Choose a free port with --port or stop the other server.`)
+    throw error
+  }
+}

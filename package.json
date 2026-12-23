@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Bless • React without the ceremony",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "first": "node tests/first.mjs",
@@ -13,9 +15,14 @@
     "smoke": "node tools/smoke.mjs",
     "bench": "node bench/run.mjs",
     "shop": "cd examples/shop && bless dev",
-    "docs": "cd examples/docs && bless dev --port 3100"
+    "docs": "cd examples/docs && bless dev --port 3100",
+    "create": "node tools/create.mjs",
+    "native": "native/build.sh && node tools/stage.mjs",
+    "inspect": "cd examples/shop && bless explain"
   },
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "devDependencies": {
     "@types/node": "22.18.0",
     "@types/react": "19.3.4",

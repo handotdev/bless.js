@@ -36,7 +36,7 @@ export function splitPage(source, filename = 'page.tsx') {
   }
   const serverRoots = new Set(), clientRoots = new Set(), edges = new Map()
   const exported = new Set(), units = new Set(), remove = new Set(), edits = []
-  let bindings
+  let bindings, seconds
   traverse(ast, { Program(path) { bindings = path.scope.bindings; path.stop() } })
   const bindingNode = name => bindings[name]?.path.node
   for (const statement of ast.program.body) {
@@ -52,6 +52,17 @@ export function splitPage(source, filename = 'page.tsx') {
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
+          if (item.id.name === 'cache') {
+            let value = item.init
+            while (['TSAsExpression','TSSatisfiesExpression'].includes(value?.type)) value = value.expression
+            const [rule, ...rest] = value?.properties ?? []
+            const number = rule?.value?.value
+            if (decl.kind !== 'const' || nameOf(rule?.key) !== 'seconds' || rule.computed || rest.length ||
+                !Number.isSafeInteger(number) || number < 1 || number > 86400) {
+              fail(item, 'Use export const cache = { seconds: 60 } with an integer from 1 to 86400.')
+            }
+            seconds = number
+          }
         } else if (named) clientRoots.add(item)
       }
     } else if (['FunctionDeclaration', 'ClassDeclaration'].includes(decl.type)) {
@@ -65,6 +76,7 @@ export function splitPage(source, filename = 'page.tsx') {
       if (item.exportKind === 'type' || statement.exportKind === 'type') continue
       const name = nameOf(item.exported)
       if (reserved.has(name)) {
+        if (name === 'cache') fail(item, 'Declare export const cache = { seconds: 60 } directly in this page.')
         exported.add(name)
         remove.add(item)
         if (!statement.source) {
@@ -123,5 +135,6 @@ export function splitPage(source, filename = 'page.tsx') {
   }
   let code = source
   for (const [start, end, text] of edits.reverse()) code = code.slice(0, start) + text + code.slice(end)
-  return { code, exports: [...exported] }
+  if (seconds && !exported.has('load')) fail(ast.program, 'A cache policy needs an exported load function.')
+  return { code, exports: [...exported], seconds }
 }
