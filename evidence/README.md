@@ -6,11 +6,11 @@ For the short version, start with [verification](../VERIFICATION.md), [benchmark
 
 | Question | Evidence |
 | --- | --- |
-| What ran on the release? | [Offline verification report](verification.json), [clean export](clean/startup-archive.json), [package contents](../artifacts/manifest.json) and [the runner](../tools/verify.mjs) |
+| What ran on the release? | [Offline verification report](verification.json), [clean export](clean/onboarding-archive.json), [package contents](../artifacts/manifest.json) and [the runner](../tools/verify.mjs) |
 | Did native code really receive and route a request? | [First end-to-end proof](first/README.md), [native routing probe](first/native/probe.json), [macOS](first/native/reliability-darwin-arm64.json) and [Linux](first/native/reliability-linux-arm64.json) wire tests |
 | Did installation rely on a local workspace link? | [Packed clean-room run](clean/smoke.json), [installed lifecycle](integration/packed-lifecycle.json), [Linux container](docker/shop.json), [HTTPS and persistent volume](docker/proxy.json) |
 | Can I stop the server before it’s ready? | [First interrupted export](clean/onboarding-interrupt.json), [leaked directory](review/interrupt-before.json), [unexpected ready message](review/interrupt-ready-before.json) and [80 installed checks](integration/startup-interrupts.json) |
-| Does the guide work on installed packages? | [README from an empty cache](clean/readme-cold.json), [offline repeat](clean/readme.json), [shop tour](clean/tour.json) and [Firefox and WebKit](integration/browsers.json) |
+| Does the guide work on installed packages? | [Small checkout](clean/small-checkout.json), [README from an empty cache](clean/readme-cold.json), [offline repeat](clean/readme.json), [shop tour](clean/tour.json) and [Firefox and WebKit](integration/browsers.json) |
 | Can I change SQL without losing a filter? | [One TSX file](../examples/docs/samples/crate.tsx), [the page in Chrome](clean/crate.png), [four installed cases](clean/crate.json) and [the browser test](../tools/crate.mjs) |
 | Does an edit outside the app directory update the tab? | [Before](review/root-inputs-before.json), [after](review/root-inputs-after.json), [installed regression](integration/packed-root-inputs.json) and [the shared Linux and browser test](../tools/starter-inputs.mjs) |
 | Does the exact example work? | [Pinned TSX fixture](../tests/fixture/app/page.tsx), [full integration](integration/packed-blood-node.json), [large active tree](integration/packed-active.json) and [streaming](integration/packed-streaming.json) |

@@ -1,0 +1,167 @@
+{
+  "started": "2026-12-23T20:47:18.050Z",
+  "node": "v22.18.0",
+  "revision": "57f525618aad9bccdb898772417a3112b126922a",
+  "passed": true,
+  "isolation": "git archive HEAD to fresh path with spaces, clean HOME, no NODE_PATH or parent node_modules",
+  "dependencies": "empty npm caches, online only during the two locked installs",
+  "steps": [
+    {
+      "command": "npm ci --ignore-scripts --userconfig=/dev/null",
+      "ms": 917,
+      "output": "added 40 packages in 813ms"
+    },
+    {
+      "command": "npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --ignore-scripts --no-fund --no-audit",
+      "ms": 2863,
+      "output": "added 32 packages in 3s"
+    },
+    {
+      "command": "npm run restore",
+      "ms": 183,
+      "output": "> bless-workspace@0.1.0-alpha.1 restore\n> node tools/restore.mjs\n\nStaged packages/blessjs/bin/bless-darwin-arm64\nStaged packages/blessjs/bin/bless-linux-arm64"
+    },
+    {
+      "command": "npm run pack:local",
+      "ms": 681,
+      "output": "blessjs-0.1.0-alpha.1.tgz · 582668 bytes · d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6\ncreate-bless-0.1.0-alpha.1.tgz · 596217 bytes · 98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce"
+    },
+    {
+      "command": "npm run create -- my-app --offline",
+      "ms": 769,
+      "output": "> bless-workspace@0.1.0-alpha.1 create\n> node tools/create.mjs my-app --offline\n\n\nadded 36 packages in 480ms\n\n✦ Bless is ready. Edit app/page.tsx to make it yours.\n\n  cd 'my-app'\n  npm run dev"
+    },
+    {
+      "command": "npm run check",
+      "ms": 761,
+      "output": "> my-app@0.0.0 check\n> tsc --noEmit"
+    },
+    {
+      "command": "npm run build",
+      "ms": 1051,
+      "output": "> my-app@0.0.0 build\n> bless build\n\n✦ Bless · 1 route · 442 ms\n  Bundle 261 ms and type check 441 ms ran in parallel.\n  Ready in .bless/build · bless start"
+    },
+    {
+      "command": "node tools/tour.mjs --with-starter",
+      "ms": 6726,
+      "output": "ion and interact\n  ✓ Open docs and navigate to the quick start while the shop is still running\n  ✓ Compare fresh pages with small static files in the interactive benchmark guide\n  ✓ Ctrl-C drained every npm process group"
+    },
+    {
+      "command": "npm run verify",
+      "ms": 175446,
+      "output": "bles and runtime identity\nChecked release identities, matching fixtures and 76 rows across four revisions, a repeat with power observations, socket probes and paired edits.\n\nPassed · .work/verify-SBzUcS/verification.json"
+    }
+  ],
+  "archives": {
+    "blessjs": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+    "create-bless": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce"
+  },
+  "locks": [
+    "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+    "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404"
+  ],
+  "identical": true,
+  "tour": {
+    "started": "2026-12-23T20:47:28.851Z",
+    "guide": "86e9689392e5216c0c9bccb6fac27110bf9564bec7195fdb0dc5703b6df4a64e",
+    "node": "v22.18.0",
+    "engine": "blood",
+    "starter": true,
+    "commands": [
+      "npm run shop",
+      "npm run inspect -- /records/blue-hour",
+      "npm run --silent inspect -- /records/blue-hour --json",
+      "npm run dev -- --port 3001",
+      "npm run build",
+      "npm start -- --port 3001",
+      "npm run docs"
+    ],
+    "checks": [
+      "Blue search, list view, save, Back, one matching record and layout intact",
+      "Readable and JSON explanations describe both visits and the cookie bypass",
+      "Generated app on the second port, two stars, edit heading and title, interrupt, build, start production and interact",
+      "Open docs and navigate to the quick start while the shop is still running",
+      "Compare fresh pages with small static files in the interactive benchmark guide",
+      "Ctrl-C drained every npm process group"
+    ],
+    "passed": true,
+    "chrome": "159.0.8154.113",
+    "firstVisit": {
+      "kind": "data",
+      "reuse": {
+        "decision": "miss",
+        "reason": "empty public key",
+        "expiresIn": 60
+      }
+    },
+    "returnVisit": {
+      "kind": "data",
+      "reuse": {
+        "decision": "bypass",
+        "reason": "Cookie"
+      }
+    },
+    "explorer": {
+      "fresh": "2.838 ms",
+      "poster": "1.488 ms"
+    },
+    "finished": "2026-12-23T20:47:35.356Z"
+  },
+  "verified": [
+    "Unit, compiler and benchmark integrity",
+    "Native listener and private renderer",
+    "Direct static delivery without renderer",
+    "Slow clients, deadlines, worker death and drain",
+    "Clean-room starter from local tarballs",
+    "Literal README with npm, real Ctrl-C and production scripts",
+    "SQLite and React in one page on the installed starter",
+    "Installed packages, lifecycle and full-stack integration",
+    "Interrupt the installed CLI during directory creation on both engines",
+    "Explain one real page and diagnose a heavy import",
+    "Shop keyboard, touch, session and accessibility checks",
+    "Documentation site, code examples and screenshots",
+    "Match package, README, browser, native and Docker evidence",
+    "Verify Firefox and WebKit evidence for the installed packages",
+    "Verify HTTPS and replacement-container evidence",
+    "Verify Linux starter edit and route lifecycle",
+    "Check the project guides and relative links",
+    "Recompute seven native experiment summaries",
+    "Recompute both private socket directions · hop-final",
+    "Recompute both private socket directions · hop-a1",
+    "Recompute both private socket directions · hop-r2",
+    "Recompute both private socket directions · hop-r3",
+    "Recompute sustained traffic and edit retention",
+    "Check detection of the deliberate renderer pause",
+    "Recompute renderer and client clock overlaps",
+    "Recheck pause calibration after the startup fix",
+    "Recheck matched renderer clocks after the startup fix",
+    "Recompute navigation paths and deferred bytes",
+    "Recompute paired API and unchanged SSR trials",
+    "Compare saved edit pairs from installed distributions",
+    "Compare paired edits before and after the startup fix",
+    "Recheck the second paired series with independent event counts",
+    "Audit alpha-baseline from raw samples",
+    "Audit dev-memory from raw samples",
+    "Audit native-cost from raw samples",
+    "Audit scale-1000 from raw samples",
+    "Audit scale-index from raw samples",
+    "Audit scale-dev from raw samples",
+    "Audit scale-active from raw samples",
+    "Audit scale-discovery from raw samples",
+    "Audit response-before from raw samples",
+    "Audit response-direct from raw samples",
+    "Audit release from raw samples",
+    "Audit release-final from raw samples",
+    "Audit native-final from raw samples",
+    "Audit alpha-1 from raw samples",
+    "Audit native-a1 from raw samples",
+    "Audit alpha-1-r2 from raw samples",
+    "Audit native-r2 from raw samples",
+    "Audit alpha-1-r3 from raw samples",
+    "Audit alpha-1-r3-repeat from raw samples",
+    "Audit native-r3 from raw samples",
+    "Check the full repeat against its power observations",
+    "Check measured tables and runtime identity"
+  ],
+  "finished": "2026-12-23T20:50:30.813Z"
+}
