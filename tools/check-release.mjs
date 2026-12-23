@@ -63,6 +63,17 @@ for (const name of ['active','blood-node','lifecycle','root-inputs','streaming']
   assert.equal(result.runtime,framework.sha256)
   assert.ok(result.passed)
 }
+const stops=fresh('integration/startup-interrupts')
+assert.ok(stops.passed)
+assert.equal(stops.hook,digest('tests/interrupt-at-create.mjs'))
+assert.equal(stops.runtime,framework.sha256)
+assert.equal(stops.generator,generator.sha256)
+assert.equal(stops.rounds,10)
+assert.equal(stops.checks.length,8)
+for (const engine of ['blood','node']) for (const mode of ['start','dev']) for (const signal of ['SIGINT','SIGTERM']) {
+  const row=stops.checks.find(c=>c.engine===engine && c.mode===mode && c.signal===signal)
+  assert.equal(row.clean,stops.rounds)
+}
 const inputs=fresh('integration/packed-root-inputs')
 assert.equal(inputs.checks.length,6)
 assert.deepEqual(inputs.blood,inputs.node)

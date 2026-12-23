@@ -50,6 +50,7 @@ try {
   step('Literal README with npm, real Ctrl-C and production scripts',['tools/readme.mjs'])
   step('SQLite and React in one page on the installed starter',['tools/crate.mjs'])
   step('Installed packages, lifecycle and full-stack integration',['tools/packed.mjs'],240000)
+  step('Interrupt the installed CLI during directory creation on both engines',['tools/interrupt-check.mjs'])
   step('Explain one real page and diagnose a heavy import',['tools/explain-proof.mjs'])
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
   step('Documentation site, code examples and screenshots',['tools/docs-test.mjs'])

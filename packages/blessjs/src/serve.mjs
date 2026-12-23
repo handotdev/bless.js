@@ -46,11 +46,6 @@ export async function serve({ root, dev, engine, port, host }) {
   const metadata = join(out, mode)
   if (dev) mkdirSync(metadata, {recursive:true,mode:0o700})
   else readBuild(metadata)
-  const run = mkdtempSync(join(out, 'run-'))
-  const directory = join(run,mode)
-  // Relative socket names also work with deeply nested project paths.
-  const socket = relative(root, join(run, 'http.sock'))
-  const table = join(run, 'routes.tsv')
   let nativeRoutes
   let renderer, native, runtime, dispose, stopping = false, ready = false, cancelled = false
   let restarts = []
@@ -73,6 +68,13 @@ export async function serve({ root, dev, engine, port, host }) {
   // arrive a second time through npm. Keep the handlers through the drain.
   process.on('SIGINT', shutdown)
   process.on('SIGTERM', shutdown)
+  // The new directory is immediately visible to other processes. Own both
+  // stop signals before creating anything that needs to be cleaned up.
+  const run = mkdtempSync(join(out, 'run-'))
+  const directory = join(run,mode)
+  // Relative socket names also work with deeply nested project paths.
+  const socket = relative(root, join(run, 'http.sock'))
+  const table = join(run, 'routes.tsv')
   const fail = error => {
     if (stopping) return
     console.error('Bless · ' + error.message)
@@ -130,6 +132,9 @@ export async function serve({ root, dev, engine, port, host }) {
       pinBuild(metadata,directory)
       await onBuild(readBuild(directory))
     }
+    // A fast listen can complete in the same turn as a queued interrupt.
+    // Let pending signals run before advertising a URL or switching builds.
+    await new Promise(resolve => setImmediate(resolve))
     if (cancelled) return stop()
     if (stopping) return
     ready = true

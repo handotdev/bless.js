@@ -32,9 +32,10 @@ async function portNumber() {
   return port
 }
 
-async function interrupt(engine,mode) {
+async function interrupt(engine,mode,atCreation=false) {
   const port = await portNumber()
   const args = [cli,mode,'--port',String(port),'--engine',engine]
+  if (atCreation) args.unshift('--import',new URL('./interrupt-at-create.mjs',import.meta.url).href)
   let log = ''
   const child = spawn(process.execPath,args,{cwd:app,stdio:['ignore','pipe','pipe'],detached:true})
   const exited = once(child,'close')
@@ -42,13 +43,18 @@ async function interrupt(engine,mode) {
   const timeout = setTimeout(()=>{ try { process.kill(-child.pid,'SIGKILL') } catch {} },10000)
   try {
     const start = performance.now()
-    while (!runDirs().length && performance.now()-start < 3000 && child.exitCode===null) await wait(1)
-    assert.ok(runDirs().length,'startup must own a run directory')
-    const elapsed = Math.round(performance.now()-start)
-    child.kill('SIGTERM')
+    const timing = {atCreation}
+    if (!atCreation) {
+      while (!runDirs().length && performance.now()-start < 3000 && child.exitCode===null) await wait(1)
+      assert.ok(runDirs().length,'startup must own a run directory')
+      timing.signalAfterMs = Math.round(performance.now()-start)
+      child.kill('SIGTERM')
+    }
     const [code,signal] = await exited
-    assert.equal(code,0,log)
-    assert.equal(signal,null,log)
+    const details = engine+' '+mode+' · code '+code+', signal '+signal+', leftover directories '+runDirs().length+'\n'+log
+    if (atCreation) assert.match(log,/Interrupt at run directory creation/)
+    assert.equal(code,0,details)
+    assert.equal(signal,null,details)
     assert.doesNotMatch(log,/http:\/\//)
     assert.deepEqual(runDirs(),[])
     // Check the whole isolated test process group, including renderer, file
@@ -59,7 +65,7 @@ async function interrupt(engine,mode) {
     try { assert.equal((await again.get('/')).status,200) }
     finally { await again.stop() }
     assert.deepEqual(runDirs(),[])
-    check(engine+' '+mode+' interrupted before readiness and immediately restarted',{signalAfterMs:elapsed})
+    check(engine+' '+mode+' interrupted '+(atCreation?'at run directory creation':'before readiness')+' and immediately restarted',timing)
   } finally {
     clearTimeout(timeout)
     if (child.exitCode===null && !child.signalCode) child.kill('SIGTERM')
@@ -112,6 +118,8 @@ try {
   build(app)
   assert.equal(explain(app,'/').build.id,initialID)
   check('A same-size public edit changed the release ID. Reverting it restored the original ID.')
+  for (const engine of ['blood','node'])
+    for (const mode of ['dev','start']) await interrupt(engine,mode,true)
   for (const engine of ['blood','node']) await interrupt(engine,'dev')
   await interrupt('blood','start')
   const running = []

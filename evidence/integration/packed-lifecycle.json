@@ -1,8 +1,8 @@
 {
-  "started": "2026-12-23T11:38:24.007Z",
+  "started": "2026-12-23T19:21:27.834Z",
   "platform": "darwin",
   "node": "v22.18.0",
-  "runtime": "fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7",
+  "runtime": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
   "checks": [
     {
       "name": "All writing commands rejected linked output directories before modifying other files"
@@ -14,21 +14,40 @@
       "name": "A same-size public edit changed the release ID. Reverting it restored the original ID."
     },
     {
+      "name": "blood dev interrupted at run directory creation and immediately restarted",
+      "atCreation": true
+    },
+    {
+      "name": "blood start interrupted at run directory creation and immediately restarted",
+      "atCreation": true
+    },
+    {
+      "name": "node dev interrupted at run directory creation and immediately restarted",
+      "atCreation": true
+    },
+    {
+      "name": "node start interrupted at run directory creation and immediately restarted",
+      "atCreation": true
+    },
+    {
       "name": "blood dev interrupted before readiness and immediately restarted",
-      "signalAfterMs": 39
+      "atCreation": false,
+      "signalAfterMs": 36
     },
     {
       "name": "node dev interrupted before readiness and immediately restarted",
-      "signalAfterMs": 66
+      "atCreation": false,
+      "signalAfterMs": 60
     },
     {
       "name": "blood start interrupted before readiness and immediately restarted",
-      "signalAfterMs": 54
+      "atCreation": false,
+      "signalAfterMs": 56
     },
     {
       "name": "Old listeners retained lazy pages, chunks and streamed bytes during a live rebuild. A new listener served the new build."
     }
   ],
   "passed": true,
-  "finished": "2026-12-23T11:38:32.107Z"
+  "finished": "2026-12-23T19:21:38.105Z"
 }
