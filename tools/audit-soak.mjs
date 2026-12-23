@@ -88,6 +88,6 @@ function edits(label) {
 }
 soak('alpha')
 if(existsSync(join(base,'release/run.json'))) soak('release')
-for(const label of ['edit-baseline','edit-pruned','edit-release']) {
+for(const label of ['edit-baseline','edit-pruned','edit-release','edit-long']) {
   if(existsSync(join(base,label+'.json'))) edits(label)
 }

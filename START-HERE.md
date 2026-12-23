@@ -1,13 +1,13 @@
 # ✦ Bless
 
-**React without the ceremony.** Local alpha, ready to try on this Mac. Use Node 22.18.0 and npm 10.9.3. Dependencies and the experimental Blood 0.0.19 listener are already here. No global compiler or registry copy of Bless is needed.
+**React without the ceremony.** This checkout is ready on your Apple silicon Mac. It uses Node 22.18.0, npm 10.9.3 and the bundled Blood 0.0.19 listener. No global install.
 
 ```sh
 cd /Users/han/Desktop/bless
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Type **Blue**, switch to list view, open **Blue Hour**, save it, then go Back. Both the filter and layout should survive. Leave it running. In a second terminal, inspect the last request and create an app from the local tarballs.
+Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal, inspect that visit and create an app.
 
 ```sh
 cd /Users/han/Desktop/bless
@@ -17,17 +17,36 @@ cd my-app
 npm run dev -- --port 3001
 ```
 
-Open [your app](http://127.0.0.1:3001), click **Add a star** twice, then edit the greeting in `app/page.tsx`. Both stars should stay. Stop that dev server with Ctrl-C, then run `npm run build && npm start -- --port 3001`.
+Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change “Hello” in `app/page.tsx`. Both stars should stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
-**Strongest evidence so far.** [The packed generator](artifacts/) installed offline outside this repository. Real Chrome kept state through an edit. Both production adapters served a new dynamic route with the source directory removed. [See the run](evidence/clean/smoke.json).
+**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.128 s versus 3.272 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
-**Biggest open issue.** The native path adds a private hop for dynamic rendering. The short rehearsal is insufficient to establish a latency win over direct Node. The full benchmark, optimization review and distribution audit are in progress.
+**Biggest weakness** · Blood is experimental. It serves small files efficiently, but React still runs in a separate process in production. The private hop costs CPU and its latency varies. I’d use this [local alpha](VERIFICATION.md) for a new prototype. I’d keep it off the public internet.
 
-## What is running
+## Go one step further
 
-- Blood accepts HTTP and picks the route. Node stays warm for React and application code. Both use the same build. Use `npm run shop -- --engine node` to request the direct Node control.
-- The macOS arm64 and Linux arm64 glibc listeners have passed native wire checks. No other platform is certified. The shop uses Node's experimental SQLite module. A warning from Node 22 is expected.
-- Inspect [the page](examples/shop/app/page.tsx), [the loader dependency](examples/shop/lib/catalog.server.ts) and [the API](examples/shop/app/api/records/route.ts). Only return public JSON. A server-only import cannot protect what a loader sends back.
-- The [one-page guide](README.md) covers the app model. The [handoff](PROGRESS.md) records blockers and checkpoints.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100) and press ⌘K. It runs on Bless. The [one-page README](README.md) adds a typed weather page and a GET handler.
+- Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
+- Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
+- The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).
 
-Run `npm run smoke` for the isolated tarball test. It requires Google Chrome and a populated project npm cache. Run `npm run bench` for a [matched local comparison](bench/README.md) with the pinned Next.js control.
+## Starting from a fresh checkout
+
+Use Node 22.18.0 and npm 10.9.3 to reproduce the run. From the repository root, install the two locked dependency trees and restore the checksummed native listeners. The separate Next.js install is for benchmarking and verification. The current checkout already has both.
+
+```sh
+npm ci --ignore-scripts --userconfig=/dev/null
+npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --ignore-scripts --no-fund --no-audit
+npm run restore
+```
+
+A cold npm cache needs public package downloads. If an offline install stops partway through, keep your new directory and run `npm ci --ignore-scripts --userconfig=/dev/null` inside it while online. The [generator](artifacts/create-bless-0.1.0-alpha.1.tgz) carries the [runtime](artifacts/blessjs-0.1.0-alpha.1.tgz) and pins the app dependencies. The [checksums](artifacts/SHA256SUMS) identify the pair.
+
+| From the repository root | Purpose |
+| --- | --- |
+| `npm run smoke` | Install from tarballs in a fresh temporary directory with Chrome |
+| `npm run verify` | Run the [offline verification suite](VERIFICATION.md), including both servers and evidence checks |
+| `npm run bench` | Collect a [fresh comparison](bench/README.md) in a new directory. Stop other project loads first |
+| `npm run docker:smoke` | Rebuild and exercise the production shop on a local Linux arm64 Docker daemon |
+
+Use Google Chrome for the browser checks. The macOS meter needs Clang and the macOS SDK. Docker is optional. All host ports default to loopback.

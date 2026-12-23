@@ -10,13 +10,16 @@ import { root,evidence,digest,json } from '../tests/support.mjs'
 const room=realpathSync(mkdtempSync('/tmp/bless-source-'))
 const app=join(room,'Bless checkout')
 const cache=join(app,'.work')
+const cold=process.argv.includes('--cold')
 const env={HOME:join(room,'home'),LANG:'en_US.UTF-8',
   PATH:[dirname(process.execPath),'/usr/local/bin','/usr/bin','/bin','/usr/sbin','/sbin'].join(':'),
-  npm_config_userconfig:'/dev/null',npm_config_offline:'true',npm_config_update_notifier:'false'}
+  npm_config_userconfig:'/dev/null',npm_config_offline:String(!cold),npm_config_update_notifier:'false'}
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim()
 const record={started:new Date(),node:process.version,revision:git('rev-parse','HEAD'),passed:false,
-  isolation:'git archive HEAD to fresh path with spaces, clean HOME, only npm cache content copied, no NODE_PATH or parent node_modules',steps:[]}
-const out=join(evidence,'clean')
+  isolation:'git archive HEAD to fresh path with spaces, clean HOME, no NODE_PATH or parent node_modules',
+  dependencies:cold?'empty npm caches, online only during the two locked installs':'offline, only npm cache content copied',steps:[]}
+mkdirSync(join(root,'.work'),{recursive:true})
+const out=join(process.env.BLESS_EVIDENCE_ROOT?evidence:mkdtempSync(join(root,'.work/archive-')),'clean')
 mkdirSync(out,{recursive:true})
 const save=()=>writeFileSync(join(out,'source-archive.json'),JSON.stringify(record,null,2)+'\n')
 function run(cmd,args,cwd=app) {
@@ -44,7 +47,7 @@ try {
   execFileSync('tar',['-xf',join(room,'source.tar'),'-C',app])
   for (const name of ['.git','.work','.bless','node_modules','bench/next/node_modules','native/bin','packages/blessjs/bin/bless-darwin-arm64'])
     assert.ok(!existsSync(join(app,name)),name)
-  for (const name of ['npm','bench-npm']) {
+  if (!cold) for (const name of ['npm','bench-npm']) {
     const base=join(name,'_cacache')
     cpSync(join(root,'.work',base),join(cache,base),{recursive:true})
   }
@@ -54,6 +57,7 @@ try {
   record.locks=['package-lock.json','bench/next/package-lock.json'].map(name=>digest(join(app,name)))
   run('npm',['ci','--ignore-scripts','--userconfig=/dev/null'])
   run('npm',['ci','--prefix','bench/next','--cache','.work/bench-npm','--userconfig=/dev/null','--ignore-scripts','--no-fund','--no-audit'])
+  env.npm_config_offline='true'
   run('npm',['run','restore'])
   run('npm',['run','pack:local'])
   assert.deepEqual(hashes(),record.archives)
@@ -68,6 +72,9 @@ try {
   assert.equal(digest(join(generated,'vendor/blessjs.tgz')),inventory.framework.sha256)
   run('npm',['run','check'],generated)
   run('npm',['run','build'],generated)
+  run('node',['tools/tour.mjs','--with-starter'])
+  record.tour=json(join(app,'evidence/clean/tour.json'))
+  assert.ok(record.tour.starter && record.tour.passed)
   const verify=run('npm',['run','verify'])
   const where=verify.match(/Passed · (\.work\/verify-[\w-]+\/verification\.json)/)
   assert.ok(where,'Missing verification summary')
@@ -83,5 +90,6 @@ try {
 } finally {
   record.finished=new Date()
   save()
+  console.log('  Report · '+join(out,'source-archive.json'))
   rmSync(room,{recursive:true,force:true})
 }
