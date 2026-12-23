@@ -39,14 +39,14 @@ export function acceptsGzip(value = '') {
   })
 }
 
-export function staticStore(directory, entries, dev) {
+export function staticStore(directory, entries, preload) {
   let budget = 32 * 1024 * 1024
   const table = new Map()
   for (const entry of entries) {
     const file = join(directory, entry.file)
     const bytes = entry.bytes + (entry.compressed ? entry.gzip : 0)
     const slot = { ...entry, file, zipped: entry.compressed ? join(directory, entry.compressed) : undefined }
-    if (!dev && entry.bytes <= 2 * 1024 * 1024 && budget >= bytes) {
+    if (preload && entry.bytes <= 2 * 1024 * 1024 && budget >= bytes) {
       slot.raw = readFileSync(file)
       if (slot.zipped) slot.gz = readFileSync(slot.zipped)
       budget -= bytes

@@ -16,7 +16,7 @@ cd my-app
 npm run dev
 ```
 
-Open [the app](http://127.0.0.1:3000). Add two stars. Edit the greeting in `app/page.tsx` and save. Compatible edits keep component state. Stop the server with Ctrl-C before running `npm run build && npm start`. Run `npm run check` to check just the types.
+Open [the app](http://127.0.0.1:3000). Add two stars. Edit the greeting in `app/page.tsx` and save. Compatible edits keep component state. Keep the dev server running while you add the page below. Use `npm run dev -- --port 3100` if port 3000 is busy. Run `npm run check` to check just the types. To serve a production build, stop dev with Ctrl-C and run `npm run build && npm start`.
 
 ## Add a page
 
@@ -45,7 +45,7 @@ export default function Weather({ data }: PageProps<typeof load>) {
 }
 ```
 
-Use `npm run explain -- /weather/Oslo` in another terminal. It reads build metadata and a recent local trace without making a request. Add `--json` after the path for machine-readable facts.
+Use `npm run explain -- /weather/Oslo` in another terminal. It reads build metadata and a recent local trace without making a request. For machine-readable output, use `npm run --silent explain -- /weather/Oslo --json`. Include the exact query string in quotes when inspecting a filtered URL.
 
 | File | Meaning |
 | --- | --- |

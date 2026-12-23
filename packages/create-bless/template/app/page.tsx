@@ -6,6 +6,7 @@ export default function Page() {
 
   return (
     <main>
+      <link rel="icon" href="/star.svg" />
       <title>Hello, world. · Bless</title>
       <header><img src="/star.svg" width="24" height="24" alt="" /> Bless</header>
       <section>

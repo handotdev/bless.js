@@ -49,7 +49,7 @@ function apiMethods(module) {
 function appState(directory, manifest, engine) {
   const match = router(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
-  const assets = staticStore(directory, manifest.assets, manifest.dev)
+  const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
   const cache = new DataCache()
   const log = traceLog(directory, manifest.id)
   const modules = new Map()
