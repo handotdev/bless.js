@@ -1,5 +1,6 @@
 // This is a longevity check, not the comparative edit-speed benchmark.
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { measureFiles } from './measure-files.mjs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { stats, round } from '../bench/http.mjs'
@@ -19,13 +20,12 @@ mkdirSync(join(root,'evidence/soak'),{recursive:true})
 assert.ok(!existsSync(file),'Use a fresh label')
 const app=mkdtempSync(join(root,'.work/edits-'))
 const report={time:new Date(),n,engine,collect,pattern:undo?'alternate field and exact source':'unique edits',
-  host:provenance([engine]),meter:prepareMeter(),source:digest('tools/edit-soak.mjs'),
+  host:provenance([engine]),meter:prepareMeter(),source:digest('tools/edit-soak.mjs'),diskSampler:digest('tools/measure-files.mjs'),
   command:'node tools/edit-soak.mjs '+process.argv.slice(2).join(' '),samples:[],elapsed:[],passed:false}
 let browser,server
 function disk() {
-  const path=join(app,'.bless')
-  const sizes=readdirSync(path,{recursive:true}).map(f=>statSync(join(path,f))).filter(f=>f.isFile())
-  return {files:sizes.length,KiB:round(sizes.reduce((v,s)=>v+s.size,0)/1024)}
+  const {files,bytes,retries}=measureFiles(join(app,'.bless'))
+  return {files,KiB:round(bytes/1024),retries}
 }
 function save() { writeFileSync(file,JSON.stringify(report,null,2)+'\n') }
 try {
@@ -99,7 +99,7 @@ try {
   report.passed=true
   console.log('Checked',n,'edits. First and last sample',...[report.samples[0],report.samples.at(-1)].map(s=>[s.tree.rssMiB,s.tree.fds,s.files,s.heap.usedSize]))
 } catch(error) {
-  report.failure=error.message.slice(0,350)
+  report.failure=error.message.replaceAll(app,'<app>').slice(0,350)
   throw error
 } finally {
   await browser?.close()
