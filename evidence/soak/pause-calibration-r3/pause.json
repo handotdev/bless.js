@@ -1,0 +1,304 @@
+{
+  "calibration": true,
+  "measures": "Times in ms relative to the client start. Gaps are full periods between 10 ms timer calls when the total exceeded 30 ms. Overlap is temporal only.",
+  "sources": {
+    "tools/soak.mjs": "e8397694d9f5dbf15257671de149cf6a00db052ea8b1da483f7ff4f43debba07",
+    "tools/pause-watch.mjs": "235232dedd5276bcbe6d79e39a072bb905609b08d4e697f8e393fa0bebe77ec1",
+    "tools/pause.mjs": "07a54bc30892a8f717c7bf435f9238a6d10c7379ed2eb5b78961439a836bdc00",
+    "packages/blessjs/src/trace.mjs": "9309140442995e0538f83d4f56c107d032a198a120aec64dfeac2050650913fd"
+  },
+  "blood": {
+    "responses": 944,
+    "cancellations": 3,
+    "slow": 7,
+    "completion": {
+      "n": 944,
+      "min": 0.54858,
+      "p50": 6.88692,
+      "p95": 10.01817,
+      "p99": 15.64392,
+      "max": 158.65667,
+      "weakP95": false,
+      "weakP99": true
+    },
+    "clocks": {
+      "gaps": {
+        "durations": {
+          "n": 1,
+          "min": 228.85233,
+          "p50": 228.85233,
+          "p95": 228.85233,
+          "p99": 228.85233,
+          "max": 228.85233,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4330.47704,
+          228.85233,
+          8.23,
+          1.393
+        ],
+        "over30": 1
+      },
+      "gc": {
+        "durations": {
+          "n": 28,
+          "min": 0.15175,
+          "p50": 0.22621,
+          "p95": 0.72667,
+          "p99": 0.86088,
+          "max": 0.86088,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          1506.24846,
+          0.86088,
+          1
+        ],
+        "over30": 0
+      },
+      "stat": {
+        "durations": {
+          "n": 117,
+          "min": 0.0425,
+          "p50": 0.10217,
+          "p95": 0.36029,
+          "p99": 1.09625,
+          "max": 4.70617,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4696.71508,
+          4.70617
+        ],
+        "over30": 0
+      },
+      "write": {
+        "durations": {
+          "n": 117,
+          "min": 0.25108,
+          "p50": 0.62742,
+          "p95": 1.68221,
+          "p99": 3.05433,
+          "max": 211.90233,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4338.83504,
+          211.90233
+        ],
+        "over30": 1
+      },
+      "rename": {
+        "durations": {
+          "n": 117,
+          "min": 0.08279,
+          "p50": 0.32779,
+          "p95": 1.04467,
+          "p99": 2.00142,
+          "max": 2.62854,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          6896.89566,
+          2.62854
+        ],
+        "over30": 0
+      }
+    },
+    "outliers": [
+      {
+        "batch": 44,
+        "late": 7,
+        "kind": "missing",
+        "at": 4401.42933,
+        "elapsed": 158.65667,
+        "handler": 0.469,
+        "ingress": 157.112,
+        "longestOverlap": {
+          "gaps": 157.90004,
+          "gc": 0,
+          "stat": 0,
+          "write": 149.30804,
+          "rename": 0.347
+        },
+        "spans": {
+          "gaps": [
+            [
+              4330.47704,
+              228.85233,
+              8.23,
+              1.393
+            ]
+          ],
+          "gc": [],
+          "stat": [],
+          "write": [
+            [
+              4338.83504,
+              211.90233
+            ]
+          ],
+          "rename": [
+            [
+              4550.74666,
+              0.347
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "node": {
+    "responses": 960,
+    "cancellations": 3,
+    "slow": 8,
+    "completion": {
+      "n": 960,
+      "min": 1.64538,
+      "p50": 6.72937,
+      "p95": 10.15446,
+      "p99": 13.92637,
+      "max": 157.38617,
+      "weakP95": false,
+      "weakP99": true
+    },
+    "clocks": {
+      "gaps": {
+        "durations": {
+          "n": 1,
+          "min": 223.14592,
+          "p50": 223.14592,
+          "p95": 223.14592,
+          "p99": 223.14592,
+          "max": 223.14592,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4335.54125,
+          223.14592,
+          6.467,
+          1.757
+        ],
+        "over30": 1
+      },
+      "gc": {
+        "durations": {
+          "n": 29,
+          "min": 0.10279,
+          "p50": 0.30396,
+          "p95": 0.90913,
+          "p99": 0.91417,
+          "max": 0.91417,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          1911.45713,
+          0.91417,
+          4
+        ],
+        "over30": 0
+      },
+      "stat": {
+        "durations": {
+          "n": 119,
+          "min": 0.03837,
+          "p50": 0.09967,
+          "p95": 0.44592,
+          "p99": 0.79571,
+          "max": 3.38704,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          5899.42654,
+          3.38704
+        ],
+        "over30": 0
+      },
+      "write": {
+        "durations": {
+          "n": 119,
+          "min": 0.19508,
+          "p50": 0.59054,
+          "p95": 1.90217,
+          "p99": 2.96487,
+          "max": 212.183,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4338.17642,
+          212.183
+        ],
+        "over30": 1
+      },
+      "rename": {
+        "durations": {
+          "n": 119,
+          "min": 0.12163,
+          "p50": 0.33575,
+          "p95": 1.04142,
+          "p99": 1.97554,
+          "max": 2.72067,
+          "weakP95": true,
+          "weakP99": true
+        },
+        "longest": [
+          4699.39333,
+          2.72067
+        ],
+        "over30": 0
+      }
+    },
+    "outliers": [
+      {
+        "batch": 44,
+        "late": 8,
+        "kind": "SVG",
+        "at": 4401.76233,
+        "elapsed": 157.38617,
+        "handler": null,
+        "ingress": null,
+        "longestOverlap": {
+          "gaps": 156.92484,
+          "gc": 0,
+          "stat": 0,
+          "write": 148.59709,
+          "rename": 0.47087
+        },
+        "spans": {
+          "gaps": [
+            [
+              4335.54125,
+              223.14592,
+              6.467,
+              1.757
+            ]
+          ],
+          "gc": [],
+          "stat": [],
+          "write": [
+            [
+              4338.17642,
+              212.183
+            ]
+          ],
+          "rename": [
+            [
+              4550.36804,
+              0.47087
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -6,14 +6,15 @@ import { join } from 'node:path'
 import { json,digest } from '../tests/support.mjs'
 
 const base='evidence/soak'
-const tables={traffic:[],outliers:[],phase:[],batch:[],disk:[],retention:[]}
+const tables={traffic:[],outliers:[],phase:[],batch:[],startupBatch:[],disk:[],retention:[]}
 const fmt=n=>n.toFixed(2)
 const count=n=>n.toLocaleString('en-US')
 const row=(table,...values)=>tables[table].push('| '+values.join(' | ')+' |')
-const names={alpha:'Early',release:'Candidate','release-final':'Review','alpha-1':'Profiled','alpha-1-r2':'Local release'}
+const names={alpha:'Early',release:'Candidate','release-final':'Review','alpha-1':'Profiled','alpha-1-r2':'Root watcher','alpha-1-r3':'Startup fix'}
 const titles={'edit-baseline':'Before','edit-pruned':'With reference counting','edit-release':'Prior candidate',
   'edit-long':'Longer candidate','edit-undo':'Exact undo and redo','edit-final':'Unique revisions','edit-retained':'After collection',
-  'edit-r2-undo':'Local release · undo','edit-r2-repeat':'Local release · collected'}
+  'edit-r2-undo':'Root watcher · undo','edit-r2-repeat':'Root watcher · collected',
+  'edit-r3-undo':'Startup fix · undo','edit-r3-repeat':'Startup fix · collected'}
 const firstSampler='8121dfcfa92e6ead832b6aa993a389b221299c857e060619f6db8f0df44d0520'
 function stats(values) {
   const data=values.slice().sort((a,b)=>a-b)
@@ -41,9 +42,11 @@ function soak(label) {
   assert.deepEqual(report.engines,['blood','node'])
   if (label==='release') assert.equal(report.runtime,json('evidence/clean/candidate-cold.json').archives.blessjs)
   if (label==='release-final') assert.equal(report.runtime,json('evidence/clean/pre-greeting.json').framework.sha256)
-  const profile=label==='alpha-1'||label==='alpha-1-r2'
+  const profile=['alpha-1','alpha-1-r2','alpha-1-r3'].includes(label)
   if (profile) {
-    const {framework,generator}=json(label==='alpha-1'?'evidence/clean/distribution.json':'artifacts/manifest.json')
+    const inventories={'alpha-1':'evidence/clean/distribution.json','alpha-1-r2':'evidence/clean/before-interrupt.json',
+      'alpha-1-r3':'artifacts/manifest.json'}
+    const {framework,generator}=json(inventories[label])
     assert.equal(report.runtime,framework.sha256)
     assert.equal(report.script,digest('tools/soak.mjs'))
     assert.equal(report.seconds,600)
@@ -117,7 +120,7 @@ function soak(label) {
       const worst=rows.reduce((a,b)=>a[2]>b[2]?a:b)
       const batch=rows.filter(r=>r[0]===worst[0])
       assert.equal(batch.length,8)
-      if(label==='alpha-1-r2') {
+      if(label==='alpha-1-r2'||label==='alpha-1-r3') {
         const phase=x=>x===null?'—':x.toFixed(3)
         for(const [,index,elapsed,,,,,handler,ingress] of batch) {
           const name=r.cases[index]
@@ -143,7 +146,7 @@ function soak(label) {
   }
   for (const fields of details) {
     assert.equal(fields.length,6)
-    row('batch',...fields)
+    row(label==='alpha-1-r2'?'batch':'startupBatch',...fields)
   }
 }
 function edits(label) {
@@ -153,15 +156,18 @@ function edits(label) {
   assert.deepEqual(report.editsMs,stats(report.elapsed))
   assert.deepEqual(report.first,stats(report.elapsed.slice(0,50)))
   assert.deepEqual(report.last,stats(report.elapsed.slice(-50)))
-  if (['edit-final','edit-undo','edit-retained','edit-r2-repeat','edit-r2-undo'].includes(label)) {
-    const {framework}=json(label.startsWith('edit-r2')?'artifacts/manifest.json':'evidence/clean/distribution.json')
+  const archived=label.startsWith('edit-r2')
+  const updated=label.startsWith('edit-r3')
+  if (['edit-final','edit-undo','edit-retained'].includes(label)||archived||updated) {
+    const inventory=updated?'artifacts/manifest.json':archived?'evidence/clean/before-interrupt.json':'evidence/clean/distribution.json'
+    const {framework}=json(inventory)
     assert.equal(report.host.hashes['artifacts/'+framework.file],framework.sha256)
     assert.equal(report.pattern,label.endsWith('-undo')?'alternate field and exact source':'unique edits')
   }
   assert.equal(report.samples[0].index,0)
   assert.equal(report.samples.at(-1).index,report.n)
   for(const sample of report.samples) processes(sample.tree)
-  if (label==='edit-retained'||label==='edit-r2-repeat') {
+  if (label==='edit-retained'||label==='edit-r2-repeat'||label==='edit-r3-repeat') {
     if(label==='edit-retained') assert.equal(report.source,firstSampler)
     else {
       assert.equal(report.source,digest('tools/edit-soak.mjs'))

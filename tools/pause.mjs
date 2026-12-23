@@ -134,7 +134,14 @@ assert.equal(trial.command,'node tools/pause.mjs '+label+' '+operation)
 assert.equal(trial.script,expected)
 assert.equal(trial.observer,sources[observer])
 assert.deepEqual(trial.engines,['blood','node'])
-const manifest=json('artifacts/manifest.json')
+const beforeStop=label==='renderer-pause' || label==='pause-calibration'
+if (beforeStop) {
+  assert.equal(mode,'audit')
+  // The original audit at 3646fb1 is pinned independently of the current
+  // launcher. The observer, instrumented driver and trace hashes still match.
+  sources['tools/pause.mjs']='da139a5efe6ffc879cf02635e849e77ee86e8d9fa015d2f260e96a16a9bce3d4'
+}
+const manifest=json(beforeStop?'evidence/clean/before-interrupt.json':'artifacts/manifest.json')
 for (const pkg of [manifest.framework,manifest.generator])
   assert.equal(trial.host.hashes['artifacts/'+pkg.file],pkg.sha256)
 assert.equal(trial.runtime,manifest.framework.sha256)

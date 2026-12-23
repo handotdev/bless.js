@@ -2,7 +2,7 @@
 
 [Start here](START-HERE.md) · [Verification](VERIFICATION.md) · [Performance](BENCHMARKS.md) · [Decisions](DECISIONS.md) · [Earlier checkpoints](evidence/review/checkpoints.md)
 
-## 23 December 2026 · 19:49 UTC
+## 23 December 2026 · 20:38 UTC
 
 **Ready for local evaluation.** [Create an app from one file](README.md#create-an-app) or [start the shop](START-HERE.md). Bless and the generator are local packages. Neither has been published to npm.
 
@@ -12,6 +12,6 @@
 - **Host** · macOS arm64, Blood 0.0.19, Node 22.18.0, npm 10.9.3, React 19.3.1, TypeScript 6.0.3, Next.js 16.5.3. Chrome 159.0.8154.113. `node tools/browser-matrix.mjs` also passed Firefox 162.0.1 and WebKit 27.2. `node tools/linux-starter.mjs --record` and `npm run docker:smoke -- --https --record` passed Linux arm64 glibc and the local HTTPS proxy with saved picks intact.
 - **Previous release** · `npm run verify -- --record` passed [44 groups](evidence/verification.json), including 41 unit and measurement tests, 61 installed integration checks, 42 accessibility scans and [the SQLite walkthrough](evidence/clean/crate.json). `node tools/archive-check.mjs --cold` rebuilt the [previous packages](evidence/clean/before-interrupt.json) from [tracked files at `9253465`](evidence/clean/final-archive.json) and passed all 44 groups again.
 - **Speed** · `node bench/power.mjs my-release collect` repeats the 100-page [comparison](BENCHMARKS.md). 1.184 s with Blood versus 3.734 s for Next.js. Both full runs and the focused repeat passed all 3.08 million timed responses. Blood helped small static files and missed the 5% SSR overhead goal. `node bench/score.mjs` checks 76 rows. Both [paired editor runs](BENCHMARKS.md#does-the-startup-fix-affect-a-running-editor) verified 640 saves in total. A one-message-per-save assumption failed, so the report counts CLI updates and browser measurements separately.
-- **Reliability** · `node tools/audit-soak.mjs` checks [sustained use](evidence/soak/README.md). At the prior checkpoint the browser retained modules across 4,200 edits and one batch waited about 175 ms on the way into Node. `node tools/pause.mjs renderer-pause audit` confirms a [96,008-response repeat](evidence/soak/renderer-pause/pause.json) without a 100 ms delay. Cause unresolved.
+- **Reliability** · `node tools/audit-soak.mjs` verified [53 rows](evidence/soak/README.md). Both adapters passed 95,864 responses and 240 cancellations in all. One Blood batch took 171 ms. Another on direct Node took 1.68 s. In [4,200 distinct edits](evidence/soak/edit-r3-repeat.json) Chrome’s collected heap rose from 3.10 to 43.03 MiB and returned to 3.30 MiB after reload. All [500 undo and redo edits](evidence/soak/edit-r3-undo.json) kept the session.
 
-**Next action** — Finish the sustained runs, repeat all checks and export the frozen packages at `dc53320` from a clean checkout before pushing the new evidence to the [private repository](https://github.com/handotdev/bless).
+**Next action** — Complete the offline release suite and rebuild from a clean export. The [timing probe](evidence/soak/renderer-pause-r3/pause.json) passed another 96,000 responses without reproducing the stalls. The [README](README.md) at `e4c4703` adds real diagnostic output and a checked type repair. Push the verified checkpoints to the [private repository](https://github.com/handotdev/bless).

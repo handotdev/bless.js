@@ -60,18 +60,24 @@ try {
   step('Verify Linux starter edit and route lifecycle',['tools/linux-starter.mjs','--audit'])
   step('Check the project guides and relative links',['tools/check-guides.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
-  for(const name of ['hop-final','hop-a1','hop-r2']) step('Recompute both private socket directions · '+name,['native/experiments/hops.mjs',name,'audit'])
+  for(const name of ['hop-final','hop-a1','hop-r2','hop-r3']) step('Recompute both private socket directions · '+name,['native/experiments/hops.mjs',name,'audit'])
   step('Recompute sustained traffic and edit retention',['tools/audit-soak.mjs'])
   step('Check detection of the deliberate renderer pause',['tools/pause.mjs','pause-calibration','audit'])
   step('Recompute renderer and client clock overlaps',['tools/pause.mjs','renderer-pause','audit'])
+  step('Recheck pause calibration after the startup fix',['tools/pause.mjs','pause-calibration-r3','audit'])
+  step('Recheck matched renderer clocks after the startup fix',['tools/pause.mjs','renderer-pause-r3','audit'])
   step('Recompute navigation paths and deferred bytes',['tools/audit-sections.mjs'])
   step('Recompute paired API and unchanged SSR trials',['bench/response-pairs.mjs','response-alternating','audit'])
   step('Compare saved edit pairs from installed distributions',['bench/edit-pairs.mjs','edit-pairs','audit'])
+  step('Compare paired edits before and after the startup fix',['bench/edit-pairs.mjs','startup-edits','audit'])
+  step('Recheck the second paired series with independent event counts',['bench/edit-pairs.mjs','startup-edits-repeat','audit'])
   for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery',
-    'response-before','response-direct','release','release-final','native-final','alpha-1','native-a1','alpha-1-r2','native-r2']) {
+    'response-before','response-direct','release','release-final','native-final','alpha-1','native-a1','alpha-1-r2','native-r2',
+    'alpha-1-r3','alpha-1-r3-repeat','native-r3']) {
     const dir='evidence/bench/'+label
     step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }
+  step('Check the full repeat against its power observations',['bench/power.mjs','alpha-1-r3-repeat','audit'])
   step('Check measured tables and runtime identity',['bench/score.mjs'])
   report.passed=true
 } finally {

@@ -271,7 +271,9 @@ The [original stream test](evidence/integration/streaming-first-attempt.json) re
 
 ### Sustained shop traffic
 
-Before the launcher fix, in [ten minutes of mixed shop traffic per engine](evidence/soak/README.md#mixed-traffic), eight clients read HTML, navigation JSON, an SVG, a missing item and saved picks with rotating cookies. All 47,984 Blood responses and 48,000 Node responses passed. Whole-run p95 for the complete body was 8.24 ms and 7.62 ms respectively. These paced requests include SQLite reads and client scheduling. Use the alternating matched trials above for engine comparisons. In [one Blood batch](evidence/soak/README.md#inside-the-slowest-batches-on-the-local-release), seven dynamic requests waited more than 170 ms on the way into Node. The native file arrived in 1.51 ms.
+In [ten minutes of mixed shop traffic per engine](evidence/soak/README.md#mixed-traffic), eight clients read HTML, navigation JSON, a record sleeve, a missing item and saved picks with rotating cookies. All 47,984 Blood responses and 47,880 Node responses passed. Whole-run p95 for the complete body was 8.96 ms and 9.52 ms respectively. These paced requests include SQLite reads and client scheduling. Use the alternating matched trials above for engine comparisons.
+
+Both engines had [one unusually slow batch](evidence/soak/README.md#inside-the-slowest-batches-on-the-local-release). Seven dynamic requests waited 169–170 ms on the way from Blood into Node. The static sleeve arrived in 0.39 ms. On direct Node all eight responses took 1.68 seconds. These were separate runs. The same pattern on the native path also appeared before the launcher change. See the [renderer timing investigation](evidence/soak/README.md#did-the-renderer-pause).
 
 ## Reproduce
 

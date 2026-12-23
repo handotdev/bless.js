@@ -1,6 +1,6 @@
 # Sustained operation
 
-These runs check whether a process keeps working. Use the [matched trials](../../BENCHMARKS.md) to compare speed. Run `node tools/audit-soak.mjs` to reconstruct the six tables from raw samples and check the figures here.
+These runs check whether a process keeps working. Use the [matched trials](../../BENCHMARKS.md) to compare speed. Run `node tools/audit-soak.mjs` to reconstruct seven tables of mixed traffic and edit retention from raw samples. The [separate timing probe](#did-the-renderer-pause) has its own replay commands.
 
 ## Mixed traffic
 
@@ -19,11 +19,13 @@ Every 100 ms the driver asks for eight bodies at once, including a new cache key
 | Review · [Node](release-final/node.json.gz) | 47,664 | 120 | 0 | 96.34 → 115.50 | 115.69 | 27 → 18 | 2.92 → 6.23 |
 | Profiled · [Blood](alpha-1/blood.json.gz) | 47,992 | 120 | 0 | 146.89 → 155.38 | 183.88 | 63 → 41 | 6.82 → 6.18 |
 | Profiled · [Node](alpha-1/node.json.gz) | 48,000 | 120 | 0 | 96.42 → 113.41 | 122.08 | 26 → 18 | 7.60 → 2.47 |
-| Local release · [Blood](alpha-1-r2/blood.json.gz) | 47,984 | 120 | 0 | 146.13 → 156.58 | 180.86 | 63 → 41 | 8.75 → 7.84 |
-| Local release · [Node](alpha-1-r2/node.json.gz) | 48,000 | 120 | 0 | 95.50 → 118.20 | 123.14 | 26 → 18 | 7.19 → 7.43 |
+| Root watcher · [Blood](alpha-1-r2/blood.json.gz) | 47,984 | 120 | 0 | 146.13 → 156.58 | 180.86 | 63 → 41 | 8.75 → 7.84 |
+| Root watcher · [Node](alpha-1-r2/node.json.gz) | 48,000 | 120 | 0 | 95.50 → 118.20 | 123.14 | 26 → 18 | 7.19 → 7.43 |
+| Startup fix · [Blood](alpha-1-r3/blood.json.gz) | 47,984 | 120 | 0 | 132.91 → 141.17 | 162.73 | 63 → 41 | 8.40 → 9.27 |
+| Startup fix · [Node](alpha-1-r3/node.json.gz) | 47,880 | 120 | 0 | 88.63 → 108.81 | 116.80 | 26 → 18 | 9.41 → 9.08 |
 <!-- /traffic -->
 
-The [early run](alpha/run.json) used `5046cd0`. The [candidate](release/run.json) used `cbd42feb8b96`. The [review run](release-final/run.json) used runtime `193166262e80` with the earlier starter. The [first profiled repeat](alpha-1/run.json) paired that runtime with the new greeting. The [local release](alpha-1-r2/run.json) uses `fafdafb02594` and the generator that includes the root input fix. The driver waits for each batch, so pauses reduce the number of batches that fit into 600 seconds. Every attempted response is counted. The active descriptor column uses the last six qualifying windows.
+The [early run](alpha/run.json) used `5046cd0`. The [candidate](release/run.json) used `cbd42feb8b96`. The [review run](release-final/run.json) used runtime `193166262e80` with the earlier starter. The [first profiled repeat](alpha-1/run.json) paired that runtime with the new greeting. The [root watcher](alpha-1-r2/run.json) uses `fafdafb02594`. The [startup fix](alpha-1-r3/run.json) uses `d3f75fd9e570`. The driver waits for each batch, so pauses reduce the number of batches that fit into 600 seconds. Every attempted response is counted. The active descriptor column uses the last six qualifying windows.
 
 ### Where did the longest requests wait?
 
@@ -36,19 +38,23 @@ The review run overlapped other checks. In Blood’s slowest batch the cover ima
 | Review · Node | 5.20 | 7.88 | 64 | 8 | 5315 | 1797.51 – 1798.64 |
 | Profiled · Blood | 6.88 | 9.92 | 0 | 0 | 56 | 1.83 – 23.86 |
 | Profiled · Node | 6.94 | 9.59 | 0 | 0 | 4248 | 46.93 – 47.21 |
-| Local release · Blood | 8.24 | 11.08 | 7 | 1 | 2211 | 1.51 – 186.83 |
-| Local release · Node | 7.62 | 10.55 | 0 | 0 | 1033 | 1.70 – 34.40 |
+| Root watcher · Blood | 8.24 | 11.08 | 7 | 1 | 2211 | 1.51 – 186.83 |
+| Root watcher · Node | 7.62 | 10.55 | 0 | 0 | 1033 | 1.70 – 34.40 |
+| Startup fix · Blood | 8.96 | 11.97 | 7 | 1 | 3417 | 0.39 – 171.48 |
+| Startup fix · Node | 9.52 | 12.31 | 8 | 1 | 4480 | 1677.09 – 1679.15 |
 <!-- /outliers -->
 
-For both profiled runs I stopped other project traffic and captured the server timing headers for each request. Handler and private ingress values below are p95 / maximum in ms, sampled only where the server provided that timing. Static responses have no React handler. Direct Node has no private hop. A 20 ms timer in the load generator records callback gaps above 40 ms. This includes the generator’s own process measurements.
+For each profiled run, other project traffic was stopped and the server timing headers captured for each request. Handler and private ingress values below are p95 / maximum in ms, sampled only where the server provided that timing. Static responses have no React handler. Direct Node has no private hop. A 20 ms timer in the load generator records callback gaps above 40 ms. This includes the generator’s own process measurements.
 
 <!-- phase -->
 | Run · engine | Timed handlers | Handler | Ingress | Timer gaps | Longest gap | Requests overlapping it |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Profiled · Blood | 41,993 | 1.32 / 18.88 | 4.45 / 21.79 | 4 | 267.66 | 0 |
 | Profiled · Node | 42,000 | 1.17 / 11.83 | — | 2 | 40.60 | 0 |
-| Local release · Blood | 41,986 | 1.58 / 16.51 | 4.81 / 175.97 | 3 | 217.32 | 0 |
-| Local release · Node | 42,000 | 1.52 / 19.66 | — | 7 | 73.15 | 0 |
+| Root watcher · Blood | 41,986 | 1.58 / 16.51 | 4.81 / 175.97 | 3 | 217.32 | 0 |
+| Root watcher · Node | 42,000 | 1.52 / 19.66 | — | 7 | 73.15 | 0 |
+| Startup fix · Blood | 41,986 | 1.27 / 29.84 | 6.62 / 170.39 | 10 | 230.77 | 0 |
+| Startup fix · Node | 41,895 | 1.47 / 30.92 | — | 9 | 60.06 | 0 |
 <!-- /phase -->
 
 In the first profiled repeat, Blood’s longest driver gap fell between batches 100 and 101, around the first process snapshot. It does not belong in a response time. In batch 56 the private detail page took 23.86 ms, with 2.397 ms of reported ingress and a 0.357 ms handler. The missing-record request in that same batch took 22.41 ms, with 21.792 ms of ingress and a 0.089 ms handler. Two similar waits at the client can have very different traces.
@@ -57,7 +63,9 @@ All eight requests in Node’s batch 4248 in that repeat took about 47 ms. Even 
 
 ### Inside the slowest batches on the local release
 
-Each group of columns describes one simultaneous batch of eight requests in milliseconds. For each engine, the batch is the one containing its longest request in the outlier table. The engines ran at different times. Read down each group to see which requests waited together.
+Each group of columns describes one simultaneous batch of eight requests in milliseconds. For each engine, the batch contains its longest request in the outlier table. The engines ran at different times. Read down each group to see which requests waited together.
+
+**Before the startup fix** · [Root watcher](alpha-1-r2/run.json)
 
 <!-- batch -->
 | Request | Blood client | Blood ingress | Blood handler | Node client | Node handler |
@@ -74,20 +82,50 @@ Each group of columns describes one simultaneous batch of eight requests in mill
 
 In Blood batch 2211 all seven dynamic requests spent 171.59–175.97 ms in ingress, the time from dispatch in Blood until the request event in Node. The static sleeve arrived in 1.51 ms. No gap above 40 ms on the load generator overlapped that batch. Direct Node’s longest request came in batch 1033. Its 0.421 ms handler accounts for only a small part of the 34.40 ms response. Neither the ingress stamp nor the client clock identifies the underlying cause of a wait.
 
+**After the startup fix** · [Current packages](alpha-1-r3/run.json)
+
+<!-- startupBatch -->
+| Request | Blood client | Blood ingress | Blood handler | Node client | Node handler |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| filtered HTML | 171.480 | 168.902 | 0.493 | 1677.092 | 2.004 |
+| anonymous detail | 170.974 | 169.690 | 0.100 | 1677.984 | 0.572 |
+| cookie detail | 170.998 | 169.878 | 0.184 | 1678.108 | 0.650 |
+| data | 170.692 | 170.151 | 0.023 | 1677.161 | 0.093 |
+| user API | 170.817 | 170.212 | 0.129 | 1677.633 | 0.218 |
+| guest API | 170.857 | 170.381 | 0.033 | 1677.694 | 0.063 |
+| SVG | 0.394 | — | — | 1679.148 | — |
+| missing | 170.867 | 170.387 | 0.047 | 1677.869 | 0.113 |
+<!-- /startupBatch -->
+
+In Blood batch 3417, the same pattern appeared again. The static image finished in 0.39 ms. For all seven other responses, 168.90–170.39 ms had already elapsed between dispatch and Node’s request event. Each handler took under 0.50 ms. The longest response in the preceding batch took 5.08 ms and the longest in the next took 2.12 ms. No client timer gap above 40 ms overlapped the slow batch.
+
+On direct Node, all eight bodies in batch 4480 took **1.677–1.679 seconds**, including the SVG. No measured handler in that batch took more than 2.01 ms. The preceding batch completed in 8.79 ms and the one after in 2.78 ms. No client timer gap over 40 ms overlapped the affected requests. This driver starts a new batch only when the previous one has completed, so this stall also reduced the number of requests it could start.
+
 The client clock includes time spent in the kernel, scheduling, queues and response transfer. Server phases account for only part of it. Ten minutes cannot establish a bound on long-term memory use.
 
 ### Did the renderer pause?
 
 The [diagnostic collector](../../tools/pause.mjs) repeats the same workload with a [Node preload](../../tools/pause-watch.mjs) in the JavaScript server. It records a 10 ms timer when the interval exceeds 30 ms, garbage collection entries and the durations of three synchronous operations used by [local traces](../../packages/blessjs/src/trace.mjs). Those operations check a manifest, write a temporary file and rename it. It records times and CPU use without recording paths, headers, SQL or response contents. The extra clocks and wrapped calls can affect the process. These samples stay separate from release numbers.
 
-The [calibration](pause-calibration/pause.json) deliberately blocks one measured write on each engine for 210 ms. It tests detection only. The longest request in Blood batch 44 overlapped that operation by 152.61 ms. Seven bodies took more than 100 ms. In Node batch 44 the overlap was 159.56 ms and eight bodies took more than 100 ms. The calibrated delay does not identify what happened during the earlier uninstrumented runs.
+The [first calibration](pause-calibration/pause.json) on the root watcher deliberately blocked one measured write on each engine for 210 ms. It tested detection only. The longest request in Blood batch 44 overlapped that operation by 152.61 ms. Seven bodies took more than 100 ms. In Node batch 44 the overlap was 159.56 ms and eight bodies took more than 100 ms. The calibrated delay does not identify what happened during the earlier uninstrumented runs.
 
-The [instrumented repeat](renderer-pause/run.json) then ran for another ten minutes per engine **with the delay off**. All 48,000 Blood responses and 48,008 Node responses passed. Neither had a response over 100 ms. The [overlap calculation](renderer-pause/pause.json) found no recorded timer gap, GC entry or measured file operation overlapping either engine’s longest request.
+The [root watcher repeat](renderer-pause/run.json) then ran for another ten minutes per engine **with the delay off**. All 48,000 Blood responses and 48,008 Node responses passed. Neither had a response over 100 ms. The [overlap calculation](renderer-pause/pause.json) found no recorded timer gap, GC entry or measured file operation overlapping either engine’s longest request.
 
 - [Blood renderer](renderer-pause/blood-events.json.gz) · The longest response was a 27.50 ms user API read. Its reported ingress was 23.49 ms. The longest callback interval was 30.31 ms. Across 6,000 writes, the median write took 0.85 ms and the maximum was 10.40 ms. The longest rename was 7.05 ms. The longest GC entry was 5.28 ms.
 - [Direct Node](renderer-pause/node-events.json.gz) · The longest response was a 21.60 ms SVG. The longest callback interval was 33.83 ms. Across 6,001 writes, the median write took 0.85 ms and the maximum was 22.86 ms. The longest rename was 13.48 ms. The longest GC entry was 6.21 ms.
 
-Those maxima come from different events. The original 187 ms wait did not recur. Its cause is unresolved. A future reproduction should record scheduling and disk activity on the affected host along with these clocks.
+Those maxima come from different events. The 187 ms wait did not recur in that run.
+
+**After the startup fix** · The [new calibration](pause-calibration-r3/pause.json) inserted the same 210 ms pause. Seven Blood responses and eight on direct Node crossed 100 ms in batch 44. The longest responses overlapped the blocked write by 149.31 and 148.60 ms respectively. These 1,904 calibration responses are separate from the ordinary traffic and the follow-up.
+
+The [current repeat](renderer-pause-r3/run.json) ran the same packages for ten minutes per engine with the delay disabled. It passed **96,000 responses** and 240 intentional cancellations. No response took over 100 ms. Both longest requests were filtered HTML.
+
+| Engine | Longest response | Handler | Largest timer overlap | Trace writes | Maximum write | Longest GC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Blood renderer](renderer-pause-r3/blood-events.json.gz) | 31.66 ms | 1.77 ms | 30.37 ms | 6,000 | 17.84 ms | 4.32 ms |
+| [Direct Node](renderer-pause-r3/node-events.json.gz) | 65.49 ms | 27.60 ms | 40.51 ms | 5,999 | 20.35 ms | 7.41 ms |
+
+The [overlap calculation](renderer-pause-r3/pause.json) found no measured file operation or garbage collection overlapping either longest request. A gap between timer callbacks can include ordinary application work. The 171 ms and 1.68 s stalls remain unexplained. If either recurs, compare process scheduling and disk activity on the affected host with these clocks.
 
 The collector uses Node 22.18.0’s [module preload](https://nodejs.org/download/release/v22.18.0/docs/api/cli.html#--importmodule), [built-in ESM bindings](https://nodejs.org/download/release/v22.18.0/docs/api/module.html#modulesyncbuiltinesmexports), [GC entries](https://nodejs.org/download/release/v22.18.0/docs/api/perf_hooks.html#garbage-collection-gc-details) and [monotonic clock](https://nodejs.org/download/release/v22.18.0/docs/api/process.html#processhrtimebigint). The two processes each record a time origin before comparing intervals on the same host. Timer gaps are entire periods between callbacks. Overlaps describe intervals that coincide. They do not partition a request into independent causes.
 
@@ -117,7 +155,7 @@ The [first attempt on the revised packages](edit-r2.json) stopped during sample 
 
 ### How much stays alive?
 
-Each run below used the native listener and one tab. Sizes are MiB. In both 4,200-save runs, the driver asked Chrome to [collect garbage](https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-collectGarbage) every 25 saves and measured [used heap](https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-getHeapUsage) afterwards. The other runs include memory the browser may later reclaim.
+Each run below used the native listener and one tab. Sizes are MiB. In all three 4,200-save runs, the driver asked Chrome to [collect garbage](https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/#method-collectGarbage) every 25 saves and measured [used heap](https://chromedevtools.github.io/devtools-protocol/tot/Runtime/#method-getHeapUsage) afterwards. The other runs include memory the browser may later reclaim.
 
 <!-- retention -->
 | Run | Saves | Process RSS start → end | Chrome heap start → end | Final descriptors | Final files | Heap after reload |
@@ -127,11 +165,15 @@ Each run below used the native listener and one tab. Sizes are MiB. In both 4,20
 | [Exact undo and redo](edit-undo.json) | 500 | 144.86 → 245.88 | 3.94 → 10.10 | 37 | 6 | — |
 | [Unique revisions](edit-final.json) | 2,500 | 145.06 → 263.84 | 3.93 → 35.37 | 37 | 6 | — |
 | [After collection](edit-retained.json) | 4,200 | 146.14 → 290.41 | 3.10 → 43.03 | 37 | 6 | 3.30 |
-| [Local release · undo](edit-r2-undo.json) | 500 | 145.45 → 237.13 | 3.93 → 9.97 | 35 | 6 | — |
-| [Local release · collected](edit-r2-repeat.json) | 4,200 | 146.88 → 302.58 | 3.10 → 43.03 | 35 | 6 | 3.30 |
+| [Root watcher · undo](edit-r2-undo.json) | 500 | 145.45 → 237.13 | 3.93 → 9.97 | 35 | 6 | — |
+| [Root watcher · collected](edit-r2-repeat.json) | 4,200 | 146.88 → 302.58 | 3.10 → 43.03 | 35 | 6 | 3.30 |
+| [Startup fix · undo](edit-r3-undo.json) | 500 | 147.34 → 245.92 | 3.91 → 10.48 | 37 | 6 | — |
+| [Startup fix · collected](edit-r3-repeat.json) | 4,200 | 145.61 → 276.22 | 3.10 → 43.03 | 37 | 6 | 3.30 |
 <!-- /retention -->
 
-The first undo, unique revision and collected runs used runtime `193166262e80`. The final two runs used `fafdafb02594`. The undo test alternates exact source snapshots and renames both the field returned by the loader and its consumer. Both 4,200-save runs crossed the development registration history limit of 4,096 script names. All 169 collected snapshots in each run held one document, 34 DOM nodes and 176 listeners. The page retained its input and result. A full refresh reduced the collected heap to **3.30 MiB** in each run. The growth is consistent with module retention. The experiment does not attribute every byte. The final process-tree RSS measurements of 290.41 and 302.58 MiB exclude Chrome.
+The first undo, unique revision and collected runs used runtime `193166262e80`. The root watcher used `fafdafb02594` and the startup fix used `d3f75fd9e570`. Each undo test alternates exact source snapshots and renames both the field returned by the loader and its consumer.
+
+All three 4,200-save runs crossed the development registration history limit of 4,096 script names. The 169 collected snapshots in each run held one document, 34 DOM nodes and 176 listeners. The page kept its input and its result. On the latest run, all file samples succeeded on their first attempt. The final server process tree used 276.22 MiB, excluding Chrome. Across the three runs the browser’s collected heap grew to **43.03 MiB** and returned to **3.30 MiB** on a full refresh. The growth is consistent with module retention. The experiment does not attribute every byte.
 
 ```sh
 node tools/edit-soak.mjs local-undo 500 blood --undo
