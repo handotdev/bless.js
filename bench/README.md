@@ -5,11 +5,12 @@ Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a ver
 Install both locks once. The second command has its own dependency tree and npm cache. Network access is only required for uncached packages.
 
 ```sh
-npm ci --userconfig=/dev/null
+npm ci --ignore-scripts --userconfig=/dev/null
 npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --ignore-scripts --no-fund --no-audit
+npm run restore
 ```
 
-If the platform binary is missing, run `native/build.sh` followed by `node tools/stage.mjs` once on a supported host. With packages in place, run the full comparison locally.
+Restore verifies the packaged listeners and stages the matching binary without compiling Blood. To test a new native build separately, see the [native guide](../native/README.md). With packages in place, run the full comparison locally.
 
 ```sh
 npm run bench

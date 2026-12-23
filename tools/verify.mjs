@@ -53,7 +53,10 @@ try {
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
   step('Documentation site, code examples and screenshots',['tools/docs-test.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
-  for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery','release']) {
+  step('Recompute sustained traffic and edit retention',['tools/audit-soak.mjs'])
+  step('Recompute paired API and unchanged SSR trials',['bench/response-pairs.mjs','response-alternating','audit'])
+  for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery',
+    'response-before','response-direct','release']) {
     const dir='evidence/bench/'+label
     if (existsSync(join(dir,'SUMMARY.md'))) step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }

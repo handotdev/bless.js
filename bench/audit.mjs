@@ -7,7 +7,7 @@ import { gunzipSync } from "node:zlib"
 import { stats, round, timingStats } from "./http.mjs"
 import { processCost, summarize, markdown } from "./report.mjs"
 
-function checkSamples(row, output, seen) {
+export function checkSamples(row, output, seen) {
   assert.match(row.file, /^samples\/[\w-]+\.json\.gz$/)
   const buffer = readFileSync(join(output, row.file))
   assert.equal(createHash("sha256").update(buffer).digest("hex"), row.sha256, row.file)

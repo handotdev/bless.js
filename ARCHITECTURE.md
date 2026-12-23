@@ -81,6 +81,8 @@ A shared loader gets a headerless Request. It must depend only on public URL inf
 
 The page response itself is private and no-store. A public file requires revalidation. Fingerprinted production assets are immutable for a year. Development assets use no-store. The [asset catalog](packages/blessjs/src/assets.mjs) prepares gzip variants of eligible compressible files when useful. HTML and navigation JSON of at least 1 KiB can be compressed on demand.
 
+API responses use [a Web stream reader](packages/blessjs/src/responses.mjs). It pulls only until the outgoing socket asks it to wait, resumes on drain and cancels on disconnect. Response headers commit with the first nonempty body chunk or the end of an empty body. A stream error before that point produces a traced 500. After bytes have been sent the status is fixed. Bless truncates the response and marks a producer failure as an interrupted stream. Handler timing ends at commitment. The [24 MiB regression](tests/streaming.mjs) checks all bytes, HEAD, a paused reader, cancellation and recovery from both failure modes.
+
 ## Edit and inspect
 
 Development uses two incremental esbuild contexts. Exact source matches reuse a page transform. Changes to the route set replace the contexts. Browser chunks stay in memory. Server entries and lazy dependencies are materialized only when visited. Reference counting keeps old files while an old request is active. The [edit soak](evidence/soak/README.md) checks this across 500 versions. A long-running ESM process or tab can still retain compiled modules.

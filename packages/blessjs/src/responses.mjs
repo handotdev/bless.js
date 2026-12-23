@@ -1,5 +1,3 @@
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { gzipSync } from 'node:zlib'
 import { acceptsGzip } from './assets.mjs'
 import { escapeHTML, escapeJSON } from './serialize.mjs'
@@ -36,16 +34,52 @@ export function json(req, res, status, value) {
   send(req, res, status, typeof value === 'string' ? value : JSON.stringify(value), 'application/json; charset=utf-8')
 }
 
-export async function webResponse(req, res, response) {
+export async function webResponse(req, res, response, record) {
   if (!(response instanceof Response)) throw new TypeError('An API handler must return a Response.')
-  res.statusCode = response.status
-  outgoing(res, response.headers)
-  if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
+  const commit = () => {
+    res.statusCode = response.status
+    outgoing(res, response.headers)
+    if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
+    record(response.status)
+  }
   if (!response.body || req.method === 'HEAD') {
     await response.body?.cancel()
+    if (res.destroyed || res.writableEnded) return
+    commit()
     return res.end()
   }
-  await pipeline(Readable.fromWeb(response.body), res)
+  // Read the Web stream directly. A fault before the first byte can still
+  // produce a traced 500. After that, interruption must truncate the stream.
+  const reader = response.body.getReader()
+  let wake
+  function disconnect() {
+    wake?.()
+    reader.cancel().catch(()=>{})
+  }
+  res.once('close', disconnect)
+  try {
+    let item = await reader.read()
+    while (!item.done && item.value?.byteLength===0) item = await reader.read()
+    if (res.destroyed || res.writableEnded) return
+    commit()
+    while (!item.done) {
+      if (!res.write(item.value)) {
+        await new Promise(resolve=>{wake=resolve;res.once('drain',resolve)})
+        res.off('drain',wake)
+        wake = undefined
+        if (res.destroyed || res.writableEnded) return
+      }
+      item = await reader.read()
+      if (res.destroyed || res.writableEnded) return
+    }
+    res.end()
+  } catch (error) {
+    disconnect()
+    throw error
+  } finally {
+    res.off('close', disconnect)
+    reader.releaseLock()
+  }
 }
 
 const messages = {

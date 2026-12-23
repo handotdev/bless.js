@@ -174,10 +174,9 @@ async function handle(req, res, current, engine, signal, changes, observation) {
   const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
   let phase = 'import', loadMs = null, renderMs = null, moduleMs = null, phaseStart = start
   let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : route.loader ? 'no reusable result' : 'no loader' }
-  let traced = false
+  let traced
   const record = (status, stoppedAt) => {
     if (traced) return
-    traced = true
     const timings = {
       routing: roundMs(Number.isFinite(routeMs) ? routeMs : null), ingress: roundMs(ingress),
       modules: roundMs(moduleMs), load: roundMs(loadMs), render: roundMs(renderMs),
@@ -188,7 +187,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
-    app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    traced = app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
   }
   // Record before aborting even if application code never settles. A late
   // resolution cannot overwrite the response status that the visitor got.
@@ -229,12 +228,17 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       }
       const handler = page[req.method] ?? page.GET
       const before = phaseStart = performance.now()
-      const result = await handler(request, { params })
+      let result
+      try { result = await handler(request, { params }) }
+      catch(error) {
+        if (!(error instanceof Response)) throw error
+        result = error
+      }
       signal.throwIfAborted()
       loadMs = performance.now() - before
       if (!(result instanceof Response)) throw new TypeError('Expected a Response.')
-      record(result.status)
-      return await webResponse(req, res, result)
+      phase = 'API response'
+      return await webResponse(req, res, result, record)
     }
     let dataJSON = 'null'
     if (route.loader) {
@@ -271,12 +275,13 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     record(200)
     return send(req, res, 200, html)
   } catch (error) {
+    if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
     const status = error instanceof Response ? error.status : 500
     if (error instanceof Response) {
       if (route.kind === 'api') {
         stopped(status)
-        return await webResponse(req, res, error)
+        return await webResponse(req, res, error, record)
       }
       outgoing(res, error.headers)
       if (status >= 300 && status < 400 && error.headers.has('location')) {
@@ -291,6 +296,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       const help = phase === 'data validation' ? 'Return only plain JSON values. Check for Date, undefined, cycles or class instances.' :
         phase === 'load()' ? 'Check the data source and return a JSON value. Throw a Response for an expected HTTP status.' :
         phase === 'API handler' ? 'Check the method and return a Web Response.' :
+        phase === 'API response' ? 'Check the response stream and handle errors while producing bytes.' :
         phase === 'import' ? 'Check the server imports and installed dependencies.' : 'Check the component and the shape of data.'
       // Never interpolate exception messages, request parameters or stack traces.
       hint = `${route.file} — ${phase} failed. ${help}`

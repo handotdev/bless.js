@@ -125,7 +125,7 @@ export function formatExplanation({ build: b, observed: t }) {
   else {
     const m = t.timings
     if (m.compilation != null) lines.push(`FIRST USE  ${ms(m.compilation)} compiling in dev · included in handler`)
-    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}`,
+    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}${t.interrupted?' · stream interrupted':''}`,
       `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,

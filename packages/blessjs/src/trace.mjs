@@ -26,12 +26,20 @@ export function traceLog(directory, id) {
   }
   return {
     flush,
+    interrupted(entry) {
+      // Mutate the original record only. Another response for the same URL
+      // may already be newer than the failed stream.
+      entry.interrupted = true
+      if (!queue) queue = setTimeout(flush, 35).unref()
+    },
     record(target, facts) {
       const digest = key(target)
       entries.delete(digest)
-      entries.set(digest, { ...facts, at: new Date().toISOString() })
+      const entry = { ...facts, at: new Date().toISOString() }
+      entries.set(digest, entry)
       if (entries.size > 128) entries.delete(entries.keys().next().value)
       if (!queue) queue = setTimeout(flush, 35).unref()
+      return entry
     }
   }
 }

@@ -30,7 +30,7 @@ try {
     assert.equal(digest(join(runtime,path)),digest(join(root,'packages/blessjs',path)),path+' differs from the working tree')
   }
   console.log('  ✓ Installed runtime bytes match every packaged file · '+inventory.framework.sha256)
-  for (const file of ['tests/lifecycle.mjs','tests/active-routes.mjs','tests/integration.mjs']) {
+  for (const file of ['tests/lifecycle.mjs','tests/active-routes.mjs','tests/streaming.mjs','tests/integration.mjs']) {
     const result = spawnSync(process.execPath,[file],{cwd:root,stdio:'inherit',env:{...env,
       BLESS_EVIDENCE_ROOT:evidence,BLESS_TEST_CLI:join(runtime,'bin/bless.mjs'),BLESS_TEST_TREE:tree,BLESS_TEST_SHA:inventory.framework.sha256}})
     if (result.error) throw result.error
