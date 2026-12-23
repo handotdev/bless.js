@@ -47,6 +47,22 @@ assert.ok(visit.observed.reply.dataBytes>0)
 assert.ok(visit.observed.reply.bodyBytes<=visit.observed.reply.decodedBytes)
 assert.equal(fresh('explain/unvisited').observed,null)
 assert.equal(fresh('explain/increased').observed,null)
+const sizes=fresh('explain/browser')
+for(const [key,ref] of [['beforeChange',visit],['afterChange',fresh('explain/increased')]]){
+  const read=sizes[key]
+  assert.equal(read.chrome,smoke.browser)
+  assert.equal(read.id,ref.build.id)
+  assert.deepEqual(read.cases.map(r=>r.engine),['blood','node'])
+  for (const row of read.cases) {
+    assert.equal(row.jsWire,ref.build.browser.wireBytesWithGzip)
+    assert.equal(row.jsGzip,ref.build.browser.gzipBytes)
+  }
+}
+const tour=json('evidence/clean/tour.json')
+assert.ok(tour.passed)
+assert.equal(tour.guide,digest('START-HERE.md'))
+assert.equal(tour.firstVisit.reuse.decision,'miss')
+assert.equal(tour.returnVisit.reuse.reason,'Cookie')
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.equal(docs.chrome,smoke.browser)
@@ -58,6 +74,7 @@ for (const engine of ['blood','node']) {
   assert.deepEqual(shop.issues,[])
 }
 assert.equal(fresh('shop/blood').sourceSHA256,fresh('shop/node').sourceSHA256)
+assert.equal(fresh('shop/blood').sourceSHA256,json('evidence/integration/browsers.json').proof.shop)
 const deploy=json('evidence/docker/shop.json')
 assert.equal(deploy.framework,framework.sha256)
 assert.equal(deploy.generator,generator.sha256)

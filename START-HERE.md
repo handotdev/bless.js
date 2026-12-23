@@ -47,6 +47,6 @@ A cold npm cache needs public package downloads. If an offline install stops par
 | `npm run smoke` | Install from tarballs in a fresh temporary directory with Chrome |
 | `npm run verify` | Run the [offline verification suite](VERIFICATION.md), including both servers and evidence checks |
 | `npm run bench` | Collect a [fresh comparison](bench/README.md) in a new directory. Stop other project loads first |
-| `npm run docker:smoke` | Rebuild and exercise the production shop on a local Linux arm64 Docker daemon |
+| `npm run docker:smoke -- --https` | Rebuild the Linux arm64 shop and test saved picks across container replacement behind local nginx |
 
 Use Google Chrome for the browser checks. The macOS meter needs Clang and the macOS SDK. Docker is optional. All host ports default to loopback.

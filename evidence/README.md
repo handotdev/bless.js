@@ -7,7 +7,8 @@ For the short version, start with [verification](../VERIFICATION.md), [benchmark
 | Question | Evidence |
 | --- | --- |
 | Did native code really receive and route a request? | [First end-to-end proof](first/README.md), [native routing probe](first/native/probe.json), [macOS](first/native/reliability-darwin-arm64.json) and [Linux](first/native/reliability-linux-arm64.json) wire tests |
-| Did installation rely on a local workspace link? | [Packed clean-room run](clean/smoke.json), [installed lifecycle](integration/packed-lifecycle.json), [Linux container](docker/shop.json) |
+| Did installation rely on a local workspace link? | [Packed clean-room run](clean/smoke.json), [installed lifecycle](integration/packed-lifecycle.json), [Linux container](docker/shop.json), [HTTPS and persistent volume](docker/proxy.json) |
+| Does the guide work on installed packages? | [README commands](clean/readme.json), [shop tour](clean/tour.json) and [Firefox and WebKit](integration/browsers.json) |
 | Does the exact example work? | [Pinned TSX fixture](../tests/fixture/app/page.tsx), [full integration](integration/packed-blood-node.json), [large active tree](integration/packed-active.json) and [streaming](integration/packed-streaming.json) |
 | What changed on a request? | [No visit yet](explain/unvisited.txt), [first visit](explain/detail.txt), [reuse](explain/hit.txt), [private visit](explain/private.txt), [large import](explain/increased.txt) |
 | Can I see the apps? | [Starter](clean/starter.png), [record shop and phone](shop/README.md), [docs](docs/guide.jpg), [mobile guide](docs/guide-mobile.jpg) |

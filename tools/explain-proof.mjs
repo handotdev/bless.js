@@ -4,6 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { root, evidence, command, build, serve, explain, text, digest } from '../tests/support.mjs'
+import { checkBrowser } from './explain-network.mjs'
 
 const temp = mkdtempSync(join(root,'.work/explain-'))
 const save = join(evidence,'explain')
@@ -78,6 +79,7 @@ try {
     assert.equal(snapshot('static','/sleeves/blue-hour.svg').build.kind,'public')
   } finally { await server.stop() }
 
+  const beforeChange=await checkBrowser(temp,path,first)
   // Local, synthetic npm input concentrates a measurable increase in a single
   // transitive dependency. Do not fetch or install any registry package.
   const packageDir=join(temp,'node_modules/@fixture/liner-notes')
@@ -100,6 +102,10 @@ try {
     const html = await (await after.get(path)).text()
     assert.ok(html.includes(lines['Blue Hour'.length]))
   } finally { await after.stop() }
+  const afterChange=await checkBrowser(temp,path,heavy)
+  assert.equal(afterChange.cases[0].jsGzip-beforeChange.cases[0].jsGzip,change.gzipDeltaBytes)
+  observe('browser',{beforeChange,afterChange})
+  console.log('  ✓ Chrome saw the predicted script list, exact encoded lengths and gzip delta on both adapters')
   console.log('  ✓ Build-only, gzip HTML miss, identity navigation hit, actual bytes, private bypass, static file, methods and no replay')
   console.log('  ✓ Found @fixture/liner-notes via lib/notes.ts (+%d B total route gzip)',change.gzipDeltaBytes)
 } finally { rmSync(temp,{recursive:true,force:true}) }

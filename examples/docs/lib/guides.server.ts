@@ -110,7 +110,8 @@ const pages: Record<string,Section[]> = {
       "At an HTTPS proxy, set `BLESS_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
     { title:"Check the Docker image", text:[
-      "In the checkout, `npm run docker:smoke` builds a fresh Linux arm64 image with pinned Node and the local packages. It verifies a private session, deep link and static file through a loopback port, then stops its container. This requires a local Docker daemon, public dependency access and installed Chrome."
+      "In the checkout, `npm run docker:smoke` builds a fresh Linux arm64 image with pinned Node and the local packages. It verifies a private session, deep link and static file through a loopback port, then stops its container. This requires a local Docker daemon, public dependency access and installed Chrome.",
+      "Use `npm run docker:smoke -- --https` to add a local nginx proxy and a short-lived test certificate. The test saves a pick, replaces both containers, and checks that the same user still sees it on the retained volume. The test deletes that volume on exit."
     ] }
   ],
   "/benchmarks":[

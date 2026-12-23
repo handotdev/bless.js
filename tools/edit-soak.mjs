@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 
 const [label='edits', count='500',engine='blood'] = process.argv.slice(2)
 const undo=process.argv.includes('--undo')
+const collect=process.argv.includes('--gc')
 assert.match(label,/^[a-zA-Z0-9_-]+$/)
 assert.ok(['blood','node'].includes(engine))
 const n = Number(count)
@@ -17,7 +18,7 @@ const file = join(root,'evidence/soak',label+'.json')
 mkdirSync(join(root,'evidence/soak'),{recursive:true})
 assert.ok(!existsSync(file),'Use a fresh label')
 const app=mkdtempSync(join(root,'.work/edits-'))
-const report={time:new Date(),n,engine,pattern:undo?'alternate field and exact source':'unique edits',
+const report={time:new Date(),n,engine,collect,pattern:undo?'alternate field and exact source':'unique edits',
   host:provenance([engine]),meter:prepareMeter(),source:digest('tools/edit-soak.mjs'),
   command:'node tools/edit-soak.mjs '+process.argv.slice(2).join(' '),samples:[],elapsed:[],passed:false}
 let browser,server
@@ -37,6 +38,10 @@ try {
   const tab=await browser.newPage()
   const errors=watchErrors(tab)
   const session=await tab.context().newCDPSession(tab)
+  async function retained(){
+    await session.send('HeapProfiler.collectGarbage')
+    return {heap:await session.send('Runtime.getHeapUsage'),browserDOM:await session.send('Memory.getDOMCounters')}
+  }
   tab.setDefaultTimeout(7000)
   await tab.goto(server.url)
   await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
@@ -46,7 +51,9 @@ try {
     const tree=snapshot(server.pid)
     const heap=await session.send('Runtime.getHeapUsage')
     const browserDOM=await session.send('Memory.getDOMCounters')
-    report.samples.push({index,tree,files:disk(),browserDOM,heap})
+    const row={index,tree,files:disk(),browserDOM,heap}
+    if(collect) row.retained=await retained()
+    report.samples.push(row)
     save()
   }
   await sample(0)
@@ -76,6 +83,15 @@ try {
   report.editsMs=stats(report.elapsed)
   report.first=stats(report.elapsed.slice(0,50))
   report.last=stats(report.elapsed.slice(-50))
+  if(collect){
+    await tab.reload()
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+    const last=undo?1+(n%2):n
+    assert.equal(await tab.locator('h1').textContent(),'Catalog '+String(last).padStart(4,'0'))
+    assert.equal(await tab.evaluate(()=>window.ticket),undefined)
+    report.afterReload=await retained()
+    assert.deepEqual(errors,[])
+  }
   await browser.close()
   browser=null
   await server.stop()

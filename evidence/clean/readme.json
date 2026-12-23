@@ -1,0 +1,51 @@
+{
+  "started": "2026-12-23T09:39:55.945Z",
+  "passed": true,
+  "readme": "8285ca09e716f955b495e7e091532765fb6a4f94a6b361f8e80f8acc3b025d54",
+  "generator": "04fe4b541bbaa2b4cc98ff31ad195a1ba79dc9d66ac411b2e0430af68af6bb1b",
+  "runtime": "193166262e8098ff7c8f1547e45651b714db78befa1ec459db9d997ba7d86e27",
+  "node": "v22.18.0",
+  "engine": "blood",
+  "steps": [
+    "Installed from just the README tarballs under a fresh HOME with offline npm",
+    "Opened npm run dev, added two stars and kept them through a live edit",
+    "Used both README examples, saved a city, followed Home and ran both explain commands",
+    "Type check, Ctrl-C, build, npm start, query, API and production stop all passed"
+  ],
+  "commands": [
+    "mkdir generator",
+    "npm install --prefix generator --ignore-scripts --no-audit --no-fund ./create-bless-0.1.0-alpha.1.tgz",
+    "./generator/node_modules/.bin/create-bless my-app",
+    "cd my-app",
+    "npm run dev",
+    "npm run --silent explain -- /weather/Oslo --json",
+    "npm run explain -- /weather/Oslo",
+    "npm run check",
+    "npm run build",
+    "npm start"
+  ],
+  "stops": [
+    {
+      "dev": true,
+      "code": 0,
+      "sig": null,
+      "leftover": []
+    },
+    {
+      "dev": false,
+      "code": 0,
+      "sig": null,
+      "leftover": []
+    }
+  ],
+  "networkErrors": [
+    [
+      "/_bless/dev",
+      "net::ERR_ABORTED"
+    ]
+  ],
+  "createMs": 1201,
+  "chrome": "159.0.8154.113",
+  "toTwoStarsMs": 3138,
+  "finish": "2026-12-23T09:40:01.978Z"
+}

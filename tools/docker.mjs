@@ -10,9 +10,10 @@ const inventory = json(join(root,'artifacts/manifest.json'))
 for (const pkg of [inventory.framework,inventory.generator]) assert.equal(digest(join(root,'artifacts',pkg.file)),pkg.sha256)
 const base = 'node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e'
 const name = 'bless-runout:'+inventory.framework.sha256.slice(0,12)
-const folder = join(root,'evidence/docker')
-mkdirSync(folder,{recursive:true})
 mkdirSync(join(root,'.work'),{recursive:true})
+const output = process.argv.includes('--record') ? join(root,'evidence') : mkdtempSync(join(root,'.work/docker-run-'))
+const folder = join(output,'docker')
+mkdirSync(folder,{recursive:true})
 const config = mkdtempSync(join(root,'.work/docker-local-'))
 const plugin = '/Applications/Docker.app/Contents/Resources/cli-plugins'
 const socket = join(process.env.HOME,'.docker/run/docker.sock')
@@ -92,4 +93,9 @@ try {
   rmSync(config,{recursive:true,force:true})
   report.finished = new Date()
   writeFileSync(join(folder,'shop.json'),JSON.stringify(report,null,2)+'\n')
+  console.log('Docker evidence · '+folder)
+}
+if(process.argv.includes('--https')) {
+  execFileSync(process.execPath,['tools/proxy-test.mjs'],{cwd:root,
+    env:{...process.env,BLESS_EVIDENCE_ROOT:output},stdio:'inherit',timeout:400000})
 }

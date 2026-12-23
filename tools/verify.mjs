@@ -53,6 +53,8 @@ try {
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
   step('Documentation site, code examples and screenshots',['tools/docs-test.mjs'])
   step('Match package, README, browser, native and Docker evidence',['tools/check-release.mjs'])
+  step('Verify Firefox and WebKit evidence for the installed packages',['tools/browser-matrix.mjs','--audit'])
+  step('Verify HTTPS and replacement-container evidence',['tools/proxy-test.mjs','--audit'])
   step('Check the project guides and relative links',['tools/check-guides.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
   step('Recompute both private socket directions',['native/experiments/hops.mjs','hop-final','audit'])
