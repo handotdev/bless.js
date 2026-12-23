@@ -108,11 +108,24 @@ for(const w of ['ssr','static']) for(const c of [1,32]) {
   native.push([w+' · '+c,med(blood,'ttfb').toFixed(3),med(node,'ttfb').toFixed(3),ratio('ttfb'),
     pct(spread(pairs).median,1),ratio('complete'),pairs.filter(v=>v<1).length+'/'+pairs.length,cpu(blood)+' / '+cpu(node)])
 }
+const probe=JSON.parse(readFileSync(join(root,'evidence/bench/hop-final/run.json'),'utf8'))
+assert.ok(probe.passed)
+assert.equal(probe.audit.checked,131072)
+assert.equal(probe.audit.timedJoins,65536)
+assert.equal(probe.binary.stock,sha(join(root,'packages/blessjs/bin/bless-darwin-arm64')))
+assert.deepEqual(probe.fixture,run.fixtures.bless)
+verifyIdentity(probe)
+for (const [path,hash] of Object.entries(probe.sources)) assert.equal(sha(join(root,path)),hash,path)
+const hops=probe.audit.summary.map(({concurrency,phases})=>[
+  String(concurrency),...['route','dispatchToNode','nodeToEnd','endToNative','replyCheck','socketWrite','dispatchToWrite']
+    .map(stage=>['p50','p95'].map(q=>phases[stage][q].median.toFixed(2)).join(' / '))
+])
 const parts={
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
   sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
   native:table(['Work · clients','Blood','Node','Δ first','Δ paired','Δ end','Lower p95','CPU µs B / N'],native),
+  hops:table(['Clients','Route','Into Node','Node to end','Back to Blood','Check reply','Browser socket','Dispatch to first send'],hops),
   phases:table(['Clients','Route','Ingress','Setup','Load','Render','Handler'],phases)
 }
 const path=join(root,'BENCHMARKS.md')
@@ -126,4 +139,4 @@ for (const [key,contents] of Object.entries(parts)) {
   document=before+open+'\n'+contents+'\n'+close+after
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
-console.log('Checked both package identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length)+' measured rows against the two release runs.')
+console.log('Checked both package identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length+hops.length)+' measured rows against the release runs and private socket probe.')

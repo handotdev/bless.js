@@ -1,40 +1,40 @@
 # Bless performance report
 
-First release candidate `cbd42feb8b96` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm64, 14 logical cores, 48 GiB, AC power. A compiler and development refresh correction is being retested.
+Local alpha `193166262e80` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm64, 14 logical cores, 48 GiB, AC power.
 
-**The 100-page fixture built in 1.128 seconds with strict checks.** Next.js took 3.272 seconds. At 32 clients, the median trial p95 for fresh HTML was 2.457 ms through Blood and 27.066 ms through Next.js. All 900,000 timed responses passed, including 450,000 distinct values checked for freshness. A smaller client payload and faster builds are the most portable reasons to try this alpha. The absolute latency numbers belong to this machine.
+**The 100-page fixture built in 1.123 seconds with strict checks.** Next.js took 3.567 seconds. At 32 clients, the median trial p95 for the first byte of fresh HTML was 3.103 ms through Blood and 29.418 ms through Next.js. Complete HTML followed at 3.110 and 29.490 ms. All 900,000 timed responses passed, including 450,000 distinct values checked for freshness. Faster builds and a smaller initial payload are compelling reasons to try this alpha. Absolute latency belongs to this machine.
 
-[Full tables and ranges](evidence/bench/release/SUMMARY.md) · [Recorded trial data](evidence/bench/release/run.json) · [Raw HTTP samples](evidence/bench/release/samples/) · [Method and commands](bench/README.md)
+[Full tables and ranges](evidence/bench/release-final/SUMMARY.md) · [Recorded trial data](evidence/bench/release-final/run.json) · [Raw HTTP samples](evidence/bench/release-final/samples/) · [Method and commands](bench/README.md)
 
 ## What a developer sees
 
 <!-- headline -->
 | Measurement | Blood | Direct Node | Next.js |
 | --- | ---: | ---: | ---: |
-| Cold dev to checked HTML | 430.87 ms | 266.57 ms | 1299.30 ms |
-| Cold dev to a working button | 478.00 ms | 321.82 ms | 1394.86 ms |
-| Stateful save to repaint | 59.78 ms | 61.41 ms | 43.53 ms |
-| 100 pages, clean build | 1.128 s | 1.128 s | 3.272 s |
-| Unchanged rebuild | 0.839 s | 0.839 s | 2.662 s |
-| Fresh HTML p95, first byte · 1 client | 0.124 ms | 0.160 ms | 1.621 ms |
-| Fresh HTML p95, complete · 1 client | 0.137 ms | 0.177 ms | 1.648 ms |
-| Fresh HTML p95, first byte · 32 clients | 2.457 ms | 2.498 ms | 27.066 ms |
-| Fresh HTML p95, complete · 32 clients | 2.464 ms | 2.505 ms | 27.084 ms |
-| External JS · gzip | 73,558 B | 73,558 B | 140,865 B |
+| Cold dev to checked HTML | 437.92 ms | 271.84 ms | 1331.84 ms |
+| Cold dev to a working button | 488.04 ms | 320.81 ms | 1427.23 ms |
+| Stateful save to repaint | 60.06 ms | 60.05 ms | 43.79 ms |
+| 100 pages, clean build | 1.123 s | 1.123 s | 3.567 s |
+| Unchanged rebuild | 1.018 s | 1.018 s | 2.587 s |
+| Fresh HTML p95, first byte · 1 client | 0.208 ms | 0.128 ms | 2.737 ms |
+| Fresh HTML p95, complete · 1 client | 0.225 ms | 0.141 ms | 2.820 ms |
+| Fresh HTML p95, first byte · 32 clients | 3.103 ms | 2.891 ms | 29.418 ms |
+| Fresh HTML p95, complete · 32 clients | 3.110 ms | 2.899 ms | 29.490 ms |
+| External JS · gzip | 73,567 B | 73,567 B | 140,865 B |
 | Page-specific JS · gzip | 175 B | 175 B | 0 B |
 | Route index · gzip | 258 B | 258 B | 0 B |
-| All captured initial resources · gzip | 75,064 B | 75,065 B | 143,499 B |
-| Blue Hour to home, all resources · gzip | 576 B | 576 B | 788 B |
-| Home to Blue Hour, all resources · gzip | 596 B | 595 B | 965 B |
-| Direct visit to Blue Hour, usable | 56.59 ms | 64.26 ms | 49.18 ms |
-| Direct visit to home, usable | 56.46 ms | 65.05 ms | 111.48 ms |
-| Blue Hour to home, usable | 26.40 ms | 37.20 ms | 40.30 ms |
-| Home to Blue Hour, usable | 30.20 ms | 34.50 ms | 42.20 ms |
+| All captured initial resources · gzip | 75,073 B | 75,074 B | 143,500 B |
+| Blue Hour to home, all resources · gzip | 575 B | 575 B | 787 B |
+| Home to Blue Hour, all resources · gzip | 596 B | 595 B | 966 B |
+| Direct visit to Blue Hour, usable | 50.37 ms | 53.37 ms | 52.15 ms |
+| Direct visit to home, usable | 61.37 ms | 62.07 ms | 103.87 ms |
+| Blue Hour to home, usable | 28.90 ms | 32.00 ms | 37.90 ms |
+| Home to Blue Hour, usable | 36.90 ms | 32.00 ms | 36.00 ms |
 <!-- /headline -->
 
 These are medians. Both Bless servers use one production build. Edits pool 25 verified saves per engine. Browser sizes refer to the first direct visit to Blue Hour unless a direction is given. Page-specific means downloaded here and absent on a direct visit to home. Inline scripts are already in the document. Every downloaded resource was counted once in its phase and recompressed separately at gzip level 6. Small files can be sent uncompressed by the actual server. The numbers exclude HTTP headers.
 
-The native dev server took about one third as long to reach an interactive page. Every measured Bless edit in this run repainted in under 100 ms. **Next.js still won on the edit loop** by 16.25 ms at the median. It also reached a usable Blue Hour page sooner on a direct production visit. The time ranges overlap on that visit and on both navigations. Those checks span frame boundaries and have only five trials per direction.
+The native dev server took about one third as long to reach an interactive page. Every measured Bless edit in this run repainted in under 100 ms. **Next.js still won on the edit loop** by 16.27 ms at the median. Navigation was mixed. Bless reached a usable home page sooner when leaving Blue Hour, and Next.js led by 0.9 ms in the reverse direction. The ranges overlap on both direct visits and both navigations. These checks span frame boundaries and have only five trials per direction.
 
 Bless used 47.8% less external JavaScript initially. The Next control loaded all the JavaScript needed for both tested pages up front. It paid zero extra JS on the second page. Bless paid 172 or 175 more compressed bytes plus data. Bless used fewer total bytes on each measured transition. The smaller script hypothesis holds for the initial page and fails for the page-specific portion.
 
@@ -45,41 +45,41 @@ The following table gives p95 first-byte milliseconds. Both deltas compare Blood
 <!-- server -->
 | Work · clients | Blood | Node | Next | Δ first | Δ end | Lower p95 | CPU µs B / N |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ssr · 1 | 0.124 | 0.160 | 1.621 | -22.6% | -22.8% | 2/5 | 75.8 / 70.7 |
-| ssr · 32 | 2.457 | 2.498 | 27.066 | -1.6% | -1.6% | 2/5 | 57.6 / 45.4 |
-| json · 1 | 0.108 | 0.110 | 0.322 | -2.0% | -2.3% | 2/5 | 78.1 / 79.6 |
-| json · 32 | 1.721 | 2.134 | 9.682 | -19.4% | -19.0% | 4/5 | 42.4 / 32.2 |
-| static · 1 | 0.046 | 0.063 | 0.160 | -26.2% | -23.9% | 5/5 | 8.1 / 22.9 |
-| static · 32 | 1.407 | 1.431 | 2.833 | -1.7% | -1.8% | 1/5 | 8.0 / 17.4 |
-| wave · 1 | 0.047 | 0.066 | 0.168 | -29.4% | -27.0% | 5/5 | 9.2 / 24.4 |
-| wave · 32 | 1.887 | 1.823 | 2.513 | +3.5% | +3.5% | 1/5 | 8.4 / 18.3 |
-| hit · 1 | 0.151 | 0.119 | 1.670 | +26.5% | +23.6% | 1/5 | 95.0 / 76.5 |
-| hit · 32 | 2.757 | 2.795 | 30.808 | -1.3% | -1.4% | 2/5 | 52.5 / 45.8 |
-| miss · 1 | 0.159 | 0.131 | 1.839 | +21.0% | +18.0% | 2/5 | 102.2 / 77.6 |
-| miss · 32 | 2.773 | 2.788 | 29.881 | -0.5% | -0.5% | 4/5 | 63.9 / 69.1 |
+| ssr · 1 | 0.208 | 0.128 | 2.737 | +62.5% | +58.9% | 1/5 | 109.1 / 62.9 |
+| ssr · 32 | 3.103 | 2.891 | 29.418 | +7.3% | +7.3% | 2/5 | 69.0 / 46.7 |
+| json · 1 | 0.133 | 0.088 | 0.677 | +51.5% | +49.1% | 1/5 | 84.1 / 63.9 |
+| json · 32 | 1.882 | 2.004 | 9.942 | -6.1% | -5.7% | 3/5 | 43.5 / 41.5 |
+| static · 1 | 0.047 | 0.052 | 0.263 | -9.9% | -8.9% | 4/5 | 7.3 / 25.5 |
+| static · 32 | 1.626 | 1.482 | 2.758 | +9.7% | +9.6% | 3/5 | 8.5 / 17.3 |
+| wave · 1 | 0.054 | 0.062 | 0.345 | -12.7% | -11.9% | 3/5 | 9.5 / 21.6 |
+| wave · 32 | 2.832 | 2.573 | 2.973 | +10.1% | +10.0% | 3/5 | 9.9 / 19.1 |
+| hit · 1 | 0.234 | 0.170 | 2.261 | +37.8% | +34.4% | 2/5 | 103.2 / 108.6 |
+| hit · 32 | 2.866 | 2.961 | 37.724 | -3.2% | -3.3% | 4/5 | 53.2 / 46.3 |
+| miss · 1 | 0.212 | 0.158 | 2.616 | +33.6% | +30.3% | 2/5 | 120.6 / 88.2 |
+| miss · 32 | 3.192 | 3.374 | 37.322 | -5.4% | -5.4% | 3/5 | 74.1 / 67.7 |
 <!-- /server -->
 
 Fresh SSR requires a new UUID on the same URL, the exact ordered list, a working control and complete HTML. JSON has a separate changing value. Static is a 283-byte poster. Wave is a 10,121-byte graphic. Hit is a warm public loader result rendered into a fresh document. Miss uses a new key on each request. Next can persist cached data to disk and Bless keeps it in the renderer. Cache timings reflect both storage designs. Only the fresh SSR rows test the dynamic rendering hypothesis.
 
-See the [single-client and 32-client tables](evidence/bench/release/SUMMARY.md#production-http) for p50, p95, p99, completion, requests per second, errors, CPU, RSS and p95 ranges for every workload. All measured production processes count. Endpoint RSS can double-count shared mappings and miss short peaks. A core fully in use is 100%. Client validation runs outside these process trees and can cap throughput for very small files.
+See the [single-client and 32-client tables](evidence/bench/release-final/SUMMARY.md#production-http) for p50, p95, p99, completion, requests per second, errors, CPU, RSS and p95 ranges for every workload. All measured production processes count. Endpoint RSS can double-count shared mappings and miss short peaks. A core fully in use is 100%. Client validation runs outside these process trees and can cap throughput for very small files.
 
 ### How sensitive is this result?
 
-I retained every round. The host started with a one-minute load average of 12.85. The measured busy fraction including the harness, warmups and server ranged from 23.7% to 91.5% across the blocks, with a median of 44.8%. Other project loads were stopped. The last round was unusually slow on all three servers at 32 clients. The Next.js SSR p95 in that round reached 86.788 ms. No particular cause has been established.
+I retained every round. The host started with a one-minute load average of 10.41. The measured busy fraction including the harness, warmups and server ranged from 27.2% to 97.3% across the blocks, with a median of 62.7%. Other project loads were stopped. Round three was slowest on all three servers at 32 clients. The SSR p95 reached 4.915 ms on Blood, 7.105 ms on Node and 50.061 ms on Next.js. I could not isolate the cause. An [earlier 900,000-response candidate](evidence/bench/release/SUMMARY.md) had a slow fifth round. Its numbers stay separate because the compiler and development refresh behavior subsequently changed.
 
 These changes compare Blood with each control. “All five” compares the two median p95s. “Paired” takes the median of the five individual round ratios. “First four” drops the last round for both servers. The right column tries dropping each complete round once and shows the full range of results. The range describes sensitivity to the sample. It provides no confidence level.
 
 <!-- sensitivity -->
 | Fresh SSR p95 | Clients | Control | All five | Paired | First four | Drop any one |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| First byte | 1 | Node | -22.6% | +22.8% | +2.9% | -16.9% to +2.9% |
-| First byte | 1 | Next | -92.4% | -93.2% | -91.7% | -93.4% to -91.7% |
-| First byte | 32 | Node | -1.6% | +0.0% | +2.4% | -1.0% to +2.8% |
-| First byte | 32 | Next | -90.9% | -90.9% | -91.3% | -91.3% to -90.6% |
-| Complete | 1 | Node | -22.8% | +20.5% | +2.9% | -16.6% to +2.9% |
-| Complete | 1 | Next | -91.7% | -92.5% | -91.0% | -92.9% to -91.0% |
-| Complete | 32 | Node | -1.6% | -0.1% | +2.4% | -0.9% to +2.9% |
-| Complete | 32 | Next | -90.9% | -90.9% | -91.2% | -91.2% to -90.6% |
+| First byte | 1 | Node | +62.5% | +35.0% | +137.3% | +47.9% to +194.5% |
+| First byte | 1 | Next | -92.4% | -88.6% | -86.3% | -92.0% to -86.3% |
+| First byte | 32 | Node | +7.3% | +0.7% | +21.0% | +3.9% to +21.0% |
+| First byte | 32 | Next | -89.5% | -89.5% | -89.1% | -89.4% to -89.1% |
+| Complete | 1 | Node | +58.9% | +37.2% | +138.0% | +47.5% to +187.9% |
+| Complete | 1 | Next | -92.0% | -87.8% | -85.4% | -91.6% to -85.4% |
+| Complete | 32 | Node | +7.3% | +0.7% | +21.1% | +3.9% to +21.1% |
+| Complete | 32 | Next | -89.5% | -89.5% | -89.1% | -89.4% to -89.1% |
 <!-- /sensitivity -->
 
 ### What the native hop costs
@@ -91,18 +91,43 @@ Blood fresh SSR, in microseconds, shows p50 / p95 for each stage. Values are med
 <!-- phases -->
 | Clients | Route | Ingress | Setup | Load | Render | Handler |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 / 1 | 8 / 16 | 5 / 9 | 6 / 9 | 10 / 15 | 24 / 38 |
-| 32 | 0 / 0 | 858 / 1851 | 4 / 6 | 5 / 6 | 8 / 11 | 19 / 28 |
+| 1 | 0 / 2 | 12 / 28 | 7 / 22 | 7 / 12 | 12 / 24 | 29 / 65 |
+| 32 | 0 / 1 | 884 / 2072 | 4 / 8 | 5 / 8 | 9 / 16 | 19 / 36 |
 <!-- /phases -->
 
-Route includes request validation. Ingress includes the private socket, parsing in Node and any wait for the renderer. Setup overlaps module loading with constructing a Web Request. The handler already includes setup, load and render. The figures do not add up to client latency. The reply path, kernel buffering and client scheduling lack separate clocks. A zero can mean less than a microsecond. Neither the full client residual nor the entire queue is attributable to Blood.
+Route includes request validation. Ingress includes the private socket, parsing in Node and any wait for the renderer. Setup overlaps module loading with constructing a Web Request. The handler already includes setup, load and render. The figures do not add up to client latency. The stock trace has no separate clock for the reply path. A zero can mean less than a microsecond.
+
+### Two directions of the private socket
+
+A [separate measurement](evidence/bench/hop-final/run.json) correlated 65,536 timed requests using the same 100-page fixture, a temporary instrumented listener and an instrumented Node worker. The [raw series](evidence/bench/hop-final/samples.json.gz) also includes the control. Each of eight rounds alternated the stock and instrumented pairs, with 512 warmups and 4,096 timed requests per block. All 131,072 timed HTML responses passed. The table gives medians of block p50 / p95, in microseconds.
+
+<!-- hops -->
+| Clients | Route | Into Node | Node to end | Back to Blood | Check reply | Browser socket | Dispatch to first send |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.63 / 1.44 | 8.31 / 15.92 | 29.31 / 53.98 | 8.35 / 14.71 | 0.71 / 1.04 | 2.83 / 7.71 | 50.46 / 94.31 |
+| 32 | 0.52 / 0.94 | 923.46 / 1895.33 | 23.87 / 31.98 | 8.67 / 20.65 | 0.67 / 0.90 | 2.69 / 7.58 | 960.85 / 1937.50 |
+<!-- /hops -->
+
+At one client, the journey in each direction took about 8 µs at the median. At 32 clients most elapsed time before the first write fell between dispatch and the Node request event. That interval includes scheduling, queueing, HTTP parsing and socket work. The return interval starts just before `res.end` and ends just after Blood’s first successful read. The browser socket column measures the first send call. The kernel can still buffer data. The final column measures the entire interval directly, so summing column percentiles would be misleading.
+
+The [probe](native/experiments/hops.mjs) adds clock reads, in-memory recording and three digits to a private header. Client p95 moved from 0.142 to 0.144 ms at one client and from 2.228 to 2.073 ms at 32. Small effects are sensitive to measurement. These times help locate the wait and do not enter the release rankings.
 
 ### Focused native repeat
 
+The main comparison missed the under-5% SSR overhead target at both loads. To narrow the uncertainty, a [separate run on the same release](evidence/bench/native-final/SUMMARY.md) tested just the two listeners for 16 rounds. Each block discarded 1,024 warmups and measured 10,000 requests. All 1,280,000 timed responses passed. Columns show first-byte p95 in ms, ratios of medians, the median paired change, completion p95 change, count of rounds where Blood led, and CPU per request.
+
 <!-- native -->
+| Work · clients | Blood | Node | Δ first | Δ paired | Δ end | Lower p95 | CPU µs B / N |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ssr · 1 | 0.136 | 0.109 | +24.8% | +25.0% | +24.2% | 2/16 | 91.0 / 73.9 |
+| ssr · 32 | 2.957 | 2.825 | +4.7% | -0.1% | +4.6% | 8/16 | 71.7 / 56.0 |
+| static · 1 | 0.042 | 0.056 | -24.6% | -28.7% | -23.7% | 16/16 | 7.8 / 23.9 |
+| static · 32 | 1.189 | 1.247 | -4.6% | -3.8% | -4.7% | 14/16 | 7.8 / 23.0 |
 <!-- /native -->
 
-**Keep the native path for direct file delivery.** For a single client it had lower p95 on both files in every round, and both concurrency levels used substantially less process-tree CPU per file. At 32 clients, the larger graphic’s median p95 favored Node. For fresh SSR the ratios of medians cleared the under-5% overhead target, but Blood won just two of five individual rounds at each concurrency and used more CPU per render. The dynamic ranking is too sensitive to justify a native speed claim. For dynamic-only workloads the single-process Node adapter is the simpler default to operate. The CLI continues to default to Blood so it is always clear when that integration is being tested.
+**Keep the native path for direct file delivery.** The small poster had lower p95 on Blood in all 16 single-client rounds and 14 of 16 rounds at 32 clients. Both concurrency levels used about a third of Node’s process-tree CPU per file. This benefit has limits. Both files favored Node on median p95 at 32 clients in the shorter three-way run.
+
+**The native SSR target remains open.** At one client Blood added about 27 µs to p95 in the repeat. At 32 clients the ratio of medians cleared 5% narrowly, but the two paths split the rounds evenly and Blood cost more CPU per render. The smaller experiment and the larger one disagree on the 5% cutoff. For dynamic-only workloads the single-process Node adapter is simpler to operate. The CLI defaults to Blood and never silently changes engine.
 
 The [separate seven-round run](evidence/bench/native-cost/SUMMARY.md) on the earlier runtime covered 560,000 timed responses. Native fresh SSR p95 was about 3% above direct Node at one client and 6% above at 32. [Three paired native experiments](native/experiments/README.md) removed the local static response branch and sent the same file through the renderer. For one client, keeping the file in Blood cut p95 by 11–45% across the two files and three runs. Results at 32 clients changed direction. An earlier [first wire proof](evidence/first/README.md) used new connections, tiny samples and a serial listener. It is preserved only as an integration milestone.
 
@@ -157,6 +182,8 @@ Use [the setup instructions](START-HERE.md) to install both locks once. Close co
 npm run bench -- --samples=5000 --warmup=512 --label=my-release
 node bench/audit.mjs evidence/bench/my-release
 node bench/compare.mjs evidence/bench/my-release
+npm run bench -- --only=http --engines=blood,node --workloads=ssr,static --trials=16 --samples=10000 --warmup=1024 --label=my-native
+node bench/audit.mjs evidence/bench/my-native
 ```
 
 The [method](bench/README.md) covers how visits, edits, fresh values and matching styles are validated. Both apps use React and React DOM 19.3.1 and TypeScript 6.0.3. The pinned stable Next.js 16.5.3 App Router also uses its bundled React 19.3.0-canary-89d7b2b4-20261123. Its server-component wire format and generated type checks are part of the control. Bless uses ordinary SSR plus hydration. Link data prefetch is disabled in the comparison. Node 22.18.0, npm 10.9.3, Chrome 159.0.8154.113 and the Blood 0.0.19 listener were used here. One fixture on loopback cannot predict performance on another application or network.
@@ -168,10 +195,14 @@ Development starts time process launch through the same first browser response a
 For independent checks of saved tables, samples and the exact historical pair, use the commands below in the Git checkout. The last command generates fresh evidence from two historical local archives. Never run a second load test alongside it.
 
 ```sh
-node bench/audit.mjs evidence/bench/release
+node bench/audit.mjs evidence/bench/release-final
+node bench/audit.mjs evidence/bench/native-final
+node native/experiments/hops.mjs hop-final audit
 node bench/score.mjs
 node bench/response-pairs.mjs response-alternating audit
 node tools/audit-soak.mjs
 node native/experiments/audit.mjs
 node bench/response-pairs.mjs my-pair 1681b7f 557dfa9
 ```
+
+To collect new socket timings on macOS arm64, install the [pinned compiler](native/README.md) with `native/setup.sh`. Run `node native/experiments/hops.mjs my-hops collect` and `node native/experiments/hops.mjs my-hops audit`. The compiler is only needed to build the disposable probe.

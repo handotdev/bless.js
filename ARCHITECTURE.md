@@ -101,6 +101,8 @@ The [measured example](evidence/explain/detail.txt) separates build metadata fro
 
 Reply sizes come from the actual HTML or data response. The body count is bytes handed to the transport after negotiated compression, excluding HTTP headers. HEAD sends zero body bytes. The decoded representation includes the loader result. Public JSON counts its representation before embedding or escaping. Do not sum these values. The handler span ends before page compression and transfer, or at the first successful read for a streamed API. A handler deadline records a 504 and the unfinished phase even when application code never settles.
 
+[A separate probe](BENCHMARKS.md#two-directions-of-the-private-socket) pairs native and JavaScript clocks to measure the return path on the benchmark fixture. It records the first socket write separately from the Node handler. Production omits that instrumentation. Use the local trace to find where a specific request waited, and the controlled comparison to understand the overhead of working across processes.
+
 ## Operating boundary
 
 | Part | Current contract |

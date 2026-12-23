@@ -19,9 +19,9 @@ npm run dev -- --port 3001
 
 Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change “Hello” in `app/page.tsx`. Both stars should stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
-**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.128 s versus 3.272 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
+**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.123 s versus 3.567 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
-**Biggest weakness** · Blood is experimental. It serves small files efficiently, but React still runs in a separate process in production. The private hop costs CPU and its latency varies. I’d use this [local alpha](VERIFICATION.md) for a new prototype. I’d keep it off the public internet.
+**Biggest weakness** · Blood is experimental. It serves small files efficiently, but sending React work to another process costs CPU. [In 16 rounds](BENCHMARKS.md#focused-native-repeat), one client waited 0.136 ms for fresh HTML at p95 versus 0.109 ms through direct Node. I’d use this [local alpha](VERIFICATION.md) for a prototype and keep it off the public internet.
 
 ## Go one step further
 

@@ -52,16 +52,19 @@ try {
   step('Explain one real page and diagnose a heavy import',['tools/explain-proof.mjs'])
   step('Shop keyboard, touch, session and accessibility checks',['tools/shop-test.mjs'])
   step('Documentation site, code examples and screenshots',['tools/docs-test.mjs'])
+  step('Match package, README, browser, native and Docker evidence',['tools/check-release.mjs'])
+  step('Check the project guides and relative links',['tools/check-guides.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
+  step('Recompute both private socket directions',['native/experiments/hops.mjs','hop-final','audit'])
   step('Recompute sustained traffic and edit retention',['tools/audit-soak.mjs'])
   step('Recompute navigation paths and deferred bytes',['tools/audit-sections.mjs'])
   step('Recompute paired API and unchanged SSR trials',['bench/response-pairs.mjs','response-alternating','audit'])
   for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery',
     'response-before','response-direct','release','release-final','native-final']) {
     const dir='evidence/bench/'+label
-    if (existsSync(join(dir,'SUMMARY.md'))) step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
+    step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }
-  if (existsSync('evidence/bench/release-final/SUMMARY.md')) step('Check measured tables and runtime identity',['bench/score.mjs'])
+  step('Check measured tables and runtime identity',['bench/score.mjs'])
   report.passed=true
 } finally {
   report.finished=new Date()
