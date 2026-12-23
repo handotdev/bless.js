@@ -263,9 +263,11 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     const info = { build: manifest.id, route: route.browser, index: manifest.index }
     if (changes) info.edit = changes.id
     const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
+    const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
     if (navigation(req)) {
       record(200)
-      return json(req, res, 200, snapshot)
+      traced.reply = { ...json(req, res, 200, snapshot), dataBytes }
+      return
     }
     phase = 'render'
     const before = phaseStart = performance.now()
@@ -273,7 +275,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     const html = htmlDocument(markup, snapshot, manifest, route)
     renderMs = performance.now() - before
     record(200)
-    return send(req, res, 200, html)
+    traced.reply = { ...send(req, res, 200, html), dataBytes }
   } catch (error) {
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return

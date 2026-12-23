@@ -8,7 +8,7 @@ export async function load({ params, request, headers }: LoadContext<"slug">) {
   const version = ++sequence
   if (params.slug === "slow") await setTimeout(180, null, { signal: request.signal })
   if (params.slug === "private") headers.append("Set-Cookie", "visitor=" + version)
-  return { version, slug: params.slug, visitor: request.headers.get("cookie") ?? "anonymous" }
+  return { version, slug: params.slug, visitor: request.headers.get("cookie") ?? request.headers.get("tenant-id") ?? "anonymous" }
 }
 
 export default function Archive({ data }: PageProps<typeof load>) {

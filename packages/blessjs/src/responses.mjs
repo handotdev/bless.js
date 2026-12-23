@@ -21,17 +21,21 @@ export function send(req, res, status, text, type = 'text/html; charset=utf-8') 
   res.setHeader('Content-Type', type)
   if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
   let body = Buffer.from(text)
+  const decodedBytes = body.length
+  let encoding = 'identity'
   if (body.length >= 1024 && acceptsGzip(req.headers['accept-encoding'])) {
     body = gzipSync(body, { level: 4 })
+    encoding = 'gzip'
     res.setHeader('Content-Encoding', 'gzip')
   }
   res.statusCode = status
   res.setHeader('Content-Length', body.length)
   res.end(req.method === 'HEAD' ? undefined : body)
+  return { decodedBytes, encoding, bodyBytes:req.method==='HEAD' ? 0 : body.length }
 }
 
 export function json(req, res, status, value) {
-  send(req, res, status, typeof value === 'string' ? value : JSON.stringify(value), 'application/json; charset=utf-8')
+  return send(req, res, status, typeof value === 'string' ? value : JSON.stringify(value), 'application/json; charset=utf-8')
 }
 
 export async function webResponse(req, res, response, record) {

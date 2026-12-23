@@ -1,13 +1,20 @@
 // An opted-in loader may use its URL, path parameters and abort signal.
 // Identity-bearing requests take the fresh path. Shared loaders receive a
 // headerless Request, and no response with application headers is ever stored.
+const anonymous = new Set([
+  'host','accept','accept-encoding','accept-language','cache-control','pragma','user-agent',
+  'referer','priority','dnt','sec-gpc','upgrade-insecure-requests','sec-ch-ua','sec-ch-ua-mobile',
+  'sec-ch-ua-platform','sec-fetch-dest','sec-fetch-mode','sec-fetch-site','sec-fetch-user'
+])
 export function privacyReason(headers) {
   if (headers.has('cookie')) return 'Cookie'
   if (headers.has('authorization') || headers.has('proxy-authorization')) return 'Authorization'
   if (headers.has('range')) return 'Range'
-  if (/\b(?:no-cache|no-store)\b/i.test(headers.get('cache-control') || '')) return 'request cache control'
-  for (const [key] of headers)
-    if (key.startsWith('x-') || key === 'forwarded') return 'custom request headers'
+  if (/\b(?:no-cache|no-store|max-age\s*=\s*0)\b/i.test(headers.get('cache-control') || '') ||
+      /\bno-cache\b/i.test(headers.get('pragma') || '')) return 'request cache control'
+  // Identity conventions are open-ended. A header outside this small set
+  // always takes the private path, regardless of its name or prefix.
+  for (const [key] of headers) if (!anonymous.has(key)) return 'custom request headers'
   return null
 }
 

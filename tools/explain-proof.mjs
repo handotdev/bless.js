@@ -43,14 +43,24 @@ try {
       await wait(80)
       return response
     }
-    await visit(path)
+    const html = await visit(path,{headers:{'accept-encoding':'gzip'}})
     const miss=snapshot('detail')
     assert.equal(miss.observed.reuse.decision,'miss')
     assert.ok(miss.observed.timings.render>=0)
-    await visit(path,{headers:header})
+    assert.equal(miss.observed.reply.encoding,'gzip')
+    assert.equal(miss.observed.reply.bodyBytes,Number(html.headers.get('content-length')))
+    assert.ok(miss.observed.reply.decodedBytes>miss.observed.reply.bodyBytes)
+    const response=await server.get(path,{headers:{...header,'accept-encoding':'identity'}})
+    const raw=await response.text()
+    await wait(80)
     const hit=snapshot('hit')
     assert.equal(hit.observed.reuse.decision,'hit')
     assert.equal(hit.observed.timings.render,null)
+    assert.deepEqual(hit.observed.reply,{bodyBytes:Buffer.byteLength(raw),encoding:'identity',
+      decodedBytes:Buffer.byteLength(raw),dataBytes:Buffer.byteLength(JSON.stringify(JSON.parse(raw).data))})
+    assert.equal(hit.observed.reply.dataBytes,miss.observed.reply.dataBytes)
+    await visit(path,{method:'HEAD'})
+    assert.equal(explain(temp,path).observed.reply.bodyBytes,0)
     const secret=path+'?person=DONT_PRINT'
     await visit(secret,{headers:{Cookie:'session=DONT_PRINT'}})
     const before=digest(logs)
@@ -90,6 +100,6 @@ try {
     const html = await (await after.get(path)).text()
     assert.ok(html.includes(lines['Blue Hour'.length]))
   } finally { await after.stop() }
-  console.log('  ✓ Build-only, HTML miss, navigation hit, private bypass, static file, methods and no replay')
+  console.log('  ✓ Build-only, gzip HTML miss, identity navigation hit, actual bytes, private bypass, static file, methods and no replay')
   console.log('  ✓ Found @fixture/liner-notes via lib/notes.ts (+%d B total route gzip)',change.gzipDeltaBytes)
 } finally { rmSync(temp,{recursive:true,force:true}) }

@@ -119,14 +119,15 @@ export function formatExplanation({ build: b, observed: t }) {
     }
   }
   lines.push(`  Policy   ${b.cache.seconds ? 'Public data for ' + b.cache.seconds + 's · full URL · change cache in ' + b.file : b.cache.policy}`)
-  if (b.cache.seconds) lines.push('           Identity headers and loader response headers bypass sharing.')
+  if (b.cache.seconds) lines.push('           Cookies, unusual headers and loader response headers bypass sharing.')
   lines.push('')
   if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
   else {
     const m = t.timings
     if (m.compilation != null) lines.push(`FIRST USE  ${ms(m.compilation)} compiling in dev · included in handler`)
     lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}${t.interrupted?' · stream interrupted':''}`,
-      `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
+      `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's TTL at response' : ''}`,
+      ...(t.reply ? [`  Reply    ${bytes(t.reply.bodyBytes)} body (${t.reply.encoding}) · ${bytes(t.reply.decodedBytes)} decoded · ${bytes(t.reply.dataBytes)} public JSON`] : []),
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
       '  Handler includes setup, load or cache wait, and render. Do not add the rows.',

@@ -34,7 +34,8 @@ test('public cache coalesces 32 observers, respects full keys, bypasses identity
   assert.equal(results.filter(r=>r.decision==='coalesced').length,31)
   assert.equal((await cache.read(url,3,request(),load)).decision,'hit')
   assert.equal((await cache.read(url+'?q=Z',3,request(),load)).json,'2')
-  for (const headers of [{Cookie:'a=1'},{Authorization:'A'},{Range:'A'},{'X-User':'a'},{'Cache-Control':'no-cache'}])
+  for (const headers of [{Cookie:'a=1'},{Authorization:'A'},{Range:'A'},{'X-User':'a'},{'Cache-Control':'no-cache'},
+    {'Tenant-Id':'value'},{'Client-Cert':'value'},{Forwarded:'for=test'},{Pragma:'no-cache'},{'Cache-Control':'max-age=0'}])
     assert.equal((await cache.read(url,3,request(headers),load)).decision,'bypass')
   now = 3000
   assert.equal((await cache.read(url,3,request(),load)).reason,'expired')

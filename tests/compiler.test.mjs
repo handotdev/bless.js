@@ -186,6 +186,8 @@ test('aliases, mixed declarations, named re-export and side-effect imports have 
   assert.throws(()=>splitPage('export function load(){return 1}; export default function Page(){return <h2>{load as any}<\/h2>}'), /browser expression uses load/)
   assert.throws(()=>splitPage('export const cache = {seconds: 0};export default ()=>null'), /1 to 86400/)
   assert.throws(()=>splitPage('export const cache = {seconds: 10};export default ()=>null'), /needs an exported load/)
+  assert.throws(()=>splitPage('export function cache(){};export default ()=>null'), /Declare export const cache/)
+  assert.throws(()=>splitPage('export class load{};export default ()=>null'), /exported load function/)
 })
 
 test('client module graph catches transitive .server access with file, source position, chain and repair', async t => {

@@ -81,6 +81,8 @@ export function splitPage(source, filename = 'page.tsx') {
     } else if (['FunctionDeclaration', 'ClassDeclaration'].includes(decl.type)) {
       units.add(decl)
       if (named && reserved.has(decl.id?.name)) {
+        if (decl.id.name === 'cache') fail(decl,'Declare export const cache = { seconds: 60 } directly in this page.')
+        if (decl.type === 'ClassDeclaration') fail(decl,'Use an exported load function for data, with a default React component.')
         exported.add(decl.id.name)
         serverRoots.add(decl)
       } else if (named || statement.type === 'ExportDefaultDeclaration') clientRoots.add(decl)

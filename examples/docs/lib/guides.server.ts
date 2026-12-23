@@ -37,7 +37,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Keep a layout", text:[
       "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Bless supplies the HTML document. Put a `title` element in the page.",
-      "Use `Link` from `blessjs` for pages. It renders an ordinary anchor. Modified clicks open normally. Unmodified clicks fetch the route code and loader result together. Browser history restores scroll. Keep important page state in the URL."
+      "Use `Link` from `blessjs` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
       "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Other methods get 405 with Allow."
@@ -71,7 +71,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.record,"app/records/[slug]/page.tsx")] },
     { title:"Opt into public data", text:[
       "Declare a literal `cache` object directly beside `load` with an integer duration from 1 to 86,400 seconds. A single renderer shares the validated result by route and complete request URL, including origin and query order. It still renders HTML for each visit.",
-      "A shared loader gets a headerless Request. Cookie, Authorization, Range, X-prefixed or Forwarded headers and explicit no-cache or no-store requests bypass reuse. Setting response headers prevents storage. Never opt in when data depends on identity, language, location or mutable globals. TypeScript cannot infer that contract."
+      "A shared loader gets a headerless Request. Cookie, Authorization, Range and any header outside a small set of ordinary browser headers bypass reuse. Explicit no-cache, no-store or max-age=0 also bypass reuse. Setting response headers prevents storage. Never opt in when data depends on identity, language, location or mutable globals. TypeScript cannot infer that contract."
     ] },
     { title:"Refresh the catalog", text:[
       "Import `invalidate` from `blessjs/server` and call `invalidate()` in the API handler after a successful write. This clears all public entries in that renderer. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
@@ -83,17 +83,18 @@ const pages: Record<string,Section[]> = {
       "Run the shop from the Bless checkout. Request `/records/blue-hour` in your browser. In another terminal at the checkout root, inspect the page. Include the same query string if there was one."
     ], examples:[shell("npm run inspect -- /records/blue-hour\nnpm run --silent inspect -- /records/blue-hour --json")] },
     { title:"Read build facts first", text:[
-      "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. A static path shows file facts.",
+      "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. Large route maps can have deferred sections. A static path shows file facts.",
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
     { title:"Then read the observation", text:[
-      "A matching observation shows the most recent completed handler for the exact request target and build. Empty means there was no matching local trace. The command never sends a request. It stores no raw query, body or cookie.",
+      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Bless stores no raw query, body or cookie. Inspecting a trace never sends a request.",
       "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
-      "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs."
+      "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
     { title:"Fix a broken edit", text:[
       "Read the terminal for file and line. A server-only import error includes the chain. Move access into `load` and pass public data to the component. For a route conflict, change a literal segment. For an unexpected loader failure, verify the data source and JSON shape.",
-      "Save again to retry. A failed production build keeps the previous release. Unexpected production errors omit source locations, exception text and stack traces."
+      "Save again to retry. A failed production build keeps the previous release. Unexpected production errors omit source locations, exception text and stack traces.",
+      "Above 32 routes, dev compiles pages and handlers on first use. Their first visit can take longer and discover an import error. Explain marks unvisited routes as uncompiled. A production build always checks the whole app."
     ] }
   ],
   "/deployment":[
