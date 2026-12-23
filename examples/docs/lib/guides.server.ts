@@ -13,7 +13,7 @@ const pages: Record<string,Section[]> = {
       "Use a new or empty directory. The generator unpacks the local framework and installs the starter’s locked dependencies. The offline option keeps this step local."
     ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
     { title:"Make the first change", text:[
-      "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change “Hello” to “Welcome” and save. Both stars should stay. Changing the order of hooks can reset state.",
+      "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay. Changing the order of hooks can reset state.",
       "If the shop is using port 3000, run `npm run dev -- --port 3001` in your new app. The terminal prints the active engine and address."
     ] },
     { title:"Add your first route", text:[

@@ -111,7 +111,7 @@ export default function Shows({data}: PageProps<typeof load>) {
     await add.click()
     await tab.getByText('✦ 2',{exact:true}).waitFor()
     check('dev')
-    js('const fs=require("node:fs"),file="app/page.tsx";fs.writeFileSync(file,fs.readFileSync(file,"utf8").replace("Hello,","Welcome,"))')
+    js('const fs=require("node:fs"),file="app/page.tsx";fs.writeFileSync(file,fs.readFileSync(file,"utf8").replace("Hello","Welcome"))')
     try {
       await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
     } catch(error) {
@@ -122,6 +122,7 @@ export default function Shows({data}: PageProps<typeof load>) {
       throw error
     }
     assert.equal(await tab.locator('button span').innerText(),'✦ 2')
+    assert.equal(await tab.title(),'Welcome, world. · Bless')
     check('edit')
     const write=()=>js('const fs=require("node:fs");fs.mkdirSync("app/shows/[city]",{recursive:true});fs.writeFileSync(process.argv[1],process.argv[2])',file,pageSource)
     write()

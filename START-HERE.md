@@ -17,7 +17,7 @@ cd my-app
 npm run dev -- --port 3001
 ```
 
-Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change “Hello” in `app/page.tsx`. Both stars should stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
+Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title update. Both stars stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
 **Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.123 s versus 3.567 s for Next.js on this Mac. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 

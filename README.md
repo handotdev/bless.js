@@ -16,7 +16,7 @@ cd my-app
 npm run dev
 ```
 
-Open [the app](http://127.0.0.1:3000). Add two stars. Edit the greeting in `app/page.tsx` and save. Compatible edits keep component state. Keep the dev server running while you add the page below. Use `npm run dev -- --port 3100` if port 3000 is busy. Run `npm run check` to check just the types. To serve a production build, stop dev with Ctrl-C and run `npm run build && npm start`.
+Open [the app](http://127.0.0.1:3000). Add two stars. Change `greeting` from `"Hello"` to `"Morning"` in `app/page.tsx` and save. The heading and tab title change together. Both stars stay. Keep the dev server running while you add the page below. Use `npm run dev -- --port 3100` if port 3000 is busy. Run `npm run check` to check just the types. To serve a production build, stop dev with Ctrl-C and run `npm run build && npm start`.
 
 ## Add a page
 

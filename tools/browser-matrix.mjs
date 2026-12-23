@@ -72,7 +72,7 @@ async function exercise() {
     build(shop,env,bin)
     const source=join(app,'app/page.tsx')
     const starter=text(source)
-    const changed=starter.replace('Hello, <em>world.','New, <em>world.')
+    const changed=starter.replace('Hello','New')
     assert.notEqual(starter,changed)
     for (const name of browsers) {
       const instance=await pw[name].launch({headless:true,env:{...env,TMPDIR:dir}})
@@ -100,6 +100,7 @@ async function exercise() {
           writeFileSync(source,code)
           for(const {tab,row} of views){
             await tab.getByRole('heading',{name:heading,exact:true}).waitFor()
+            assert.equal(await tab.title(),heading+' · Bless')
             assert.equal(await tab.locator('button span').innerText(),'✦ 2')
             assert.equal(await tab.evaluate(()=>window._visit),'same document')
             row.steps.push(kind)
