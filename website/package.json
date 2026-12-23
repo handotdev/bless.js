@@ -1,0 +1,25 @@
+{
+  "name": "bless-landing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bless dev",
+    "build": "bless build",
+    "export": "npm run build && node scripts/export.mjs",
+    "start": "bless start",
+    "check": "tsc --noEmit",
+    "explain": "bless explain"
+  },
+  "dependencies": {
+    "blessjs": "file:../artifacts/blessjs-0.1.0-alpha.1.tgz",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
