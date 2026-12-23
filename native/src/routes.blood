@@ -1,0 +1,137 @@
+namespace bless
+
+// IDs and patterns arrive sorted from the same manifest as the browser and Node
+// matcher. Native routing never sees application source paths or loader values.
+priv struct Pattern {
+    id: str,
+    parts: Vec<str>,
+}
+
+pub struct Routes {
+    literal: Map<str, str>,
+    files: Map<str, StaticFile> = Map.new(),
+    dynamic: Vec<Pattern>,
+    assets: str = "",
+    dev: bool = false,
+}
+
+pub fn hex_digit(b: u8) -> u8 {
+    if b >= '0' && b <= '9' { return b - '0' }
+    if b >= 'a' && b <= 'f' { return b - 'a' + 10 }
+    if b >= 'A' && b <= 'F' { return b - 'A' + 10 }
+    255
+}
+
+priv fn forbidden(b: u8) -> bool {
+    b < 32 || b == 127 || b == '\\'
+}
+
+// Empty means invalid. A valid root always stays "/". Decode exactly once
+// before matching, preserving literal '+' in paths and rejecting encoded '/'.
+pub fn pathname(target: str) -> str {
+    if target.len() == 0 || target.byte(0) != '/' { return "" }
+    let end = target.find("?") ?? target.len()
+    let bytes = std.bytes.Bytes.with_capacity(end)
+    let i: u64 = 0
+    while i < end {
+        let b = target.byte(i)
+        if b == '%' {
+            if i + 2 >= end { return "" }
+            let hi = hex_digit(target.byte(i + 1))
+            let lo = hex_digit(target.byte(i + 2))
+            if hi > 15 || lo > 15 { return "" }
+            b = hi * 16 + lo
+            if b == '/' { return "" }
+            i += 2
+        }
+        if forbidden(b) { return "" }
+        bytes.push_byte(b)
+        i += 1
+    }
+    let path = bytes.to_str() ?? ""
+    if path.contains("//") || path.contains("/./") || path.contains("/../") ||
+        path.ends_with("/.") || path.ends_with("/..") { return "" }
+    if path.len() > 1 && path.ends_with("/") {
+        return path[0..path.len() - 1].clone()
+    }
+    path
+}
+
+priv fn valid_id(id: str) -> bool {
+    if id.is_empty() || id.len() > 128 { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') ||
+            (b >= '0' && b <= '9') || b == '_' || b == '-') { return false }
+    }
+    true
+}
+
+pub fn parse_routes(text: str) -> Option<Routes> {
+    let result = Routes { literal: Map.new(), dynamic: [] }
+    for line in text.lines() {
+        if !line.is_empty() {
+            let fields = line.split("\t")
+            if fields.len() < 3 || !valid_id(fields[0]) || !fields[2].starts_with("/") { return .None }
+            let kind = fields[1].clone()
+            let path = fields[2].clone()
+            if kind == "dev" { result.dev = true }
+            if kind == "asset" && path == "/_bless/*" {
+                result.assets = fields[0].clone()
+            } else if (kind == "page" || kind == "api") && path.contains("[") {
+                result.dynamic.push(Pattern { id: fields[0].clone(), parts: path.split("/") })
+            } else if kind == "page" || kind == "api" || kind == "public" || kind == "asset" || kind == "dev" {
+                result.literal.insert_str_view(path, fields[0].clone())
+            } else { return .None }
+        }
+    }
+    .Some(move result)
+}
+
+priv fn matches(rule: Pattern, parts: Vec<str>) -> bool {
+    if rule.parts.len() != parts.len() { return false }
+    for i in 0..parts.len() {
+        if !(rule.parts[i].starts_with("[") && rule.parts[i].ends_with("]")) && rule.parts[i] != parts[i] {
+            return false
+        }
+    }
+    true
+}
+
+pub fn choose(routes: Routes, path: str) -> str {
+    if routes.literal.lookup_str(path) is .Some(id) { return id }
+    if path.starts_with("/_bless/") {
+        if path == "/_bless/dev" { return "" }
+        return routes.assets.clone()
+    }
+    if path == "/" || path == "/_bless" { return "" }
+    let parts = path.split("/")
+    for rule in routes.dynamic {
+        if matches(rule, parts) { return rule.id.clone() }
+    }
+    ""
+}
+
+test "path decoding is single-pass and segment preserving" {
+    assert pathname("/records/%62lue-hour/?q=bing") == "/records/blue-hour"
+    assert pathname("/%252F") == "/%2F"
+    assert pathname("/%C3%A9") == "/é"
+    assert pathname("/a+b") == "/a+b"
+    assert pathname("/") == "/"
+    assert pathname("/?q=/") == "/"
+    for bad in ["", "a", "//", "/a//", "/a/.", "/%2e%2E/a", "/%2f", "/%5C", "/%", "/%g0", "/%00", "/%ff"] {
+        assert pathname(bad) == ""
+    }
+}
+
+test "literal, dynamic and reserved manifest routes" {
+    let table = parse_routes("r1\tpage\t/records/[slug]\nr2\tpage\t/records/new\n__assets\tasset\t/_bless/*\nr0\tpage\t/\n")
+    let .Some(routes) = table else { assert false; return }
+    assert choose(routes, "/records/new") == "r2"
+    assert choose(routes, "/records/blue-hour") == "r1"
+    assert choose(routes, "/records/blue-hour/more") == ""
+    assert choose(routes, "/_bless/dev") == ""
+    assert choose(routes, "/_bless/app.js") == "__assets"
+    assert choose(routes, "/") == "r0"
+    assert parse_routes("x\n").is_none()
+}

@@ -1,0 +1,363 @@
+namespace bless
+
+// All I/O is level-triggered and nonblocking. A client owns at most one
+// upstream socket, reused serially. Registrations carry a connection sequence
+// number rather than an OS descriptor, which can be recycled before a batch ends.
+pub const REQUEST: u8 = 0
+pub const UPLOAD: u8 = 1
+pub const WAIT: u8 = 2
+pub const STREAM: u8 = 3
+pub const COMPLETE: u8 = 4
+pub const CLOSING: u8 = 5
+pub const READABLE: u8 = 1
+pub const WRITABLE: u8 = 2
+pub const DEADLINE: u64 = 10000000000
+pub const SLAB: u64 = 32768
+pub const CLIENT_LIMIT: u64 = 256
+
+pub struct Connection {
+    key: u64,
+    browser: i32,
+    upstream: i32 = -1,
+    front_watch: u8 = 0,
+    back_watch: u8 = 0,
+    phase: u8 = REQUEST,
+    deadline: u64,
+    scan: u64 = 0,
+    request: RequestHead = RequestHead {},
+    reply: ReplyHead = ReplyHead {},
+    chunks: ChunkReader = ChunkReader {},
+    inbuf: std.bytes.Bytes = std.bytes.Bytes.new(),
+    body: std.bytes.Bytes = std.bytes.Bytes.new(),
+    to_node: std.bytes.Bytes = std.bytes.Bytes.new(),
+    to_client: std.bytes.Bytes = std.bytes.Bytes.new(),
+    sent: u64 = 0,
+    interim: u64 = 0,
+    route_ns: u64 = 0,
+}
+
+pub struct Runtime {
+    socket: str,
+    manifest: str,
+    routes: Routes,
+    inode: u64,
+    stamp: i64,
+    draining: bool = false,
+}
+
+pub fn read_manifest(path: str) -> Routes needs { std.sys.Fs } fails { std.sys.IoError } {
+    let raw = std.sys.Fs.read_text(path) ?? ""
+    if raw.is_empty() { fail std.sys.io(.Invalid, "empty or unreadable route manifest") }
+    let .Some(routes) = parse_routes(raw) else { fail std.sys.io(.Invalid, "invalid route manifest") }
+    preload(mut routes, raw)?
+    routes
+}
+
+priv fn refresh(mut runtime: Runtime) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if runtime.routes.dev {
+        let stat = std.sys.Fs.stat(runtime.manifest)?
+        if runtime.stamp != stat.modified.ns || runtime.inode != stat.inode {
+            runtime.routes = read_manifest(runtime.manifest)?
+            runtime.stamp = stat.modified.ns
+            runtime.inode = stat.inode
+        }
+    }
+}
+
+priv fn interest(flags: u8) -> std.sys.Interest {
+    if flags == READABLE { return std.sys.Interest.of(.Readable) }
+    if flags == WRITABLE { return std.sys.Interest.of(.Writable) }
+    std.sys.Interest.of(.Readable).with(.Writable)
+}
+
+priv fn change(mut p: std.sys.Poller, fd: i32, token: u64, mut previous: u8, next: u8)
+        needs { std.sys.Poll } fails { std.sys.IoError } {
+    if previous == next { return }
+    let id = std.sys.Token { raw: token }
+    if next == 0 {
+        std.sys.Poll.deregister(mut p, fd)?
+    } else if previous == 0 {
+        std.sys.Poll.register(mut p, fd, id, interest(next))?
+    } else {
+        std.sys.Poll.modify(mut p, fd, id, interest(next))?
+    }
+    previous = next
+}
+
+pub fn arm(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll } fails { std.sys.IoError } {
+    let blocked = c.phase != WAIT && c.to_client.len() > 0
+    let mask = if blocked { READABLE + WRITABLE } else { READABLE }
+    change(mut p, c.browser, c.key, mut c.front_watch, mask)?
+    if c.upstream >= 0 {
+        let flags = if c.to_node.len() > 0 && c.phase == WAIT { WRITABLE }
+            else if blocked { 0 } else { READABLE }
+        change(mut p, c.upstream, c.key + 1, mut c.back_watch, flags)?
+    }
+}
+
+pub fn release(fd: i32) needs { std.sys.Net } {
+    if fd >= 0 {
+        let sock = std.os.from_raw(fd)
+        std.sys.Net.close_quiet(move sock)
+    }
+}
+
+priv fn detach(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net } {
+    if c.upstream >= 0 {
+        if c.back_watch != 0 { std.sys.Poll.deregister(mut p, c.upstream) ?? () }
+        release(c.upstream)
+        c.upstream = -1
+        c.back_watch = 0
+    }
+}
+
+pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net } {
+    detach(mut p, mut c)
+    if c.front_watch != 0 { std.sys.Poll.deregister(mut p, c.browser) ?? () }
+    release(c.browser)
+    c.browser = -1
+}
+
+priv fn transient(err: std.sys.IoError) -> bool {
+    err.kind is .WouldBlock || err.kind.is_interrupted()
+}
+
+// Negative means EOF or terminal failure, zero means EAGAIN.
+priv fn receive(fd: i32, mut dest: std.bytes.Bytes, limit: u64) -> i64 needs { std.sys.Net } {
+    let sock = std.os.from_raw(fd)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let n = std.sys.Net.recv_upto(sock, mut dest, limit)?
+        if n == 0 { -1 } else { n.to_i64() }
+    } catch { err => if transient(err) { 0 } else { -1 } }
+}
+
+priv fn send(fd: i32, mut src: std.bytes.Bytes, mut sent: u64) -> bool needs { std.sys.Net } {
+    let sock = std.os.from_raw(fd)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let n = std.sys.Net.send_from(sock, src, sent)?
+        if n == 0 { return false }
+        sent += n
+        if sent == src.len() {
+            src.clear()
+            sent = 0
+        }
+        true
+    } catch { err => transient(err) }
+}
+
+priv fn reason(status: u16) -> str {
+    if status == 404 { return "Not Found" }
+    if status == 405 { return "Method Not Allowed" }
+    if status == 408 { return "Request Timeout" }
+    if status == 413 { return "Content Too Large" }
+    if status == 417 { return "Expectation Failed" }
+    if status == 431 { return "Request Header Fields Too Large" }
+    if status == 502 { return "Bad Gateway" }
+    if status == 503 { return "Service Unavailable" }
+    if status == 504 { return "Gateway Timeout" }
+    "Bad Request"
+}
+
+pub fn refuse(mut c: Connection, status: u16) {
+    let title = "$status ${reason(status)}"
+    let html = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>$title</title><main><h1>$title</h1><a href=\"/\">Home</a></main>"
+    c.to_client.clear()
+    c.to_client.push_str("HTTP/1.1 $title\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Bless-Engine: blood\r\nConnection: close\r\nContent-Length: ${html.len()}\r\n\r\n")
+    if !c.request.head_only && !std.bytes.starts_with(c.inbuf, "HEAD ") { c.to_client.push_str(html) }
+    c.phase = CLOSING
+    c.sent = 0
+}
+
+priv fn begin_request(mut runtime: Runtime, mut c: Connection)
+        needs { std.sys.Fs, std.sys.Clock } fails { Refusal } {
+    let n = c.inbuf.len()
+    let end = header_end(c.inbuf, c.scan)
+    if end == 0 {
+        if n >= HEAD_LIMIT { fail Refusal { status: 431 } }
+        c.scan = if n > 3 { n - 3 } else { 0 }
+        return
+    }
+    let before = std.sys.Clock.now()
+    let current = try { refresh(mut runtime)?; true } catch { std.sys.IoError { .. } => false }
+    if !current { fail Refusal { status: 503 } }
+    c.request = request_head(c.inbuf.view_range(0, end), runtime.routes, mut c.to_node)?
+    c.route_ns = std.sys.Clock.now() - before
+    c.inbuf.consume(end)
+    c.phase = UPLOAD
+    c.scan = 0
+    if c.request.expect && (c.request.chunked || c.request.body_len > c.inbuf.len()) {
+        c.to_client.push_str("HTTP/1.1 100 Continue\r\n\r\n")
+    }
+}
+
+priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
+    if c.request.chunked {
+        let n = chunks(mut c.chunks, c.inbuf, true, mut c.body)?
+        c.inbuf.consume(n)
+        if !c.chunks.done { return false }
+        c.to_node.push_str("Content-Length: ")
+        c.to_node.push_u64(c.body.len())
+        c.to_node.push_str("\r\n")
+        c.chunks = ChunkReader {}
+        return true
+    }
+    c.inbuf.len() >= c.request.body_len
+}
+
+priv fn dispatch(runtime: Runtime, mut c: Connection)
+        needs { std.sys.Clock, std.sys.Net, std.os.Libc, DarwinClock } fails { Refusal } {
+    if direct(runtime.routes, mut c) { return }
+    if c.upstream < 0 {
+        let .Some(sock) = (try std.os.unix_connect_nonblocking(runtime.socket)).ok() else {
+            fail Refusal { status: 502 }
+        }
+        c.upstream = std.os.into_raw(move sock)
+    }
+    c.to_node.push_str("X-Bless-Route-Us: ")
+    c.to_node.push_u64(c.route_ns / 1000)
+    c.to_node.push_str("\r\nX-Bless-Sent-Us: ")
+    let start = std.sys.Clock.now()
+    c.to_node.push_u64(node_clock_ns() / 1000)
+    c.to_node.push_str("\r\n\r\n")
+    if c.request.chunked {
+        c.to_node.push_bytes(c.body)
+        c.body.clear()
+    } else if c.request.body_len > 0 {
+        c.to_node.push_bytes(c.inbuf.view_range(0, c.request.body_len))
+        c.inbuf.consume(c.request.body_len)
+    }
+    c.phase = WAIT
+    c.deadline = start + DEADLINE
+    if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
+}
+
+priv fn new_cycle(mut c: Connection, now: u64) {
+    c.phase = REQUEST
+    c.deadline = now + DEADLINE
+    c.scan = 0
+    c.interim = 0
+    c.request = RequestHead {}
+    c.reply = ReplyHead {}
+    c.chunks = ChunkReader {}
+    // Do not retain MiB-sized upload buffers on idle keep-alive sockets.
+    if c.inbuf.cap() > SLAB * 2 && c.inbuf.len() == 0 { c.inbuf = std.bytes.Bytes.new() }
+    if c.to_client.cap() > SLAB * 2 { c.to_client = std.bytes.Bytes.new() }
+    if c.body.cap() > SLAB * 2 { c.body = std.bytes.Bytes.new() }
+    if c.to_node.cap() > SLAB * 2 { c.to_node = std.bytes.Bytes.new() }
+}
+
+// Drive to the next I/O boundary. Never read ahead of a blocked downstream.
+pub fn advance(mut runtime: Runtime, mut c: Connection)
+        -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Fs, std.os.Libc, DarwinClock } {
+    while true {
+        if c.phase == WAIT { return true }
+        if c.to_client.len() > 0 {
+            if !send(c.browser, mut c.to_client, mut c.sent) { return false }
+            if c.to_client.len() > 0 { return true }
+        }
+        if c.phase == CLOSING { return false }
+        if c.phase == STREAM { return true }
+        if c.phase == COMPLETE {
+            if c.request.close || c.reply.close || runtime.draining { return false }
+            new_cycle(mut c, std.sys.Clock.now())
+        }
+        if c.phase == REQUEST {
+            if c.inbuf.len() == 0 { return !runtime.draining }
+            try { begin_request(mut runtime, mut c)?; () } catch { err => refuse(mut c, err.status) }
+            if c.phase == REQUEST { return true }
+        }
+        if c.phase == UPLOAD && c.to_client.len() == 0 {
+            let waiting = try {
+                if body_ready(mut c)? {
+                    dispatch(runtime, mut c)?
+                    false
+                } else { true }
+            } catch { err => { refuse(mut c, err.status); false } }
+            if waiting { return true }
+        }
+    }
+    false
+}
+
+priv fn acknowledge(mut c: Connection) fails { Refusal } {
+    let start: u64 = 0
+    let n = c.to_client.len()
+    while c.phase == WAIT {
+        let end = header_end(c.to_client, c.scan)
+        if end == 0 {
+            if n >= REPLY_HEAD_LIMIT { fail Refusal { status: 502 } }
+            c.scan = std.num.max(c.interim, if n > 3 { n - 3 } else { 0 })
+            return
+        }
+        if end > REPLY_HEAD_LIMIT { fail Refusal { status: 502 } }
+        c.reply = reply_head(c.to_client.view_range(c.interim, end), c.request.head_only)?
+        c.scan = end
+        if c.reply.interim {
+            c.interim = end
+        } else {
+            c.phase = STREAM
+            start = end
+        }
+    }
+    if c.reply.chunked {
+        let used = chunks(mut c.chunks, c.to_client.view_range(start, n), false, mut c.body)?
+        if used != n - start { fail Refusal { status: 502 } }
+        if c.chunks.done { c.phase = COMPLETE }
+    } else if !c.reply.until_close {
+        if n - start > c.reply.body_len { fail Refusal { status: 502 } }
+        c.reply.body_len -= n - start
+        if c.reply.body_len == 0 { c.phase = COMPLETE }
+    }
+}
+
+priv fn renderer_event(mut p: std.sys.Poller, mut c: Connection, ev: std.sys.PollEvent, now: u64)
+        -> bool needs { std.sys.Net, std.sys.Poll } {
+    if c.upstream < 0 || c.back_watch == 0 { return true }
+    if c.phase == WAIT && c.to_node.len() > 0 {
+        if !send(c.upstream, mut c.to_node, mut c.sent) { refuse(mut c, 502) }
+        return true
+    }
+    if c.phase != WAIT && c.phase != STREAM {
+        // The private keep-alive can expire before the browser's.
+        detach(mut p, mut c)
+        return true
+    }
+    if c.phase == STREAM && c.to_client.len() > 0 { return true }
+    let n = receive(c.upstream, mut c.to_client, SLAB)
+    if n < 0 || (n == 0 && (ev.hangup || ev.error)) {
+        if c.phase != WAIT { return false }
+        refuse(mut c, 502)
+    } else if n > 0 {
+        c.deadline = now + DEADLINE
+        let started = c.phase == STREAM
+        let valid = try { acknowledge(mut c)?; true } catch { Refusal { .. } => false }
+        if !valid {
+            if started { return false }
+            refuse(mut c, 502)
+        }
+    }
+    true
+}
+
+pub fn handle_event(mut runtime: Runtime, mut p: std.sys.Poller, mut c: Connection, ev: std.sys.PollEvent, now: u64)
+        -> bool needs { std.sys.Poll, std.sys.Net, std.sys.Clock, std.sys.Fs, std.os.Libc, DarwinClock } {
+    if ev.token.raw == c.key {
+        if ev.readable || ev.hangup || ev.error {
+            let n = receive(c.browser, mut c.inbuf, SLAB)
+            if n < 0 || (n == 0 && (ev.hangup || ev.error)) { return false }
+            if c.phase == REQUEST && n > 0 && c.inbuf.len() == n.to_u64() { c.deadline = now + DEADLINE }
+            if c.phase >= WAIT && c.inbuf.len() > SLAB * 2 { return false }
+        }
+    } else if !renderer_event(mut p, mut c, ev, now) { return false }
+    advance(mut runtime, mut c)
+}
+
+pub fn timeout(mut c: Connection) needs { std.sys.Net } {
+    if c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
+        let status: u16 = if c.phase == WAIT { 504 } else { 408 }
+        refuse(mut c, status)
+        let _ = send(c.browser, mut c.to_client, mut c.sent)
+    }
+}

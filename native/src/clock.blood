@@ -1,0 +1,13 @@
+namespace bless
+
+// Node 22's uv_hrtime uses mach_continuous_time on macOS (includes sleep).
+// Blood's native monotonic timers exclude sleep. CLOCK_MONOTONIC_RAW = 4 in
+// Apple's _time.h. Linux libuv and Blood both use CLOCK_MONOTONIC.
+pub extern service DarwinClock {
+    fn nsec(id: i32) -> u64 = "clock_gettime_nsec_np"
+}
+
+pub fn node_clock_ns() -> u64 needs { DarwinClock } {
+    if std.os.linux() { return std.perf.now_ns() }
+    DarwinClock.nsec(4)
+}

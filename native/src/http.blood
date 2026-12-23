@@ -1,0 +1,228 @@
+namespace bless
+
+pub const HEAD_LIMIT: u64 = 16384
+pub const BODY_LIMIT: u64 = 1048576
+pub const REPLY_HEAD_LIMIT: u64 = 65536
+
+@derive(Copy)
+pub struct Refusal { status: u16 }
+
+pub struct RequestHead {
+    body_len: u64 = 0,
+    close: bool = false,
+    head_only: bool = false,
+    chunked: bool = false,
+    expect: bool = false,
+    id: str = "",
+    path: str = "",
+    read: bool = false,
+    gzip: bool = false,
+}
+
+@derive(Copy)
+pub struct ReplyHead {
+    body_len: u64 = 0,
+    close: bool = false,
+    chunked: bool = false,
+    until_close: bool = false,
+    interim: bool = false,
+}
+
+// Return the position just past the last LF, or zero if incomplete.
+pub fn header_end(bytes: [u8], from: u64) -> u64 {
+    let n = bytes.len
+    if from > n { return 0 }
+    let at = std.bytes.find(bytes, from, n, "\r\n\r\n")
+    if at == n { 0 } else { at + 4 }
+}
+
+priv fn check_field(name: [u8]) -> bool {
+    if name.len == 0 { return false }
+    for i in 0..name.len {
+        let c = name[i]
+        if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            c == '-' || c == '_' || c == '.' || c == '!' || c == '#' || c == '$' || c == '%' ||
+            c == '&' || c == 39 || c == '*' || c == '+' || c == '^' || c == '`' || c == '|' || c == '~') {
+            return false
+        }
+    }
+    true
+}
+
+priv fn equal(bytes: [u8], lit: str) -> bool {
+    std.bytes.eq_ignore_ascii_case(bytes, 0, bytes.len, lit)
+}
+
+priv fn decimal(bytes: [u8]) -> u64 fails { Refusal } {
+    if bytes.len == 0 || bytes.len > 18 { fail Refusal { status: 400 } }
+    let n: u64 = 0
+    for i in 0..bytes.len {
+        if bytes[i] < '0' || bytes[i] > '9' { fail Refusal { status: 400 } }
+        n = n * 10 + (bytes[i] - '0').to_u64()
+    }
+    n
+}
+
+priv fn check_value(bytes: [u8]) -> bool {
+    for i in 0..bytes.len {
+        let b = bytes[i]
+        if (b < 32 && b != '\t') || b == 127 { return false }
+    }
+    true
+}
+
+priv fn trim_field(value: [u8]) -> [u8] from { value } {
+    let start: u64 = 0
+    let end = value.len
+    while start < end && (value[start] == ' ' || value[start] == '\t') { start += 1 }
+    while end > start && (value[end - 1] == ' ' || value[end - 1] == '\t') { end -= 1 }
+    value[start..end]
+}
+
+// Accept origin-form only. Never trust incoming forwarding metadata. Rebuild
+// the header and strip hop-by-hop framing before it crosses into Node.
+pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> RequestHead fails { Refusal } {
+    if bytes.len > HEAD_LIMIT { fail Refusal { status: 431 } }
+    let end = std.bytes.find(bytes, 0, bytes.len, "\r\n")
+    let first = std.bytes.find_byte(bytes, 0, end, ' ')
+    if end == bytes.len || first >= end || !check_field(bytes[0..first]) { fail Refusal { status: 400 } }
+    let last = std.bytes.find_byte(bytes, first + 1, end, ' ')
+    if last >= end || last == first + 1 { fail Refusal { status: 400 } }
+    let version = bytes[last + 1..end]
+    let legacy = std.bytes.eq(version, "HTTP/1.0")
+    if !legacy && !std.bytes.eq(version, "HTTP/1.1") { fail Refusal { status: 400 } }
+    let method = bytes[0..first]
+    if equal(method, "CONNECT") || equal(method, "TRACE") { fail Refusal { status: 405 } }
+    let target = bytes[first + 1..last]
+    if !check_value(target) || std.bytes.find_byte2(target, 0, target.len, '#', '\t') < target.len { fail Refusal { status: 400 } }
+    let path = pathname(std.bytes.to_str(target) ?? "")
+    if path.is_empty() { fail Refusal { status: 400 } }
+    let id = choose(routes, path)
+    let req = RequestHead {
+        id: move id, path: move path, close: legacy, head_only: std.bytes.eq(method, "HEAD"),
+        read: std.bytes.eq(method, "GET") || std.bytes.eq(method, "HEAD"),
+    }
+    send.push_bytes(bytes[0..last])
+    send.push_str(" HTTP/1.1\r\n")
+    let host = false
+    let length = false
+    let at = end + 2
+    let count: u64 = 0
+    while at < bytes.len {
+        let stop = std.bytes.find(bytes, at, bytes.len, "\r\n")
+        if stop == bytes.len { fail Refusal { status: 400 } }
+        if stop == at { break }
+        count += 1
+        if count > 128 { fail Refusal { status: 431 } }
+        let colon = std.bytes.find_byte(bytes, at, stop, ':')
+        if colon == stop || !check_field(bytes[at..colon]) || !check_value(bytes[colon + 1..stop]) { fail Refusal { status: 400 } }
+        let name = bytes[at..colon]
+        let value = trim_field(bytes[colon + 1..stop])
+        let copy = true
+        if equal(name, "host") {
+            if host || value.len == 0 { fail Refusal { status: 400 } }
+            host = true
+        } else if equal(name, "content-length") {
+            if length || req.chunked { fail Refusal { status: 400 } }
+            req.body_len = decimal(value)?
+            if req.body_len > BODY_LIMIT { fail Refusal { status: 413 } }
+            length = true
+            copy = false
+        } else if equal(name, "transfer-encoding") {
+            if length || req.chunked || !equal(value, "chunked") || legacy { fail Refusal { status: 400 } }
+            req.chunked = true
+            copy = false
+        } else if equal(name, "connection") {
+            if equal(value, "close") { req.close = true }
+            else if !equal(value, "keep-alive") { fail Refusal { status: 400 } }
+            copy = false
+        } else if equal(name, "accept-encoding") && routes.files.contains_str(req.path) {
+            req.gzip = req.gzip || accepts_gzip(value)
+        } else if equal(name, "expect") {
+            if !equal(value, "100-continue") { fail Refusal { status: 417 } }
+            req.expect = true
+            copy = false
+        } else if equal(name, "upgrade") || equal(name, "trailer") {
+            fail Refusal { status: 400 }
+        } else if (name.len >= 8 && equal(name[0..8], "x-bless-")) ||
+                  equal(name, "keep-alive") || equal(name, "proxy-connection") || equal(name, "te") {
+            copy = false
+        }
+        if copy { send.push_bytes(bytes[at..stop + 2]) }
+        at = stop + 2
+    }
+    if !host && !legacy { fail Refusal { status: 400 } }
+    if req.id == "" { fail Refusal { status: 404 } }
+    if req.close { send.push_str("Connection: close\r\n") }
+    if length { send.push_str("Content-Length: "); send.push_u64(req.body_len); send.push_str("\r\n") }
+    send.push_str("X-Bless-Route: ")
+    send.push_str(req.id)
+    send.push_str("\r\n")
+    req
+}
+
+// Application responses are trusted local HTTP generated by Node. Inspect
+// framing only, then relay original bytes, including all Set-Cookie fields.
+pub fn reply_head(bytes: [u8], head_only: bool) -> ReplyHead fails { Refusal } {
+    let n = bytes.len
+    let first = std.bytes.find(bytes, 0, n, "\r\n")
+    if first == n || first < 12 || !std.bytes.starts_with(bytes, "HTTP/1.") { fail Refusal { status: 502 } }
+    let status = decimal(bytes[9..12])?
+    let result = ReplyHead {}
+    let length = false
+    let at = first + 2
+    while at < n {
+        let stop = std.bytes.find(bytes, at, n, "\r\n")
+        if stop == n { fail Refusal { status: 502 } }
+        if stop == at { break }
+        let colon = std.bytes.find_byte(bytes, at, stop, ':')
+        if colon == stop { fail Refusal { status: 502 } }
+        let name = bytes[at..colon]
+        let value = trim_field(bytes[colon + 1..stop])
+        if equal(name, "content-length") {
+            if length { fail Refusal { status: 502 } }
+            result.body_len = decimal(value)?
+            length = true
+        } else if equal(name, "transfer-encoding") {
+            if !equal(value, "chunked") { fail Refusal { status: 502 } }
+            result.chunked = true
+        } else if equal(name, "connection") && equal(value, "close") {
+            result.close = true
+        }
+        at = stop + 2
+    }
+    if result.chunked && length { fail Refusal { status: 502 } }
+    if status < 200 || status == 304 || status == 204 || head_only {
+        result.body_len = 0
+        result.chunked = false
+        result.interim = status < 200
+    } else if !length && !result.chunked {
+        result.until_close = true
+        result.close = true
+    }
+    result
+}
+
+test "framing and spoofed forwarding headers" {
+    let .Some(routes) = parse_routes("r0\tpage\t/\n") else { assert false; return }
+    let out = std.bytes.Bytes.new()
+    let req = request_head("POST /?a=1 HTTP/1.1\r\nHost: local\r\nX-BLESS-Route: forged\r\nX-Bless-Sent-Us: forged\r\nCookie: a=b\r\nContent-Length: 5\r\n\r\n", routes, mut out)?
+    assert req.id == "r0" && req.body_len == 5
+    let text = out.to_str()?
+    assert text.contains("X-Bless-Route: r0")
+    assert text.contains("Cookie: a=b") && !text.contains("forged")
+    for suffix in ["Content-Length: 2\r\nContent-Length: 2", "Content-Length: 4\r\nTransfer-Encoding: chunked", "Content-Length : 1", "Bad: a\nX: 2", "Host: extra", "Content-Length: 1048577"] {
+        let raw = "GET / HTTP/1.1\r\nHost: host\r\n$suffix\r\n\r\n"
+        let rejected = try { let _ = request_head(raw, routes, mut out)?; false } catch { Refusal { .. } => true }
+        assert rejected
+    }
+}
+
+test "response framing and split header detection" {
+    let raw = "HTTP/1.1 200 OK\r\nContent-Length: 25\r\n\r\n"
+    assert header_end(raw, 1) == raw.len()
+    assert header_end("z\r\n\r", 0) == 0
+    assert reply_head(raw, false)?.body_len == 25
+    assert reply_head(raw, true)?.body_len == 0
+    assert reply_head("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n", false)?.chunked
+}

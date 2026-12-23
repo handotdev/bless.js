@@ -1,0 +1,90 @@
+// No HTTP renderer runs in this test. A successful asset response proves
+// that the native path served bytes directly rather than forwarding a URL.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+
+const bin = process.argv[2] || fileURLToPath(new URL('./bin/bless-' + process.platform + '-' + process.arch, import.meta.url))
+const dir = await mkdtemp('/tmp/bless-static-')
+const manifest = dir + '/asset files.tsv'
+const body = Buffer.from('const greeting = "Blue Hour";\n'.repeat(100))
+const zipped = gzipSync(body)
+const asset = dir + '/blue hour.js'
+const cache = 'public, max-age=31536000, immutable'
+const mime = 'text/javascript; charset=utf-8'
+const large = Buffer.alloc(2 * 1024 * 1024, 77)
+const args = [dir + '/unused.sock', manifest]
+let child
+let exit
+try {
+  await writeFile(asset, body)
+  await writeFile(asset + '.gz', zipped)
+  await writeFile(asset + '.big', large)
+  const routes = [
+    ['__assets', 'asset', '/_bless/app.js', asset, mime, cache, asset + '.gz'],
+    ['__public', 'public', '/record case.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate'],
+    ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate'],
+    ['r2', 'page', '/records/[slug]'],
+  ]
+  await writeFile(manifest, routes.map(row => row.join('\t')).join('\n') + '\n')
+  child = spawn(bin, ['0', ...args], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, BLESS_PARENT: String(process.pid) } })
+  exit = once(child, 'exit')
+  const [line] = await Promise.race([
+    once(createInterface({ input: child.stdout }), 'line'),
+    exit.then(([status]) => { throw Error('Native listener failed (' + status + ')') }),
+  ])
+  assert.match(line, /^READY \d+$/)
+  const port = line.split(' ')[1]
+  const origin = 'http://127.0.0.1:' + port
+  function request(path, encoding = 'identity', method = 'GET') {
+    return fetch(origin + path, { signal: AbortSignal.timeout(3000), headers: { 'accept-encoding': encoding }, method })
+  }
+  for (const coding of ['identity', 'gzip', 'gzip;q=0', 'deflate, GZip; q=1']) {
+    const response = await request('/_bless/app.js', coding)
+    assert.equal(response.status, 200)
+    const compressed = coding === 'gzip' || coding.includes('GZip')
+    assert.equal(response.headers.get('x-bless-engine'), 'blood')
+    assert.equal(response.headers.get('content-type'), mime)
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(response.headers.get('cache-control'), cache)
+    assert.equal(response.headers.get('content-encoding'), compressed ? 'gzip' : null)
+    assert.equal(response.headers.get('vary'), 'Accept-Encoding')
+    assert.equal(response.headers.get('content-length'), String(compressed ? zipped.length : body.length))
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), body)
+  }
+  const head = await request('/_bless/app.js', 'gzip', 'HEAD')
+  assert.equal(head.status, 200)
+  assert.equal(head.headers.get('content-length'), String(zipped.length))
+  assert.equal((await head.arrayBuffer()).byteLength, 0)
+  assert.equal((await request('/_bless/absent.js')).status, 404)
+  assert.equal((await request('/records/blue-hour')).status, 502)
+  const publicFile = await request('/record%20case.txt?q=1')
+  assert.equal(publicFile.status, 200)
+  assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), body)
+  assert.deepEqual(Buffer.from(await (await request('/large.bin')).arrayBuffer()), large)
+  const busy = spawn(bin, [port, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const diagnostics = []
+  busy.stderr.on('data', bytes => diagnostics.push(bytes))
+  const [status] = await once(busy, 'exit')
+  assert.equal(status, 1)
+  assert.match(Buffer.concat(diagnostics).toString(), /Check the port/)
+  const missingParent = spawn(bin, ['0', ...args], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, BLESS_PARENT: '2147483647' } })
+  const deadline = setTimeout(() => missingParent.kill('SIGKILL'), 3000)
+  const [orphanStatus] = await once(missingParent, 'exit')
+  clearTimeout(deadline)
+  assert.equal(orphanStatus, 0)
+  console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, renderer: 'absent', busyPort: status, orphanExit: orphanStatus }))
+} finally {
+  if (child && child.exitCode == null && child.signalCode == null) {
+    child.kill()
+    const timer = setTimeout(() => child.kill('SIGKILL'), 4000)
+    const [code, signal] = await exit
+    clearTimeout(timer)
+    assert.deepEqual([code, signal], [0, null])
+  }
+  await rm(dir, { recursive: true, force: true })
+}

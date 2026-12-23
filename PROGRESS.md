@@ -24,3 +24,9 @@ Next action — integrate deterministic routing, split production builds and dev
 - Usable alpha — CLI, navigation, types, errors, APIs, editable shop, real starter, isolated packages, START-HERE.md.
 - Competitive alpha — explain, caching, resilience, docs, Docker, matched benchmarks, measured optimizations and independent review.
 - Final — freeze, install from locks, test exact artifacts, audit evidence and hand off.
+
+### Native transport checkpoint · 07:24 UTC
+
+The reusable Blood 0.0.19 binary now selects manifest routes, serves negotiated static files, and proxies the rest over a private Unix socket. macOS arm64 and Docker Linux arm64 native tests passed. First integration failed with a relative Unix socket, now fixed and covered. See evidence/first/native/ and .work/checkpoints/native/{bless-*,SHA256SUMS}. Rebuild with native/build.sh on this Mac or native/linux.sh for the Docker target. Run node native/check.mjs, node native/static-check.mjs and node native/reliability.mjs. Never substitute a Node result.
+
+In Chrome, production Blood ran the 12-record shop. Search, save, Back with list view, Forward and heading focus passed. A three-engine rehearsal with 2,304 checked HTTP samples passed, unrelated machine activity excludes comparative claims. Next action — package both binaries with a locked starter and exercise clean-room installation.

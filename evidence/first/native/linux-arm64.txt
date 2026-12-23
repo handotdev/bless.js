@@ -1,0 +1,28 @@
+#9 [compiler 6/9] RUN --network=none native/setup.sh && clang-19 --version
+#9 CACHED
+
+#10 [compiler 7/9] COPY native/package.blood native/build.sh native/check.mjs native/static-check.mjs native/
+#10 DONE 0.0s
+
+#11 [compiler 8/9] COPY native/src/ native/src/
+#11 DONE 0.0s
+
+#12 [compiler 9/9] RUN --network=none native/build.sh && sha256sum native/bin/bless-linux-arm64
+#12 0.272 blood-0.0.19-linux-arm64.tar.gz: OK
+#12 0.273 blood 0.0.19 (#834b4810, store vintage #c0ae8ad1)
+#12 0.531 ok: check
+#12 0.580 ok: 0 lint findings
+#12 2.127 ok listed=0 picked=8 executed=8 passed=8 failed=0 skipped=0 refused=0
+#12 5.711 ok: built bless.main -> bin/bless-linux-arm64.next
+#12 6.132 {"engine":"blood","calls":267,"connections":42,"cancelled":1,"medianIngressUs":1691}
+#12 6.403 {"engine":"blood","directStatic":true,"gzip":true,"renderer":"absent","busyPort":1,"orphanExit":0}
+#12 6.505 Verified native/bin/bless-linux-arm64
+#12 6.507 b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c  native/bin/bless-linux-arm64
+#12 DONE 6.6s
+
+#13 [stage-1 1/1] COPY --from=compiler /build/native/bin/bless-linux-arm64 /
+#13 DONE 0.0s
+
+#14 exporting to client directory
+#14 copying files 501.81kB done
+#14 DONE 0.0s

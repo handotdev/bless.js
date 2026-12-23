@@ -1,0 +1,138 @@
+namespace bless
+
+// Even keys denote browsers, odd keys their private renderer connection.
+priv struct Server {
+    clients: Map<u64, Connection>,
+    serial: u64 = 2,
+    stop_after: u64 = 0,
+}
+
+priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
+        needs { std.sys.Net, std.sys.Poll } {
+    for _ in 0..64 {
+        let .Some(peer) = (try std.sys.Net.accept_nonblocking(listener)).ok() else { break }
+        if server.clients.len() >= CLIENT_LIMIT {
+            std.sys.Net.send(peer, "HTTP/1.1 503 Service Unavailable\r\nX-Bless-Engine: blood\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") ?? ()
+            std.sys.Net.close_quiet(move peer)
+        } else {
+            let key = server.serial
+            server.serial += 2
+            let c = Connection { key: key, browser: std.os.into_raw(move peer), deadline: now + DEADLINE }
+            if (try arm(mut p, mut c)).is_ok() {
+                server.clients.insert(key, move c)
+            } else {
+                end_client(mut p, mut c)
+            }
+        }
+    }
+}
+
+priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, ev: std.sys.PollEvent, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
+    let key = ev.token.raw - ev.token.raw % 2
+    let .Some(c) = server.clients.remove(key) else { return }
+    if handle_event(mut runtime, mut p, mut c, ev, now) && (try arm(mut p, mut c)).is_ok() {
+        server.clients.insert(key, move c)
+    } else {
+        end_client(mut p, mut c)
+    }
+}
+
+priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
+        needs { std.sys.Poll, std.sys.Net } {
+    let expired: Vec<u64> = []
+    for key in server.clients.keys_view() {
+        if server.clients.get_view(key) is .Some(c) {
+            if shutdown || now >= c.deadline || (server.stop_after > 0 && c.phase == REQUEST) {
+                expired.push(key)
+            }
+        }
+    }
+    for key in expired {
+        if server.clients.remove(key) is .Some(c) {
+            if !shutdown && now >= c.deadline { timeout(mut c) }
+            end_client(mut p, mut c)
+        }
+    }
+}
+
+priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sys.Poller, watcher: std.sys.SignalWatcher)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock }
+        fails { std.sys.IoError } {
+    let server = Server { clients: Map.new() }
+    defer sweep(mut server, mut p, 0, true)
+    let next_check: u64 = 0
+    let events = Vec.with_capacity(std.sys.Poll.batch_capacity())
+    std.sys.Poll.register_fd(mut p, listener.borrow(), std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
+    let port = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.write_out("READY $port\n")?
+    while true {
+        let _ = std.sys.Poll.wait(mut p, mut events, .Some(100000000))?
+        let now = std.sys.Clock.now()
+        if now >= next_check {
+            next_check = now + 100000000
+            if owner != 0 && (try std.sys.Process.kill(owner, 0)).is_err() { break }
+            if !runtime.draining && std.sys.Signals.try_recv(watcher)?.is_some() {
+                std.sys.Poll.deregister_fd(mut p, listener.borrow())?
+                runtime.draining = true
+                server.stop_after = now + 2000000000
+            }
+            sweep(mut server, mut p, now, false)
+        }
+        if runtime.draining && (server.clients.len() == 0 || now >= server.stop_after) { break }
+        for ev in events {
+            if ev.token.raw == 0 {
+                if !runtime.draining { accept_ready(mut server, mut p, listener, now) }
+            } else {
+                dispatch_event(mut runtime, mut server, mut p, ev, now)
+            }
+        }
+    }
+}
+
+priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock }
+        fails { std.sys.IoError } {
+    std.sys.Process.ignore_sigpipe()
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer std.sys.Signals.close(move signals) ?? ()
+    let stat = std.sys.Fs.stat(manifest)?
+    let routes = read_manifest(manifest)?
+    let runtime = Runtime {
+        socket: socket.clone(), manifest: manifest.clone(), routes: move routes,
+        stamp: stat.modified.ns, inode: stat.inode,
+    }
+    let addr = if host == "0.0.0.0" { std.sys.SocketAddr.unspecified(port) } else { std.sys.SocketAddr.localhost(port) }
+    let listener = std.sys.Net.listen(addr, std.sys.ListenOptions { backlog: 256 })?
+    defer std.sys.Net.close_quiet(move listener)
+    std.sys.Net.set_nonblocking(listener, true)?
+    let p = std.sys.Poll.open()?
+    defer std.sys.Poll.close(mut p) ?? ()
+    run(mut runtime, listener, owner, mut p, signals)?
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc, DarwinClock } {
+        let argv = std.os.args()
+        if argv.len() < 3 || argv.len() > 4 {
+            std.sys.Stdio.eprintln("Usage: bless-native PORT SOCKET_PATH MANIFEST_PATH [127.0.0.1|0.0.0.0]")
+            return 2
+        }
+        let n = std.num.parse_u64(argv[0]) ?? 65536
+        let host = if argv.len() == 4 { argv[3].clone() } else { "127.0.0.1" }
+        let owner = std.num.parse_u64(std.sys.Env.var("BLESS_PARENT") ?? "0") ?? 0
+        if n > 65535 || (host != "127.0.0.1" && host != "0.0.0.0") || argv[1].len() > 103 || argv[1].is_empty() {
+            std.sys.Stdio.eprintln("Invalid port, host, or renderer socket. Use a short Unix socket path.")
+            return 2
+        }
+        try {
+            serve(n.to_u16(), argv[1], argv[2], host, owner)?
+            0
+        } catch {
+            err => {
+                std.sys.Stdio.eprintln("Blood could not serve $host:$n (${err.kind}). Check the port and route manifest.")
+                1
+            },
+        }
+    }
+}
