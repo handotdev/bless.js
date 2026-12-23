@@ -6,6 +6,8 @@ Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Try it](START-HERE.md) · [P
 
 **All [44 verification groups](evidence/verification.json) passed in 132.3 seconds** with `npm run verify -- --record`. They include 41 unit, compiler and measurement tests, 61 installed integration checks, the one-file SQLite walkthrough, live Chrome sessions and independent audits of the recorded timings. The 42 automated accessibility scans reported no violations of the selected rules across these screens. Twelve scans covered the shop on each adapter and 18 covered the guide on Blood.
 
+**The [clean export of `9253465`](evidence/clean/final-archive.json) passed the same 44 groups.** It contained only tracked files, in a path with spaces, with a fresh HOME, empty npm caches, no Git metadata and no parent dependencies. After the two locked installs, npm stayed offline. Restoring the native files and repacking reproduced both tarballs byte for byte. The generated app passed type checking and a build. The walkthrough ran the shop and starter side by side, edited the starter with two stars intact, rebuilt, started production and opened the documentation. The entire clean run took 148.2 seconds.
+
 ## Reproduce
 
 Use [the checkout setup](START-HERE.md#starting-from-a-fresh-checkout) first. On the test Mac the two installs populated separate project caches. The default verification command uses offline npm, a fresh temporary HOME for installed apps, loopback, Unix sockets and headless Google Chrome. Use Node 22.18.0, npm 10.9.3 and Xcode command line tools. Run the three commands separately.

@@ -6,7 +6,7 @@ For the short version, start with [verification](../VERIFICATION.md), [benchmark
 
 | Question | Evidence |
 | --- | --- |
-| What ran on the release? | [Offline verification report](verification.json) and [the runner](../tools/verify.mjs) |
+| What ran on the release? | [Offline verification report](verification.json), [independent clean export](clean/final-archive.json) and [the runner](../tools/verify.mjs) |
 | Did native code really receive and route a request? | [First end-to-end proof](first/README.md), [native routing probe](first/native/probe.json), [macOS](first/native/reliability-darwin-arm64.json) and [Linux](first/native/reliability-linux-arm64.json) wire tests |
 | Did installation rely on a local workspace link? | [Packed clean-room run](clean/smoke.json), [installed lifecycle](integration/packed-lifecycle.json), [Linux container](docker/shop.json), [HTTPS and persistent volume](docker/proxy.json) |
 | Does the guide work on installed packages? | [README commands](clean/readme.json), [shop tour](clean/tour.json) and [Firefox and WebKit](integration/browsers.json) |
