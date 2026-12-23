@@ -1,0 +1,149 @@
+import samples from "./snippets.json"
+import figures from "./numbers.json"
+import { chapters, command } from "./contents"
+
+type Example = { file:string, source:string, terminal?:boolean }
+type Section = { title:string, text:string[], examples?:Example[] }
+const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
+const code = (source:string, file:string):Example => ({file,source})
+const pages: Record<string,Section[]> = {
+  "/start": [
+    { title:"Make a local app", text:[
+      "Start in the Bless checkout with Node 22.18.0 and npm 10. The installation on this Mac already has a populated dependency cache. In a fresh checkout, follow `START-HERE.md` first.",
+      "Use a new or empty directory. The generator unpacks the local framework and installs the starter’s locked dependencies. The offline option keeps this step local."
+    ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
+    { title:"Make the first change", text:[
+      "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change “Hello” to “Welcome” and save. Both stars should stay. Changing the order of hooks can reset state.",
+      "If the shop is using port 3000, run `npm run dev -- --port 3001` in your new app. The terminal prints the active engine and address."
+    ] },
+    { title:"Add your first route", text:[
+      "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
+    ], examples:[code(samples.weather,"app/weather/[city]/page.tsx")] },
+    { title:"Inspect the result", text:[
+      "Open another terminal in `my-app`. Quote the query string so Bless can find the same request. The first command reads the last local trace. The second checks the inferred types."
+    ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')] },
+    { title:"Try the complete shop", text:[
+      "From the Bless checkout, run `npm run shop` on a free port 3000. Search for Blue, pick list view, open Blue Hour and save it. Go Back, then reload. Search lives in the URL, the view in a layout, and saved picks in SQLite."
+    ] }
+  ],
+  "/routing":[
+    { title:"Match the file", text:[
+      "`app/page.tsx` owns the root. A folder contributes a path segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
+      "Literal segments win before parameters. Two patterns that differ only by the parameter name conflict. Move one under another literal path. A public file wins over a dynamic route."
+    ] },
+    { title:"Read the URL once", text:[
+      "One trailing slash is optional. Repeated slashes, dot segments, invalid escapes, backslashes and encoded slashes are refused. The matcher decodes each segment once. Browsers may normalize a URL before sending it.",
+      "Query strings do not choose a file. Read them through `new URL(request.url).searchParams`. Use `history.replaceState(history.state, \"\", url)` to keep a local filter shareable without dropping the current history identifier."
+    ] },
+    { title:"Keep a layout", text:[
+      "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Bless supplies the HTML document. Put a `title` element in the page.",
+      "Use `Link` from `blessjs` for pages. It renders an ordinary anchor. Modified clicks open normally. Unmodified clicks fetch the route code and loader result together. Browser history restores scroll. Keep important page state in the URL."
+    ] },
+    { title:"Handle a request", text:[
+      "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Other methods get 405 with Allow."
+    ], examples:[code(samples.api,"app/api/records/route.ts")] },
+    { title:"Style the page", text:[
+      "Import plain CSS in a layout, or import a `*.module.css` file and use its class names on the component. Link a file in `public/` from the root. The URL of `public/mark.svg` is `/mark.svg`. Only put files there that everyone may read."
+    ] }
+  ],
+  "/data":[
+    { title:"Start with a small catalog", text:[
+      "Make the following two files in a generated app. The catalog stands in for a database. Keep database drivers and file access in a module named `*.server.ts`.",
+      "The compiler removes the named loader and its exclusive dependencies before resolving browser imports. A shared helper or a top-level side effect can also run in the browser. Move private initialization behind the loader boundary."
+    ], examples:[code(samples.catalog,"lib/catalog.server.ts"),code(samples.page,"app/page.tsx")] },
+    { title:"Follow the data", text:[
+      "Open the page source. The records are already in the HTML. Hydration reads the same snapshot, so the initial loader runs once. Type Blue and React filters the list in memory. Add the detail page in Caching to open a record.",
+      "Change `title` to `name` in the query result, then run `npm run check`. TypeScript points to each use of `title`. The component infers its prop from `PageProps<typeof load>`."
+    ] },
+    { title:"Treat the result as public", text:[
+      "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
+      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Bless rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
+    ] },
+    { title:"Choose a status and headers", text:[
+      "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
+      "Read cookies and authorization from the Request only on private loaders. Use `request.signal` to cancel ongoing work after a client disconnect or deadline."
+    ] }
+  ],
+  "/cache":[
+    { title:"Start fresh", text:[
+      "By default each page request runs its loader. A route with no loader needs only a default component. Fingerprinted browser assets are immutable for a year in production. Ordinary public files require revalidation.",
+      "After creating the catalog in Data & privacy, add this detail page. Visit `/records/blue-hour` twice from a new session. A missing slug returns a real 404."
+    ], examples:[code(samples.record,"app/records/[slug]/page.tsx")] },
+    { title:"Opt into public data", text:[
+      "Declare a literal `cache` object directly beside `load` with an integer duration from 1 to 86,400 seconds. A single renderer shares the validated result by route and complete request URL, including origin and query order. It still renders HTML for each visit.",
+      "A shared loader gets a headerless Request. Cookie, Authorization, Range, X-prefixed or Forwarded headers and explicit no-cache or no-store requests bypass reuse. Setting response headers prevents storage. Never opt in when data depends on identity, language, location or mutable globals. TypeScript cannot infer that contract."
+    ] },
+    { title:"Refresh the catalog", text:[
+      "Import `invalidate` from `blessjs/server` and call `invalidate()` in the API handler after a successful write. This clears all public entries in that renderer. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
+      "The store holds up to 512 entries and 16 MiB of serialized results. Expiry, eviction, a rebuild in development or a process restart also end reuse. Multiple replicas need their own coordination. Browser history and saved picks have separate lifetimes."
+    ] }
+  ],
+  "/debugging":[
+    { title:"Ask what happened", text:[
+      "Run the shop from the Bless checkout. Request `/records/blue-hour` in your browser. In another terminal at the checkout root, inspect the page. Include the same query string if there was one."
+    ], examples:[shell("npm run inspect -- /records/blue-hour\nnpm run --silent inspect -- /records/blue-hour --json")] },
+    { title:"Read build facts first", text:[
+      "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. A static path shows file facts.",
+      "If a page gets heavy, inspect the contributors in JSON. Move work into `load` when the component needs only its result. A small import can pull a large dependency graph into the browser."
+    ] },
+    { title:"Then read the observation", text:[
+      "A matching observation shows the most recent completed handler for the exact request target and build. Empty means there was no matching local trace. The command never sends a request. It stores no raw query, body or cookie.",
+      "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
+      "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs."
+    ] },
+    { title:"Fix a broken edit", text:[
+      "Read the terminal for file and line. A server-only import error includes the chain. Move access into `load` and pass public data to the component. For a route conflict, change a literal segment. For an unexpected loader failure, verify the data source and JSON shape.",
+      "Save again to retry. A failed production build keeps the previous release. Unexpected production errors omit source locations, exception text and stack traces."
+    ] }
+  ],
+  "/deployment":[
+    { title:"Build once", text:[
+      "Stop development and run these commands inside your generated app. The build bundles both sides and checks strict TypeScript in parallel. Start launches a long-running server at `127.0.0.1:3000`."
+    ], examples:[shell("npm run build\nnpm start")] },
+    { title:"Choose an engine", text:[
+      "The default listener is Blood 0.0.19, tested on macOS arm64 and Linux arm64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
+    ] },
+    { title:"Keep deployment explicit", text:[
+      "Ship `.bless/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.bless` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
+      "At an HTTPS proxy, set `BLESS_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
+    ] },
+    { title:"Check the Docker image", text:[
+      "In the checkout, `npm run docker:smoke` builds a fresh Linux arm64 image with pinned Node and the local packages. It verifies a private session, deep link and static file through a loopback port, then stops its container. This requires a local Docker daemon, public dependency access and installed Chrome."
+    ] }
+  ],
+  "/benchmarks":[
+    { title:"Read the same workload", text:[
+      "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two Bless adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
+      "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
+    ] },
+    { title:"Repeat the comparison", text:[
+      "Start from the checkout with both dependency locks installed, Chrome available and the host quiet. Run `npm run bench`. Every run gets a new directory in `evidence/bench`. Keep the raw trial files with their summaries.",
+      "The harness checks complete content, a different identifier on each fresh request and a working hydrated control. It warms every HTTP workload, then interleaves five trials at one and 32 clients. It counts errors, checks process trees, and reports the median of per-trial percentiles. Read ranges before drawing conclusions."
+    ] },
+    { title:"Know the limits", text:[
+      "This is one local interactive fixture. It cannot predict your database, internet latency or deployment. Shared loader hits and misses, fresh SSR, JSON and static responses are measured separately. Production latency uses identity encoding. Browser repaint timing has frame-level resolution.",
+      "Blood adds a private hop to React and can answer small files itself. Measure those paths separately. Direct Node is the control for that tradeoff. Review the sample counts before interpreting p99."
+    ] }
+  ],
+  "/from-next":[
+    { title:"Keep the folder map", text:[
+      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Bless writes the document.",
+      "Use `Link` from `blessjs` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
+    ] },
+    { title:"Move one query", text:[
+      "Move asynchronous reads from the component into a named `load` export. Type the context with `LoadContext<\"slug\">`. Read a query through the Request URL. The default component receives `PageProps<typeof load>` and can call hooks directly. No file directive is needed.",
+      "Anything in the default component can ship to the browser. Isolate private modules with the `.server.ts` suffix. Return just the public fields your view needs."
+    ] },
+    { title:"Audit behavior before switching", text:[
+      "Translate actions into authorized API handlers. Return Web Responses, validate request bodies and handle pending and failure states explicitly. Start with fresh data. Only opt into shared loader results after checking the privacy rules.",
+      "There is no React Server Component protocol, server-action transport, automatic image pipeline, catch-all router or distributed cache in this alpha. Keep an existing Next.js app in place if it depends on those features. Compare one complete route before moving more."
+    ] }
+  ]
+}
+
+export function guide(path:string) {
+  const index = chapters.findIndex(c=>c.path===path)
+  if (index<0 || !pages[path]) throw new Response(null,{status:404})
+  return { ...chapters[index], index, sections:pages[path], results:path==="/benchmarks"?figures:null }
+}

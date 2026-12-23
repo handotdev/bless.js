@@ -187,6 +187,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
 
 export function compiler(root, dir, dev = false) {
   let key, contexts, sizes
+  const materialized = new Map()
   const policies = new Map()
   const dispose = async () => {
     await Promise.all((contexts || []).map(context => context.dispose()))
@@ -206,7 +207,7 @@ export function compiler(root, dir, dev = false) {
       const results = await Promise.allSettled(contexts.map(context => context.rebuild()))
       const failure = results.find(result => result.status === 'rejected')
       if (failure) throw new Error(diagnostic(failure.reason))
-      const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes)
+      const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes
       return assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory)
     }

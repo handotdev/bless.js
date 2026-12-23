@@ -1,0 +1,151 @@
+{
+  "start": "2026-12-23T08:04:51.632Z",
+  "engines": [
+    "blood",
+    "node"
+  ],
+  "audit": "axe-core 4.14.1",
+  "checks": [
+    {
+      "name": "The five guide files compile together. Filtering, detail cache, 404, weather, API and request trace checked.",
+      "files": [
+        "app/page.tsx",
+        "app/records/[slug]/page.tsx",
+        "lib/catalog.server.ts",
+        "app/weather/[city]/page.tsx",
+        "app/api/records/route.ts"
+      ]
+    },
+    {
+      "name": "blood served the live example and all eight guides with hydration, keyboard search, mobile layout and JS-off reads"
+    },
+    {
+      "name": "node served the live example and all eight guides with hydration, keyboard search, mobile layout and JS-off reads"
+    }
+  ],
+  "screenshots": [
+    "guide.jpg",
+    "example.jpg",
+    "quick-start.jpg",
+    "guide-mobile.jpg",
+    "start-mobile.jpg"
+  ],
+  "issues": [
+    {
+      "path": "/",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/listen",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/start",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/routing",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/data",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/cache",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/debugging",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/deployment",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/benchmarks",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    },
+    {
+      "path": "/from-next",
+      "id": "label-content-name-mismatch",
+      "impact": "serious",
+      "targets": [
+        [
+          ".find"
+        ]
+      ],
+      "sample": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+    }
+  ],
+  "passed": false,
+  "chrome": "159.0.8154.113",
+  "build": "6a0dc926e840b368",
+  "scans": 14,
+  "failure": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     id: 'label-content-name-mismatch',\n+     impact: 'serious',\n+     path: '/',\n+     sample: 'Fix any of the following:\\n' +\n+       '  Text inside the element is not included in the accessible name',\n+     targets: [\n+       [\n+         '.find'\n+       ]\n+     ]\n+   },\n+   {\n+     id: 'label-content-name-mismatch',\n+     impact: 'serious',\n+     path: '/listen',\n+     ",
+  "finished": "2026-12-23T08:05:00.974Z"
+}

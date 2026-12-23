@@ -52,6 +52,7 @@ function appState(directory, manifest, engine, metadata) {
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
   if (manifest.memory) {
+    manifest.memory.activate()
     for (const entry of assets.values()) {
       const path = entry.file.slice(directory.length + 1)
       if (entry.kind === 'public') entry.file = join(manifest.memory.root, path)
@@ -113,6 +114,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       state = appState(directory, next, engine, metadata)
       previous.log.flush()
       previous.cache.clear()
+      previous.manifest.memory?.retire()
     },
     async close() {
       state.log.flush()
@@ -164,6 +166,7 @@ async function handle(req, res, app, engine, signal, changes) {
     }
     app.log.record(req.url, { route: route.id, engine, status, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
   }
+  manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
     const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
@@ -225,7 +228,10 @@ async function handle(req, res, app, engine, signal, changes) {
     if (signal.aborted || res.destroyed) return
     const status = error instanceof Response ? error.status : 500
     if (error instanceof Response) {
-      if (route.kind === 'api') return webResponse(req, res, error)
+      if (route.kind === 'api') {
+        record(status)
+        return await webResponse(req, res, error)
+      }
       outgoing(res, error.headers)
       if (status >= 300 && status < 400 && error.headers.has('location')) {
         record(status)
@@ -246,5 +252,5 @@ async function handle(req, res, app, engine, signal, changes) {
     }
     record(status)
     return problem(req, res, status, manifest.dev ? hint : undefined, manifest.dev ? changes?.id : undefined)
-  }
+  } finally { manifest.memory?.end() }
 }

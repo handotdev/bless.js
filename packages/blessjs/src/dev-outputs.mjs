@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { mime } from './assets.mjs'
@@ -6,7 +6,7 @@ import { mime } from './assets.mjs'
 // esbuild returns the complete browser and server graphs. Keep only the latest
 // browser bytes. Node's ordinary file loader gets the requested server entries
 // and their dependencies, including lazy chunks, on first use.
-export function devOutputs(root, dir, results, previous) {
+export function devOutputs(root, dir, results, previous, references = new Map()) {
   mkdirSync(join(dir, 'server'), { recursive: true })
   const name = file => relative(dir, resolve(root, file))
   const browser = new Map(results[0].outputFiles.map(f => [name(f.path), f.contents]))
@@ -16,8 +16,36 @@ export function devOutputs(root, dir, results, previous) {
     imports.set(name(file), details.imports.filter(dep => !dep.external).map(dep => name(dep.path)))
   }
   const sizes = new Map()
+  let readers = 0, retired = false
+  const retained = new Set()
+  function retain(file) {
+    if (retained.has(file)) return
+    if (!references.has(file)) writeFileSync(join(dir,file),server.get(file),{flag:'wx',mode:0o600})
+    retained.add(file)
+    references.set(file,(references.get(file) ?? 0) + 1)
+  }
+  function collect() {
+    if (!retired || readers) return
+    for (const file of retained) {
+      const count = references.get(file) - 1
+      if (count) references.set(file,count)
+      else {
+        rmSync(join(dir,file),{force:true})
+        references.delete(file)
+      }
+    }
+    retained.clear()
+  }
   return {
     root, browser, sizes,
+    // Current and draining requests may share an unchanged dependency.
+    // Transfer those references before retiring the prior generation.
+    activate() {
+      for (const file of references.keys()) if (server.has(file)) retain(file)
+    },
+    begin() { readers++ },
+    end() { readers--; collect() },
+    retire() { retired = true; collect() },
     asset(path, file) {
       const contents = browser.get(file)
       const entry = { path, kind:'asset', file, type:mime(file), bytes:contents.length, cache:'no-store' }
@@ -31,8 +59,7 @@ export function devOutputs(root, dir, results, previous) {
       const pending = new Set(entries)
       for (const file of pending) {
         if (!server.has(file)) continue
-        const target = join(dir,file)
-        if (!existsSync(target)) writeFileSync(target,server.get(file),{ mode:0o600 })
+        retain(file)
         server.delete(file)
         for (const dep of imports.get(file) ?? []) pending.add(dep)
       }

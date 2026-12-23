@@ -1,0 +1,188 @@
+// Test a complete example app using only the public listings. Also exercise
+// the documentation site itself with and without JavaScript on both engines.
+import './docs-sync.mjs'
+import { chromium } from 'playwright'
+import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
+import { join,dirname } from 'node:path'
+import { root,build,serve,json,text,watchErrors,explain,digest,execute } from '../tests/support.mjs'
+import assert from 'node:assert/strict'
+
+const out=join(root,'evidence/docs')
+const scratch=mkdtempSync(join(root,'.work/manual-'))
+const src=join(root,'examples/docs')
+const docs=join(scratch,'docs')
+const demo=join(scratch,'demo')
+const axe=join(root,'examples/shop/.work/axe.min.js')
+const audit=existsSync(axe)
+const report={start:new Date(),engines:['blood','node'],audit:audit?'axe-core 4.14.1':'unavailable',checks:[],screenshots:[],issues:[],passed:false}
+const sections=['start','routing','data','cache','debugging','deployment','benchmarks','from-next']
+const check=(name,extra={})=>{report.checks.push({name,...extra});console.log('  ✓ '+name)}
+const files=json(join(src,'lib/snippets.json'))
+function put(file,contents) {
+  mkdirSync(dirname(join(demo,file)),{recursive:true})
+  writeFileSync(join(demo,file),contents+'\n')
+}
+function copyDocs() {
+  for(const file of ['app','public','lib','tsconfig.json']) cpSync(join(src,file),join(docs,file),{recursive:true})
+}
+let browser
+async function examples() {
+  const listings={
+    'app/page.tsx':files.page,
+    'app/records/[slug]/page.tsx':files.record,
+    'lib/catalog.server.ts':files.catalog,
+    'app/weather/[city]/page.tsx':files.weather,
+    'app/api/records/route.ts':files.api,
+  }
+  for(const [file,source] of Object.entries(listings)) put(file,source)
+  put('tsconfig.json',text(join(src,'tsconfig.json')))
+  build(demo)
+  const server=await serve(demo)
+  const tab=await browser.newPage()
+  const errors=watchErrors(tab)
+  tab.setDefaultTimeout(6500)
+  try {
+    await tab.goto(server.url)
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+    await tab.getByLabel('Search records').fill('blue')
+    assert.equal(await tab.locator('li').count(),1)
+    await tab.getByText('Blue Hour').click()
+    await tab.getByRole('heading',{name:'Blue Hour'}).waitFor()
+    const data=await server.get('/records/blue-hour')
+    assert.equal(data.headers.get('x-bless-cache'),'hit')
+    assert.equal((await server.get('/records/missing')).status,404)
+    await tab.getByText('All records').click()
+    await tab.getByRole('heading',{name:'Records'}).waitFor()
+    const weather=await tab.goto(server.url+'/weather/Oslo?units=F')
+    assert.equal(weather.headers()['x-example'],'weather')
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+    await tab.getByRole('heading',{name:'Oslo (F)'}).waitFor()
+    await tab.getByRole('button',{name:'Save city'}).click()
+    await tab.getByRole('button',{name:'Saved'}).waitFor()
+    await tab.getByRole('link',{name:'Home'}).click()
+    await tab.getByRole('heading',{name:'Records'}).waitFor()
+    const api=await server.get('/api/records?q=Blue')
+    assert.deepEqual(await api.json(),{q:'Blue',records:['Blue Hour']})
+    assert.equal(explain(demo,'/weather/Oslo?units=F').observed.engine,'blood')
+    assert.deepEqual(errors,[])
+    check('The five guide files compile together. Filtering, detail cache, 404, weather, API and request trace checked.',
+      {files:Object.keys(listings)})
+  } finally { await tab.close(); await server.stop() }
+}
+async function site(engine) {
+  const server=await serve(docs,{engine})
+  const tab=await browser.newPage({viewport:{width:1440,height:960}})
+  const issues=watchErrors(tab)
+  tab.setDefaultTimeout(6500)
+  tab.on('request',r=>{if(!r.url().startsWith(server.url+'/'))issues.push('External request')})
+  const clean=async path=>{
+    await tab.evaluate(()=>document.fonts.ready)
+    assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow')
+    assert.equal(await tab.locator('main h1').count(),1,path)
+    if(audit && engine==='blood') {
+      if(!await tab.evaluate(()=>!!window.axe)) await tab.addScriptTag({path:axe})
+      const found=await tab.evaluate(async()=>(await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(v=>({
+        id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),sample:v.nodes[0].failureSummary})))
+      report.scans=(report.scans??0)+1
+      report.issues.push(...found.map(v=>({path,...v})))
+    }
+  }
+  const shot=async name=>{
+    if(engine!=='blood')return
+    await tab.screenshot({path:join(out,name+'.jpg'),quality:94,scale:'css',animations:'disabled'})
+    report.screenshots.push(name+'.jpg')
+  }
+  try {
+    const response=await tab.goto(server.url)
+    assert.equal(response.status(),200)
+    assert.equal(response.headers()['x-bless-engine'],engine)
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+    await clean('/')
+    await shot('guide')
+    const token=await tab.evaluate(()=>window.guideSession=Math.random())
+    assert.equal(await tab.locator('.spread pre').innerText(),files.player)
+    await tab.getByRole('button',{name:'Next record'}).click()
+    await tab.getByRole('heading',{name:'Melt Index'}).waitFor()
+    await tab.locator('#example').evaluate(el=>el.scrollIntoView())
+    await shot('example')
+    await tab.getByRole('link',{name:'Open page'}).click()
+    await tab.getByRole('heading',{name:'A working page'}).waitFor()
+    await clean('/listen')
+    await tab.getByRole('button',{name:'Next record'}).click()
+    assert.equal(await tab.locator('.player h2').innerText(),'Melt Index')
+    await tab.keyboard.press('Control+k')
+    await tab.getByRole('textbox',{name:'Search the guide'}).fill('privacy')
+    await tab.keyboard.press('Enter')
+    await tab.getByRole('heading',{name:'Data & privacy',level:1}).waitFor()
+    assert.equal(await tab.evaluate(()=>document.activeElement.tagName),'H1')
+    await tab.getByRole('button',{name:'Search guides'}).click()
+    await clean('/data · search dialog')
+    await tab.keyboard.press('ArrowDown')
+    await tab.keyboard.press('Enter')
+    await tab.getByRole('heading',{name:'Routing',level:1}).waitFor()
+    assert.equal(tab.url(),server.url+'/routing')
+    await tab.getByRole('link',{name:'Guide',exact:true}).click()
+    for(const path of sections) {
+      await tab.waitForURL(server.url+'/'+path)
+      await tab.waitForFunction(path=>document.querySelector('aside [aria-current]')?.getAttribute('href')==='/'+path,path)
+      await clean('/'+path)
+      if (path==='start') {
+        await shot('quick-start')
+        assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npm run create -- my-app --offline\ncd my-app\nnpm run dev')
+      }
+      if(path==='benchmarks') assert.equal(await tab.locator('td').first().innerText(),json(join(src,'lib/numbers.json')).rows[0][1])
+      await tab.locator('a.next').click()
+    }
+    await tab.waitForURL(server.url+'/')
+    assert.equal(await tab.evaluate(()=>window.guideSession),token)
+    for (const width of [390,320]) {
+      await tab.setViewportSize({width,height:844})
+      await clean('/ · '+width)
+      if(width===390) await shot('guide-mobile')
+      await tab.getByRole('link',{name:'Get started'}).click()
+      await tab.waitForURL(server.url+'/start')
+      await tab.waitForFunction(()=>document.activeElement?.tagName==='H1' && window.scrollY===0)
+      await clean('/start · '+width)
+      await tab.evaluate(()=>window.scrollTo(0,0))
+      if(width===390) await shot('start-mobile')
+      await tab.getByRole('button',{name:'Search guides'}).click()
+      await tab.getByRole('textbox',{name:'Search the guide'}).fill('cache')
+      await tab.getByRole('dialog').getByRole('link',{name:/Caching/}).click()
+      await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
+      await tab.locator('header').getByRole('link',{name:'Bless home'}).click()
+      await tab.waitForURL(server.url+'/')
+    }
+    assert.deepEqual(issues,[])
+    const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:844}})
+    for (const path of ['',...sections,'listen']) {
+      const r=await plain.goto(server.url+'/'+path)
+      assert.equal(r.status(),200)
+      assert.equal(await plain.locator('h1').count(),1)
+      assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path)
+    }
+    assert.equal((await plain.goto(server.url+'/unknown')).status(),404)
+    await plain.close()
+    check(engine+' served the live example and all eight guides with hydration, keyboard search, mobile layout and JS-off reads')
+  } finally { await tab.close(); await server.stop() }
+}
+try {
+  mkdirSync(out,{recursive:true})
+  if(audit)assert.equal(digest(axe),'29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c')
+  browser=await chromium.launch({channel:'chrome',headless:true})
+  report.chrome=browser.version()
+  copyDocs()
+  build(docs)
+  report.build=json(join(docs,'.bless/build/manifest.json')).id
+  await examples()
+  for (const engine of report.engines) await site(engine)
+  assert.deepEqual(report.issues,[])
+  report.passed=true
+} catch(error) {
+  report.failure=error.message.slice(0,450)
+  throw error
+} finally {
+  await browser?.close()
+  rmSync(scratch,{recursive:true,force:true})
+  report.finished=new Date()
+  writeFileSync(join(out,'review.json'),JSON.stringify(report,null,2)+'\n')
+}

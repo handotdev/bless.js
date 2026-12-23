@@ -9,6 +9,7 @@ import { compiler, buildApp } from '../packages/blessjs/src/build.mjs'
 import { describe, formatExplanation } from '../packages/blessjs/src/explain.mjs'
 import { outputRoot } from '../packages/blessjs/src/manifest.mjs'
 import { publicOrigin } from '../packages/blessjs/src/origin.mjs'
+import { devOutputs } from '../packages/blessjs/src/dev-outputs.mjs'
 import { root, text, digest, json } from './support.mjs'
 
 function temp(t) {
@@ -25,6 +26,33 @@ function temp(t) {
 
 const sample = text('tests/fixture/app/page.tsx')
 const marker = 'BLESS_PRIVATE_6c9a42_fixture'
+
+test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
+  const {dir}=temp(t)
+  const references=new Map()
+  const version=key=>{
+    const files=[key,'shared']
+    const graph = Object.fromEntries(files.map(f=>['server/'+f+'.mjs',{imports:[]}]))
+    graph['server/'+key+'.mjs'].imports.push({path:'server/shared.mjs',kind:'dynamic-import'})
+    const outputFiles=Object.keys(graph).map(path=>({path:join(dir,path),contents:'export default 1'}))
+    return devOutputs(dir,dir,[{outputFiles:[]},{outputFiles,metafile:{outputs:graph}}],undefined,references)
+  }
+  const old=version('first')
+  old.activate()
+  old.begin()
+  old.prepare(['server/first.mjs'])
+  const next=version('second')
+  next.activate()
+  old.retire()
+  assert.equal(references.size,2)
+  assert.ok(existsSync(join(dir,'server/first.mjs')))
+  next.prepare(['server/second.mjs'])
+  old.end()
+  assert.deepEqual(readdirSync(join(dir,'server')).sort(),['second.mjs','shared.mjs'])
+  next.retire()
+  assert.deepEqual(readdirSync(join(dir,'server')),[])
+  assert.equal(references.size,0)
+})
 
 test('reserved destructuring is diagnosed before a private value can become a public export', () => {
   for (const pattern of ['{ load }', '{ loader: load }', '{ nested: { load = () => 0 } }',

@@ -1,0 +1,39 @@
+// Keep every code listing tied to a built file and the comparison tied to
+// an audited run. Default to the saved selection on subsequent checks.
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const read = path=>readFileSync(path,'utf8')
+const get = path=>JSON.parse(read(path))
+const root = 'examples/docs/lib/'
+const file = root+'numbers.json'
+const write = process.argv.includes('--write')
+const label = process.argv.find(a=>a.startsWith('--run='))?.slice(6) || (existsSync(file) ? get(file).run : 'alpha-baseline')
+assert.match(label,/^[a-zA-Z0-9_-]+$/)
+const comparison = get('evidence/bench/'+label+'/summary.json')
+const rows = []
+const pick = (items,engine) => items.find(x=>x.engine===engine)
+const fmt = (value,digits=0) => Number(value).toFixed(digits)
+function compare(title,description) { rows.push([title,...['blood','node','next'].map(description)]) }
+compare('Dev to first click',e=>fmt(pick(comparison.dev,e).interactive.median)+' ms')
+compare('Edit to repaint',e=>fmt(pick(comparison.dev,e).edit.median,1)+' ms')
+compare('100 pages · clean build',e=>fmt(pick(comparison.build.filter(b=>b.cold),e==='next'?e:'bless').ms.median/1000,2)+' s')
+for(const n of [1,32]) {
+  const items = comparison.http.filter(b=>b.workload==='ssr' && b.concurrency===n)
+  compare('Fresh SSR · p95 · '+n+(n===1?' client':' clients'),e=>fmt(pick(items,e).ttfb.p95.median,3)+' ms')
+}
+compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='blue-hour'),e).js.median/1024,1)+' KiB')
+const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
+  '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
+const readme = read('README.md')
+const fence = language => readme.split('```'+language+'\n')[1].split('```')[0].trimEnd()
+const snippets = {
+  player:read('examples/docs/app/listen/page.tsx').trimEnd(),
+  weather:fence('tsx'),api:fence('ts'),page:read('tests/fixture/app/page.tsx').trimEnd(),
+  catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
+  record:read('examples/docs/samples/record.tsx').trimEnd()
+}
+for (const [name,data] of Object.entries({'numbers.json':metrics,'snippets.json':snippets})) {
+  if (write) writeFileSync(root+name,JSON.stringify(data,null,2)+'\n')
+  assert.deepEqual(get(root+name),data,'Documentation drift in '+name+'. Run node tools/docs-sync.mjs --write after verifying the source.')
+}
+console.log('  ✓ Source listings, README examples and measured numbers match '+label)

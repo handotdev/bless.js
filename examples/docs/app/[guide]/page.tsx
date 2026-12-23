@@ -1,0 +1,46 @@
+import { Link, type LoadContext, type PageProps } from "blessjs"
+import { guide } from "../../lib/guides.server"
+import { chapters } from "../../lib/contents"
+import { Listing, Results } from "../ui"
+
+export async function load({params}:LoadContext<"guide">) {
+  return guide("/"+params.guide)
+}
+
+function prose(line:string) {
+  return line.split("`").map((part,i)=>i%2 ? <code key={i}>{part}</code> : part)
+}
+
+export default function Chapter({data}:PageProps<typeof load>) {
+  const next = chapters[data.index+1]
+  return <main className="wrap manual">
+    <title>{data.title+" · Bless"}</title>
+    <meta name="description" content={data.hint}/>
+    <aside>
+      <nav aria-label="Guide">
+        <span className="eyebrow">Guide</span>
+        {chapters.map((c,i)=><Link key={c.path} href={c.path} aria-current={c.path===data.path?"page":undefined}>
+          <span>{String(i+1).padStart(2,"0")}</span>{c.title}
+        </Link>)}
+      </nav>
+    </aside>
+    <article>
+      <div className="byline eyebrow"><i/> Guide / {String(data.index+1).padStart(2,"0")}</div>
+      <h1>{data.title}</h1>
+      <p className="lead">{data.hint}</p>
+      {data.sections.map((s,i)=><section id={"part-"+(i+1)} key={s.title}>
+        <h2>{s.title}</h2>
+        {s.text.map(p=><p key={p}>{prose(p)}</p>)}
+        {s.examples?.map(example=><Listing key={example.file} {...example}/>)}
+        {data.results && i===0 && <Results facts={data.results}/>}
+      </section>)}
+      <Link href={next?.path??"/"} className="next">
+        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Bless home"}</strong></div>
+        <span aria-hidden="true">→</span>
+      </Link>
+    </article>
+    <nav className="outline" aria-label="On this page"><span className="eyebrow">On this page</span>
+      {data.sections.map((s,i)=><a key={s.title} href={"#part-"+(i+1)}>{s.title}</a>)}
+    </nav>
+  </main>
+}
