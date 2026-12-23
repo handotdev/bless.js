@@ -8,17 +8,22 @@ import { comparison } from './options.mjs'
 import { spread,summarize } from './report.mjs'
 import { sha } from './system.mjs'
 
-const dir=join(root,'evidence/bench/release')
+const dir=join(root,'evidence/bench/release-final')
 const read=name=>readFileSync(join(dir,name),'utf8')
 const run=JSON.parse(read('run.json'))
 assert.equal(run.status,'checked')
 assert.ok(comparison(run.config))
 assert.equal(run.audit.errors,0)
-for (const [name,digest] of Object.entries(run.host.hashes)) {
-  if (/^(packages\/blessjs\/(bin|src)\/|package-lock\.json|bench\/next\/package-lock\.json)/.test(name)) {
-    assert.equal(sha(join(root,name)),digest,'Release code changed since the benchmark · '+name)
+const verifyIdentity=trial=>{
+  const manifest=JSON.parse(readFileSync(join(root,'artifacts/manifest.json'),'utf8'))
+  for (const pkg of [manifest.framework,manifest.generator])
+    assert.equal(trial.host.hashes['artifacts/'+pkg.file],pkg.sha256,'Recorded artifact differs · '+pkg.file)
+  for (const [name,digest] of Object.entries(trial.host.hashes)) {
+    if (/^(artifacts\/|packages\/blessjs\/|package-lock\.json|bench\/(shared\/|next\/|bless\/|fixture\.mjs|http\.mjs|browser\.mjs|run\.mjs))/.test(name))
+      assert.equal(sha(join(root,name)),digest,'Release code changed since the benchmark · '+name)
   }
 }
+verifyIdentity(run)
 const data=summarize(run)
 assert.deepEqual(data,JSON.parse(read('summary.json')))
 const n=x=>x.toLocaleString('en-US')
@@ -83,10 +88,31 @@ for (const key of ['ttfb','complete']) for (const c of [1,32]) for (const contro
     pct(ratio(),1),pct(paired.median,1),pct(ratio(primary.at(-1).index),1),
     pct(partial.min,1)+' to '+pct(partial.max,1)])
 }
+const repeat=JSON.parse(readFileSync(join(root,'evidence/bench/native-final/run.json'),'utf8'))
+assert.equal(repeat.status,'checked')
+assert.equal(repeat.audit.errors,0)
+assert.equal(repeat.audit.requests,1280000)
+assert.equal(repeat.config.trials,16)
+assert.deepEqual(run.fixtures.bless,repeat.fixtures.bless)
+verifyIdentity(repeat)
+const native=[]
+for(const w of ['ssr','static']) for(const c of [1,32]) {
+  const blocks=engine=>repeat.http.filter(row=>row.engine===engine&&row.workload===w&&row.concurrency===c).sort((a,b)=>a.index-b.index)
+  const blood=blocks('blood'),node=blocks('node')
+  assert.equal(blood.length,repeat.config.trials)
+  assert.deepEqual(blood.map(r=>r.index),node.map(r=>r.index))
+  const med=(rows,key)=>spread(rows.map(r=>r[key].p95)).median
+  const ratio=key=>pct(med(blood,key),med(node,key))
+  const pairs=blood.map((r,i)=>r.ttfb.p95/node[i].ttfb.p95)
+  const cpu=rows=>spread(rows.map(r=>1000*r.cost.cpuMs/r.count)).median.toFixed(1)
+  native.push([w+' · '+c,med(blood,'ttfb').toFixed(3),med(node,'ttfb').toFixed(3),ratio('ttfb'),
+    pct(spread(pairs).median,1),ratio('complete'),pairs.filter(v=>v<1).length+'/'+pairs.length,cpu(blood)+' / '+cpu(node)])
+}
 const parts={
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
   sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
+  native:table(['Work · clients','Blood','Node','Δ first','Δ paired','Δ end','Lower p95','CPU µs B / N'],native),
   phases:table(['Clients','Route','Ingress','Setup','Load','Render','Handler'],phases)
 }
 const path=join(root,'BENCHMARKS.md')
@@ -100,4 +126,4 @@ for (const [key,contents] of Object.entries(parts)) {
   document=before+open+'\n'+contents+'\n'+close+after
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
-console.log('Checked runtime identity and all '+(metrics.length+server.length+phases.length+sensitivity.length)+' measured rows against the release run.')
+console.log('Checked both package identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length)+' measured rows against the two release runs.')

@@ -193,10 +193,11 @@ async function navigate(url, mode = 'push') {
   }
   // Activating a route can move an unchanged layout dependency to a shared
   // chunk. Reconcile registered families before mounting the new page too.
-  if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform()
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
-  root.render(h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css }))
+  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css })
+  if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform(() => root.render(screen))
+  else root.render(screen)
 }
 
 document.addEventListener('click', event => {

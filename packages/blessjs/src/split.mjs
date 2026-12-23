@@ -19,10 +19,15 @@ const erasedType = path => {
   for (let at = path; at.parentPath; at = at.parentPath) {
     const parent = at.parentPath
     if (!parent.type.startsWith('TS')) continue
-    // An assertion has a runtime expression and an erased annotation.
+    // Some TypeScript constructs emit JavaScript. Walk all the way through an
+    // initializer to its owner. A true annotation still erases the reference
+    // before we reach the surrounding enum, namespace or constructor.
+    if (parent.node.declare) return true
     if (at.key === 'expression' && ['TSAsExpression', 'TSSatisfiesExpression',
       'TSNonNullExpression', 'TSTypeAssertion', 'TSInstantiationExpression'].includes(parent.type)) continue
     if (parent.type === 'TSEnumMember' && at.key === 'initializer') continue
+    if (parent.type === 'TSParameterProperty' && at.key === 'parameter') continue
+    if (['TSEnumDeclaration','TSEnumBody','TSModuleDeclaration','TSModuleBlock'].includes(parent.type)) continue
     return true
   }
   return false
@@ -55,6 +60,8 @@ export function splitPage(source, filename = 'page.tsx') {
       fail(statement, 'A page cannot use export *. Name load and the browser exports separately.')
     const named = statement.type === 'ExportNamedDeclaration'
     const decl = statement.declaration ?? statement
+    if (named && !decl.declare && ['TSEnumDeclaration','TSModuleDeclaration'].includes(decl.type) && reserved.has(nameOf(decl.id)))
+      fail(decl,'Use an exported load function and a literal cache policy. Keep enums and namespaces under a different name.')
     if (decl.type === 'ImportDeclaration') {
       for (const item of decl.specifiers) units.add(item)
     } else if (decl.type === 'VariableDeclaration') {
@@ -96,7 +103,8 @@ export function splitPage(source, filename = 'page.tsx') {
         remove.add(item)
         if (!statement.source) {
           const local = bindingNode(nameOf(item.local))
-          if (local) serverRoots.add(local)
+          if (!local) fail(item,'Bind load to a local function or re-export it directly from a server module.')
+          serverRoots.add(local)
         }
       } else if (!statement.source) clientRoots.add(bindingNode(nameOf(item.local)))
     }

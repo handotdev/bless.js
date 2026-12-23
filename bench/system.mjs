@@ -58,6 +58,12 @@ export function provenance(engines) {
   }
   for (const file of ["package-lock.json", "packages/blessjs/package.json", "bench/next/package-lock.json", "bench/next/next.config.mjs",
     "bench/next/tsconfig.json", "bench/bless/tsconfig.json"]) record(join(root, file))
+  const inventory = join(root,'artifacts/manifest.json')
+  if (existsSync(inventory)) {
+    record(inventory)
+    const {framework,generator}=JSON.parse(readFileSync(inventory,'utf8'))
+    for (const pkg of [framework,generator]) record(join(root,'artifacts',pkg.file))
+  }
   if (engines.includes("blood")) {
     record(join(root, "native/bin/bless-" + platform() + "-" + arch()))
     record(join(root, "native/setup.sh"))

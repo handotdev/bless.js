@@ -5,7 +5,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
 import { discover, hash } from './routes.mjs'
-import { devOutputs } from './dev-outputs.mjs'
+import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
 import { compareBuilds, contributors } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
@@ -48,7 +48,7 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies, allRoutes) {
+function options(root, directory, routes, dev, policies, allRoutes, history) {
   const client = { app: join(source, dev ? 'dev-entry.mjs' : 'client.mjs') }
   const server = {}
   // A component may import from another page, even one that hasn't been
@@ -74,7 +74,7 @@ function options(root, directory, routes, dev, policies, allRoutes) {
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
       define: { ...base.define, __BLESS_DEV__: String(dev) },
-      plugins: [clientBoundary(root, pages, dev, policies), styles(root, true)]
+      plugins: [clientBoundary(root, pages, dev, policies, history), styles(root, true)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
@@ -197,6 +197,7 @@ export function compiler(root, dir, dev = false, prior) {
   let key, contexts, sizes, discovered
   const materialized = new Map()
   const policies = new Map()
+  const history = dev && refreshHistory()
   const dispose = async () => {
     await Promise.all((contexts || []).map(context => context.dispose()))
     contexts = undefined
@@ -216,13 +217,17 @@ export function compiler(root, dir, dev = false, prior) {
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (key !== next || !contexts) {
         await dispose()
-        const settings = options(root, dir, selected, dev, policies, manifest.routes)
+        const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
         contexts = await Promise.all(settings.map(option => esbuild.context(option)))
         key = next
       }
       const results = await Promise.allSettled(contexts.map(context => context.rebuild()))
       const failure = results.find(result => result.status === 'rejected')
       if (failure) throw new Error(diagnostic(failure.reason))
+      if (dev && history.reuses(results[0].value.metafile)) {
+        results[0].value = await contexts[0].rebuild()
+        history.reset(results[0].value.metafile)
+      }
       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes
       const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior,pending)

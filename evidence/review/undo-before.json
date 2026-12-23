@@ -1,0 +1,96 @@
+{
+  "started": "2026-12-23T09:09:10.921Z",
+  "node": "v22.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "runtime": "acbdc382913c3ea1530851e2493cd424f0f0d5c6083343bd25b822d97953fe25",
+  "engines": [
+    "blood",
+    "node"
+  ],
+  "checks": [
+    {
+      "engine": "blood",
+      "name": "Single initial load, escaped data and no browser access to source or markers",
+      "mode": "production",
+      "assets": 10,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Route decoding, status, redirects, multiple cookies, streaming and cancellation",
+      "mode": "production",
+      "assets": 10,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Concurrent public cache coalescing, query keys and private bypass",
+      "readers": 24
+    },
+    {
+      "engine": "blood",
+      "name": "Slow Back then Forward, redirected Back and single native visits for public and API links"
+    },
+    {
+      "engine": "blood",
+      "name": "Nine-second handler deadline aborts stalled work, traces the failed phase, then accepts the next request",
+      "ms": 9052,
+      "observed": {
+        "route": "r491bca5ecc159a79",
+        "engine": "blood",
+        "method": "GET",
+        "status": 504,
+        "stoppedAt": "API handler",
+        "kind": "api",
+        "timings": {
+          "routing": 0.005,
+          "ingress": 0.032,
+          "modules": 0.033,
+          "load": 9002.459,
+          "render": null,
+          "handler": 9002.505
+        },
+        "reuse": {
+          "decision": "none",
+          "reason": "API handler"
+        },
+        "at": "2026-12-23T09:09:22.182Z"
+      }
+    },
+    {
+      "engine": "blood",
+      "name": "Renderer process restarted behind the same native listener",
+      "old": 78561,
+      "next": 78692,
+      "listener": 78562
+    },
+    {
+      "engine": "blood",
+      "name": "Busy port, no orphan run directories, same-port clean restart"
+    },
+    {
+      "engine": "blood",
+      "name": "Single initial load, escaped data and no browser access to source or markers",
+      "mode": "dev",
+      "assets": 10,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Route decoding, status, redirects, multiple cookies, streaming and cancellation",
+      "mode": "dev",
+      "assets": 10,
+      "privateProbes": 11
+    },
+    {
+      "engine": "blood",
+      "name": "Real typed fixture hydrates safely. Compatible component and loader edits preserve session",
+      "editMs": 76
+    }
+  ],
+  "passed": false,
+  "chrome": "159.0.8154.113",
+  "failure": "locator.waitFor: Timeout 9000ms exceeded.\nCall log:\n  - waiting for getByRole('heading', { name: 'Listening room', exact: true }) to be visible\n",
+  "finished": "2026-12-23T09:09:33.614Z"
+}

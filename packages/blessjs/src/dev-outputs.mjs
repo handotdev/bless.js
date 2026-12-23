@@ -3,6 +3,33 @@ import { join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { mime } from './assets.mjs'
 
+// An undo can produce the exact URL of a retired chunk. Importing that URL
+// would return its cached module without running React Refresh registration.
+// Only that case (or a full history) needs a second, browser-only build.
+// Keeping the epoch in registrations also refreshes nested components moved
+// into a shared chunk. The stable React family IDs never change.
+export function refreshHistory(limit = 4096) {
+  const retired = new Set()
+  let live = new Set()
+  const scripts = graph => new Set(Object.keys(graph.outputs).filter(name => name.endsWith('.js')))
+  return {
+    epoch: Date.now(),
+    reuses(graph) {
+      const next = scripts(graph)
+      for (const name of live) if (!next.has(name)) retired.add(name)
+      if (retired.size < limit && ![...next].some(name => retired.has(name))) {
+        live = next
+        return false
+      }
+      this.epoch++
+      retired.clear()
+      live.clear()
+      return true
+    },
+    reset(graph) { live = scripts(graph) }
+  }
+}
+
 // esbuild returns the complete browser and server graphs. Keep only the latest
 // browser bytes. Node's ordinary file loader gets the requested server entries
 // and their dependencies, including lazy chunks, on first use.

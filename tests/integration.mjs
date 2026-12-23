@@ -288,6 +288,40 @@ async function editing(app,server,engine,browser) {
     assert.equal(await tab.evaluate(()=>window.proofSession),token)
     assert.equal(await tab.getByRole('textbox').inputValue(),'blue')
     check(engine,'Real typed fixture hydrates safely. Compatible component and loader edits preserve session',{editMs})
+    const expressions=loaded.replace('export async function load()',`
+      const currentRating = () => 2
+      enum Rating { Live = currentRating() }
+      namespace Points { export const extra = currentRating() }
+      class Bonus { constructor(public count = currentRating()) {} }
+      export async function load()`)
+      .replace('return { records:', 'return { rating: currentRating(), records:')
+      .replace('<h1>Listening room</h1>', '<h1>Score {data.rating + Rating.Live + Points.extra + new Bonus().count}</h1>')
+    edit(expressions)
+    await heading('Score 8')
+    assert.equal(await tab.getByRole('textbox').inputValue(),'blue')
+    assert.equal(await tab.evaluate(()=>window.proofSession),token)
+    edit(loaded)
+    await heading('Listening room')
+    edit(expressions)
+    await heading('Score 8')
+    edit(loaded)
+    await heading('Listening room')
+    assert.equal(await tab.getByRole('textbox').inputValue(),'blue')
+    assert.equal(await tab.evaluate(()=>window.proofSession),token)
+    check(engine,'Live TypeScript runtime expressions, undo, redo and exact rollback with search state intact')
+    // Changing a query and consuming its new shape must be one commit. A
+    // separate refresh of the new component against old props loses state.
+    const shape=loaded.replace('return { records:', 'return { items:')
+      .replace('data.records.filter','data.items.filter').replace('<h1>Listening room</h1>', '<h1>New query</h1>')
+    for (const [source,label] of [[shape,'New query'],[loaded,'Listening room']]) {
+      edit(source)
+      await heading(label)
+      assert.equal(await tab.getByRole('textbox').inputValue(),'blue')
+      assert.equal(await tab.locator('li').count(),1)
+      assert.equal(await tab.evaluate(()=>window.proofSession),token)
+      assert.deepEqual(failures,[])
+    }
+    check(engine,'Changing and reverting the loader shape and component together kept query and focusable results')
     const issue = tab.locator('#__bless_issue')
     edit(loaded.replace('from "react"', 'from "./missing-component"'))
     await issue.waitFor()

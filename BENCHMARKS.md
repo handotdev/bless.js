@@ -1,6 +1,6 @@
 # Bless performance report
 
-Local release candidate · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm64, 14 logical cores, 48 GiB, AC power.
+First release candidate `cbd42feb8b96` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm64, 14 logical cores, 48 GiB, AC power. A compiler and development refresh correction is being retested.
 
 **The 100-page fixture built in 1.128 seconds with strict checks.** Next.js took 3.272 seconds. At 32 clients, the median trial p95 for fresh HTML was 2.457 ms through Blood and 27.066 ms through Next.js. All 900,000 timed responses passed, including 450,000 distinct values checked for freshness. A smaller client payload and faster builds are the most portable reasons to try this alpha. The absolute latency numbers belong to this machine.
 
@@ -96,6 +96,11 @@ Blood fresh SSR, in microseconds, shows p50 / p95 for each stage. Values are med
 <!-- /phases -->
 
 Route includes request validation. Ingress includes the private socket, parsing in Node and any wait for the renderer. Setup overlaps module loading with constructing a Web Request. The handler already includes setup, load and render. The figures do not add up to client latency. The reply path, kernel buffering and client scheduling lack separate clocks. A zero can mean less than a microsecond. Neither the full client residual nor the entire queue is attributable to Blood.
+
+### Focused native repeat
+
+<!-- native -->
+<!-- /native -->
 
 **Keep the native path for direct file delivery.** For a single client it had lower p95 on both files in every round, and both concurrency levels used substantially less process-tree CPU per file. At 32 clients, the larger graphic’s median p95 favored Node. For fresh SSR the ratios of medians cleared the under-5% overhead target, but Blood won just two of five individual rounds at each concurrency and used more CPU per render. The dynamic ranking is too sensitive to justify a native speed claim. For dynamic-only workloads the single-process Node adapter is the simpler default to operate. The CLI continues to default to Blood so it is always clear when that integration is being tested.
 

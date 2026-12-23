@@ -27,13 +27,13 @@ function importError(root, args, parents, target) {
 
 // Registers named top-level components without changing their identity or
 // wrapping functions. The signature is conservative when hook order changes.
-export function refreshSource(code, file) {
+export function refreshSource(code, file, epoch = 0) {
   const ast = parse(code, { sourceType: 'module', plugins: ['jsx', 'typescript'], attachComment: false })
   function register(id, fn) {
     if (!id || !/^[A-Z]/.test(id.name) || !fn) return
     const signature = [...code.slice(fn.start, fn.end).matchAll(/\b(use[A-Z]\w*)\s*\(/g)].map(m => m[1]).join(',')
     const key = hash(file) + ':' + id.name
-    code += `\n;globalThis.__blessRefresh?.register(${id.name},${JSON.stringify(key)},${JSON.stringify(signature)});`
+    code += `\n;globalThis.__blessRefresh?.register(${id.name},${JSON.stringify(key)},${JSON.stringify(signature)},${epoch});`
   }
   for (const statement of ast.program.body) {
     const decl = statement.declaration ?? statement
@@ -45,7 +45,7 @@ export function refreshSource(code, file) {
   return code
 }
 
-export function clientBoundary(root, pageFiles, dev, policies) {
+export function clientBoundary(root, pageFiles, dev, policies, history) {
   const parents = new Map()
   const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
@@ -83,17 +83,17 @@ export function clientBoundary(root, pageFiles, dev, policies) {
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
-      if (prior?.original === original) return prior.result
+      if (prior?.original === original && prior.epoch === history?.epoch) return prior.result
       let contents = original
       if (pageFiles.has(file)) {
         const split = splitPage(contents, file)
         contents = split.code
         policies.set(file, { loader: split.exports.includes('load'), seconds: split.seconds })
       }
-      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file)
+      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
-      if (dev) transformed.set(path, { original, result })
+      if (dev) transformed.set(path, { original, result, epoch:history.epoch })
       return result
     })
   } }

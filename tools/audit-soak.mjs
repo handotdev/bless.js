@@ -29,7 +29,8 @@ function soak(label) {
   const report=json(join(dir,'run.json'))
   assert.ok(report.passed)
   assert.deepEqual(report.engines,['blood','node'])
-  if (label==='release') assert.equal(report.runtime,json('artifacts/manifest.json').framework.sha256)
+  if (label==='release') assert.equal(report.runtime,json('evidence/clean/candidate-cold.json').archives.blessjs)
+  if (label==='release-final') assert.equal(report.runtime,json('artifacts/manifest.json').framework.sha256)
   for(const engine of report.engines) {
     const r=report.results[engine]
     assert.equal(r.status,'passed')
@@ -79,6 +80,13 @@ function edits(label) {
   assert.ok(report.passed)
   assert.equal(report.elapsed.length,report.n)
   assert.deepEqual(report.editsMs,stats(report.elapsed))
+  assert.deepEqual(report.first,stats(report.elapsed.slice(0,50)))
+  assert.deepEqual(report.last,stats(report.elapsed.slice(-50)))
+  if (['edit-final','edit-undo'].includes(label)) {
+    const {framework}=json('artifacts/manifest.json')
+    assert.equal(report.host.hashes['artifacts/'+framework.file],framework.sha256)
+    assert.equal(report.pattern,label==='edit-undo'?'alternate field and exact source':'unique edits')
+  }
   assert.equal(report.samples[0].index,0)
   assert.equal(report.samples.at(-1).index,report.n)
   for(const sample of report.samples) processes(sample.tree)
@@ -88,6 +96,7 @@ function edits(label) {
 }
 soak('alpha')
 if(existsSync(join(base,'release/run.json'))) soak('release')
-for(const label of ['edit-baseline','edit-pruned','edit-release','edit-long']) {
+if(existsSync(join(base,'release-final/run.json'))) soak('release-final')
+for(const label of ['edit-baseline','edit-pruned','edit-release','edit-long','edit-final','edit-undo']) {
   if(existsSync(join(base,label+'.json'))) edits(label)
 }

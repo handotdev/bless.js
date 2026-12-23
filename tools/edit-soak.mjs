@@ -8,6 +8,7 @@ import { root, serve, watchErrors, text, digest } from '../tests/support.mjs'
 import assert from 'node:assert/strict'
 
 const [label='edits', count='500',engine='blood'] = process.argv.slice(2)
+const undo=process.argv.includes('--undo')
 assert.match(label,/^[a-zA-Z0-9_-]+$/)
 assert.ok(['blood','node'].includes(engine))
 const n = Number(count)
@@ -16,7 +17,8 @@ const file = join(root,'evidence/soak',label+'.json')
 mkdirSync(join(root,'evidence/soak'),{recursive:true})
 assert.ok(!existsSync(file),'Use a fresh label')
 const app=mkdtempSync(join(root,'.work/edits-'))
-const report={time:new Date(),n,engine,host:provenance([engine]),meter:prepareMeter(),source:digest('tools/edit-soak.mjs'),
+const report={time:new Date(),n,engine,pattern:undo?'alternate field and exact source':'unique edits',
+  host:provenance([engine]),meter:prepareMeter(),source:digest('tools/edit-soak.mjs'),
   command:'node tools/edit-soak.mjs '+process.argv.slice(2).join(' '),samples:[],elapsed:[],passed:false}
 let browser,server
 function disk() {
@@ -49,9 +51,12 @@ try {
   }
   await sample(0)
   for(let i=1;i<=n;i++) {
-    const heading='Catalog '+String(i).padStart(4,'0')
+    const version=undo?1+(i%2):i
+    const field=undo && i%2?'items':'records'
+    const heading='Catalog '+String(version).padStart(4,'0')
     const code=original.replace('<h1>Records</h1>', '<h1>'+heading+'</h1>')
-      .replace('records: await listRecords()', 'revision: '+i+', records: await listRecords()')
+      .replace('records: await listRecords()', 'revision: '+version+', '+field+': await listRecords()')
+      .replace('data.records.filter', 'data.'+field+'.filter')
     const start=performance.now()
     writeFileSync(edit,code)
     await tab.waitForFunction(h=>document.querySelector('h1')?.textContent===h,heading)
@@ -60,7 +65,9 @@ try {
       document.querySelectorAll('li').length,document.querySelector('li').textContent]),[token,'blue',1,'Blue Hour'])
     if(i%25===0||i===n) {
       const r=await server.get('/',{headers:{Accept:'application/vnd.bless+json'}})
-      assert.equal((await r.json()).data.revision,i)
+      const {data}=await r.json()
+      assert.equal(data.revision,version)
+      assert.ok(data[field].length>0)
       await sample(i)
     }
   }

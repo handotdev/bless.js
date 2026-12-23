@@ -1,0 +1,90 @@
+{
+  "started": "2026-12-23T09:15:12.769Z",
+  "runtime": "193166262e8098ff7c8f1547e45651b714db78befa1ec459db9d997ba7d86e27",
+  "checks": [
+    {
+      "engine": "blood",
+      "paused": {
+        "pushed": 53,
+        "cancelled": 1,
+        "done": 0
+      },
+      "afterCancellation": {
+        "pushed": 53,
+        "cancelled": 2,
+        "done": 0
+      },
+      "verifiedBytes": 25165824,
+      "complete": {
+        "pushed": 1536,
+        "cancelled": 2,
+        "done": 1
+      },
+      "lateFailure": "incomplete stream interrupted, subsequent request succeeded",
+      "earlyFailure": {
+        "route": "r427700e7a4369d70",
+        "engine": "blood",
+        "method": "GET",
+        "status": 500,
+        "stoppedAt": "API response",
+        "kind": "api",
+        "timings": {
+          "routing": 0.007,
+          "ingress": 0.251,
+          "modules": 0.214,
+          "load": 0.091,
+          "render": null,
+          "handler": 0.452
+        },
+        "reuse": {
+          "decision": "none",
+          "reason": "API handler"
+        },
+        "at": "2026-12-23T09:15:13.842Z"
+      }
+    },
+    {
+      "engine": "node",
+      "paused": {
+        "pushed": 53,
+        "cancelled": 1,
+        "done": 0
+      },
+      "afterCancellation": {
+        "pushed": 53,
+        "cancelled": 2,
+        "done": 0
+      },
+      "verifiedBytes": 25165824,
+      "complete": {
+        "pushed": 1536,
+        "cancelled": 2,
+        "done": 1
+      },
+      "lateFailure": "incomplete stream interrupted, subsequent request succeeded",
+      "earlyFailure": {
+        "route": "r427700e7a4369d70",
+        "engine": "node",
+        "method": "GET",
+        "status": 500,
+        "stoppedAt": "API response",
+        "kind": "api",
+        "timings": {
+          "routing": 0.013,
+          "ingress": null,
+          "modules": 0.202,
+          "load": 0.093,
+          "render": null,
+          "handler": 0.444
+        },
+        "reuse": {
+          "decision": "none",
+          "reason": "API handler"
+        },
+        "at": "2026-12-23T09:15:14.507Z"
+      }
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-23T09:15:14.554Z"
+}

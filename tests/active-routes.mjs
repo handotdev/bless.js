@@ -108,6 +108,14 @@ async function run(engine) {
     assert.equal(facts.status,200)
     assert.equal(facts.kind,'data')
     check(engine,'Deferred page kept the layout across a new shared chunk, compiled on demand and traced the wait',facts.timings)
+    for (const prefix of ['Spins','Plays','Spins','Plays']) {
+      put('lib/title.ts','export const prefix='+JSON.stringify(prefix))
+      await heading(tab,prefix+' on Vinyl')
+      await button(tab,prefix+' 1')
+      await button(tab,'Save 1')
+      assert.equal(await tab.evaluate(()=>window.stable),token)
+    }
+    check(engine,'Undo and redo of a shared dependency updated both consumers with their own state preserved')
     let targetRequests=0
     tab.on('request',r=>{if(r.url()===server.url+target)targetRequests++})
     const paths=['/albums/Fold','/sets/s5','/sets/s8','/sets/s8','/sets/s10']

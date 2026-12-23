@@ -9,7 +9,7 @@ import { compiler, buildApp } from '../packages/blessjs/src/build.mjs'
 import { describe, formatExplanation } from '../packages/blessjs/src/explain.mjs'
 import { outputRoot } from '../packages/blessjs/src/manifest.mjs'
 import { publicOrigin } from '../packages/blessjs/src/origin.mjs'
-import { devOutputs } from '../packages/blessjs/src/dev-outputs.mjs'
+import { devOutputs, refreshHistory } from '../packages/blessjs/src/dev-outputs.mjs'
 import { root, text, digest, json } from './support.mjs'
 
 function temp(t) {
@@ -26,6 +26,21 @@ function temp(t) {
 
 const sample = text('tests/fixture/app/page.tsx')
 const marker = 'BLESS_PRIVATE_6c9a42_fixture'
+
+test('refresh epochs change on a retired JS URL or a full history, never on CSS or consecutive reuse', ()=>{
+  const graph=(...names)=>({outputs:Object.fromEntries(names.map(n=>[n,{}]))})
+  const history=refreshHistory(3)
+  const start=history.epoch
+  for(const code of ['a.js','b.js','b.js','c.js'])
+    assert.equal(history.reuses(graph(code,'shared.js',code==='b.js'?'a.css':'b.css')),false)
+  assert.equal(history.epoch,start)
+  assert.equal(history.reuses(graph('a.js','shared.js')),true)
+  assert.equal(history.epoch,start+1)
+  history.reset(graph('d.js','shared.js'))
+  for(const code of ['e.js','f.js']) assert.equal(history.reuses(graph(code,'shared.js')),false)
+  assert.equal(history.reuses(graph('g.js','shared.js')),true)
+  assert.equal(history.epoch,start+2)
+})
 
 test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
   const {dir}=temp(t)
@@ -188,6 +203,61 @@ test('aliases, mixed declarations, named re-export and side-effect imports have 
   assert.throws(()=>splitPage('export const cache = {seconds: 10};export default ()=>null'), /needs an exported load/)
   assert.throws(()=>splitPage('export function cache(){};export default ()=>null'), /Declare export const cache/)
   assert.throws(()=>splitPage('export class load{};export default ()=>null'), /exported load function/)
+  assert.throws(()=>splitPage('export enum load { bad };export default ()=>null'), /exported load function/)
+  assert.throws(()=>splitPage('export namespace cache { export const seconds=30 }'), /literal cache policy/)
+  assert.throws(()=>splitPage('enum Rating { Live = 2 }; export { Rating as load }'), /Bind load to a local function/)
+})
+
+test('TypeScript runtime expressions keep shared bindings and erase loader-only initializers', () => {
+  for (const [decl, read] of [
+    ['enum Rating { stars = score() }', 'Rating.stars'],
+    ['namespace Rating { export const stars = score() }', 'Rating.stars'],
+    ['class Rating { constructor(public stars = score()) {} }', 'new Rating().stars'],
+  ]) {
+    const {code}=splitPage(`import {score} from "../lib/shared"
+      ${decl}
+      export function load(){return score()}
+      export default function Page(){return <p>{${read}}</p>}`)
+    assert.match(code,/import \{score\}/,decl)
+    assert.doesNotMatch(code,/function load/)
+  }
+  for (const declaration of [
+    'enum Rating { stars = score() }',
+    'class Rating { constructor(public stars = score()) {} }'
+  ]) {
+    const {code}=splitPage(`const score = initialize("${marker}")
+      export function load(){${declaration}; return Rating}
+      export default function Page(){return null}`)
+    assert.ok(!code.includes(marker),declaration)
+  }
+  const typeOnly=splitPage(`const score = initialize("${marker}")
+    export function load(){return score()}
+    class Rating { constructor(public stars: ReturnType<typeof score>) {} }
+    export default function Page(){return <p>{new Rating(4).stars}</p>}`)
+  assert.ok(!typeOnly.code.includes(marker))
+})
+
+test('private modules used in executable TypeScript are refused at the import', async t=>{
+  const {dir,put}=temp(t)
+  put('lib/score.server.ts',`export function score(){return "${marker}".length}`)
+  const c=compiler(dir,join(dir,'.bless/test'))
+  t.after(()=>c.dispose())
+  for (const [decl, read] of [
+    ['enum Rating { stars = score() }', 'Rating.stars'],
+    ['namespace Rating { export const stars = score() }', 'Rating.stars'],
+    ['class Rating { constructor(public stars = score()) {} }', 'new Rating().stars'],
+  ]) {
+    put('app/page.tsx',`import {score} from "../lib/score.server"
+      ${decl}
+      export function load(){return score()}
+      export default function Page(){return <p>{${read}}</p>}`)
+    await assert.rejects(c.run(),error=>{
+      assert.match(error.message,/app\/page\.tsx:1:\d+/)
+      assert.match(error.message,/Server-only dependency.*score\.server.*load\(\)/)
+      assert.ok(!error.message.includes(marker))
+      return true
+    })
+  }
 })
 
 test('client module graph catches transitive .server access with file, source position, chain and repair', async t => {
