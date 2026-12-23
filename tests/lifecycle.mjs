@@ -6,7 +6,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
-import { cli, root, serve, build, text, explain } from './support.mjs'
+import { cli, root, evidence, serve, build, text, explain } from './support.mjs'
 
 const area = mkdtempSync(join(process.env.BLESS_TEST_TREE ?? join(root,'.work'),'lifecycle-'))
 const app = join(area,'example')
@@ -140,6 +140,6 @@ try {
   rmSync(area,{recursive:true,force:true})
   const name = process.env.BLESS_TEST_SHA ? 'packed-lifecycle.json' : 'lifecycle.json'
   report.finished = new Date()
-  mkdirSync(join(root,'evidence/integration'),{recursive:true})
-  writeFileSync(join(root,'evidence/integration',name),JSON.stringify(report,null,2)+'\n')
+  mkdirSync(join(evidence,'integration'),{recursive:true})
+  writeFileSync(join(evidence,'integration',name),JSON.stringify(report,null,2)+'\n')
 }

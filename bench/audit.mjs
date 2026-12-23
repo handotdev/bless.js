@@ -104,6 +104,15 @@ export function audit(data, output) {
         for (const c of concurrency) for (const w of workloads) {
           const row = one(data.http, r => sameTrial(r) && r.concurrency === c && r.workload === w, "HTTP block")
           assert.equal(row.count, samples)
+          if (data.format >= 2) {
+            const {roles} = one(data.servers,sameTrial,"server process tree")
+            if (engine==='blood') {
+              assert.deepEqual(Object.keys(roles).sort(),['listener','renderer','supervisor'])
+              assert.equal(new Set(Object.values(roles)).size,3)
+            } else assert.ok(roles.main)
+            for(const id of Object.values(roles)) for(const block of [row.before,row.after])
+              assert.ok(block.processes.some(p=>p[0]===id),"Missing a required server process in "+row.file)
+          }
           checkSamples(row, output, seen)
           results.errors += row.failed
           results.requests += row.count

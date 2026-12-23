@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { join, dirname } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
-import { root, cli, digest, build, serve, explain, eventually, watchErrors, json, text, execute } from './support.mjs'
+import { root, evidence, cli, digest, build, serve, explain, eventually, watchErrors, json, text, execute } from './support.mjs'
 
 const stamp = 'BLESS_PRIVATE_6c9a42_fixture'
 const shopStamp = 'BLESS_SHOP_SERVER_ONLY_7f4219'
@@ -12,7 +12,7 @@ const dataHeader = { Accept:'application/vnd.bless+json' }
 const local = process.env.BLESS_TEST_TREE ?? join(root,'.work')
 mkdirSync(local,{recursive:true})
 const dir = mkdtempSync(join(local,'accept-'))
-const reportDir = join(root,'evidence/integration')
+const reportDir = join(evidence,'integration')
 mkdirSync(reportDir,{recursive:true})
 const report = { started:new Date(), node:process.version, platform:process.platform, arch:process.arch,
   runtime:process.env.BLESS_TEST_SHA ?? 'working tree',

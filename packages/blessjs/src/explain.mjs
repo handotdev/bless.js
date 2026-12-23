@@ -43,6 +43,7 @@ export function describe(root, target) {
     return { url: asset.path, bytes: asset.bytes, gzip, wireWithGzip: asset.compressed ? gzip : asset.bytes, pages: asset.pages }
   })
   const exclusive = chunks.filter(c => c.pages === 1 && c.url !== build.boot)
+  const index = files.get(build.index)
   const fact = {
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
@@ -50,7 +51,10 @@ export function describe(root, target) {
     serverOnly: route.serverOnly, loader: !!route.loader,
     browser: {
       chunks, css: route.browser?.css ?? [], gzipBytes: sum(chunks, 'gzip'), wireBytesWithGzip: sum(chunks, 'wireWithGzip'),
-      pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? []
+      pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? [],
+      change: route.change ?? null,
+      index: route.kind === 'page' && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
+        wireBytesWithGzip:index.compressed ? index.gzip : index.bytes } : null
     },
     cache: {
       seconds: route.seconds ?? null, source: route.file,
@@ -85,7 +89,15 @@ export function formatExplanation({ build: b, observed: t }) {
     }
     lines.push(row)
     const largest = browser.contributors[0]
-    if (largest) lines.push(`  Largest app input  ${largest.file} · ${bytes(largest.bytes)} before gzip`)
+    if (largest) lines.push(`  Largest  ${largest.file} · ${bytes(largest.bytes)} before gzip (excludes framework)`)
+    const { index, change } = browser
+    if (index) lines.push(`  Routes   ${bytes(index.wireBytesWithGzip)} index with gzip accepted · separate from JS`)
+    if (change) {
+      const amount = change.gzipDeltaBytes
+      const input = change.largestIncrease
+      lines.push(`  Change   ${amount>0?'+':'−'}${bytes(Math.abs(amount))} JS gzip since ${change.from.slice(0,8)}`)
+      if (input) lines.push(`  Grew     +${bytes(input.growth)} before gzip · ${input.chain.length ? input.chain.join(' → ') : input.file}`)
+    }
   }
   lines.push(`  Policy   ${b.cache.seconds ? 'Public data for ' + b.cache.seconds + 's · full URL · change cache in ' + b.file : b.cache.policy}`)
   if (b.cache.seconds) lines.push('           Identity headers and loader response headers bypass sharing.')
@@ -93,7 +105,7 @@ export function formatExplanation({ build: b, observed: t }) {
   if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
   else {
     const m = t.timings
-    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.kind} ${t.status}`,
+    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}`,
       `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's left then' : ''}`,
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,

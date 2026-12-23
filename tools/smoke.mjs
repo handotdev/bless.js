@@ -4,13 +4,13 @@ import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { root, digest, text, json, execute, command, serve, eventually, watchErrors } from '../tests/support.mjs'
+import { root, evidence, digest, text, json, execute, command, serve, eventually, watchErrors } from '../tests/support.mjs'
 
 const artifacts = join(root,'artifacts')
 const inventory = json(join(artifacts,'manifest.json'))
 const scratch = mkdtempSync('/tmp/bless-clean-')
 const clean = realpathSync(scratch)
-const output = join(root, 'evidence/clean')
+const output = join(evidence, 'clean')
 mkdirSync(output, {recursive:true})
 const app = join(clean, 'My first Bless app')
 const installer = join(clean, 'generator')

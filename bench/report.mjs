@@ -62,6 +62,11 @@ export function summarize(data) {
   }))
   const browser = grouped(data.browser, ["slug", "engine"], rows => ({
     js: spread(rows.map(r => r.initial.jsGzip)), inline: spread(rows.map(r => r.inline.gzip)),
+    ...(data.format >= 2 ? {
+      total: spread(rows.map(r=>r.initial.resources.reduce((n,f)=>n+f.gzip,0))),
+      index: spread(rows.map(r=>r.initial.resources.filter(f=>f.path.startsWith('/_bless/routes-')).reduce((n,f)=>n+f.gzip,0))),
+      navTotal: spread(rows.map(r=>r.navigation.resources.reduce((n,f)=>n+f.gzip,0)))
+    } : {}),
     ...(rows.some(row => Number.isFinite(row.exclusive)) ? { exclusive: spread(rows.map(r => r.exclusive)) } : {}),
     navigation: spread(rows.map(r => r.navMs)), extraJS: spread(rows.map(r => r.navigation.jsGzip)),
     navigationData: spread(rows.map(r => r.navigation.resources.filter(f => !f.script).reduce((n, f) => n + f.gzip, 0))),
@@ -117,6 +122,10 @@ export function markdown(data, summary = summarize(data)) {
   if (summary.browser.some(r => r.exclusive)) out.push(
     "Initial external JavaScript requested only by that page, compared with the other direct load in the same production build. Shared scripts are excluded.",
     table(["Engine", "Initial page", "Page-specific gzip B"], summary.browser.map(r => [r.engine, r.slug, med(r.exclusive, 0)]))
+  )
+  if (data.format >= 2 && summary.browser.length) out.push(
+    "Captured browser resources in gzip bytes. Initial includes the document (with inline data), scripts, styles, and fetch/XHR responses. The route index is a subset. Navigation includes data and extra code. These are per-resource recompressions, excluding headers.",
+    table(["Engine", "Initial page", "All initial gzip B", "Route index B", "All navigation gzip B"],summary.browser.map(r=>[r.engine,r.slug,med(r.total,0),med(r.index,0),med(r.navTotal,0)]))
   )
   if (summary.http.length) {
     out.push("## Production HTTP",

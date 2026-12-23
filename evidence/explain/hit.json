@@ -1,0 +1,145 @@
+{
+  "build": {
+    "id": "d18b82f854ec98e8",
+    "mode": "production",
+    "route": "/records/[slug]",
+    "kind": "page",
+    "file": "app/records/[slug]/page.tsx",
+    "layouts": [
+      "app/layout.tsx"
+    ],
+    "precedence": "First match, literals before parameters at each segment",
+    "serverOnly": [
+      "lib/catalog.server.ts",
+      "lib/seed.server.ts"
+    ],
+    "loader": true,
+    "browser": {
+      "chunks": [
+        {
+          "url": "/_bless/app-O3JADWHT.js",
+          "bytes": 219489,
+          "gzip": 68688,
+          "wireWithGzip": 68688,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/leca96d2c09f31517-K6XMVCU3.js",
+          "bytes": 1389,
+          "gzip": 635,
+          "wireWithGzip": 635,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/r9698c3fad4ada143-GOULOLLM.js",
+          "bytes": 1872,
+          "gzip": 772,
+          "wireWithGzip": 772,
+          "pages": 1
+        },
+        {
+          "url": "/_bless/c-7E6NMCOC.js",
+          "bytes": 8570,
+          "gzip": 3300,
+          "wireWithGzip": 3300,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/c-PCZ5QET7.js",
+          "bytes": 3020,
+          "gzip": 1530,
+          "wireWithGzip": 1530,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/c-RRBVKQNZ.js",
+          "bytes": 448,
+          "gzip": 312,
+          "wireWithGzip": 448,
+          "pages": 5
+        }
+      ],
+      "css": [
+        "/_bless/leca96d2c09f31517-F4HJCULA.css",
+        "/_bless/r9698c3fad4ada143-ZTAZQFCO.css"
+      ],
+      "gzipBytes": 75237,
+      "wireBytesWithGzip": 75373,
+      "pageOnlyGzipBytes": 772,
+      "contributors": [
+        {
+          "file": "app/picks.tsx",
+          "bytes": 1697,
+          "chain": [
+            "app/layout.tsx",
+            "app/picks.tsx"
+          ]
+        },
+        {
+          "file": "app/records/[slug]/page.tsx",
+          "bytes": 1483,
+          "chain": [
+            "app/records/[slug]/page.tsx"
+          ]
+        },
+        {
+          "file": "app/layout.tsx",
+          "bytes": 1236,
+          "chain": [
+            "app/layout.tsx"
+          ]
+        },
+        {
+          "file": "app/icons.tsx",
+          "bytes": 1200,
+          "chain": [
+            "app/layout.tsx",
+            "app/icons.tsx"
+          ]
+        },
+        {
+          "file": "app/records/[slug]/record.module.css",
+          "bytes": 245,
+          "chain": [
+            "app/records/[slug]/page.tsx",
+            "app/records/[slug]/record.module.css"
+          ]
+        }
+      ],
+      "change": null,
+      "index": {
+        "url": "/_bless/routes-9900c2e26a266925.json",
+        "bytes": 1360,
+        "gzip": 441,
+        "wireBytesWithGzip": 441
+      }
+    },
+    "cache": {
+      "seconds": 60,
+      "source": "app/records/[slug]/page.tsx",
+      "policy": "Public loader data by route and full URL. Cookie, authorization, range, custom or no-cache requests and response headers bypass.",
+      "invalidation": "Expiry, invalidate(), rebuild or process restart."
+    }
+  },
+  "observed": {
+    "route": "r9698c3fad4ada143",
+    "engine": "blood",
+    "method": "GET",
+    "status": 200,
+    "kind": "data",
+    "timings": {
+      "routing": 0.007,
+      "ingress": 0.231,
+      "modules": 0.263,
+      "load": 0.095,
+      "render": null,
+      "handler": 0.45
+    },
+    "reuse": {
+      "decision": "hit",
+      "reason": "public data within TTL",
+      "expiresIn": 60
+    },
+    "at": "2026-12-23T08:11:52.582Z"
+  }
+}

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
 import { discover, hash } from './routes.mjs'
 import { devOutputs } from './dev-outputs.mjs'
-import { outputRoot } from './manifest.mjs'
+import { outputRoot, readBuild } from './manifest.mjs'
+import { compareBuilds, contributors } from './footprint.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, styles } from './compile-plugins.mjs'
 
@@ -107,7 +108,7 @@ function graph(root, metafile) {
   return { entries, closure, inputs }
 }
 
-function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
+function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior) {
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
@@ -139,20 +140,17 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
     route.browser = { id: route.id, pattern: route.pattern, modules: entries.map(url), css }
     route.js = all.map(url)
-    const totals = new Map()
-    for (const file of all) for (const [input, { bytesInOutput }] of Object.entries(browser.outputs[file].inputs)) {
-      if (input.startsWith('..') || input.includes('/node_modules/') || input.startsWith('node_modules/')) continue
-      totals.set(input, (totals.get(input) || 0) + bytesInOutput)
-    }
-    route.contributors = [...totals].sort((a,b) => b[1] - a[1]).slice(0, 6).map(([file, bytes]) => ({ file, bytes }))
+    route.contributors = contributors(browser,all,files)
     return route
   })
   const users = new Map()
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
 
+  // Prediction only needs precedence and module URLs. The authoritative
+  // navigation response carries the CSS and versioned page snapshot.
   const index = JSON.stringify([
-    ...routes.map(r => r.browser ?? { pattern:r.pattern }),
+    ...routes.map(r => ({ pattern:r.pattern, modules:r.browser?.modules })),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
   ])
   const indexName = `routes-${hash(index)}.json`
@@ -179,13 +177,14 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory) {
 
   const id = dev ? hash(`${Date.now()}-${performance.now()}`) :
     hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes])]))
-  const build = { version: 1, id, dev, boot: url(boot), index: url(indexName), routes, assets }
+  compareBuilds(prior,routes,byURL)
+  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index: url(indexName), routes, assets }
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
   if (memory) Object.defineProperty(build, 'memory', { value: memory })
   return build
 }
 
-export function compiler(root, dir, dev = false) {
+export function compiler(root, dir, dev = false, prior) {
   let key, contexts, sizes
   const materialized = new Map()
   const policies = new Map()
@@ -209,7 +208,10 @@ export function compiler(root, dir, dev = false) {
       if (failure) throw new Error(diagnostic(failure.reason))
       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes
-      return assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory)
+      const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior)
+      // Exclude non-enumerable buffers and release the previous graph.
+      prior = { ...nextBuild }
+      return nextBuild
     }
   }
 }
@@ -218,7 +220,9 @@ export async function buildApp(root) {
   const start = performance.now()
   const out = outputRoot(root, 'build')
   const stage = mkdtempSync(join(out, 'stage-'))
-  const build = compiler(root, stage)
+  let prior
+  try { prior = readBuild(join(out,'build')) } catch { /* A missing or invalid older manifest cannot block a clean build. */ }
+  const build = compiler(root, stage, false, prior)
   try {
     const results = await Promise.allSettled([
       build.run().then(manifest => ({ manifest, bundleMs: Math.round(performance.now() - start) })), typeCheck(root)

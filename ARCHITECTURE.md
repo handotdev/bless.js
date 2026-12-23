@@ -1,0 +1,104 @@
+# How Bless serves a page
+
+The application author owns two exports. The default React component renders on the server and hydrates in the browser. A named `load` function runs on the server. The public value it returns determines the component’s `data` type.
+
+Follow [Blue Hour](examples/shop/app/records/%5Bslug%5D/page.tsx) from [SQLite](examples/shop/lib/catalog.server.ts) to the [browser](packages/blessjs/src/client.mjs), or start with the [one-page guide](README.md). The [verification record](VERIFICATION.md) names the tested builds and the [measurements](BENCHMARKS.md) cover all processes below.
+
+```text
+                             bless build
+app/ + public/  ────►  discover, split and bundle  ────►  .bless/build/
+                           ║  strict tsc                    │
+                      both must pass              private manifest + bundles
+                                                            │
+                    bless start  ── owns the two processes below
+                                                            │
+Browser  ── TCP ──►  Blood 0.0.19  ◄── ordered routes + eligible files
+                       │     └── static GET/HEAD, invalid target or no match
+                       │
+                       └── private HTTP over Unix socket ──► warm Node 22
+                                                                │
+                                             API handler or matched page
+                                                 ┌──────────────┴────────────┐
+                                                load              public data hit
+                                                 └──────────────┬────────────┘
+                                                          JSON snapshot
+                                               ┌────────────────┴──────────┐
+                                      React HTML + snapshot        Link navigation
+```
+
+## The build is the contract
+
+1. [Discovery](packages/blessjs/src/routes.mjs) walks `app/` and `public/` in deterministic order. It recognizes `page.tsx`, `layout.tsx` and `route.ts`. The file router owns paths. A default layout receives `children`. API routes have no layout. Dot files and dependency directories are skipped. Symlinks in the input trees are rejected.
+2. [The splitter](packages/blessjs/src/split.mjs) parses each page as TypeScript with JSX. It uses lexical binding identities to walk dependencies of `load` and `cache`. It removes those exports and their exclusive imports, declarations and initializers from the browser input **before resolution**. Scope, shadowed variables, type references and re-exports matter. Explicit public exports and top-level effects stay public. See the [Babel parser](https://babeljs.io/docs/babel-parser) and [traversal API](https://babeljs.io/docs/babel-traverse).
+3. [Browser resolution](packages/blessjs/src/compile-plugins.mjs) rejects private file suffixes, API handlers, Node built-ins and `blessjs/server` from public expressions. The resolved path is checked too, including indirect dependencies reached through a sibling or symlink. Ambiguous star exports, destructured server exports and using the loader in a component are diagnosed. Keep private effects in a `*.server.ts` module and import it exclusively for the loader or handler. Use the returned prop from render.
+4. [esbuild](https://esbuild.github.io/api/) produces separate ESM graphs. The browser graph has a bootstrap, shared chunks and fingerprinted module URLs. The server graph keeps package imports external for Node. The [build](packages/blessjs/src/build.mjs) uses [Lightning CSS](https://lightningcss.dev/css-modules.html) to agree on module class names on both sides. It gathers static JS dependencies from the metafile, includes styles and module preloads in the HTML, and excludes lazy JS from the initial weight. Cross-file CSS module composition is unsupported.
+5. In production `tsc --noEmit --strict` checks the application’s `tsconfig.json` concurrently with bundling. A staged output replaces the previous build only after both complete. On startup each server pins an immutable view of the release under its own private run directory. It uses hard links where possible and falls back to copying. A rebuild can then replace the main tree without breaking pending or lazy imports. A new process is needed to serve that release. Keep old chunks available to browsers during a rolling change or have users refresh.
+
+The private JSON manifest includes source paths, server modules, shared browser entries, CSS, byte counts, contributors and policies. A smaller [native table](packages/blessjs/src/manifest.mjs) contains route IDs, patterns and optional allowlisted static paths. The browser receives only the information needed for matching and module selection. API and public path entries prevent a Link from speculatively running a shadowed page. Route names are discoverable. Access control belongs in the application.
+
+### Matching rules
+
+| Input | Behavior |
+| --- | --- |
+| `/records/new` and `/records/[slug]` | Exact literal wins. For competing patterns the earliest literal segment wins. |
+| `/records/%62lue-hour/?q=1` | The value is `blue-hour`. Matching ignores the query and one final slash. Read the original query from the Request. |
+| `/caf%C3%A9+A` and `/%252F` | Each segment decodes once as UTF-8. Plus remains plus. The second value is the literal text `%2F`. |
+| Repeated slash, dot segment, encoded slash, malformed percent escape, invalid UTF-8, control or backslash | 400 when received. A browser or proxy can normalize its input before sending it. |
+| Two equal shapes, duplicate parameter name, public file conflicting with a literal, or `/_bless` | Build error. The internal prefix is reserved. Rename a literal segment to distinguish equal shapes. |
+| Missing item or unknown path | Throw a 404 Response in a loader. The router itself answers an unmatched path with 404. |
+
+The [Blood matcher](native/src/routes.blood) selects the winner in native mode. The renderer validates that selected pattern and extracts parameters. Only the [direct Node adapter](packages/blessjs/src/match.mjs) and browser prediction run their own selection. Parameter names in `LoadContext<"slug">` are supplied by the author. A repeated typo in the annotation and property can pass TypeScript. There are no generated path types, catch-all segments or parallel routes.
+
+## From socket to first interaction
+
+The [supervisor](packages/blessjs/src/serve.mjs) creates a private directory and a short relative Unix socket path. In production the warm renderer starts first, then the native TCP listener. A readiness line confirms the actual engine and port. The supervisor restarts a dead renderer on the same socket up to three times in 30 seconds. Native failure is visible and fatal. The CLI never changes engines on its own. `--engine node` selects a single-process HTTP listener with the same [runtime](packages/blessjs/src/runtime.mjs) and compiled app.
+
+- Blood validates HTTP framing, filters client-supplied `X-Bless-*`, matches the URL, serves eligible preloaded assets locally and dispatches known routes to the private HTTP connection. The renderer trusts only the private socket for route and timing metadata. The application Request omits transport and Bless headers.
+- Setup imports only the winning module chain and constructs a Web Request in parallel. A loader receives `params`, `request` and mutable response `headers`. The result is [validated](packages/blessjs/src/serialize.mjs), serialized once and parsed for React. The snapshot is escaped for a non-executable JSON script element. Supported values are finite JSON numbers except negative zero, strings, booleans, null, dense arrays and plain data objects. Convert dates, large integers and database-specific types explicitly.
+- The server uses [React renderToString](https://react.dev/reference/react-dom/server/renderToString) after loading. The browser uses [hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot) with the same snapshot. No second loader request is needed. Pages are complete HTML responses. The current renderer buffers pages. A Web Response from an API can stream with backpressure. This alpha does not implement Server Components, progressive Suspense streaming or a server-action protocol.
+- An ordinary `Link` produces an anchor. A same-origin, unmodified click can fetch the destination module chain and navigation JSON in parallel. The server snapshot determines the final route and styles. A request sequence and AbortController discard stale work. Shared layouts remain mounted. A new page resets its own hook state. The router updates title, focus, history and scroll. The shop records its filter in the URL with the current history state intact. Back obtains data again. The history position map is capped at 100 entries.
+- Named API methods return a Web Response. GET supplies HEAD if needed. OPTIONS and Allow reflect the available handlers. Repeated Set-Cookie values stay separate. Throw a Response with status 404 for an absent item or a redirect status plus Location. Unexpected errors return a recovery page. Framework diagnostics omit the underlying exception text and stack. Application code can still log its own data.
+
+### What is private
+
+A server module is excluded from browser compilation. **Everything a loader returns is visible to its recipient.** A property unused by the component still appears in the snapshot. A string deliberately displayed as example code is also public. Keep credentials and private records out of props, public files, client helpers and application logs. The dev server has an explicit asset allowlist and no source-file endpoint or public source maps. Application code, its build inputs, installed packages, generated files and the local operator are trusted. This compiler is a boundary for ordinary application structure, not a sandbox for hostile packages or arbitrary dynamic evaluation.
+
+## One data policy
+
+[DataCache](packages/blessjs/src/cache.mjs) stores validated loader JSON in one renderer. The default is fresh. Declare `export const cache = { seconds: 60 } as const` directly in the page for anonymous data. Durations are whole seconds from 1 through 86,400.
+
+| Decision | Cause |
+| --- | --- |
+| Fresh | No opt-in. Each matched page request runs the loader. |
+| Miss | The public key is empty or expired. The key includes route ID and Request URL with origin and query order. Expiry starts after a successful result. |
+| Coalesced | Another eligible request awaits the same in-flight result. Shared work gets its own signal and ends when all observers leave. |
+| Hit | An unexpired public JSON snapshot is reused. HTML is still rendered for a document visit. |
+| Bypass | Cookie, Authorization, Proxy-Authorization, Range, Forwarded, X-prefixed headers, explicit no-cache or no-store, response headers set by the loader, oversized data, invalidation or a capacity limit. |
+
+A shared loader gets a headerless Request. It must depend only on public URL information and public application data. Do not opt in if identity, language, request method, mutable globals or another hidden input can affect the result. A response with application headers is never stored. Joined requests retry individually when necessary. The process holds at most 512 cached results and 16 MiB of serialized values, with a separate pending limit. `invalidate()` from `blessjs/server` clears all entries after a mutation. Its generation prevents an older in-flight load from repopulating the cleared cache. A restart, hot rebuild or eviction also clears reuse. Replicas do not coordinate. Blood’s effect system cannot infer privacy from TypeScript code.
+
+The page response itself is private and no-store. A public file requires revalidation. Fingerprinted production assets are immutable for a year. Development assets use no-store. The [asset catalog](packages/blessjs/src/assets.mjs) prepares gzip variants of eligible compressible files when useful. HTML and navigation JSON of at least 1 KiB can be compressed on demand.
+
+## Edit and inspect
+
+Development uses two incremental esbuild contexts. Exact source matches reuse a page transform. Changes to the route set replace the contexts. Browser chunks stay in memory. Server entries and lazy dependencies are materialized only when visited. Reference counting keeps old files while an old request is active. The [edit soak](evidence/soak/README.md) checks this across 500 versions. A long-running ESM process or tab can still retain compiled modules.
+
+The dev CLI runs the warm renderer itself plus the native listener in Blood mode. A bounded-duration change poll triggers a fresh snapshot. React Refresh registers named top-level components. Keep a compatible hook order for state preservation. A failed edit produces an overlay and terminal diagnosis. Saving a repair retries. Production has no watcher. Blood is compiled once per target, independently of all app builds and edits.
+
+[Explain](packages/blessjs/src/explain.mjs) reads an existing local build. A [trace](packages/blessjs/src/trace.mjs) stores at most 128 recent request targets as digests along with route ID, method, status, engine, timing and reuse decisions. No body, raw URL, headers or parameters are stored. A digest is still guessable for predictable inputs. Protect `.bless` like other local diagnostics. Flushes are debounced and best effort. A crash can lose the newest entries. The command never replays a request. A trace reflects a past decision and cannot guarantee a future hit.
+
+The [measured example](evidence/explain/detail.txt) separates build metadata from timing. Handler includes setup, load or cache wait, and render. Ingress is one-way through the private channel, including scheduling. Routing includes validation in Blood and is part of handler time on direct Node. Return transfer and full browser paint are outside this trace. A sub-microsecond native interval can display as zero. [Import changes](evidence/explain/increased.txt) compare total initial JS gzip with the prior successful build. The indicated contributor grew most in uncompressed emitted bytes. Compression is shared across a chunk, so an individual input has no exact independent gzip cost.
+
+## Operating boundary
+
+| Part | Current contract |
+| --- | --- |
+| Tested systems | Apple silicon macOS and Linux arm64 glibc in Docker, Node 22.18.0, experimental Blood 0.0.19. See the [native record](native/README.md) for toolchains and protocol details. |
+| Network | IPv4, loopback by default. Explicit `--host 0.0.0.0` inside a container. HTTP/1.1 with a limited HTTP/1.0 path. No TLS, HTTP/2, WebSockets, chunk extensions or trailers. |
+| Bounds | 256 native client connections, 16 KiB request headers, 1 MiB buffered uploads, 32 KiB response read increments. Up to 2 MiB per preloaded file and 32 MiB total. Larger assets use the renderer. |
+| Failure and shutdown | The app deadline is nine seconds. Pass the request signal to cancellable I/O. An event loop blocked by synchronous code cannot interrupt itself. Native inactivity limits are about ten seconds. A dead worker can produce 502. A partially sent stream can only be closed. Native drain allows two seconds. |
+| Hosting | Keep `.bless` writable and private. Supply production dependencies and application data files. Use persistent storage for `.data` in the shop. Terminate TLS upstream and set `BLESS_ORIGIN` to the trusted public origin. The app never derives the scheme from a forwarded header. |
+
+The [Dockerfile](Dockerfile) uses a [multi-stage build](https://docs.docker.com/build/building/multi-stage/) and [npm ci](https://docs.npmjs.com/cli/v10/commands/npm-ci/) with the generator’s lockfile. [Host publication](https://docs.docker.com/engine/network/port-publishing/) is explicitly limited to loopback in the smoke test. The pinned base image and private npm tarballs identify the inputs. There is no claim of byte-identical compiler output across hosts or independent production security certification.
+
+The workspace’s Mintlify Index `context` endpoint was unavailable. The installed Mintlify connector exposed site operations. This project used the brief’s fallback to primary documentation and release-matched source, including [Blood v0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), [Node 22.18.0 HTTP](https://nodejs.org/download/release/v22.18.0/docs/api/http.html), [React](https://react.dev/), [Vite SSR](https://vite.dev/guide/ssr.html) and the [Next.js App Router](https://nextjs.org/docs/app).

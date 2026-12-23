@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync,realpathSync,rmSync,existsSync,mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { root, digest, json, execute } from '../tests/support.mjs'
+import { root, evidence, digest, json, execute } from '../tests/support.mjs'
 
 const inventory = json(join(root,'artifacts/manifest.json'))
 const workspace = realpathSync(mkdtempSync('/tmp/bless-installed-'))
@@ -32,7 +32,7 @@ try {
   console.log('  ✓ Installed runtime bytes match every packaged file · '+inventory.framework.sha256)
   for (const file of ['tests/lifecycle.mjs','tests/integration.mjs']) {
     const result = spawnSync(process.execPath,[file],{cwd:root,stdio:'inherit',env:{...env,
-      BLESS_TEST_CLI:join(runtime,'bin/bless.mjs'),BLESS_TEST_TREE:tree,BLESS_TEST_SHA:inventory.framework.sha256}})
+      BLESS_EVIDENCE_ROOT:evidence,BLESS_TEST_CLI:join(runtime,'bin/bless.mjs'),BLESS_TEST_TREE:tree,BLESS_TEST_SHA:inventory.framework.sha256}})
     if (result.error) throw result.error
     assert.equal(result.status,0,file)
   }

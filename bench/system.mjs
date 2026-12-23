@@ -110,6 +110,27 @@ export function snapshot(pid) {
     fds: processes.some(row => row[3] < 0) ? null : sum(3) }
 }
 
+// Do process identification before warm-up. Keep only role -> PID in the
+// report. Process arguments and local checkout paths need not be recorded.
+export function identifyServer(server) {
+  const ids = snapshot(server.pid).processes.map(p=>p[0])
+  if (!ids.includes(server.pid)) throw Error('Meter omitted the server parent')
+  const listener = platform()==='darwin'
+    ? Number(execFileSync('lsof',['-nP','-tiTCP:'+server.port,'-sTCP:LISTEN'],{encoding:'utf8'}).trim())
+    : null
+  if (server.engine!=='blood') {
+    if (listener && !ids.includes(listener)) throw Error('Unexpected TCP owner')
+    return { main:server.pid, ...(listener ? {listener} : {}) }
+  }
+  const command = pid => platform()==='darwin'
+    ? execFileSync('ps',['-p',String(pid),'-o','command='],{encoding:'utf8'})
+    : readFileSync('/proc/'+pid+'/cmdline','utf8').replaceAll('\0',' ')
+  const render = ids.find(pid=>pid!==server.pid && /\/renderer\.mjs\s/.test(command(pid)))
+  const accept = ids.find(pid=>pid!==server.pid && command(pid).includes('bless-'+platform()+'-'+arch()+' '+server.port+' '))
+  if (!render || !accept || render===accept || (listener && listener!==accept)) throw Error('Missing or incorrect Blood process role')
+  return { supervisor:server.pid, listener:accept, renderer:render }
+}
+
 export function command(engine, action, port) {
   const args = engine === "next"
     ? [join(appPath(engine), "node_modules/next/dist/bin/next"), action]

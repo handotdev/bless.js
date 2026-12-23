@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 
 export const root = fileURLToPath(new URL('..', import.meta.url))
+export const evidence = process.env.BLESS_EVIDENCE_ROOT ?? join(root,'evidence')
 export const cli = process.env.BLESS_TEST_CLI ?? join(root, 'packages/blessjs/bin/bless.mjs')
 export const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex')
 export const text = file => readFileSync(file,'utf8')

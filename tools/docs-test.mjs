@@ -4,16 +4,17 @@ import './docs-sync.mjs'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
 import { join,dirname } from 'node:path'
-import { root,build,serve,json,text,watchErrors,explain,digest,execute } from '../tests/support.mjs'
+import { root,evidence,build,serve,json,text,watchErrors,explain,digest } from '../tests/support.mjs'
 import assert from 'node:assert/strict'
 
-const out=join(root,'evidence/docs')
+const out=join(evidence,'docs')
 const scratch=mkdtempSync(join(root,'.work/manual-'))
 const src=join(root,'examples/docs')
 const docs=join(scratch,'docs')
 const demo=join(scratch,'demo')
-const axe=join(root,'examples/shop/.work/axe.min.js')
+const axe=join(root,'node_modules/axe-core/axe.min.js')
 const audit=existsSync(axe)
+assert.ok(audit,'Run npm ci from the repository to install the pinned accessibility engine.')
 const report={start:new Date(),engines:['blood','node'],audit:audit?'axe-core 4.14.1':'unavailable',checks:[],screenshots:[],issues:[],passed:false}
 const sections=['start','routing','data','cache','debugging','deployment','benchmarks','from-next']
 const check=(name,extra={})=>{report.checks.push({name,...extra});console.log('  ✓ '+name)}

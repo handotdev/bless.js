@@ -84,7 +84,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run inspect -- /records/blue-hour\nnpm run --silent inspect -- /records/blue-hour --json")] },
     { title:"Read build facts first", text:[
       "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. A static path shows file facts.",
-      "If a page gets heavy, inspect the contributors in JSON. Move work into `load` when the component needs only its result. A small import can pull a large dependency graph into the browser."
+      "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
     { title:"Then read the observation", text:[
       "A matching observation shows the most recent completed handler for the exact request target and build. Empty means there was no matching local trace. The command never sends a request. It stores no raw query, body or cookie.",

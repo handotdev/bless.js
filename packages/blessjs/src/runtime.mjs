@@ -144,12 +144,11 @@ async function handle(req, res, app, engine, signal, changes) {
   const match = app.select(req, path)
   if (!match) return problem(req, res, 404)
   const { route, params } = match
-  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
   const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
   const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
   const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
   let phase = 'import', loadMs = null, renderMs = null, moduleMs = null
-  let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : 'no loader' }
+  let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : route.loader ? 'no reusable result' : 'no loader' }
   let traced = false
   const record = status => {
     if (traced) return
@@ -164,7 +163,12 @@ async function handle(req, res, app, engine, signal, changes) {
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
-    app.log.record(req.url, { route: route.id, engine, status, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    app.log.record(req.url, { route: route.id, engine, method:req.method, status, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+  }
+  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) {
+    reuse = {decision:'none',reason:'method not allowed'}
+    record(405)
+    return methodError(req,res,['GET','HEAD'])
   }
   manifest.memory?.begin()
   try {
@@ -176,9 +180,14 @@ async function handle(req, res, app, engine, signal, changes) {
     if (route.kind === 'api') {
       phase = 'API handler'
       const allowed = apiMethods(page)
-      if (!allowed.includes(req.method)) return methodError(req, res, allowed)
+      if (!allowed.includes(req.method)) {
+        reuse = {decision:'none',reason:'method not allowed'}
+        record(405)
+        return methodError(req, res, allowed)
+      }
       if (req.method === 'OPTIONS' && !page.OPTIONS) {
         res.setHeader('Allow', allowed.join(', '))
+        record(204)
         res.writeHead(204).end()
         return
       }

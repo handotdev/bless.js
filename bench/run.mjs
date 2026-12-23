@@ -7,7 +7,7 @@ import { gzipSync } from "node:zlib"
 import { Agent } from "node:http"
 import { generate, root, appPath } from "./fixture.mjs"
 import { openBrowser, devTrial, browserTrial } from "./browser.mjs"
-import { provenance, prepareMeter, build, withServer, snapshot, sha } from "./system.mjs"
+import { provenance, prepareMeter, build, withServer, snapshot, sha, identifyServer } from "./system.mjs"
 import { trial, validate, request, round } from "./http.mjs"
 import { markdown, summarize, processCost } from "./report.mjs"
 import { configFrom, comparison, help, order } from "./options.mjs"
@@ -24,7 +24,7 @@ const targets = [...new Set(engines.map(e => e === "next" ? e : "bless"))]
 const output = join(root, "evidence/bench", label)
 const invocation = args.join(" ").replace(/--label[= ]\S+/, "").trim()
 const data = {
-  label, config, status: "started", comparison: false, started: new Date().toISOString(),
+  format:2, label, config, status: "started", comparison: false, started: new Date().toISOString(),
   command: "npm run bench" + (invocation ? " -- " + invocation : ""),
   host: provenance(engines), fixtures: {}, typeProof: [], checks: [], builds: [], dev: [], browser: [], http: [], servers: []
 }
@@ -170,7 +170,7 @@ async function traffic() {
   for (let i = 0; i < trials; i++) {
     for (const engine of order(engines, i)) {
       await withServer(engine, "start", async server => {
-        data.servers.push({ index: i, engine, pid: server.pid, argv: server.argv, port: server.port })
+        data.servers.push({ index: i, engine, pid: server.pid, argv: server.argv, port: server.port, roles:identifyServer(server) })
         for (const c of order(concurrency, i)) {
           for (const workload of order(workloads, i)) {
             const beforeTicks = hostTicks()
