@@ -2,6 +2,8 @@
 
 Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Try it](START-HERE.md) · [Performance](BENCHMARKS.md) · [Operating limits](ARCHITECTURE.md#operating-boundary)
 
+**Recommended for local prototypes on the two tested arm64 targets.** The packages run without a global Bless command or a Blood compiler. The guide, record shop and generated app use the same public API. Keep the native listener behind a trusted boundary. Browser coverage, an HTTPS rehearsal and the limits of the measurements are below.
+
 <!-- verification-verdict -->
 
 ## Reproduce
@@ -14,16 +16,18 @@ npm run smoke
 npm run bench
 ```
 
-The first includes the smoke test, audits the archived timings and writes its report under `.work/verify-*/`. The second checks only the packed distribution and updates the clean-room evidence. The last collects new measurements. [The larger release run](BENCHMARKS.md#reproduce) uses more samples per block. Keep load generators separate. `npm run verify -- --record` deliberately replaces checked-in test reports and browser captures. `npm run docker:smoke` separately requires Docker and access to public dependencies.
+The first includes the smoke test, audits the archived timings and writes its report under `.work/verify-*/`. The second checks only the packed distribution and updates the clean-room evidence. The last collects new measurements. [The larger release run](BENCHMARKS.md#reproduce) uses more samples per block. Keep load generators separate. `npm run verify -- --record` deliberately replaces checked-in test reports and browser captures.
+
+Verification executes Chrome and the macOS adapters live. It checks archived Linux, Docker, Firefox, WebKit and performance evidence without pulling images, downloading browsers or retiming the benchmark. To repeat those independent environments, use the [additional checks](#additional-checks) below. The source archive exercise requires a local Git checkout.
 
 ## Exact distributions
 
-Source frozen at `21d6d4b`. [Inventory and file list](artifacts/manifest.json) · [Tarball checksums](artifacts/SHA256SUMS). From `artifacts/` use `shasum -a 256 -c SHA256SUMS`. The generator carries the runtime. The CLI reports the active engine and fails if the requested native file cannot run.
+Runtime frozen at `21d6d4b` and starter at `4865b30`. [Inventory and file list](artifacts/manifest.json) · [Tarball checksums](artifacts/SHA256SUMS). From `artifacts/` use `shasum -a 256 -c SHA256SUMS`. The generator carries the runtime. The CLI reports the active engine and fails if the requested native file cannot run.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | [blessjs-0.1.0-alpha.1.tgz](artifacts/blessjs-0.1.0-alpha.1.tgz) | 582,222 | `193166262e8098ff7c8f1547e45651b714db78befa1ec459db9d997ba7d86e27` |
-| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 595,702 | `04fe4b541bbaa2b4cc98ff31ad195a1ba79dc9d66ac411b2e0430af68af6bb1b` |
+| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 595,764 | `3d6093ef6c488d22fef83c119b3729099a793aaa8ef741463fe1ed1b065a8ea4` |
 | macOS arm64 listener | 551,958 | `7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1` |
 | Linux arm64 glibc listener | 501,680 | `b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c` |
 
@@ -46,8 +50,47 @@ Both listeners use [Anomaly Blood 0.0.19](native/README.md#provenance). The [fir
 
 The [independent first-use reviewer](evidence/review/first-use.md) built a walking-trail planner from just a README and local packages. That exposed a missing icon, unclear edit order and the need for `npm run --silent explain` when piping JSON. The revised instructions run in a [literal npm rehearsal](tools/readme.mjs). The [first interrupt](evidence/clean/readme-first-attempt.json) exposed a failed dev poll. The repaired shutdown passed [five repeats](evidence/clean/readme-repeat.json). Those are historical rehearsals. Timings count scripted steps without human typing. A full document navigation can cancel the previous page’s outstanding change poll. [Release verification](tools/check-release.mjs) accepts only a Chrome cancellation of `/_bless/dev` and rejects any failed HTTP status on that endpoint.
 
-<!-- verification-example -->
+The [current README rehearsal](evidence/clean/readme.json) began in a fresh directory with the local tarballs. It started dev, edited the page with both stars still present, added the weather page and API, followed a link, checked both explain formats, ran strict TypeScript, stopped dev, built and used production. The [shop walkthrough](evidence/clean/tour.json) also ran the guide in parallel, saved Blue Hour, restored its list and search on Back, then saw the public miss change to a cookie bypass.
+
+The [first Linux edit](evidence/docker/starter-edit-before.json) changed the first occurrence of “Hello” in the file. That updated only the tab title. The [starter](packages/create-bless/template/app/page.tsx) now uses a single `greeting`. Its [clean Linux run](evidence/docker/starter.json) copied only the generator into a fresh Node container. An unprivileged user installed into `First show`, checked the runtime and native bytes, edited the heading and title, retained two stars, added, renamed, removed and restored a dynamic page, then type checked, built, started and inspected a real production visit.
+
+### What reached the browser
+
+Open [a visit to Blue Hour](evidence/explain/detail.txt) beside [the build after a large import](evidence/explain/increased.txt). A synthetic dependency added about 51.7 KiB of compressed JavaScript and changed the TTL from 60 seconds to 12. The command traced the dependency through `lib/notes.ts` to `@fixture/liner-notes`. The new build had no observation until a request actually ran. A separate test changed a cookie and the query, then confirmed the trace had no raw marker and the command never replayed a visit.
+
+[Chrome’s observed network data](evidence/explain/browser.json) covers the original and heavier pages on both adapters. [The check](tools/explain-network.mjs) matches requested scripts and styles, the URL index, response body lengths, recompressed gzip and decoded bytes. One small shared script traveled uncompressed. Its actual bytes are included in `wireBytesWithGzip`. The shop is distinct from the controlled benchmark app.
+
+The [shop checks](evidence/shop/README.md) use desktop, phone and narrow touch viewports, keyboard-only navigation and axe. The [guide checks](evidence/docs/review.json) build all five example files together and visit all eight chapters, search and a working record player. Automated scans cover the sampled screens. They cannot substitute for a screen reader session or physical phone.
+
+[Firefox 162.0.1 and WebKit 27.2](evidence/integration/browsers.json) each ran 13 steps on Blood and again on Node. The cases include live edits and exact undo, keyboard search, a persistent list view, title and focus, saving across reloads, Back, Forward, an empty second session, a JavaScript-disabled read and narrow touch navigation. WebKit used mobile emulation. Firefox used a narrow touch viewport. These were [Playwright browser builds](https://playwright.dev/docs/browsers).
+
+### Hosting
 
 The [Docker test](evidence/docker/shop.json) used Docker 29.4.1, an empty Docker client configuration, a digest-pinned Node 22.18.0 Bookworm base, `--no-cache` and `linux/arm64`. It verified the shipped Linux binary in the image. The release container used UID 1000, production dependencies and a loopback-only mapping. Chrome opened Blue Hour, saved, reloaded and compared a second session. The test checked the SVG, 404 and a live in-container explanation, then stopped and removed the container. The local image is `bless-runout:193166262e80`.
+
+[The HTTPS rehearsal](evidence/docker/proxy.json) placed the same shop behind a digest-pinned nginx 1.30.9 on loopback. The Node HTTP/2 client verified the temporary certificate. A separate Chrome context accepted that certificate with TLS errors ignored only for the disposable browser context and restricted its requests to that local origin. The test left the host trust store alone.
+
+Both passes negotiated HTTP/2 on the front end, then exercised HTTP/1.1 in Blood, 24 parallel navigation requests, a miss, a hit, a forwarding-header bypass, origin refusal, an SVG and a 404. A Secure, HttpOnly, SameSite=Lax cookie preserved the user’s pick after the test replaced both containers and reattached the SQLite volume. A guest saw an empty list. The temporary volume and containers were removed. The [architecture guide](ARCHITECTURE.md#a-local-https-rehearsal) explains which inputs to trust.
+
+## Additional checks
+
+The first command downloads the two [pinned browser builds](https://playwright.dev/docs/browsers) into the project. The second tests them offline. The next two use a local Linux arm64 Docker daemon, public dependencies, OpenSSL and Chrome. They write separate reports under `.work` unless explicitly run with `--record`. The last command exports tracked files to a clean path with spaces, downloads the two public lockfiles’ dependencies with fresh caches, then disables network access in npm and rebuilds from those inputs.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.work/browsers" node node_modules/playwright/cli.js install firefox webkit
+BLESS_EVIDENCE_ROOT="$PWD/.work/browser-repeat" node tools/browser-matrix.mjs
+node tools/linux-starter.mjs
+npm run docker:smoke -- --https
+node tools/archive-check.mjs --cold
+```
+
+## Remaining limits and review
+
+The [integration review](evidence/review/final.md) follows the [independent audit](evidence/review/critical.md). It links each fixed defect to a regression. [Earlier failures](evidence/README.md#historical-runs) remain available for comparison.
+
+- **Dynamic cost.** The under-5% Blood overhead goal is unresolved. The second process costs CPU and context switches. See [the two directions of the socket](BENCHMARKS.md#two-directions-of-the-private-socket) together with end-to-end results.
+- **Long sessions.** The [retention run](evidence/soak/README.md#how-much-stays-alive) kept six files and stable DOM counts across 4,200 edits. Collected Chrome heap rose from 3.10 to 43.03 MiB and fell to 3.30 MiB after a full refresh. Restart dev and reload the tab to reclaim a prolonged session. There is no general memory bound on loaded modules.
+- **Trust.** Experimental Blood serves a limited HTTP/1.1 subset. TLS terminates at the proxy. A local nginx pass cannot certify another ingress or a public service. Check the [limits](ARCHITECTURE.md#operating-boundary) before using uploads, slow handlers or streaming. Public cache correctness still depends on the application. A loader can publish a private value by returning it.
+- **Unrun.** No native certification on Intel Macs, Linux x64, musl or Windows. No physical device, shipping Safari, real WAN, production TLS, distributed invalidation or external deployment test. Public package installation and publishing were deliberately excluded.
 
 <!-- verification-review -->

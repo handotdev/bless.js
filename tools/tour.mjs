@@ -18,7 +18,7 @@ if (starter) {
 const guide=text('START-HERE.md')
 const commands=['npm run shop','npm run inspect -- /records/blue-hour','npm run create -- my-app --offline',
   'npm run dev -- --port 3001','npm run build && npm start -- --port 3001','npm run docs',
-  'npm run --silent inspect -- /records/blue-hour --json']
+  'npm run --silent inspect -- /records/blue-hour --json','npm run docker:smoke -- --https']
 for (const command of commands) assert.ok(guide.includes(command),'Missing command · '+command)
 const scratch=mkdtempSync(join(root,'.work/tour-'))
 const output=join(evidence,'clean')
@@ -155,6 +155,16 @@ try {
   await tab.getByRole('link',{name:/Get started/}).first().click()
   await tab.getByRole('heading',{name:'Quick start',exact:true}).waitFor()
   pass('Open docs and navigate to the quick start while the shop is still running')
+  await open(docs.url+'/benchmarks#part-2')
+  await tab.getByLabel('Bless only').check()
+  const metric=tab.locator('[data-engine="blood"] strong')
+  const fresh=await metric.innerText()
+  await tab.getByRole('combobox',{name:'Workload'}).selectOption({label:'Small poster'})
+  const poster=await metric.innerText()
+  assert.notEqual(fresh,poster)
+  assert.equal(await tab.locator('[data-engine]').count(),2)
+  report.explorer={fresh,poster}
+  pass('Compare fresh pages with small static files in the interactive benchmark guide')
   assert.deepEqual(errors,[])
   await docs.stop()
   await shop.stop()

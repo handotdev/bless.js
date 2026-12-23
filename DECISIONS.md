@@ -20,3 +20,7 @@
 - Treat unknown request headers as private even without an X- prefix. The shared loader gets a headerless URL-only request. Explain records response byte counts without retaining any body data.
 - Treat enum initializers, namespace bodies and parameter defaults as runtime code. The same binding can feed a loader and one of those expressions. Private modules must be rejected if that use reaches a component.
 - Change a React Refresh registration version when a retired script name returns. This makes exact undo and redo work without sacrificing state on compatible edits. Publish matching loader props and the component in one development commit. Production excludes the refresh adapter.
+- Use one editable value for the starter heading and tab title. A Linux rehearsal revealed that replacing the first greeting in the original TSX changed only the tab. Verify the same edit through the packed generator on both operating systems.
+- Keep the return-path clocks in a disposable native build. Calibrate the instrumentation against the stock binary. For an ordinary page, explain only reports what the unmodified renderer can observe.
+- Ship small, checked trial data only with the benchmark guide. Every chart position comes from an archived trial. Keep a common zero and scale when selecting individual rounds, and show exact values in a keyboard-accessible table.
+- Test a private HTTPS proxy and an external SQLite volume locally. Production users must choose their own ingress and storage policies. No launcher option trusts client-supplied forwarding headers.

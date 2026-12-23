@@ -65,7 +65,7 @@ export default function Home({ data }:PageProps<typeof load>) {
       <div className="section-head"><h2>Under <em>the clock.</em></h2><span className="eyebrow">02 / Measurements</span></div>
       <p className="intro">One interactive record catalog, two Bless listeners and a Next.js App Router control. The two Bless columns share the same production build.</p>
       <Results facts={data.figures}/>
-      <Link href="/benchmarks" className="underline">How we timed it <span aria-hidden="true">→</span></Link>
+      <Link href="/benchmarks#part-2" className="underline">Explore all five rounds <span aria-hidden="true">→</span></Link>
     </section>
     <section className="chapter">
       <div className="section-head"><h2>The <em>guide.</em></h2><span className="eyebrow">03 / Contents</span></div>

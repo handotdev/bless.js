@@ -1,6 +1,6 @@
 # Review of the frozen alpha
 
-Scope · implementation at `21d6d4b`, its two local packages, both HTTP paths, the production shop and the comparison. The [first-use exercise](first-use.md) and [independent code review](critical.md) are separate earlier assessments. This is the integration owner’s follow-up. It includes newly executed tests. The [verification record](../../VERIFICATION.md) identifies the exact artifacts.
+Scope · runtime at `21d6d4b` and starter at `4865b30`, both local packages, both HTTP paths, the production shop and the comparison. The [first-use exercise](first-use.md) and [independent code review](critical.md) are separate earlier assessments. This is the integration owner’s follow-up. It includes newly executed tests. The [verification record](../../VERIFICATION.md) identifies the exact artifacts.
 
 **Recommendation** · Use it now for a small, self-hosted prototype or a local tool. Keep Blood on the loopback interface. Start with a small group that can report behavior on one tested platform. Before handing it to ten outside developers, address the first two findings below.
 
@@ -25,6 +25,7 @@ Scope · implementation at `21d6d4b`, its two local packages, both HTTP paths, t
 | An early interrupt could leak a process. A successful rebuild could remove a running server’s lazy files | [Startup and teardown](../../packages/blessjs/src/serve.mjs#L57) share ownership. A pinned build survives replacement. [Lifecycle evidence](../integration/packed-lifecycle.json) checks same-port restart and both generations. |
 | An early stream failure produced 502 | [Direct Web Response reading](../../packages/blessjs/src/responses.mjs#L41) waits for a first chunk before committing. [Both adapters](../integration/packed-streaming.json) return a traced 500 for an early error, close an interrupted response and serve the next request. |
 | Explanation could report a dynamic page for a public file | [Static precedence](../../packages/blessjs/src/explain.mjs#L28) now matches the server and client. [The static example](../explain/static.txt) claims no React timing. |
+| The first text substitution in the starter only changed the browser tab | The [Linux reproduction](../docker/starter-edit-before.json) preserved the old heading. A single greeting now changes both strings. The [second install](../docker/starter.json) and [two other browser engines](../integration/browsers.json) checked the heading, tab title and retained state. |
 
 ## Engineering assessment
 

@@ -8,17 +8,23 @@ import { comparison } from './options.mjs'
 import { spread,summarize } from './report.mjs'
 import { sha } from './system.mjs'
 
-const dir=join(root,'evidence/bench/release-final')
+const dir=join(root,'evidence/bench/alpha-1')
+const loadRun=label=>JSON.parse(readFileSync(join(root,'evidence/bench',label,'run.json'),'utf8'))
 const read=name=>readFileSync(join(dir,name),'utf8')
 const run=JSON.parse(read('run.json'))
 assert.equal(run.status,'checked')
 assert.ok(comparison(run.config))
 assert.equal(run.audit.errors,0)
-const verifyIdentity=trial=>{
-  const manifest=JSON.parse(readFileSync(join(root,'artifacts/manifest.json'),'utf8'))
+const verifyIdentity=(trial,prior=false)=>{
+  const source=prior?'evidence/clean/pre-greeting.json':'artifacts/manifest.json'
+  const manifest=JSON.parse(readFileSync(join(root,source),'utf8'))
+  assert.equal(trial.host.hashes['artifacts/manifest.json'],sha(join(root,source)))
   for (const pkg of [manifest.framework,manifest.generator])
     assert.equal(trial.host.hashes['artifacts/'+pkg.file],pkg.sha256,'Recorded artifact differs · '+pkg.file)
   for (const [name,digest] of Object.entries(trial.host.hashes)) {
+    // The earlier archive has the same runtime. Only the starter's title,
+    // heading and README changed. Match its own inventory for the generator.
+    if(prior && (name==='artifacts/manifest.json'||name==='artifacts/'+manifest.generator.file)) continue
     if (/^(artifacts\/|packages\/blessjs\/|package-lock\.json|bench\/(shared\/|next\/|bless\/|fixture\.mjs|http\.mjs|browser\.mjs|run\.mjs))/.test(name))
       assert.equal(sha(join(root,name)),digest,'Release code changed since the benchmark · '+name)
   }
@@ -88,7 +94,7 @@ for (const key of ['ttfb','complete']) for (const c of [1,32]) for (const contro
     pct(ratio(),1),pct(paired.median,1),pct(ratio(primary.at(-1).index),1),
     pct(partial.min,1)+' to '+pct(partial.max,1)])
 }
-const repeat=JSON.parse(readFileSync(join(root,'evidence/bench/native-final/run.json'),'utf8'))
+const repeat=loadRun('native-a1')
 assert.equal(repeat.status,'checked')
 assert.equal(repeat.audit.errors,0)
 assert.equal(repeat.audit.requests,1280000)
@@ -108,7 +114,7 @@ for(const w of ['ssr','static']) for(const c of [1,32]) {
   native.push([w+' · '+c,med(blood,'ttfb').toFixed(3),med(node,'ttfb').toFixed(3),ratio('ttfb'),
     pct(spread(pairs).median,1),ratio('complete'),pairs.filter(v=>v<1).length+'/'+pairs.length,cpu(blood)+' / '+cpu(node)])
 }
-const probe=JSON.parse(readFileSync(join(root,'evidence/bench/hop-final/run.json'),'utf8'))
+const probe=loadRun('hop-a1')
 assert.ok(probe.passed)
 assert.equal(probe.audit.checked,131072)
 assert.equal(probe.audit.timedJoins,65536)
@@ -120,7 +126,67 @@ const hops=probe.audit.summary.map(({concurrency,phases})=>[
   String(concurrency),...['route','dispatchToNode','nodeToEnd','endToNative','replyCheck','socketWrite','dispatchToWrite']
     .map(stage=>['p50','p95'].map(q=>phases[stage][q].median.toFixed(2)).join(' / '))
 ])
+// Both collections used the same application code, server and inputs. Report
+// their results side by side. Preserve the first run even if a ranking flips.
+const old=loadRun('release-final'),oldNative=loadRun('native-final'),oldProbe=loadRun('hop-final')
+for(const trial of [old,oldNative,oldProbe]) verifyIdentity(trial,true)
+assert.deepEqual(run.fixtures,old.fixtures)
+assert.deepEqual(repeat.fixtures.bless,oldNative.fixtures.bless)
+assert.deepEqual(probe.fixture,oldProbe.fixture)
+for (const [a,b] of [[run,old],[repeat,oldNative]]) {
+  for (const key of ['trials','samples','warmup','workloads','engines','concurrency']) assert.deepEqual(a.config[key],b.config[key])
+  assert.equal(b.status,'checked')
+  assert.equal(b.audit.errors,0)
+  assert.equal(a.audit.requests,b.audit.requests)
+}
+const prior=summarize(old)
+const byEngine=(summary,engine,key,concurrency)=>summary.http.find(row=>
+  row.engine===engine&&row.workload===key&&row.concurrency===concurrency).ttfb.p95.median
+const prevFocused=summarize(oldNative),nowFocused=summarize(repeat)
+const verdict=ok=>ok?'Met':'Missed'
+const goalRows=[]
+const bloodDev=dev('blood'),nextDev=dev('next')
+const fasterHTML=bloodDev.verified.median<nextDev.verified.median
+const fasterClick=bloodDev.interactive.median<nextDev.interactive.median
+goalRows.push(['Earlier cold HTML and interaction',verdict(fasterHTML&&fasterClick),
+  ms(bloodDev.verified.median)+' to HTML, '+ms(bloodDev.interactive.median)+' to interaction'])
+goalRows.push(['Median save below 100 ms',verdict(bloodDev.edit.median<100),
+  ms(bloodDev.edit.median)+' on Blood, '+ms(nextDev.edit.median)+' on Next.js'])
+const cleanRatio=build('blood',true)/build('next',true)
+goalRows.push(['At most half the clean build time',verdict(cleanRatio<=0.5),
+  (100*cleanRatio).toFixed(1)+'% of Next.js time, with type checks'])
+const clients=[1,32]
+const ssrRatios=clients.map(c=>byEngine(data,'blood','ssr',c)/byEngine(data,'next','ssr',c))
+const completed=clients.every(c=>http('blood','ssr',c).complete.p95.median<=http('next','ssr',c).complete.p95.median)
+goalRows.push(['20% lower fresh HTML p95, no slower finish',verdict(completed&&ssrRatios.every(r=>r<=0.8)),
+  ssrRatios.map(r=>pct(r,1)).join(' / ')+' first byte, '+(completed?'both finish targets met':'completion target missed')])
+const overhead=s=>clients.map(c=>byEngine(s,'blood','ssr',c)/byEngine(s,'node','ssr',c))
+const bestStatic=clients.some(c=>byEngine(nowFocused,'blood','static',c)<byEngine(nowFocused,'node','static',c))
+const nativeTarget=[...overhead(data),...overhead(nowFocused)].every(r=>r<1.05)&&bestStatic
+const nativeVerdict=nativeTarget?'Met':bestStatic&&overhead(nowFocused).every(r=>r<1.05)?'Mixed':'Missed'
+goalRows.push(['Native SSR below 5% extra and a workload benefit',nativeVerdict,
+  overhead(data).map(r=>pct(r,1)).join(' / ')+' in five rounds, '+overhead(nowFocused).map(r=>pct(r,1)).join(' / ')+' in 16, '+(bestStatic?'static benefit observed':'no static benefit')])
+const slugs=['blue-hour','index']
+const wins=key=>slugs.filter(path=>browser('blood',path)[key].median<browser('next',path)[key].median).length
+const results=['js','exclusive','navigation'].map(wins)
+goalRows.push(['Fewer initial and page-specific JS bytes, quicker navigation',
+  results.every(n=>n===2)?'Met':results.some(Boolean)?'Mixed':'Missed',
+  results[0]+'/2 initial, '+results[1]+'/2 page-specific, '+results[2]+'/2 navigation medians'])
+const replication=[]
+function replicate(title,row,fn,digits=2) {
+  const [prior,current,engines]=row
+  const format=s=>engines.map(engine=>fn(s,engine).toFixed(digits)).join(' / ')
+  replication.push([title,format(prior),format(current)])
+}
+const three=[prior,data,engines],duo=[prevFocused,nowFocused,['blood','node']]
+replicate('Dev interactive · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).interactive.median)
+replicate('Edit · ms',three,(d,e)=>d.dev.find(r=>r.engine===e).edit.median)
+replicate('Clean · s',three,(d,e)=>d.build.find(r=>r.engine===(e==='next'?'next':'bless')&&r.cold).ms.median/1000,3)
+for(const c of [1,32]) replicate('SSR · '+c,three,(d,e)=>byEngine(d,e,'ssr',c),3)
+for(const w of ['ssr','static']) for(const c of [1,32]) replicate('16 rounds · '+w+' · '+c,duo,(d,e)=>byEngine(d,e,w,c),3)
 const parts={
+  goals:parse([['Hypothesis','Result','Evidence'],['---','---','---'],...goalRows]),
+  replication:table(['Measurement','First collection','Release collection'],replication),
   headline:table(['Measurement','Blood','Direct Node','Next.js'],metrics),
   server:table(['Work · clients','Blood','Node','Next','Δ first','Δ end','Lower p95','CPU µs B / N'],server),
   sensitivity:table(['Fresh SSR p95','Clients','Control','All five','Paired','First four','Drop any one'],sensitivity),
@@ -139,4 +205,4 @@ for (const [key,contents] of Object.entries(parts)) {
   document=before+open+'\n'+contents+'\n'+close+after
 }
 if (process.argv.includes('--write')) writeFileSync(path,document)
-console.log('Checked both package identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length+hops.length)+' measured rows against the release runs and private socket probe.')
+console.log('Checked release identities, matching fixtures and '+(metrics.length+server.length+phases.length+sensitivity.length+native.length+hops.length+replication.length+goalRows.length)+' measured rows across both collections and the private socket probe.')

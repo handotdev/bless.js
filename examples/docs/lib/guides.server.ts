@@ -1,5 +1,6 @@
 import samples from "./snippets.json"
 import figures from "./numbers.json"
+import trials from "./trials.json"
 import { chapters, command } from "./contents"
 
 type Example = { file:string, source:string, terminal?:boolean }
@@ -119,6 +120,9 @@ const pages: Record<string,Section[]> = {
       "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two Bless adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
       "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
     ] },
+    { title:"Explore the trials", text:[
+      "Change the workload or client count. Compare the time to the first byte with the time to finish the response. Select a round to see how much the result moved."
+    ] },
     { title:"Repeat the comparison", text:[
       "Start from the checkout with both dependency locks installed, Chrome available and the host quiet. Run `npm run bench`. Every run gets a new directory in `evidence/bench`. Keep the raw trial files with their summaries.",
       "The harness checks complete content, a different identifier on each fresh request and a working hydrated control. It warms every HTTP workload, then interleaves five trials at one and 32 clients. It counts errors, checks process trees, and reports the median of per-trial percentiles. Read ranges before drawing conclusions."
@@ -147,5 +151,6 @@ const pages: Record<string,Section[]> = {
 export function guide(path:string) {
   const index = chapters.findIndex(c=>c.path===path)
   if (index<0 || !pages[path]) throw new Response(null,{status:404})
-  return { ...chapters[index], index, sections:pages[path], results:path==="/benchmarks"?figures:null }
+  return { ...chapters[index], index, sections:pages[path], results:path==="/benchmarks"?figures:null,
+    trials:path==="/benchmarks"?trials:null }
 }

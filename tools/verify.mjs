@@ -55,14 +55,15 @@ try {
   step('Match package, README, browser, native and Docker evidence',['tools/check-release.mjs'])
   step('Verify Firefox and WebKit evidence for the installed packages',['tools/browser-matrix.mjs','--audit'])
   step('Verify HTTPS and replacement-container evidence',['tools/proxy-test.mjs','--audit'])
+  step('Verify Linux starter edit and route lifecycle',['tools/linux-starter.mjs','--audit'])
   step('Check the project guides and relative links',['tools/check-guides.mjs'])
   step('Recompute seven native experiment summaries',['native/experiments/audit.mjs'])
-  step('Recompute both private socket directions',['native/experiments/hops.mjs','hop-final','audit'])
+  for(const name of ['hop-final','hop-a1']) step('Recompute both private socket directions · '+name,['native/experiments/hops.mjs',name,'audit'])
   step('Recompute sustained traffic and edit retention',['tools/audit-soak.mjs'])
   step('Recompute navigation paths and deferred bytes',['tools/audit-sections.mjs'])
   step('Recompute paired API and unchanged SSR trials',['bench/response-pairs.mjs','response-alternating','audit'])
   for(const label of ['alpha-baseline','dev-memory','native-cost','scale-1000','scale-index','scale-dev','scale-active','scale-discovery',
-    'response-before','response-direct','release','release-final','native-final']) {
+    'response-before','response-direct','release','release-final','native-final','alpha-1','native-a1']) {
     const dir='evidence/bench/'+label
     step('Audit '+label+' from raw samples',['bench/audit.mjs',dir])
   }

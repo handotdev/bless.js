@@ -1,0 +1,61 @@
+.panel {
+  border:1px solid var(--hair);
+  border-radius:12px;
+  margin-top:24px;
+  background:#fffdf7;
+  --inset:clamp(16px,3vw,28px);
+  overflow:hidden;
+}
+.pickers {
+  display:grid;
+  grid-template-columns:1.2fr 1.45fr minmax(73px,.56fr);
+  gap:14px;
+  padding:20px var(--inset) 23px;
+  background:var(--warm);
+  border-bottom:1px solid var(--hair);
+}
+.pickers label { font-size:14px; font-weight:600; min-width:0 }
+.pickers select {
+  display:block;
+  border:1px solid #8b867b;
+  background:#fffdf7;
+  color:var(--ink);
+  width:100%;
+  height:42px;
+  padding:0 8px;
+  font:500 15px Text,sans-serif;
+  border-radius:6px;
+  margin-top:6px;
+}
+.chart { padding:20px var(--inset) }
+.header,.label { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.header { font-size:14px; color:var(--muted); flex-wrap:wrap }
+.header label { display:flex; align-items:center; gap:6px; cursor:pointer }
+.header input { margin:0; accent-color:var(--accent); width:16px; height:16px }
+.row { padding:16px 0 7px; --paint:#393c40 }
+.row[data-engine="blood"] { --paint:var(--accent) }
+.row[data-engine="next"] { --paint:#626960 }
+.label { font-size:16px; font-weight:610 }
+.label strong { color:var(--paint); font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums }
+.track { position:relative; height:10px; margin-top:8px; background:#e8e5dc; border-radius:3px }
+.track span { display:block; height:100%; background:var(--paint); border-radius:3px }
+.track b { position:absolute; border:1.5px solid #fffdf7; background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
+.track b[data-active] { outline:1px solid var(--paint) }
+.delta { font-size:15px; letter-spacing:-.01em; margin:18px 0 }
+.rounds { display:grid; grid-template-columns:2.1fr repeat(5,1fr); gap:5px }
+.rounds button { height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
+.rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }
+.rounds button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
+.note { font-size:13px; color:var(--muted); margin-top:11px }
+.detail { border-top:1px solid var(--hair); padding:19px var(--inset); font-size:14px; color:var(--muted) }
+.detail p:first-child { color:var(--ink); font-size:15px; margin-bottom:4px }
+.detail summary { cursor:pointer; font-weight:580; color:var(--accent); margin-top:10px }
+.detail table { margin-top:8px; color:var(--ink) }
+@media (max-width:650px) {
+  .pickers { grid-template-columns:1fr 72px; gap:9px 12px; padding-block:15px 18px }
+  .pickers label:nth-child(2) { grid-area:2/1/3/3 }
+  .rounds { gap:3px }
+  .rounds button { font-size:13px }
+  .label,.label strong { font-size:14px }
+  .header { font-size:13px }
+}

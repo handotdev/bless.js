@@ -10,6 +10,23 @@ const write = process.argv.includes('--write')
 const label = process.argv.find(a=>a.startsWith('--run='))?.slice(6) || (existsSync(file) ? get(file).run : 'alpha-baseline')
 assert.match(label,/^[a-zA-Z0-9_-]+$/)
 const comparison = get('evidence/bench/'+label+'/summary.json')
+const release = get('evidence/bench/'+label+'/run.json')
+assert.equal(release.status,'checked')
+assert.equal(release.audit.errors,0)
+assert.equal(release.config.trials,5)
+const trials={
+  run:label, rounds:release.config.trials, count:release.config.samples, warmup:release.config.warmup,
+  series:release.http.map(r=>({
+    engine:r.engine, load:r.workload, clients:r.concurrency, round:r.index+1,
+    first:r.ttfb.p95, median:r.ttfb.p50, tail:r.ttfb.p99, end:r.complete.p95,
+    rate:r.okPerSecond, cpu:1000*r.cost.cpuMs/r.count, rss:r.cost.rssMiB
+  }))
+}
+for(const item of comparison.http){
+  const group=trials.series.filter(r=>r.engine===item.engine&&r.load===item.workload&&r.clients===item.concurrency)
+  assert.deepEqual(group.map(r=>r.round).sort(),[1,2,3,4,5])
+  assert.equal(group.map(r=>r.first).sort((a,b)=>a-b)[2],item.ttfb.p95.median)
+}
 const rows = []
 const pick = (items,engine) => items.find(x=>x.engine===engine)
 const fmt = (value,digits=0) => Number(value).toFixed(digits)
@@ -32,7 +49,7 @@ const snippets = {
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()
 }
-for (const [name,data] of Object.entries({'numbers.json':metrics,'snippets.json':snippets})) {
+for (const [name,data] of Object.entries({'numbers.json':metrics,'trials.json':trials,'snippets.json':snippets})) {
   if (write) writeFileSync(root+name,JSON.stringify(data,null,2)+'\n')
   assert.deepEqual(get(root+name),data,'Documentation drift in '+name+'. Run node tools/docs-sync.mjs --write after verifying the source.')
 }

@@ -1,0 +1,1372 @@
+{
+  "http": [
+    {
+      "workload": "ssr",
+      "concurrency": 1,
+      "engine": "blood",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.06337,
+          "max": 0.11225,
+          "median": 0.07687
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.09179,
+          "max": 0.37858,
+          "median": 0.11866
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.24163,
+          "max": 0.73213,
+          "median": 0.31829
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.07104,
+          "max": 0.12408,
+          "median": 0.08577
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.102,
+          "max": 0.41021,
+          "median": 0.13015
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.25404,
+          "max": 0.77892,
+          "median": 0.33091
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 2220.32387,
+        "max": 10621.05707,
+        "median": 9332.51967
+      },
+      "processes": {
+        "n": 16,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 29.44039,
+        "max": 90.73045,
+        "median": 66.25428
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 163,
+        "max": 188.84375,
+        "median": 176.64063
+      },
+      "bytes": {
+        "n": 16,
+        "min": 2108,
+        "max": 2108,
+        "median": 2108
+      },
+      "phases": {
+        "routing": {
+          "p50": {
+            "n": 16,
+            "min": 0,
+            "max": 0,
+            "median": 0
+          },
+          "p95": {
+            "n": 16,
+            "min": 0,
+            "max": 0.004,
+            "median": 0
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.001,
+            "max": 0.008,
+            "median": 0.002
+          }
+        },
+        "ingress": {
+          "p50": {
+            "n": 16,
+            "min": 0.007,
+            "max": 0.012,
+            "median": 0.0085
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.012,
+            "max": 0.058,
+            "median": 0.015
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.04,
+            "max": 0.271,
+            "median": 0.125
+          }
+        },
+        "modules": {
+          "p50": {
+            "n": 16,
+            "min": 0.004,
+            "max": 0.007,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.007,
+            "max": 0.026,
+            "median": 0.011
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.01,
+            "max": 0.071,
+            "median": 0.017
+          }
+        },
+        "load": {
+          "p50": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.006,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.007,
+            "max": 0.014,
+            "median": 0.007
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.011,
+            "max": 0.037,
+            "median": 0.0145
+          }
+        },
+        "render": {
+          "p50": {
+            "n": 16,
+            "min": 0.009,
+            "max": 0.014,
+            "median": 0.01
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.011,
+            "max": 0.031,
+            "median": 0.015
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.015,
+            "max": 0.078,
+            "median": 0.022
+          }
+        },
+        "handler": {
+          "p50": {
+            "n": 16,
+            "min": 0.02,
+            "max": 0.032,
+            "median": 0.023
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.027,
+            "max": 0.087,
+            "median": 0.039
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.038,
+            "max": 0.213,
+            "median": 0.056
+          }
+        }
+      }
+    },
+    {
+      "workload": "ssr",
+      "concurrency": 1,
+      "engine": "node",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.05825,
+          "max": 0.07775,
+          "median": 0.06588
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.072,
+          "max": 0.33942,
+          "median": 0.11547
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.24175,
+          "max": 0.504,
+          "median": 0.33422
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.06671,
+          "max": 0.08683,
+          "median": 0.07444
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.08112,
+          "max": 0.35529,
+          "median": 0.12752
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.25183,
+          "max": 0.52271,
+          "median": 0.34563
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 7084.91915,
+        "max": 12173.39052,
+        "median": 10206.9269
+      },
+      "processes": {
+        "n": 16,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 39.86809,
+        "max": 84.35049,
+        "median": 70.30694
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 112.78125,
+        "max": 131.4375,
+        "median": 121.19531
+      },
+      "bytes": {
+        "n": 16,
+        "min": 2108,
+        "max": 2108,
+        "median": 2108
+      },
+      "phases": {
+        "routing": {
+          "p50": {
+            "n": 16,
+            "min": 0.001,
+            "max": 0.002,
+            "median": 0.002
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.002,
+            "max": 0.004,
+            "median": 0.003
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.003,
+            "max": 0.016,
+            "median": 0.0055
+          }
+        },
+        "modules": {
+          "p50": {
+            "n": 16,
+            "min": 0.004,
+            "max": 0.006,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.017,
+            "median": 0.0125
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.008,
+            "max": 0.051,
+            "median": 0.0225
+          }
+        },
+        "load": {
+          "p50": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.006,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.006,
+            "max": 0.01,
+            "median": 0.008
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.01,
+            "max": 0.03,
+            "median": 0.017
+          }
+        },
+        "render": {
+          "p50": {
+            "n": 16,
+            "min": 0.009,
+            "max": 0.012,
+            "median": 0.0105
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.011,
+            "max": 0.021,
+            "median": 0.0165
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.014,
+            "max": 0.057,
+            "median": 0.0255
+          }
+        },
+        "handler": {
+          "p50": {
+            "n": 16,
+            "min": 0.02,
+            "max": 0.028,
+            "median": 0.0235
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.025,
+            "max": 0.056,
+            "median": 0.0415
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.033,
+            "max": 0.152,
+            "median": 0.0705
+          }
+        }
+      }
+    },
+    {
+      "workload": "ssr",
+      "concurrency": 32,
+      "engine": "blood",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.94512,
+          "max": 1.44133,
+          "median": 1.20306
+        },
+        "p95": {
+          "n": 16,
+          "min": 2.21925,
+          "max": 3.50696,
+          "median": 2.95745
+        },
+        "p99": {
+          "n": 16,
+          "min": 3.211,
+          "max": 8.84375,
+          "median": 4.04378
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.95238,
+          "max": 1.45046,
+          "median": 1.21223
+        },
+        "p95": {
+          "n": 16,
+          "min": 2.22625,
+          "max": 3.51433,
+          "median": 2.96556
+        },
+        "p99": {
+          "n": 16,
+          "min": 3.21804,
+          "max": 8.85563,
+          "median": 4.0524
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 11822.4196,
+        "max": 27692.80165,
+        "median": 21600.74777
+      },
+      "processes": {
+        "n": 16,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 77.73519,
+        "max": 184.01485,
+        "median": 166.1588
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 172.25,
+        "max": 190.98438,
+        "median": 180.27344
+      },
+      "bytes": {
+        "n": 16,
+        "min": 2108,
+        "max": 2108,
+        "median": 2108
+      },
+      "phases": {
+        "routing": {
+          "p50": {
+            "n": 16,
+            "min": 0,
+            "max": 0,
+            "median": 0
+          },
+          "p95": {
+            "n": 16,
+            "min": 0,
+            "max": 0.002,
+            "median": 0.001
+          },
+          "p99": {
+            "n": 16,
+            "min": 0,
+            "max": 0.005,
+            "median": 0.0025
+          }
+        },
+        "ingress": {
+          "p50": {
+            "n": 16,
+            "min": 0.698,
+            "max": 1.19,
+            "median": 0.9615
+          },
+          "p95": {
+            "n": 16,
+            "min": 1.776,
+            "max": 2.463,
+            "median": 2.107
+          },
+          "p99": {
+            "n": 16,
+            "min": 2.271,
+            "max": 5.474,
+            "median": 3.2845
+          }
+        },
+        "modules": {
+          "p50": {
+            "n": 16,
+            "min": 0.004,
+            "max": 0.005,
+            "median": 0.004
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.013,
+            "median": 0.009
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.009,
+            "max": 0.033,
+            "median": 0.022
+          }
+        },
+        "load": {
+          "p50": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.006,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.006,
+            "max": 0.009,
+            "median": 0.007
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.01,
+            "max": 0.022,
+            "median": 0.0155
+          }
+        },
+        "render": {
+          "p50": {
+            "n": 16,
+            "min": 0.008,
+            "max": 0.011,
+            "median": 0.0095
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.01,
+            "max": 0.019,
+            "median": 0.0145
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.017,
+            "max": 0.045,
+            "median": 0.031
+          }
+        },
+        "handler": {
+          "p50": {
+            "n": 16,
+            "min": 0.019,
+            "max": 0.025,
+            "median": 0.0215
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.023,
+            "max": 0.046,
+            "median": 0.037
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.037,
+            "max": 0.127,
+            "median": 0.077
+          }
+        }
+      }
+    },
+    {
+      "workload": "ssr",
+      "concurrency": 32,
+      "engine": "node",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 1.018,
+          "max": 1.39942,
+          "median": 1.18402
+        },
+        "p95": {
+          "n": 16,
+          "min": 2.11071,
+          "max": 3.34192,
+          "median": 2.89372
+        },
+        "p99": {
+          "n": 16,
+          "min": 2.74212,
+          "max": 4.65787,
+          "median": 3.93583
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 1.02542,
+          "max": 1.408,
+          "median": 1.19171
+        },
+        "p95": {
+          "n": 16,
+          "min": 2.11875,
+          "max": 3.34962,
+          "median": 2.90298
+        },
+        "p99": {
+          "n": 16,
+          "min": 2.74887,
+          "max": 4.678,
+          "median": 3.94383
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 19580.29328,
+        "max": 27023.69508,
+        "median": 22639.41978
+      },
+      "processes": {
+        "n": 16,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 106.23934,
+        "max": 136.49421,
+        "median": 125.24453
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 119.6875,
+        "max": 134.71875,
+        "median": 122.71876
+      },
+      "bytes": {
+        "n": 16,
+        "min": 2108,
+        "max": 2108,
+        "median": 2108
+      },
+      "phases": {
+        "routing": {
+          "p50": {
+            "n": 16,
+            "min": 0.001,
+            "max": 0.001,
+            "median": 0.001
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.001,
+            "max": 0.002,
+            "median": 0.002
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.002,
+            "max": 0.007,
+            "median": 0.004
+          }
+        },
+        "modules": {
+          "p50": {
+            "n": 16,
+            "min": 0.004,
+            "max": 0.004,
+            "median": 0.004
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.01,
+            "median": 0.0075
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.008,
+            "max": 0.031,
+            "median": 0.015
+          }
+        },
+        "load": {
+          "p50": {
+            "n": 16,
+            "min": 0.005,
+            "max": 0.005,
+            "median": 0.005
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.006,
+            "max": 0.008,
+            "median": 0.0065
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.009,
+            "max": 0.021,
+            "median": 0.014
+          }
+        },
+        "render": {
+          "p50": {
+            "n": 16,
+            "min": 0.008,
+            "max": 0.01,
+            "median": 0.0095
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.01,
+            "max": 0.016,
+            "median": 0.013
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.015,
+            "max": 0.045,
+            "median": 0.0245
+          }
+        },
+        "handler": {
+          "p50": {
+            "n": 16,
+            "min": 0.019,
+            "max": 0.022,
+            "median": 0.02
+          },
+          "p95": {
+            "n": 16,
+            "min": 0.022,
+            "max": 0.04,
+            "median": 0.0305
+          },
+          "p99": {
+            "n": 16,
+            "min": 0.036,
+            "max": 0.121,
+            "median": 0.061
+          }
+        }
+      }
+    },
+    {
+      "workload": "static",
+      "concurrency": 1,
+      "engine": "blood",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.02171,
+          "max": 0.02954,
+          "median": 0.0274
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.03046,
+          "max": 0.09646,
+          "median": 0.04108
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.03571,
+          "max": 0.30042,
+          "median": 0.05525
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.02787,
+          "max": 0.038,
+          "median": 0.03485
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.03842,
+          "max": 0.11288,
+          "median": 0.04992
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.04363,
+          "max": 0.3215,
+          "median": 0.0659
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 19137.61285,
+        "max": 28897.38029,
+        "median": 24002.61693
+      },
+      "processes": {
+        "n": 16,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 17.22098,
+        "max": 20.00647,
+        "median": 18.39062
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 163.03125,
+        "max": 176.34375,
+        "median": 170.5625
+      },
+      "bytes": {
+        "n": 16,
+        "min": 283,
+        "max": 283,
+        "median": 283
+      }
+    },
+    {
+      "workload": "static",
+      "concurrency": 1,
+      "engine": "node",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.02937,
+          "max": 0.044,
+          "median": 0.03804
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.04379,
+          "max": 0.13892,
+          "median": 0.05346
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.05517,
+          "max": 0.36742,
+          "median": 0.08073
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.03638,
+          "max": 0.05333,
+          "median": 0.04612
+        },
+        "p95": {
+          "n": 16,
+          "min": 0.05271,
+          "max": 0.17313,
+          "median": 0.06332
+        },
+        "p99": {
+          "n": 16,
+          "min": 0.06458,
+          "max": 0.39475,
+          "median": 0.09444
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 13129.59993,
+        "max": 22879.51458,
+        "median": 18422.33115
+      },
+      "processes": {
+        "n": 16,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 33.90434,
+        "max": 50.61396,
+        "median": 41.88858
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 113.51563,
+        "max": 121.71875,
+        "median": 119.28906
+      },
+      "bytes": {
+        "n": 16,
+        "min": 283,
+        "max": 283,
+        "median": 283
+      }
+    },
+    {
+      "workload": "static",
+      "concurrency": 32,
+      "engine": "blood",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.60012,
+          "max": 0.71392,
+          "median": 0.68935
+        },
+        "p95": {
+          "n": 16,
+          "min": 1.18363,
+          "max": 1.74942,
+          "median": 1.36646
+        },
+        "p99": {
+          "n": 16,
+          "min": 1.43742,
+          "max": 3.14308,
+          "median": 1.85698
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.60608,
+          "max": 0.72017,
+          "median": 0.69531
+        },
+        "p95": {
+          "n": 16,
+          "min": 1.18933,
+          "max": 1.756,
+          "median": 1.37264
+        },
+        "p99": {
+          "n": 16,
+          "min": 1.44437,
+          "max": 3.15,
+          "median": 1.86364
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 37419.67679,
+        "max": 47624.67867,
+        "median": 41880.16498
+      },
+      "processes": {
+        "n": 16,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 29.21335,
+        "max": 41.54076,
+        "median": 32.2856
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 115.20313,
+        "max": 191.07813,
+        "median": 150.70313
+      },
+      "bytes": {
+        "n": 16,
+        "min": 283,
+        "max": 283,
+        "median": 283
+      }
+    },
+    {
+      "workload": "static",
+      "concurrency": 32,
+      "engine": "node",
+      "trials": 16,
+      "count": 160000,
+      "errors": 0,
+      "errorRate": 0,
+      "unstableTrees": 0,
+      "weakP95": false,
+      "weakP99": false,
+      "ttfb": {
+        "p50": {
+          "n": 16,
+          "min": 0.61875,
+          "max": 0.71633,
+          "median": 0.70577
+        },
+        "p95": {
+          "n": 16,
+          "min": 1.24888,
+          "max": 1.84654,
+          "median": 1.42719
+        },
+        "p99": {
+          "n": 16,
+          "min": 1.67192,
+          "max": 3.4225,
+          "median": 2.22642
+        }
+      },
+      "complete": {
+        "p50": {
+          "n": 16,
+          "min": 0.62508,
+          "max": 0.72275,
+          "median": 0.71242
+        },
+        "p95": {
+          "n": 16,
+          "min": 1.25525,
+          "max": 1.86054,
+          "median": 1.43381
+        },
+        "p99": {
+          "n": 16,
+          "min": 1.67846,
+          "max": 3.46629,
+          "median": 2.2335
+        }
+      },
+      "throughput": {
+        "n": 16,
+        "min": 36162.02191,
+        "max": 45971.72739,
+        "median": 40114.68683
+      },
+      "processes": {
+        "n": 16,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "cpuPercent": {
+        "n": 16,
+        "min": 62.31596,
+        "max": 114.73912,
+        "median": 85.87972
+      },
+      "rssMiB": {
+        "n": 16,
+        "min": 72.26563,
+        "max": 134.71875,
+        "median": 99.03126
+      },
+      "bytes": {
+        "n": 16,
+        "min": 283,
+        "max": 283,
+        "median": 283
+      }
+    }
+  ],
+  "build": [],
+  "dev": [],
+  "browser": [
+    {
+      "slug": "blue-hour",
+      "engine": "blood",
+      "trials": 1,
+      "js": {
+        "n": 1,
+        "min": 73567,
+        "max": 73567,
+        "median": 73567
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "total": {
+        "n": 1,
+        "min": 75074,
+        "max": 75074,
+        "median": 75074
+      },
+      "index": {
+        "n": 1,
+        "min": 258,
+        "max": 258,
+        "median": 258
+      },
+      "navTotal": {
+        "n": 1,
+        "min": 576,
+        "max": 576,
+        "median": 576
+      },
+      "exclusive": {
+        "n": 1,
+        "min": 175,
+        "max": 175,
+        "median": 175
+      },
+      "navigation": {
+        "n": 1,
+        "min": 22.7,
+        "max": 22.7,
+        "median": 22.7
+      },
+      "extraJS": {
+        "n": 1,
+        "min": 172,
+        "max": 172,
+        "median": 172
+      },
+      "navigationData": {
+        "n": 1,
+        "min": 404,
+        "max": 404,
+        "median": 404
+      },
+      "interactive": {
+        "n": 1,
+        "min": 48.86812,
+        "max": 48.86812,
+        "median": 48.86812
+      }
+    },
+    {
+      "slug": "blue-hour",
+      "engine": "node",
+      "trials": 1,
+      "js": {
+        "n": 1,
+        "min": 73567,
+        "max": 73567,
+        "median": 73567
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "total": {
+        "n": 1,
+        "min": 75070,
+        "max": 75070,
+        "median": 75070
+      },
+      "index": {
+        "n": 1,
+        "min": 258,
+        "max": 258,
+        "median": 258
+      },
+      "navTotal": {
+        "n": 1,
+        "min": 574,
+        "max": 574,
+        "median": 574
+      },
+      "exclusive": {
+        "n": 1,
+        "min": 175,
+        "max": 175,
+        "median": 175
+      },
+      "navigation": {
+        "n": 1,
+        "min": 24.7,
+        "max": 24.7,
+        "median": 24.7
+      },
+      "extraJS": {
+        "n": 1,
+        "min": 172,
+        "max": 172,
+        "median": 172
+      },
+      "navigationData": {
+        "n": 1,
+        "min": 402,
+        "max": 402,
+        "median": 402
+      },
+      "interactive": {
+        "n": 1,
+        "min": 57.74942,
+        "max": 57.74942,
+        "median": 57.74942
+      }
+    },
+    {
+      "slug": "index",
+      "engine": "blood",
+      "trials": 1,
+      "js": {
+        "n": 1,
+        "min": 73564,
+        "max": 73564,
+        "median": 73564
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "total": {
+        "n": 1,
+        "min": 75066,
+        "max": 75066,
+        "median": 75066
+      },
+      "index": {
+        "n": 1,
+        "min": 258,
+        "max": 258,
+        "median": 258
+      },
+      "navTotal": {
+        "n": 1,
+        "min": 596,
+        "max": 596,
+        "median": 596
+      },
+      "exclusive": {
+        "n": 1,
+        "min": 172,
+        "max": 172,
+        "median": 172
+      },
+      "navigation": {
+        "n": 1,
+        "min": 35.1,
+        "max": 35.1,
+        "median": 35.1
+      },
+      "extraJS": {
+        "n": 1,
+        "min": 175,
+        "max": 175,
+        "median": 175
+      },
+      "navigationData": {
+        "n": 1,
+        "min": 421,
+        "max": 421,
+        "median": 421
+      },
+      "interactive": {
+        "n": 1,
+        "min": 88.74275,
+        "max": 88.74275,
+        "median": 88.74275
+      }
+    },
+    {
+      "slug": "index",
+      "engine": "node",
+      "trials": 1,
+      "js": {
+        "n": 1,
+        "min": 73564,
+        "max": 73564,
+        "median": 73564
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "total": {
+        "n": 1,
+        "min": 75067,
+        "max": 75067,
+        "median": 75067
+      },
+      "index": {
+        "n": 1,
+        "min": 258,
+        "max": 258,
+        "median": 258
+      },
+      "navTotal": {
+        "n": 1,
+        "min": 597,
+        "max": 597,
+        "median": 597
+      },
+      "exclusive": {
+        "n": 1,
+        "min": 172,
+        "max": 172,
+        "median": 172
+      },
+      "navigation": {
+        "n": 1,
+        "min": 38.3,
+        "max": 38.3,
+        "median": 38.3
+      },
+      "extraJS": {
+        "n": 1,
+        "min": 175,
+        "max": 175,
+        "median": 175
+      },
+      "navigationData": {
+        "n": 1,
+        "min": 422,
+        "max": 422,
+        "median": 422
+      },
+      "interactive": {
+        "n": 1,
+        "min": 68.19367,
+        "max": 68.19367,
+        "median": 68.19367
+      }
+    }
+  ]
+}

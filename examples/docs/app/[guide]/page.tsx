@@ -2,6 +2,7 @@ import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
 import { Listing, Results } from "../ui"
+import { Trials } from "../trials"
 
 export async function load({params}:LoadContext<"guide">) {
   return guide("/"+params.guide)
@@ -33,6 +34,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
         {s.text.map(p=><p key={p}>{prose(p)}</p>)}
         {s.examples?.map(example=><Listing key={example.file} {...example}/>)}
         {data.results && i===0 && <Results facts={data.results}/>}
+        {data.trials && i===1 && <Trials data={data.trials}/>}
       </section>)}
       <Link href={next?.path??"/"} className="next">
         <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Bless home"}</strong></div>

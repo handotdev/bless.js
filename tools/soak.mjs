@@ -9,7 +9,7 @@ import { root, execute, build, serve, json, digest, text } from '../tests/suppor
 import { snapshot, prepareMeter, provenance } from '../bench/system.mjs'
 import { stats, round } from '../bench/http.mjs'
 
-const {values} = parseArgs({options:{seconds:{type:'string',default:'600'},label:{type:'string',default:'mixed'},engine:{type:'string',default:'both'}}})
+const {values} = parseArgs({options:{seconds:{type:'string',default:'600'},label:{type:'string',default:'mixed'},engine:{type:'string',default:'both'},profile:{type:'boolean',default:false}}})
 const engines = values.engine==='both'?['blood','node']:[values.engine]
 const seconds = Number(values.seconds)
 assert.ok(Number.isSafeInteger(seconds)&&seconds>=10&&seconds<=7200)
@@ -28,6 +28,10 @@ const report = {start:new Date(),seconds,engines,host:provenance(engines),meter:
   runtime:artifact.sha256,script:digest('tools/soak.mjs'),command:'node tools/soak.mjs '+process.argv.slice(2).join(' '),
   cadence:'8 simultaneous checked responses every 100 ms, extra cancellation every 5 s. Each engine runs separately.',
   fields:['batch','case','ms to complete body','status','decoded bytes','cache'],results:{},passed:false}
+if(values.profile){
+  report.fields.push('client start ms','handler ms','private ingress ms')
+  report.lag='Each pair gives the offset and total callback gap in ms when a 20 ms timer in the client went over 40 ms. Includes the driver’s own measurement work.'
+}
 const save = () => writeFileSync(join(dir,'run.json'),JSON.stringify(report,null,2)+'\n')
 const read = path => text(join(app,path))
 const cases = ['filtered HTML','anonymous detail','cookie detail','data','user API','guest API','SVG','missing']
@@ -36,6 +40,7 @@ async function run(engine) {
   const data = {cases,measurements:[],status:'running',failures:[],cancelled:0}
   report.results[engine]=data
   const samples = []
+  let monitor
   try {
     const picks = await Promise.all(Array.from({length:8},async(_,i)=>{
       const slug = i%2 ? 'blue-hour' : 'melt-index'
@@ -50,10 +55,10 @@ async function run(engine) {
       const headers = k===2||k===4? {cookie}:k===3? {Accept:'application/vnd.bless+json'}:{}
       const url = ['/?q=Blue&turn='+i,'/records/blue-hour','/records/blue-hour','/records/blue-hour',
         '/api/records','/api/records','/sleeves/blue-hour.svg','/records/absent'][k]
-      const start = performance.now()
+      const requestStart = performance.now()
       const response = await server.get(url,{headers})
       const body = await response.text()
-      const elapsed = round(performance.now()-start)
+      const elapsed = round(performance.now()-requestStart)
       const decision = response.headers.get('x-bless-cache')
       assert.equal(response.headers.get('x-bless-engine'),engine)
       assert.equal(response.status,k===7?404:200)
@@ -69,7 +74,16 @@ async function run(engine) {
       else if (k===4||k===5) assert.deepEqual(JSON.parse(body).picks,k===4?[slug]:[])
       else if (k===6) assert.equal(body,cover)
       else assert.ok(body.includes('Page not found'))
-      samples.push([i,k,elapsed,response.status,Buffer.byteLength(body),decision])
+      const entry=[i,k,elapsed,response.status,Buffer.byteLength(body),decision]
+      if (values.profile) {
+        const phases=response.headers.get('server-timing')??''
+        const duration=key=>{
+          const value=phases.split(', ').find(part=>part.startsWith(key+';dur='))
+          return value ? Number(value.split('=')[1]) : null
+        }
+        entry.push(round(requestStart-start),duration('handler'),duration('ingress'))
+      }
+      samples.push(entry)
     }
     const abort = async () => {
       const pending = server.get('/slow',{signal:AbortSignal.timeout(32)})
@@ -77,6 +91,16 @@ async function run(engine) {
       data.cancelled++
     }
     const start = performance.now()
+    if(values.profile){
+      data.clientGaps=[]
+      let previous=start
+      monitor=setInterval(()=>{
+        const now=performance.now()
+        const gap=now-previous
+        if(gap>40) data.clientGaps.push([round(now-start),round(gap)])
+        previous=now
+      },20)
+    }
     let tick = start, next = 10000, last = 0, batches = 0
     const measure = () => {
       const state = snapshot(server.pid)
@@ -100,11 +124,21 @@ async function run(engine) {
       await wait(Math.max(0,tick-performance.now()))
     }
     if (last<samples.length) measure()
+    clearInterval(monitor)
     data.elapsedSeconds = round((performance.now()-start)/1000)
     data.batches = batches
     data.checked = samples.length
     data.completionMs = stats(samples.map(r=>r[2]))
     data.caseMs = cases.map((name,k)=>({name,...stats(samples.filter(r=>r[1]===k).map(r=>r[2]))}))
+    if(values.profile){
+      const statsIfMeasured=i=>{
+        const values=samples.map(row=>row[i]).filter(value=>value!==null)
+        return values.length?stats(values):null
+      }
+      data.profile={handler:statsIfMeasured(7),ingress:statsIfMeasured(8),
+        slowBodies:samples.filter(row=>row[2]>100).length,
+        slowest:samples.reduce((a,b)=>a[2]>b[2]?a:b)}
+    }
     const median = seq=>stats(seq).p50
     const stable = data.measurements.filter(m=>m.responses>=400)
     const count = Math.max(1,Math.min(6,Math.floor(stable.length/3)))
@@ -122,6 +156,7 @@ async function run(engine) {
     data.status='passed'
     console.log(engine,data.checked,'checked,',data.cancelled,'cancelled, drift',data.drift)
   } finally {
+    clearInterval(monitor)
     await server.stop()
     const file = join(dir,engine+'.json.gz')
     writeFileSync(file,gzipSync(JSON.stringify(samples)))
