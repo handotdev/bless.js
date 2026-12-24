@@ -1,8 +1,9 @@
 // Compare a returned JSON report with our own release inventory. The
 // operator attests to the machine. No guest-only test proves its provenance.
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {digest,json,sdkVersion} from '../vessel/shared.mjs'
+import {hash,json,sdkVersion} from '../vessel/shared.mjs'
 
 function median(values) {
   return values.slice().sort((a,b)=>a-b)[2]
@@ -62,9 +63,25 @@ export function checkResult(report,reference,mode='native'){
 }
 
 if(import.meta.filename===process.argv[1]){
-  const [file,local]=process.argv.slice(2)
-  assert(file,'Provide a JSON report from the native x86-64 machine.')
-  const reference=local??join(import.meta.dirname,'evidence/linux-x64-kit.json')
-  const summary=checkResult(json(file),json(reference))
-  console.log(JSON.stringify({...summary,report:digest(file)}))
+  // Only accept the operator's result. A second inventory supplied with
+  // that result would allow a different build to qualify by mistake.
+  let reason='Usage  npm run test:production:x64 -- /path/to/native-result.json'
+  try{
+    assert.equal(process.argv.length,3)
+    reason='Could not read the native result as JSON.'
+    const bytes=readFileSync(process.argv[2])
+    const report=JSON.parse(bytes)
+    reason='Expected the JSON output of verify.sh --confirm-native-x64 on an actual x86-64 Linux host.'
+    assert.equal(report?.mode,'native')
+    reason='The result failed, lacks hardware confirmation, or shows CPU translation.'
+    assert(report.passed && report.nativeAttested && report.nativeVerified)
+    assert.deepEqual(report.system.translationMarkers,[])
+    reason='The kit does not match this release or the full workload did not meet its requirements.'
+    const reference=json(join(import.meta.dirname,'evidence/linux-x64-kit.json'))
+    const summary=checkResult(report,reference)
+    console.log(JSON.stringify({...summary,report:hash(bytes)}))
+  }catch{
+    console.error(reason)
+    process.exitCode=1
+  }
 }

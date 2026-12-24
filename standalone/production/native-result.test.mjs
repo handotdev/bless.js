@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
 import test from 'node:test'
 import {join} from 'node:path'
 import {json,digest,hash,print} from '../vessel/shared.mjs'
@@ -34,6 +37,30 @@ test('a completed rehearsal never qualifies as a native run',()=>{
   const relabeled={...replay.report,mode:'native',nativeVerified:true,nativeAttested:true}
   assert.throws(()=>checkResult(relabeled,shipped))
   assert.throws(()=>checkResult({...relabeled,system:{...relabeled.system,translationMarkers:[]}},shipped))
+})
+
+test('the native verification command accepts only one report and pins its own release inventory',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'vessel-report-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const file=join(dir,'result.json')
+  const verify=(reason,...args)=>{
+    const run=spawnSync(process.execPath,[join(import.meta.dirname,'native-result.mjs'),...args],{encoding:'utf8'})
+    assert.equal(run.status,1)
+    assert.equal(run.stdout,'')
+    assert.match(run.stderr,reason)
+    assert.doesNotMatch(run.stderr,/PRIVATE_/)
+  }
+  verify(/Usage/)
+  writeFileSync(file,'PRIVATE_INPUT')
+  verify(/as JSON/,file)
+  writeFileSync(file,JSON.stringify(replay.report))
+  verify(/confirm-native-x64/,file)
+  const relabeled={...replay.report,mode:'native',nativeVerified:true,nativeAttested:true}
+  writeFileSync(file,JSON.stringify(relabeled))
+  verify(/translation/,file)
+  writeFileSync(file,JSON.stringify({...relabeled,system:{...relabeled.system,translationMarkers:[]},host:'PRIVATE_ID'}))
+  verify(/does not match/,file)
+  verify(/Usage/,file,join(dir,'other-inventory.json'))
 })
 
 // Exercise the acceptance branch with entirely synthetic identifiers and
