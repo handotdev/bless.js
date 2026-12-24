@@ -2,14 +2,13 @@ import { useState, useEffect } from "react"
 import { Link, type PageProps } from "blessjs"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
-import { Site, Header, Starter, FooterLinks } from "./site"
+import { Site, Header, Starter, FooterLinks, siteName } from "./site"
 import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
 import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 
-const siteName = "Vessel"
 const shareTitle = `${siteName} — The fastest React framework`
 const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
 const shareImage = "https://vesseljs.com/og.png"
@@ -34,7 +33,7 @@ export default function Home({ data }: PageProps<typeof load>) {
     return () => media.removeEventListener("change", change)
   }, [])
   return (
-    <Site name={siteName}>
+    <Site>
       <main className={"river" + (paused ? " still" : "")}>
         <title>{shareTitle}</title>
         <meta name="description" content={shareDescription} />

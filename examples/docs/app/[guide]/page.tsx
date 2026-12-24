@@ -16,7 +16,7 @@ function prose(line:string) {
 export default function Chapter({data}:PageProps<typeof load>) {
   const next = chapters[data.index+1]
   return <Page><div className="guideBar"><Link href="/start">Guide</Link><Search/></div><main className="wrap manual">
-    <title>{data.title+" · VesselJS"}</title>
+    <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
     <aside>
       <nav aria-label="Guide">
@@ -39,7 +39,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
         {data.trials && s.download && <p><a href="/benchmarks.json" download>Download the measurements and round data (JSON)</a></p>}
       </section>)}
       <Link href={next?.path??"/"} className="next">
-        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"VesselJS home"}</strong></div>
+        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Vessel home"}</strong></div>
         <span aria-hidden="true">→</span>
       </Link>
     </article>

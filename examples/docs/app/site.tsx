@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useEffect, useState, type ReactNode } from "react"
+import { useContext, useRef, useEffect, useState, type ReactNode } from "react"
 import { Link } from "blessjs"
 import { Mark, Sun, Moon, Menu } from "./icons"
 import { CopyAction } from "./copy-action"
@@ -7,24 +7,23 @@ import { Theme } from "./theme"
 import { chapters, command } from "../lib/contents"
 
 export const github = "https://github.com/handotdev/vessel.js"
-const SiteName = createContext("VesselJS")
+export const siteName = "Vessel"
 
-export function Site({ name, children }: { name: string; children: ReactNode }) {
+export function Site({ children }: { children: ReactNode }) {
   return (
-    <SiteName.Provider value={name}>
+    <>
       {children}
       <aside className="madeWith">
         <Mark />
         <span>
-          Made with <strong>{name}</strong>
+          Made with <strong>{siteName}</strong>
         </span>
       </aside>
-    </SiteName.Provider>
+    </>
   )
 }
 
 function Brand() {
-  const siteName = useContext(SiteName)
   return (
     <Link className="brand" href="/" aria-label={siteName + " home"}>
       <Mark />
@@ -127,7 +126,7 @@ export function FooterLinks() {
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <Site name="VesselJS">
+    <Site>
       <div className="innerPage">
         <Artwork kind="benchmark" />
         <Header />
@@ -143,9 +142,8 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 const modes = ["Agent", "Terminal"]
+const prompts = [`Start a ${siteName} app using https://vesseljs.com/docs`, command]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
-  const siteName = useContext(SiteName)
-  const prompts = [`Start a ${siteName} app using https://vesseljs.com/docs`, command]
   return (
     <div className="starter" id={id}>
       <div className="modes" role="tablist" aria-label={`Create a ${siteName} app`}>

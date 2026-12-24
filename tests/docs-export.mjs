@@ -148,11 +148,11 @@ try {
     const guide = chapters.find(chapter => chapter.path === path)
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
     if (guide) assert.equal(state.data.path, path)
-    assert.doesNotMatch(document, /create-bless-|\bblessjs\b/, path)
+    assert.doesNotMatch(document, /create-bless-|\bblessjs\b|VesselJS/, path)
     assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
     assert.equal(document.includes('id="hero-frame"'), path === '/')
     if (path === '/') {
-      assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
+      assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
       assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
       assert.deepEqual(state.data.benchmarks.headline, headline)
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
@@ -169,13 +169,13 @@ try {
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))
       assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/docs</code>').length - 1, 2)
     } else {
-      assert.match(document, /<title>[^<]*VesselJS[^<]*<\/title>/, path)
-      assert.doesNotMatch(document, /\bVessel\b/, path)
+      assert.match(document, /<title>[^<]+ [—·] Vessel<\/title>/, path)
     }
     if (path === '/benchmarks') {
+      assert.deepEqual(state.data.trials.frameworks, report.frameworks)
       assert.deepEqual(state.data.trials.studies, report.studies)
       for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
-      assert.doesNotMatch(document, /VesselJS on Node|Higher is better/)
+      assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
     }
     if (path === '/docs' || path === '/start') {
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)

@@ -49,10 +49,9 @@ export async function checkBrowser(origin, paths) {
     page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText))
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
     async function checkBrand(path) {
-      const name = path === '/' ? 'Vessel' : 'VesselJS'
       const labels = page.locator('#topbar .brand, #resources .brand, .madeWith strong')
-      assert.deepEqual(await labels.allTextContents(), [name, name, name], path)
-      assert.equal(await page.getByRole('link', { name: name + ' home', exact: true }).count(), 2, path)
+      assert.deepEqual(await labels.allTextContents(), ['Vessel', 'Vessel', 'Vessel'], path)
+      assert.equal(await page.getByRole('link', { name: 'Vessel home', exact: true }).count(), 2, path)
     }
 
     // Finish on the homepage for the interactive checks below.

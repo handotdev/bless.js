@@ -19,7 +19,7 @@ const pages: Record<string,Section[]> = {
       "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
     ], examples:[code(samples.weather,"app/weather/[city]/page.tsx")] },
     { title:"Inspect the result", text:[
-      "Open another terminal in `my-app`. Quote the query string so VesselJS can find the same request. The first command reads the last local trace. The second checks the inferred types."
+      "Open another terminal in `my-app`. Quote the query string so Vessel can find the same request. The first command reads the last local trace. The second checks the inferred types."
     ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')] },
     { title:"Run a production build", text:[
       "Stop the development server with Ctrl-C. In `my-app`, build the app and serve it locally. If you used the Node.js adapter, replace the last command with `npm start -- --engine node`."
@@ -39,7 +39,7 @@ const pages: Record<string,Section[]> = {
       "Query strings do not choose a file. Read them through `new URL(request.url).searchParams`. Use `history.replaceState(history.state, \"\", url)` to keep a local filter shareable without dropping the current history identifier."
     ] },
     { title:"Keep a layout", text:[
-      "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. VesselJS supplies the HTML document. Put a `title` element in the page.",
+      "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Vessel supplies the HTML document. Put a `title` element in the page.",
       "Use `Link` from `vessel-react` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
@@ -66,7 +66,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.crate,"app/crate/page.tsx")] },
     { title:"Treat the result as public", text:[
       "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
-      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. VesselJS rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
+      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Vessel rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
     ] },
     { title:"Choose a status and headers", text:[
       "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
@@ -97,7 +97,7 @@ const pages: Record<string,Section[]> = {
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
     { title:"Then read the observation", text:[
-      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. VesselJS stores no raw query, body or cookie. Inspecting a trace never sends a request.",
+      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
       "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
       "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
@@ -112,7 +112,7 @@ const pages: Record<string,Section[]> = {
       "Stop development and run these commands inside your generated app. The build bundles both sides and checks strict TypeScript in parallel. Start launches a long-running server at `127.0.0.1:3000`."
     ], examples:[shell("npm run build\nnpm start")] },
     { title:"Choose an engine", text:[
-      "VesselJS bundles the Blood listener for Apple silicon Macs and Linux arm64 and x64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "Vessel bundles the Blood listener for Apple silicon Macs and Linux arm64 and x64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ] },
     { title:"Keep deployment explicit", text:[
@@ -127,8 +127,8 @@ const pages: Record<string,Section[]> = {
   ],
   "/benchmarks":[
     { title:"Fresh React HTML on Linux", table:"linux", text:[
-      "With 32 concurrent clients, standalone VesselJS had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for VesselJS and 15.27 ms for Next.js. VesselJS had a lower p50 in all 12 rounds.",
-      "VesselJS also used 94.6% less CPU time per request and 88.6% less resident memory across the server processes. At p95, response times were 1.19 ms for VesselJS and 24.21 ms for Next.js.",
+      "With 32 concurrent clients, standalone Vessel had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for Vessel and 15.27 ms for Next.js. Vessel had a lower p50 in all 12 rounds.",
+      "Vessel also used 94.6% less CPU time per request and 88.6% less resident memory across the server processes. At p95, response times were 1.19 ms for Vessel and 24.21 ms for Next.js.",
       "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. Each client checked the response before sending another request."
     ] },
     { title:"Explore the trials", explorer:true, text:[
@@ -136,7 +136,7 @@ const pages: Record<string,Section[]> = {
       "The lead changes with the workload. On macOS at 32 clients, TanStack Start handled more JSON requests per second, and React Router’s Node adapter served more large SVGs. The separate Next.js Pages Router run used the same standalone executable."
     ] },
     { title:"Fresh React HTML on macOS", table:"ssr", text:[
-      "On macOS, median response time was 0.86 ms for VesselJS and 14.21 ms for Next.js App Router. VesselJS served 33,388 requests per second and Next.js served 2,214. Each row summarizes the same 12 rounds on macOS."
+      "On macOS, median response time was 0.86 ms for Vessel and 14.21 ms for Next.js App Router. Vessel served 33,388 requests per second and Next.js served 2,214. Each row summarizes the same 12 rounds on macOS."
     ] },
     { title:"Signed-in record shop", table:"shop", text:[
       "Each shopper searched the catalog, opened record pages, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each client had its own session. The test checked its final saved list against the database.",
@@ -146,19 +146,19 @@ const pages: Record<string,Section[]> = {
       "We repeated the shop test with the 0.2.0-alpha.2 standalone preview. A separate Linux x64 test ran on the same Mac. Compare servers within this table. The different background load makes it unsuitable for measuring the change between releases."
     ] },
     { title:"How we measured", download:true, text:[
-      "The main studies used a local VesselJS 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
-      "VesselJS ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
+      "The main studies used a local Vessel 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
+      "Vessel ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
       "Within each round, p50 and p95 measure how long it took 50% and 95% of requests to reach the last byte. The tables show the median of each measurement across rounds. We calculated the Linux reductions from the unrounded medians using Next.js App Router as the baseline.",
       "CPU time and resident memory (RSS) cover the server process tree. Summing RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
     ] },
     { title:"Browser and development", text:[
       "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",
-      "Build times cover eight runs with dependencies installed. The VesselJS production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
+      "Build times cover eight runs with dependencies installed. The Vessel production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
     ] }
   ],
   "/from-next":[
     { title:"Keep the folder map", text:[
-      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. VesselJS writes the document.",
+      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Vessel writes the document.",
       "Use `Link` from `vessel-react` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
     ] },
     { title:"Move one query", text:[
@@ -177,7 +177,7 @@ export function guide(path:string) {
   if (index<0 || !pages[path]) throw new Response(null,{status:404})
   return { ...chapters[index], index, sections:pages[path],
     trials:path==="/benchmarks" ? {
-      frameworks: { ...benchmarks.frameworks, vessel:{ ...benchmarks.frameworks.vessel, name:"VesselJS" } },
+      frameworks: benchmarks.frameworks,
       studies: benchmarks.studies
     } : null }
 }

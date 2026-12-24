@@ -85,10 +85,10 @@ export default function Docs() {
   return (
     <Page>
       <main className="documentation">
-        <title>Documentation — VesselJS</title>
+        <title>Documentation — Vessel</title>
         <meta
           name="description"
-          content="Create a React app with VesselJS, add routes and server loaders, and run it with Blood or Node.js."
+          content="Create a React app with Vessel, add routes and server loaders, and run it with Blood or Node.js."
         />
         <Contents />
         <article>
@@ -170,14 +170,14 @@ export default function Docs() {
             </p>
             <Listing
               file="app/api/hello/route.ts"
-              source={'export function GET() {\n  return Response.json({ message: "Hello from VesselJS" })\n}'}
+              source={'export function GET() {\n  return Response.json({ message: "Hello from Vessel" })\n}'}
             />
             <Link href="/routing">Routing guide</Link>
           </section>
           <section id="loaders">
             <h2>Server loaders</h2>
             <p>
-              Export <code>load()</code> alongside your component. VesselJS runs the loader on the server and
+              Export <code>load()</code> alongside your component. Vessel runs the loader on the server and
               passes its result to the page as <code>data</code>. TypeScript infers the props from the return
               value.
             </p>
@@ -187,7 +187,7 @@ export default function Docs() {
             </p>
             <Listing file="app/hello/[name]/page.tsx" source={demo} />
             <p>
-              VesselJS removes the loader and its private imports from the browser bundle. Everything you return
+              Vessel removes the loader and its private imports from the browser bundle. Everything you return
               is public. Keep credentials inside the loader and return only the data the visitor can see. By
               default, each request gets fresh data.
             </p>
@@ -233,7 +233,7 @@ export default function Docs() {
           <section id="standalone">
             <h2>Standalone builds</h2>
             <p>
-              <b>Experimental.</b> Node.js and npm build your app. VesselJS packages Blood, V8, routes, browser
+              <b>Experimental.</b> Node.js and npm build your app. Vessel packages Blood, V8, routes, browser
               code and public assets into one executable. Stop the server, then run these commands in <code>my-app</code>.
             </p>
             <Listing file="Terminal" terminal source={"npm run build -- --standalone\n./dist/my-app"} />

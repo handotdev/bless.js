@@ -238,13 +238,13 @@ async function site(engine) {
       await tab.waitForFunction(path=>document.querySelector('aside [aria-current]')?.getAttribute('href')==='/'+path,path)
       await clean('/'+path)
       if (path==='start') {
-        assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
+        assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
         await shot('quick-start')
         assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npx create-vessel-app@latest my-app\ncd my-app\nnpm run dev')
       }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {
-        assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
+        assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
         assert.equal(await tab.locator('td').first().innerText(),'42,130')
         const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
         const view=tab.locator('[data-engine="vessel"] strong')
@@ -289,7 +289,7 @@ async function site(engine) {
       await clean('/benchmarks · '+width)
       await tab.getByRole('heading',{name:'Explore the trials'}).evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
-      await tab.locator('header').getByRole('link',{name:'VesselJS home'}).click()
+      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
       await tab.getByRole('link',{name:'Read the docs'}).click()
       await tab.getByRole('link',{name:'Build your first dynamic route'}).click()
@@ -302,7 +302,7 @@ async function site(engine) {
       await tab.getByRole('textbox',{name:'Search the guide'}).fill('cache')
       await tab.getByRole('dialog').getByRole('link',{name:/Caching/}).click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
-      await tab.locator('header').getByRole('link',{name:'VesselJS home'}).click()
+      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
     }
     assert.deepEqual(issues,[])
