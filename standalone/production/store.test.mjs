@@ -132,7 +132,8 @@ test('the Linux check rejects unexpected network access, toolchain, inputs and p
 
 const studies={
   overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063'],
-  repeat:['p0-store-repeat-01','e397bd276cbdce2f8669ddb9afe04b4d08eaf3a71a5c831aaa9697089f74feb7']
+  repeat:['p0-store-repeat-01','e397bd276cbdce2f8669ddb9afe04b4d08eaf3a71a5c831aaa9697089f74feb7'],
+  'linux-arm64':['p0-store-linux-01','bc53c2fb2dfc8f31b4463ff14f102cf159e497fb3315e6cca1c1b93cff44af20']
 }
 for(const [name,[tag,sum]] of Object.entries(studies)){
   test(name+' study retained every configuration, paired block and state check',()=>{

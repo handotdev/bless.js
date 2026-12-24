@@ -4,6 +4,36 @@ This comparison measures complete, signed-in HTTP responses on one Apple M4 Pro.
 
 The default standalone server uses one V8 worker. The eight-worker result helps size a deployment. It uses additional parallelism and memory. All other rows use one production process with that framework's standard thread settings.
 
+## Linux ARM64 in Docker
+
+At 32 clients, one-worker Vessel led all five controls in throughput and p95 in every round. Its median throughput was 12,457 requests/s. The paired ratios were 9.28× Next.js App Router, 5.54× Pages Router and 1.60× Vessel on Node. At one client the gap with Node narrowed to 1.09×, with nine wins in 14 pairs. Eight workers raised throughput to 25,675 requests/s at 32 clients. CPU time per request more than doubled and p99 was almost unchanged.
+
+All seven apps used SQLite on the same private, memory-backed filesystem in a Linux ARM64 VM. This measures a local application workload. Disk latency and durability on a production volume need separate tests. [Study summary](evidence/store/linux-arm64/summary.json)
+
+### With 32 clients
+
+| Production server | Requests/s ↑ | p50 ms ↓ | p95 ms ↓ | p99 ms ↓ | CPU µs/req ↓ | RSS MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vessel standalone, 1 worker | 12,457 | 2.422 | 3.354 | 4.082 | 105 | 62.8 |
+| Vessel on Node | 7,992 | 3.666 | 6.172 | 9.272 | 148 | 181.3 |
+| Next.js App Router | 1,371 | 29.372 | 42.671 | 51.158 | 937 | 356.5 |
+| Next.js Pages Router | 2,303 | 12.907 | 20.738 | 29.324 | 519 | 319.9 |
+| React Router on Node | 3,567 | 8.268 | 13.453 | 18.486 | 342 | 241.2 |
+| TanStack Start | 4,407 | 6.534 | 11.624 | 16.120 | 277 | 244.8 |
+| Vessel standalone, 8 workers | 25,675 | 0.980 | 2.693 | 4.079 | 230 | 165.6 |
+
+### With one client
+
+| Production server | Requests/s ↑ | p50 ms ↓ | p95 ms ↓ | p99 ms ↓ | CPU µs/req ↓ | RSS MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vessel standalone, 1 worker | 3,686 | 0.222 | 0.437 | 0.588 | 171 | 62.7 |
+| Vessel on Node | 3,446 | 0.227 | 0.467 | 0.720 | 223 | 157.6 |
+| Next.js App Router | 717 | 1.256 | 2.642 | 4.083 | 1,437 | 333.0 |
+| Next.js Pages Router | 1,360 | 0.602 | 1.268 | 2.052 | 708 | 298.1 |
+| React Router on Node | 1,883 | 0.431 | 0.988 | 1.697 | 474 | 223.3 |
+| TanStack Start | 2,406 | 0.323 | 0.776 | 1.404 | 373 | 236.3 |
+| Vessel standalone, 8 workers | 2,667 | 0.325 | 0.590 | 0.746 | 284 | 155.4 |
+
 ## Mac after the x64 rehearsal
 
 At 32 clients, one-worker Vessel served 11,207 requests/s. Its paired throughput was 7.02× Next.js App Router, 4.47× Pages Router and 1.67× Vessel on Node. It had the higher throughput and lower p95 in all 14 pairs against each of those three. Eight workers raised throughput to 21,706 requests/s. They also increased CPU per request from 104 to 187 µs and p99 from 3.982 to 5.764 ms. With just one client, one worker was faster and used less memory. [Study summary](evidence/store/repeat/summary.json)
@@ -40,6 +70,12 @@ Each ratio divides the throughput of one-worker Vessel by the other server’s t
 
 | Host | Other server | 1 client ratio | Faster | Lower p95 | 32 clients ratio | Faster | Lower p95 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linux | Vessel on Node | 1.09× | 9/14 | 9/14 | 1.60× | 14/14 | 14/14 |
+| Linux | Next.js App Router | 5.44× | 14/14 | 14/14 | 9.28× | 14/14 | 14/14 |
+| Linux | Next.js Pages Router | 2.77× | 14/14 | 14/14 | 5.54× | 14/14 | 14/14 |
+| Linux | React Router on Node | 1.87× | 14/14 | 14/14 | 3.59× | 14/14 | 14/14 |
+| Linux | TanStack Start | 1.55× | 14/14 | 14/14 | 2.89× | 14/14 | 14/14 |
+| Linux | Vessel standalone, 8 workers | 1.41× | 14/14 | 13/14 | 0.48× | 0/14 | 3/14 |
 | Mac | Vessel on Node | 1.42× | 14/14 | 14/14 | 1.67× | 14/14 | 14/14 |
 | Mac | Next.js App Router | 6.74× | 14/14 | 14/14 | 7.02× | 14/14 | 14/14 |
 | Mac | Next.js Pages Router | 3.22× | 14/14 | 14/14 | 4.47× | 14/14 | 14/14 |
@@ -69,10 +105,10 @@ The [driver](store-benchmark.mjs) built the shop with the packaged alpha.2 SDK. 
 
 - Vessel standalone uses a Blood HTTP listener and router with embedded V8. One worker is the default. The eight-worker run used the same executable. The Node comparison used `vessel start --engine node`.
 - Next.js 16.5.3 ran two separate production builds with `next start`. The App Router rendered dynamically. The Pages Router used `getServerSideProps`. Both used an App Router handler for the JSON endpoint. React Router 8.5.5 used its [Node adapter](../frameworks/router-node.mjs). TanStack Start 1.170.3 ran with Nitro. Projects pinned React and React DOM 19.3.1. Framework-specific bundled code and response sizes differed.
-- Chrome checked actual hydration, style, navigation, saved records and reload in two separate browser contexts before timing. The driver also checked the results on disk. These checks were outside the clock.
-- The [ten-request cycle](../frameworks/store-traffic.mjs) included search, two detail views, two private list reads, a save, two saved-page renders, a catalog render and a removal. This is **60% full HTML, 20% JSON reads and 20% writes**. All clients had distinct signed-in state. The driver checked each response and verified the final private lists, session count, SQLite integrity and foreign keys after each server exited.
+- On the Mac, Chrome checked actual hydration, style, navigation, saved records and reload in two separate browser contexts before timing. The driver also checked the results on disk. These checks were outside the clock.
+- The [ten-request cycle](../frameworks/store-traffic.mjs) included search, two detail views, two private list reads, a save, two saved-page renders, a catalog render and a removal. This is **60% full HTML, 20% JSON reads and 20% writes**. All clients had distinct signed-in state. On Vessel the [cache decisions](../../packages/blessjs/src/standalone/shared-cache.mjs) were `bypass` on catalog, search and detail pages and `fresh` on private shelves. Both paths rerun the loader. No timed request recorded a Vessel cache hit. The driver checked each response and verified the final private lists, session count, SQLite integrity and foreign keys after each server exited.
 - Each of 14 rounds ran all seven configurations serially, each with a fresh process and database. The [order](../../bench/options.mjs) rotated and then reversed. Each configuration occupied each position twice. One and 32 concurrent clients took turns going first. Each block had 640 warmup requests followed by 10,240 timed requests. Each study verified 2,007,040 timed responses including 401,408 writes.
-- The Mac client ran on the same 14-core Apple M4 Pro as the server, over HTTP/1.1 loopback with reused connections and uncompressed bodies. Node 22.18.0 drove the Mac traffic. All Node servers used the pinned 26.15.1 runtime. Each client waited for its complete response before issuing another request. Throughput includes the client's response checks. Latency measures the completed response. Timing excludes builds, enrollment, warmup and final database checks.
+- All three studies ran on a 14-core Apple M4 Pro, over HTTP/1.1 loopback with reused connections and uncompressed bodies. The Mac client used Node 22.18.0. The Linux client used Node 26.15.1 and shared the ARM64 Docker VM with the server. All Node servers used the pinned 26.15.1 runtime. Each client waited for its complete response before issuing another request. Throughput includes the client's response checks. Latency measures the completed response. Timing excludes builds, enrollment, warmup and final database checks.
 
 This measures one store on one machine. A different mix of rendering, writes, caching, network latency or workers can change the result. There is no timed browser navigation, CDN, TLS, remote database, autoscaling, cold start or deployment comparison here. The other frameworks ran one production process each. The eight-worker row illustrates the effect of additional Vessel workers within one process. A comparison of complete applications cannot isolate the effect of Blood as a language.
 

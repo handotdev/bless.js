@@ -53,6 +53,8 @@ Separate Mac memory tests ran 1,638,400 requests and 163,840 writes per configur
 
 The [signed-in shop comparison](STORE.md) runs the packaged standalone server, Vessel on Node, both Next.js routers, React Router and TanStack Start. That workload uses 20% writes and includes no timed static assets. Keep its throughput figures separate from the release comparison below.
 
+On Linux ARM64 at 32 clients, the default standalone build handled 12,457 requests/s at 3.35 ms p95. Vessel on Node handled 7,992, Next.js App Router 1,371 and Pages Router 2,303. These are medians from 14 rounds on one Docker VM with memory-backed SQLite storage. With one client, the default server led the Node build in nine of 14 rounds. The linked report includes both Mac runs and the cost of using eight workers.
+
 ## Throughput changes from alpha.1
 
 With eight workers and 32 clients the Mac shop improved in all ten pairs. Throughput rose 28.83%, and p95 fell from 4.292 to 1.555 ms. Median response time **increased** from 0.509 to 0.740 ms. The Linux ARM64 shop gained 1.50% on median throughput, winning four of ten pairs. That difference is inconclusive. With one client, shop throughput fell about 3% and JSON throughput fell about 5.5% on both platforms.
