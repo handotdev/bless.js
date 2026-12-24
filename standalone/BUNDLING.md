@@ -7,13 +7,13 @@ Use `npm run build -- --standalone` from an app that has the normal Vessel build
 1. The regular production build performs strict type checking, splits browser and server code, emits browser chunks and CSS, and resolves every route. The standalone step takes the same manifest. The in-memory browser input inventory is used for license notices and stays out of the published route manifest.
 2. [bundle.mjs](../packages/blessjs/src/standalone/bundle.mjs) generates a script with the public route fields, the loader policy and literal imports for each layout, page and API handler. It links the TypeScript sources directly with esbuild 0.28.2 for ES2022. The output must be a single script with no external imports. The package resolver uses `module` then `main` and the `edge-light` and `production` export conditions alongside the normal import or require conditions.
 3. On startup the script installs the host-backed Web APIs and React DOM’s edge renderer. App modules remain lazy. When Blood selects a route, the renderer loads its layout chain and page or its API handler. A shared dependency runs its module initializer once per JavaScript context. Loader results follow the same cache policy as the ordinary renderer.
-4. The existing style plugin handles both graphs. The server receives the CSS module class map while browser assets contain the styles. The server graph uses production React without a browser polyfill for Node. Only `process.env.NODE_ENV` is substituted by the compiler. App settings such as `process.env.VESSEL_ORIGIN` come from the running process.
+4. The existing style plugin handles both graphs. The server receives the CSS module class map while browser assets contain the styles. The server graph links production React and selected compatibility modules. The compiler substitutes `process.env.NODE_ENV` with `"production"`. App settings such as `process.env.VESSEL_ORIGIN` come from the running process.
 
 ## Compatibility and evidence
 
 Run `node --test standalone/tests/bundle.test.mjs` at the repository root. These tests execute the linked renderer in a fresh JavaScript realm with a small mock native bridge after deleting the test app. They exercise linking and request dispatch. Host networking, browser hydration and database persistence have separate end-to-end checks.
 
-With a native host installed, `node --test standalone/tests/bundle-cli.test.mjs` builds a real release and invokes it with an empty `PATH`. Three consecutive failed builds introduce a transitive Node-only package, a native addon and a TypeScript error. After each failure the original executable must remain byte-identical and answer `--version`. The repaired app must produce a new checksum and matching build report. The [runtime API matrix](WEB.md) and [production measurements](bench/README.md) cover the remaining checks.
+`node --test standalone/tests/bundle-cli.test.mjs` extracts the verified Vessel installer, builds an app and invokes the executable with an empty `PATH`. It also runs against the compact compiler when a local host exists. Three consecutive failed builds introduce a transitive Node-only package, a native addon and a TypeScript error. After each failure the original executable must remain byte-identical and answer `--version`. The repaired app must produce a new checksum and matching build report. A cross-build and a subsequent local rebuild must leave a runnable app. See the [runtime API matrix](WEB.md) and [production checks](production/README.md).
 
 | Use | Scope of the check |
 | --- | --- |
@@ -30,18 +30,33 @@ With a native host installed, `node --test standalone/tests/bundle-cli.test.mjs`
 
 The [label maker](examples/label-maker/README.md#how-the-import-affects-the-file) uses Zod 4.6.0 in its loader and API. In this app, changing `import { z } from "zod"` to `import * as z from "zod"` preserved the schema and reduced the Mac executable by 364,032 bytes. Look at `inputs` in `.vessel/build/standalone.json` in Vessel (`.bless` in the compact experiment) to find the package and locale files contributing to the server script. Compare the full file and browser hashes separately. All four [tested imports](evidence/label-imports-final.json) left the nine browser files unchanged.
 
-### Narrow built-in imports
+### Built-in imports in 0.2.0-alpha.2
 
-Use named ES imports. Both `node:` and bare specifiers resolve for names recognized as Node built-ins. Use `node:sqlite` explicitly. An unsupported export, namespace or default import, or a CommonJS require of a built-in is rejected. The shop and test apps are real consumers of this list. Compiling those apps establishes which imports link. Verify native behavior separately on the intended target.
+The standalone compiler resolves a fixed set of Node module names to code inside the executable. Use `node:sqlite` explicitly. Other recognized built-ins also accept the bare name. The [compiler list](../packages/blessjs/src/standalone/compiler-inputs.mjs) and [implementations](../packages/blessjs/src/standalone/shims/) define the supported subset.
+
+The following modules support named imports and selected default, namespace and literal CommonJS forms. For example, `import { Buffer } from "node:buffer"` and `require("buffer").Buffer` use the same implementation. Packages using a global `Buffer` work in the server realm. Browser code has separate dependencies.
+
+| Module | Supported behavior |
+| --- | --- |
+| `buffer` | `Buffer`, `SlowBuffer`, `atob`, `btoa` and size constants. Includes UTF-8, hex, base64, base64url and JSON BLOBs. The implementation uses the pinned JavaScript package. |
+| `path`, `path/posix` | POSIX paths, including join, normalize, resolve, relative, parse, format, basename, dirname and extname. No Windows path implementation. |
+| `events` | `EventEmitter`, `once` and `listenerCount`. |
+| `assert`, `assert/strict` | Assertions, equality, errors, throws and promise rejection checks. |
+| `string_decoder`, `url` | `StringDecoder`, `URL` and `URLSearchParams`. |
+| `util` | Formatting, inspection, inheritance, selected type predicates, callback and promise helpers, `TextEncoder` and `TextDecoder`. |
+| `process` | Read-only environment lookups, PID, platform, architecture, working directory, high-resolution time and warning helpers. `nextTick` queues a microtask. Event-loop ordering can differ from Node. |
+
+Use named ES imports for the following native and restricted operations.
 
 | Module | Available surface |
 | --- | --- |
-| `node:crypto` | `randomUUID()`, synchronous `randomBytes(size)` up to 65,536 bytes with hex or UTF-8 string conversion |
-| `node:fs` | `mkdirSync(path, { recursive: true, mode? })` |
-| `node:fs/promises` | `readFile("lib/records.json", "utf8")` from project code, subject to the rules below |
-| `node:path` | `dirname(path)` for POSIX paths |
-| `node:sqlite` | `DatabaseSync(path, {timeout?})`, `exec`, `prepare`, `all`, `get`, `run`, `close` |
-| `node:timers/promises` | `setTimeout(ms, value, {signal})` |
+| `node:crypto` | `randomUUID()`, `getRandomValues`, the corresponding `webcrypto` subset and synchronous `randomBytes(size)` returning a Buffer, at most 65,536 bytes. |
+| `node:fs` | `mkdirSync(path, { recursive: true, mode? })`. |
+| `node:fs/promises` | `readFile("lib/records.json", "utf8")` in project code under the rules below. |
+| `node:sqlite` | `DatabaseSync(path, {timeout?})`, `isOpen`, `isTransaction`, `exec`, `prepare`, `all`, `get`, `run` and `close`. Keep explicit transactions synchronous. See [database behavior](production/OPERATIONS.md#sqlite). |
+| `node:timers/promises` | `setTimeout(ms, value, { signal })`. |
+
+The [catalog fixture](production/portable/lib/catalog.server.ts) uses 14 pinned direct dependencies, including Hono, Zod, Valibot, UUID, Nano ID, cookie helpers, MIME types and route matching. [Browser checks](production/evidence/checks/darwin-arm64/browser.json) compared the data and interactive result with Node. [The reading list](examples/drizzle/README.md) uses Drizzle's SQLite schema definitions with direct package imports. These checks cover the API calls exercised by those apps. Run your own dependency graph through a build and a request on the intended target.
 
 ### Including a text file
 
@@ -68,8 +83,6 @@ A typical failure identifies the full path into a package.
 app/page.tsx → lib/reader.server.ts → node_modules/incompatible/index.js:1:20 — Unsupported Node import "node:child_process". Use a Web API or a portable package.
 ```
 
-Check the package’s portable export or pass the necessary value into it from the app. For a variable path, use a finite map of literal imports. If the package requires Node, use `vessel build` followed by `vessel start --engine node`. The standalone command never silently falls back. The compiler rejects common unsupported uses such as `process.cwd()` and `Buffer.from`. Computed properties, aliased globals, conditional runtime branches and argument semantics still require tests. Top-level await is outside the single-script format.
+Check the package’s portable export or pass the necessary value into it from the app. For a variable path, use a finite map of literal imports. If the package requires Node, use `vessel build` followed by `vessel start --engine node`. The standalone command never silently falls back. The compiler rejects known unsupported imports such as `node:child_process` and `node:net`. Computed properties, aliased globals, conditional runtime branches and argument semantics still require tests. Top-level await is outside the single-script format.
 
 The linker records byte contributions from esbuild’s output metadata. These are uncompressed JavaScript contributions. The bootstrap, legal comments, wrappers and embedded text can make the actual size differ from their sum. The notices inventory collects package name, version, license field and available license, copying and notice files. Package owners remain responsible for checking redistribution rights.
-
-The Mintlify Index `context` lookup failed at DNS resolution during this implementation. The fallback was the repository’s pinned esbuild type definitions, installed package exports and source, the existing Vessel browser and server compiler, and executable probes above.

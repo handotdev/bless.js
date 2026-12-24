@@ -6,7 +6,7 @@ This small book club shares one list among everyone using the same database. Add
 
 ## Build it
 
-Use a new directory name. From the checkout root with the [local CLI packages](../../artifacts/vessel/packages/), Node 22.18+ and npm, run
+Use a new directory name. From the checkout root with the [local CLI packages](../../production/packages/), Node 22.18+ and npm, run
 
 ```sh
 npm run create -- --no-install -- reading-list
@@ -30,9 +30,9 @@ Visit [the list](http://127.0.0.1:3000/). Run `npm run dev` to edit the app afte
 - [books.server.ts](books.server.ts) uses [Drizzle SQL templates](https://orm.drizzle.team/docs/sql) and the SQLite subset of `node:sqlite` in Vessel. It binds parameters separately from SQL text. The example accepts only numbers and strings. A second Valibot schema checks the rows and converts SQLite 0 and 1 to booleans. One worker owns one connection.
 - The [dependency pins](dependencies.json) and [npm lock](lock.json) identify the exact packages. The Drizzle archive omits the text of the Apache license. The app includes the [license](public/drizzle-license.txt) from the [matching release](https://github.com/drizzle-team/drizzle-orm/blob/0.45.4/LICENSE) at `/drizzle-license.txt`. The installer checks package integrity and the tests compare the served notice byte for byte.
 
-**Want the table builder?** Run `npm run create:library -- library` to try the [optional adapter](../drizzle/README.md). It uses a separate database schema. The React UI and browser bundles match this example.
+**Want the table builder?** Run `npm run create:library -- library` to try [direct Drizzle SQLite imports](../drizzle/README.md). The two demos use different schemas. Give each its own file.
 
-**Direct Drizzle support is partial.** The [original table-builder example](../../evidence/vessel/sources/reading-test-01/books.server.ts) used `drizzle-orm/sqlite-proxy`. It worked on both Node adapters. The [standalone build rejected it](../../evidence/vessel/examples/reading-test-01/receipt.json) because an imported BLOB module uses `Buffer.isBuffer`. This happens even with a table that only stores text and integers. The working example uses `drizzle-orm/sql` and `drizzle-orm/casing`. The SDK and npm packages are unmodified.
+The [original table-builder build](../../evidence/vessel/examples/reading-test-01/receipt.json) failed on `Buffer.isBuffer` in alpha.1. The current SDK includes that Buffer operation. This SQL template example continues to use `drizzle-orm/sql` and `drizzle-orm/casing`.
 
 ## Check the evidence
 
