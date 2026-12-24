@@ -9,8 +9,8 @@ import {copy,digest,file,files,label,make,print,root,save} from '../vessel/share
 import {inspect} from './inspect.mjs'
 
 const [tag,from='current',name=tag]=process.argv.slice(2)
-const report=inspect(tag,from)
 const target='linux-x64'
+const report=inspect(tag,from,[target])
 const {host,abi,apps}=report.architectures[target]
 const out=make(join(root,'.work/p0/kits',label(name)))
 const base='vessel-'+report.version+'-linux-x64'

@@ -5,7 +5,7 @@ import {parseApple,parseLinux} from '../vessel/abi.mjs'
 import {bundles} from '../vessel/pack.mjs'
 import {root,current,json,label,hash,digest,targets,sdkVersion} from '../vessel/shared.mjs'
 
-export function inspect(tag,from='current'){
+export function inspect(tag,from='current',selected=targets){
   const dir=join(root,'.work/p0',label(tag))
   const packageDir=from==='current'?current:bundles(from)
   const manifest=join(packageDir,'manifest.json')
@@ -16,7 +16,9 @@ export function inspect(tag,from='current'){
   assert.equal(pkg.version,sdkVersion)
   assert.deepEqual(pkg.platforms,targets)
   const report={version:sdkVersion,manifest:apps.manifest,architectures:{}}
-  for(const target of targets){
+  assert(selected.length>0 && new Set(selected).size===selected.length)
+  for(const target of selected){
+    assert(targets.includes(target))
     const host=pkg.hosts[target]
     const rows={}
     let abi

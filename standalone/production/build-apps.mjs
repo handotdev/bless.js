@@ -14,6 +14,11 @@ const [tag, from = 'current', ...names] = process.argv.slice(2)
 const packages = from === 'current' ? current : bundles(from)
 const metadata = json(join(packages,'manifest.json'))
 assert.equal(metadata.version, sdkVersion)
+// Linux builders can produce both ELF executables without an Apple
+// codesigning toolchain. An official three-platform release still needs
+// all targets and passes through the stricter release inventory check.
+const platforms=metadata.platforms.filter(t=>process.platform==='darwin'||t!=='darwin-arm64')
+assert(platforms.length,'No compatible standalone target in this SDK')
 const out = make(join(root,'.work/p0',label(tag)))
 const temp = mkdtempSync(join(realpathSync(tmpdir()),'vessel-production-'))
 const env = packageEnv(make(join(temp,'home')))
@@ -28,7 +33,7 @@ try {
     const {app,source=inputs(app)} = installed
     if (['library','portable','faults'].includes(name)) command(app,env,'npm','run','check')
     const row = receipt.apps[name] = {source, outputs:{}}
-    for (const target of metadata.platforms) {
+    for (const target of platforms) {
       assert(targets.includes(target))
       const log = command(app,env,process.execPath,'node_modules/vesseljs/bin/vessel.mjs','build','--standalone','--target',target)
       const info = json(join(app,'.vessel/build/standalone.json'))

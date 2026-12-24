@@ -22,6 +22,12 @@ export function installPortable(packages,parent,env,name='portable') {
   }
   assert.equal(name,'portable')
   for(const f of files(source)) if(f!=='dependencies.json') copy(join(source,f),join(app,f))
+  addPortableDependencies(app)
+  command(app,env,'npm','ci','--offline','--no-fund','--no-audit','--ignore-scripts')
+  return {app,source:inputs(app)}
+}
+
+export function addPortableDependencies(app) {
   const manifest = json(join(app,'package.json'))
   const lock = json(join(app,'package-lock.json'))
   for (const group of ['dependencies','devDependencies']) {
@@ -37,6 +43,4 @@ export function installPortable(packages,parent,env,name='portable') {
   }
   writeFileSync(join(app,'package.json'),print(manifest))
   writeFileSync(join(app,'package-lock.json'),print(lock))
-  command(app,env,'npm','ci','--offline','--no-fund','--no-audit','--ignore-scripts')
-  return {app,source:inputs(app)}
 }

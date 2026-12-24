@@ -36,6 +36,7 @@
     "pack:vessel": "node tools/recorded-vessel.mjs repack",
     "pack:production": "node standalone/production/release.mjs repack",
     "check:production": "node standalone/production/release.mjs check && node --test standalone/production/*.test.mjs",
+    "prepare:production": "node standalone/production/prepare.mjs",
     "build:production": "node standalone/production/build-apps.mjs",
     "test:production": "node standalone/production/run.mjs",
     "test:production:x64": "node standalone/production/native-result.mjs",
