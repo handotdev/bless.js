@@ -81,9 +81,6 @@ function regress(tag,target,exe,out,row){
   assert(result.checks.every(c=>c.passed&&c.code===0&&!c.signal))
 }
 export function run(tag,target=platform,mode='all',run='local',seconds=1830,workers=1){
-  const tests=groups(target,mode)
-  assert(Number.isInteger(workers)&&workers>0&&workers<=16)
-  assert(Number.isInteger(seconds)&&seconds>=6&&seconds<=86400)
   const local=run==='local'
   const build=local?published().tag:label(run)
   const exe=local?artifacts:location(run)
@@ -91,7 +88,13 @@ export function run(tag,target=platform,mode='all',run='local',seconds=1830,work
   const release=json(source)
   assert(release.passed&&release.targets.includes(target))
   const hosts=json(receipt(release.pack)).hosts
-  const dir=make(verifyDir(tag))
+  execute({tag,target,mode,run,seconds,workers,build,exe,source,hosts,release,destination:verifyDir(tag)})
+}
+export function execute({tag,target,mode,run,seconds,workers,build,exe,source,hosts,release,destination}){
+  const tests=groups(target,mode)
+  assert(Number.isInteger(workers)&&workers>0&&workers<=16)
+  assert(Number.isInteger(seconds)&&seconds>=6&&seconds<=86400)
+  const dir=make(destination)
   const data={tag,build,run,target,mode,seconds,workers,hosts,source:digest(source),
     started:stamp(),node:process.version,driver:digest(import.meta.filename),
     ...drivers(tag,hosts,true),tests,commands:[],files:{},passed:false}

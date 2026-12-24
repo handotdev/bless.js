@@ -30,7 +30,7 @@ export default function Crate({ data }: PageProps<typeof load>) {
   return (
     <main>
       <title>My crate · Vessel</title>
-      <header><img src="/vessel.svg" alt="" width="24" /> Vessel</header>
+      <header><img src="/star.svg" alt="" width="24" /> Vessel</header>
       <section>
         <h1>My <em>crate.</em></h1>
         <p><input type="search" aria-label="Search records" placeholder="Search records"

@@ -66,8 +66,25 @@ try{
       await star.click()
       await star.click()
       await p.getByText('✦ 2',{exact:true}).waitFor()
-      assert(await p.locator('img').first().evaluate(el=>el.naturalWidth>0))
-      mark('Downloaded logo and two hook updates')
+      if(await p.locator('.afterglow').count()){
+        assert.equal(await p.locator('.brand svg path').count(),2)
+        assert.equal(await p.locator('.afterglow i').count(),2)
+        await p.waitForFunction(()=>{
+          const canvas=document.querySelector('.afterglow canvas')
+          if(!canvas||!canvas.width||!canvas.height)return false
+          const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+          return pixels.some((value,i)=>i%4===3 && value>0)
+        })
+        await p.getByRole('button',{name:'Switch to light mode'}).click()
+        assert.equal(await p.locator('.starter').getAttribute('data-theme'),'light')
+        assert.equal(await p.evaluate(()=>localStorage.getItem('vessel-theme')),'light')
+        await p.getByText('✦ 2',{exact:true}).waitFor()
+        mark('Afterglow canvas, SVG brand, state updates and persistent theme')
+      }else{
+        // The archived starter still downloads its brand as an image.
+        assert(await p.locator('img').first().evaluate(el=>el.naturalWidth>0))
+        mark('Downloaded logo and two hook updates')
+      }
     }else if(app==='crate'){
       const q=p.getByRole('searchbox')
       await q.fill('Blue')

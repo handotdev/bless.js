@@ -13,10 +13,13 @@ import {stats,round} from '../../bench/http.mjs'
 import {shopStats,shopColumns} from '../bench/shop-traffic.mjs'
 import {launch} from '../tests/service.mjs'
 import {directory,drivers} from './drivers.mjs'
-import {artifacts,evidence,here,label,hash,digest,stamp,print,make,save,json,text,files,recording,replay} from './shared.mjs'
+import {artifacts,evidence,here,label,hash,digest,stamp,print,make,save,json,text,files,recording,replay,root} from './shared.mjs'
 const target='darwin-arm64'
-const binary=join(artifacts,target,'record-shop')
-const folder=tag=>join(evidence,'retention',label(tag))
+const build=import.meta.filename===process.argv[1]?process.argv[5]:undefined
+const base=build?join(root,'.work/p0',label(build)):artifacts
+const binary=join(base,target,'record-shop')
+const folder=tag=>join(build?join(root,'.work/p0'):evidence,'retention',label(tag))
+if(build)assert.equal(digest(binary),json(join(base,'apps.json')).apps['record-shop'].outputs[target].sha256)
 const sampleName=i=>'blocks/'+String(i+1).padStart(4,'0')+'.json.gz'
 const recipe={check:[2,640,1000],short:[16,10240,7000],study:[160,10240,16000],long:[400,10240,20000]}
 function plan(mode,workers){
@@ -25,7 +28,8 @@ function plan(mode,workers){
   assert([1,2,4,8].includes(workers))
   return {mode,workers,clients:32,blocks,count,idle}
 }
-const impls=tag=>drivers(tag,'release-01')
+const hosts=build?label(json(join(evidence,'packs',label(build)+'.json')).hosts):'release-01'
+const impls=tag=>drivers(tag,hosts)
 function rowsCheck(rows,policy){
   const {count,clients}=policy
   assert.equal(rows.length,count)
@@ -66,7 +70,7 @@ async function run(tag,mode,workers){
   for(const f of [import.meta.filename,join(here,'shared.mjs'),'bench/system.mjs','bench/meter.c',
     'bench/http.mjs','standalone/tests/service.mjs','standalone/bench/shop-traffic.mjs',binary])log(f)
   const r={tag,target,policy,node:process.version,started:stamp(),sha256:digest(binary),source,columns:shopColumns,
-    files:drivers(tag,'release-01',true),samples:[],passed:false}
+    files:drivers(tag,hosts,true),samples:[],passed:false}
   const work=realpathSync(mkdtempSync(join(tmpdir(),'vessel-memory-')))
   const meter=join(work,'meter'),dbFile=join(work,'data.sqlite'),metrics=join(work,'vm.jsonl')
   const env={VESSEL_SHOP_DB:dbFile}

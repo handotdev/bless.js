@@ -14,7 +14,7 @@ function string(buf,pos,end){
   assert(nul>=pos&&nul<end)
   return buf.toString('utf8',pos,nul)
 }
-function parseApple(b){
+export function parseApple(b){
   assert.equal(b.readUInt32LE(0),0xfeedfacf)
   assert.equal(b.readUInt32LE(4),0x0100000c)
   assert.equal(b.readUInt32LE(12),2)
@@ -49,7 +49,7 @@ function parseApple(b){
   assert(signature&&minimum&&sdk)
   return {format:'Mach-O 64-bit',arch:'arm64',minimum,sdk,signature,linked}
 }
-function parseLinux(b,target){
+export function parseLinux(b,target){
   assert.deepEqual([...b.subarray(0,7)],[127,69,76,70,2,1,1])
   const x64=target==='linux-x64'
   assert.equal(b.readUInt16LE(18),x64?62:183)
