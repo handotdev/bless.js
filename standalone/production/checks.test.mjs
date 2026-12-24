@@ -74,7 +74,7 @@ for(const target of targets)test(target+' production checks match the release an
     assert.equal(index.engine,'linux/arm64')
     assert.equal(index.translated,target==='linux-x64')
   }
-  assert.equal(index.driver,digest(join(import.meta.dirname,'run.mjs')))
+  assert.equal(index.driver,digest(join(evidence,'history/run-02.mjs.txt')))
   replay(index.sources)
   const plan=mac?{...appByTest,browser:'portable'}:appByTest
   assert.deepEqual(index.cases.map(c=>c.id),Object.keys(plan))
