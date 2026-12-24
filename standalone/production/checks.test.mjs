@@ -16,6 +16,7 @@ const counts={'darwin-arm64':[250,500],'linux-arm64':[1000,2500],'linux-x64':[10
 // and committed second writes seen on disk before the client retried.
 const extended={
   'darwin-arm64':[300,500,120,1310,1374],
+  'linux-arm64':[1500,5000,180,3165,3335],
   'linux-x64':[50,100,30,426,473]
 }
 const appByTest={capacity:'stress',http:'stress',faults:'faults','packages-test':'portable',
@@ -94,7 +95,7 @@ test('the original diagnostic binary passed one-listener starts but failed share
   }
 })
 
-for(const current of [false,true])for(const target of current?Object.keys(extended):targets)
+for(const current of [false,true])for(const target of targets)
 test(target+(current?' extended':' initial')+' production checks match the release and all expected rounds',()=>{
   const mac=target==='darwin-arm64'
   const dir=join(evidence,current?'checks-extended':'checks',target)
