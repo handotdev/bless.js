@@ -1,77 +1,75 @@
+import { useState, useEffect } from "react"
 import { Link, type PageProps } from "blessjs"
-import { chapters, command } from "../lib/contents"
-import examples from "../lib/snippets.json"
-import figures from "../lib/numbers.json"
-import { Copy, Listing, Results } from "./ui"
-import Player, { load as records } from "./listen/page"
+import { load as example } from "./example/page"
+import trials from "../public/benchmarks.json"
+import { Header, Starter, FooterLinks } from "./site"
+import { FieldGuide } from "./features"
+import { Lake, LiquidMark } from "./scenery"
+import { Picker } from "./picker"
+import { Benchmarks } from "./benchmarks"
+const shareTitle = "Bless — The fastest React framework"
+const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
+const shareImage = "https://blessjs.com/og.png"
 
 export async function load() {
-  return { example: examples.player, set: await records(), figures }
+  const { records } = await example()
+  return {
+    records,
+    metrics: trials.metrics,
+  }
 }
-
-function Print() {
-  // A small engraved plate made of nested four-point curves.
-  return <svg className="plate" aria-hidden="true" viewBox="-270 -270 540 540" fill="none">
-    <defs>
-      <path id="curve" d="M0-244C12-72 70-13 244 0C70 13 12 72 0 244C-12 72-70 13-244 0C-70-13-12-72 0-244Z" />
-    </defs>
-    <g stroke="currentColor" strokeWidth="1.45">
-      {Array.from({length:58},(_,n)=>{
-        const t=n/57
-        const scale=(1-t*.88)
-        return <use key={n} href="#curve" transform={`rotate(${6-65*t*t}) scale(${scale})`} strokeWidth={1.4/scale}/>
-      })}
-    </g>
-    <g stroke="currentColor" strokeWidth="1.25">
-      {[-219,219].map(x=>[-219,219].map(y=><path key={x+"-"+y} d={`M${x-6} ${y}h12m-6-6v12`}/>))}
-    </g>
-  </svg>
-}
-
-export default function Home({ data }:PageProps<typeof load>) {
-  return <main className="wrap">
-    <title>Bless · React without the ceremony</title>
-    <meta name="description" content="A local React framework for typed pages, server loaders and client navigation. Try it, inspect a request, and repeat the benchmarks."/>
-    <section className="hero">
-      <div>
-        <p className="eyebrow"><i/> A full-stack React framework</p>
-        <h1>React without<br/><em>the ceremony.</em></h1>
-        <p className="lead">Read from your database and add a hook in the same file. Bless sends the browser your component and its data. The query stays on the server.</p>
-        <div className="actions">
-          <Link className="primary" href="/start">Get started <span aria-hidden="true">→</span></Link>
-          <a className="underline" href="#example">See a working page <span aria-hidden="true">↓</span></a>
+export default function Home({ data }: PageProps<typeof load>) {
+  const [mode, select] = useState(0)
+  const [paused, pause] = useState(true)
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)")
+    function change() {
+      pause(media.matches)
+    }
+    change()
+    media.addEventListener("change", change)
+    return () => media.removeEventListener("change", change)
+  }, [])
+  return (
+    <main className={paused ? "landing motion-off" : "landing"}>
+      <title>{shareTitle}</title>
+      <meta name="description" content={shareDescription} />
+      <meta property="og:type" content="website" />
+      <meta property="og:site_name" content="Bless" />
+      <meta property="og:url" content="https://blessjs.com/" />
+      <meta property="og:title" content={shareTitle} />
+      <meta property="og:description" content={shareDescription} />
+      <meta property="og:image" content={shareImage} />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={shareTitle} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={shareTitle} />
+      <meta name="twitter:description" content={shareDescription} />
+      <meta name="twitter:image" content={shareImage} />
+      <meta name="twitter:image:alt" content={shareTitle} />
+      <section id="home" className="leftHero">
+        <Header />
+        <LiquidMark paused={paused} />
+        <div id="intro">
+          <h1 id="content" tabIndex={-1}>
+            The fastest<br />React framework
+          </h1>
+          <p>Next.js-style file routing with an ultra-fast runtime written in Blood.</p>
+          <Starter id="heroStart" mode={mode} select={select} />
+          <Link className="readDocs" href="/docs">
+            Read the docs
+          </Link>
         </div>
-      </div>
-      <div className="print"><Print/></div>
-    </section>
-
-    <section className="chapter" id="example">
-      <div className="section-head"><h2>One file. <em>Two sides.</em></h2><span className="eyebrow">01 / Live example</span></div>
-      <p className="intro">The page below is running right here. Press Next record. React chooses from the four records that <code>load</code> already returned.</p>
-      <div className="spread">
-        <Listing file="app/listen/page.tsx" source={data.example}/>
-        <div className="preview">
-          <div className="caption"><span><i/> Live preview</span><Link href="/listen">Open page ↗</Link></div>
-          <Player data={data.set}/>
-        </div>
-      </div>
-      <div className="bar">
-        <p>In the Bless checkout</p>
-        <div className="prompt"><code>{command}</code><Copy value={command} label="Copy create command"/></div>
-      </div>
-    </section>
-
-    <section className="chapter">
-      <div className="section-head"><h2>Under <em>the clock.</em></h2><span className="eyebrow">02 / Measurements</span></div>
-      <p className="intro">One interactive record catalog, two Bless listeners and a Next.js App Router control. The two Bless columns share the same production build.</p>
-      <Results facts={data.figures}/>
-      <Link href="/benchmarks#part-2" className="underline">Explore all five rounds <span aria-hidden="true">→</span></Link>
-    </section>
-    <section className="chapter">
-      <div className="section-head"><h2>The <em>guide.</em></h2><span className="eyebrow">03 / Contents</span></div>
-      <nav className="contents" aria-label="Chapters">{chapters.map(c=>
-        <Link key={c.path} href={c.path}><div><strong>{c.title}</strong><span>{c.hint}</span></div><span aria-hidden="true">↗</span></Link>
-      )}</nav>
-    </section>
-  </main>
+      </section>
+      <FieldGuide />
+      <Picker records={data.records} paused={paused} />
+      <Benchmarks metrics={data.metrics} paused={paused} toggle={() => pause(!paused)} />
+      <Lake paused={paused}>
+        <Starter id="command" mode={mode} select={select} />
+        <FooterLinks />
+      </Lake>
+    </main>
+  )
 }

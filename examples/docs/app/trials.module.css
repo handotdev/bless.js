@@ -2,7 +2,7 @@
   border:1px solid var(--hair);
   border-radius:12px;
   margin-top:24px;
-  background:#fffdf7;
+  background:var(--surface);
   --inset:clamp(16px,3vw,28px);
   overflow:hidden;
 }
@@ -18,7 +18,7 @@
 .pickers select {
   display:block;
   border:1px solid #8b867b;
-  background:#fffdf7;
+  background:var(--surface);
   color:var(--ink);
   width:100%;
   height:42px;
@@ -32,20 +32,20 @@
 .header { font-size:14px; color:var(--muted); flex-wrap:wrap }
 .header label { display:flex; align-items:center; gap:6px; cursor:pointer }
 .header input { margin:0; accent-color:var(--accent); width:16px; height:16px }
-.row { padding:16px 0 7px; --paint:#393c40 }
+.row { padding:16px 0 7px; --paint:var(--ink) }
 .row[data-engine="blood"] { --paint:var(--accent) }
-.row[data-engine="next"] { --paint:#626960 }
+.row[data-engine="next"] { --paint:var(--muted) }
 .label { font-size:16px; font-weight:610 }
 .label strong { color:var(--paint); font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums }
-.track { position:relative; height:10px; margin-top:8px; background:#e8e5dc; border-radius:3px }
+.track { position:relative; height:10px; margin-top:8px; background:var(--rule); border-radius:3px }
 .track span { display:block; height:100%; background:var(--paint); border-radius:3px }
-.track b { position:absolute; border:1.5px solid #fffdf7; background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
+.track b { position:absolute; border:1.5px solid var(--surface); background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
 .track b[data-active] { outline:1px solid var(--paint) }
 .delta { font-size:15px; letter-spacing:-.01em; margin:18px 0 }
 .delta p + p { margin-top:5px }
 .delta strong { font-variant-numeric:tabular-nums }
 .rounds { display:grid; grid-template-columns:2.1fr repeat(5,1fr); gap:5px }
-.rounds button { height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
+.rounds button { padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
 .rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }
 .rounds button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
 .note { font-size:13px; color:var(--muted); margin-top:11px }

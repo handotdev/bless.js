@@ -1,4 +1,4 @@
-# ![Bless. React without the ceremony.](docs/bless.svg)
+# ![Bless. React without the ceremony.](docs/bless.png)
 
 **Bless is a full-stack React framework.** Read from SQLite and call `useState` in the same TypeScript file. The query stays on the server. Run `bless explain` to see what reached the browser and how long it took.
 
