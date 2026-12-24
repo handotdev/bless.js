@@ -12,8 +12,43 @@ const release=json(releasePath)
 const {apps}=json(join(evidence,'apps.json'))
 const frozen=json(join(root,'standalone/evidence/vessel/releases/candidate-02/release.json'))
 const counts={'darwin-arm64':[250,500],'linux-arm64':[1000,2500],'linux-x64':[100,200]}
+// Shared rollouts, cold starts, forced stops, acknowledged second writes,
+// and committed second writes seen on disk before the client retried.
+const extended={
+  'darwin-arm64':[300,500,120,1310,1374],
+  'linux-x64':[50,100,30,426,473]
+}
 const appByTest={capacity:'stress',http:'stress',faults:'faults','packages-test':'portable',
-  'library-test':'library',storage:'record-shop','db-client':'record-shop',upgrade:'record-shop'}
+  'library-test':'library',recovery:'record-shop',storage:'record-shop','db-client':'record-shop',upgrade:'record-shop'}
+
+function recovery(report,rounds,acks,writes){
+  const {operations,cycles}=report
+  assert.equal(operations.recovered,true)
+  assert.equal(operations.secureCookie,true)
+  assert.equal(operations.unsupportedSchemas,34)
+  assert.deepEqual(operations.open,{cause:'sqlite',operation:'open',code:14,status:500,delivery:'complete'})
+  assert.deepEqual(operations.lock,{cause:'sqlite_busy',operation:'run',code:5,status:503,delivery:'overload'})
+  assert.deepEqual(operations.signals,{http:40,faults:36,statuses:{200:4,500:35,503:1},
+    outcomes:{complete:39,overload:1},causes:{sqlite:1,exception:34,sqlite_busy:1},
+    sqlite:{5:1,14:1},invalid:{log:0}})
+  assert.equal(cycles.length,rounds)
+  let confirmed=0,committed=0,retries=0
+  for(const [index,row] of cycles.entries()){
+    const workers=[1,8,16][index%3],threshold=4+index%13
+    const {acknowledged,durable}=row
+    assert(Number.isInteger(acknowledged) && Number.isInteger(durable))
+    assert(threshold<=acknowledged && acknowledged<=durable && durable<=32)
+    assert.deepEqual(row,{index,workers,restartedWith:workers===1?8:1,threshold,
+      acknowledged,durable,retried:32-acknowledged,final:64})
+    confirmed+=acknowledged
+    committed+=durable
+    retries+=row.retried
+  }
+  assert.equal(confirmed,acks)
+  assert.equal(committed,writes)
+  assert.equal(retries,rounds*32-acks)
+  assert(committed>confirmed,'Exercise an uncertain response after a successful commit')
+}
 
 function cold(report,total,probe=false){
   assert.equal(report.passed,true)
@@ -59,9 +94,10 @@ test('the original diagnostic binary passed one-listener starts but failed share
   }
 })
 
-for(const target of targets)test(target+' production checks match the release and all expected rounds',()=>{
+for(const current of [false,true])for(const target of current?Object.keys(extended):targets)
+test(target+(current?' extended':' initial')+' production checks match the release and all expected rounds',()=>{
   const mac=target==='darwin-arm64'
-  const dir=join(evidence,'checks',target)
+  const dir=join(evidence,current?'checks-extended':'checks',target)
   const index=json(join(dir,'results.json'))
   assert.equal(index.passed,true)
   assert.equal(index.manifest,release.manifest)
@@ -74,9 +110,11 @@ for(const target of targets)test(target+' production checks match the release an
     assert.equal(index.engine,'linux/arm64')
     assert.equal(index.translated,target==='linux-x64')
   }
-  assert.equal(index.driver,digest(join(evidence,'history/run-02.mjs.txt')))
+  assert.equal(index.driver,digest(current?join(import.meta.dirname,'run.mjs'):join(evidence,'history/run-02.mjs.txt')))
   replay(index.sources)
-  const plan=mac?{...appByTest,browser:'portable'}:appByTest
+  const plan={...appByTest}
+  if(!current)delete plan.recovery
+  if(mac)plan.browser='portable'
   assert.deepEqual(index.cases.map(c=>c.id),Object.keys(plan))
   const results={}
   const entries=['results.json']
@@ -98,9 +136,10 @@ for(const target of targets)test(target+' production checks match the release an
     assert.equal(r.sha256??r.current,row.sha256)
   }
   assert.deepEqual(files(dir),entries.sort())
-  const [rounds,starts]=counts[target]
+  const [rounds,starts,...crashCounts]=current?extended[target]:counts[target]
   const {storage,upgrade,http,faults,capacity,browser}=results
   cold(results['db-client'],starts)
+  if(current)recovery(results.recovery,...crashCounts)
   assert.equal(storage.mode,'verify')
   assert.deepEqual(storage.cases.map(r=>r.workers),[1,8])
   for(const r of storage.cases){

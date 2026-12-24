@@ -1,0 +1,355 @@
+{
+  "started": "2026-12-24T22:04:38.789Z",
+  "target": "linux-x64",
+  "sha256": "57c8abd78f623e0263d3888133d17631b495814e02f6fa1966ad9c6fb9fb0027",
+  "checks": {
+    "write": {
+      "status": 200,
+      "ms": 136,
+      "rows": [
+        "ok"
+      ]
+    },
+    "rollback": {
+      "status": 200,
+      "ms": 5,
+      "rows": [
+        "ok"
+      ]
+    },
+    "conflict": {
+      "status": 500,
+      "ms": 7,
+      "rows": [
+        "ok"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "sqlite",
+        "sqlite": 2067,
+        "operation": "run"
+      }
+    },
+    "foreign": {
+      "status": 500,
+      "ms": 5,
+      "rows": [
+        "ok"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "sqlite",
+        "sqlite": 787,
+        "operation": "exec"
+      }
+    },
+    "badSQL": {
+      "status": 500,
+      "ms": 4,
+      "rows": [
+        "ok"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "sqlite",
+        "sqlite": 1,
+        "operation": "exec"
+      }
+    },
+    "count": {
+      "status": 500,
+      "ms": 2,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "sqlite",
+        "sqlite": 2067,
+        "operation": "exec"
+      }
+    },
+    "deferred": {
+      "status": 500,
+      "ms": 3,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "sqlite",
+        "sqlite": 787,
+        "operation": "get"
+      }
+    },
+    "statements": {
+      "status": 200,
+      "ms": 7,
+      "rows": [
+        "ok",
+        "before"
+      ]
+    },
+    "timeouts": {
+      "status": 200,
+      "ms": 38,
+      "rows": [
+        "ok",
+        "before"
+      ]
+    },
+    "orphan": {
+      "status": 500,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "later": {
+      "status": 500,
+      "ms": 46,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "cross": {
+      "status": 500,
+      "ms": 48,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "micro": {
+      "status": 500,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "thrown": {
+      "status": 500,
+      "ms": 14,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "getter": {
+      "status": 500,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "proxy": {
+      "status": 500,
+      "ms": 2,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "expected": {
+      "status": 409,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ]
+    },
+    "headers": {
+      "status": 500,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "huge": {
+      "status": 500,
+      "ms": 9,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "first": {
+      "status": 500,
+      "ms": 6,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "stream",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "/bad": {
+      "status": 500,
+      "ms": 2,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "serialization",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "/invalid": {
+      "status": 500,
+      "ms": 1,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "load",
+        "cause": "exception",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "stream": {
+      "status": 200,
+      "ms": 2,
+      "rows": [
+        "ok",
+        "before"
+      ]
+    },
+    "reset": {
+      "status": 205,
+      "ms": 0,
+      "rows": [
+        "ok",
+        "before"
+      ]
+    },
+    "deadline": {
+      "status": 504,
+      "ms": 9013,
+      "rows": [
+        "ok",
+        "before"
+      ],
+      "error": {
+        "phase": "api",
+        "cause": "deadline",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "hold": {
+      "blocked": true,
+      "unrelated": 200,
+      "error": {
+        "phase": "request",
+        "cause": "transaction",
+        "sqlite": 0,
+        "operation": "none"
+      }
+    },
+    "cancel": {
+      "blocked": true,
+      "unrelated": 200
+    }
+  },
+  "legacy": true,
+  "metrics": {
+    "time": 1798149888,
+    "worker": 0,
+    "heap": 1986800,
+    "allocated": 3969024,
+    "active": 0,
+    "queue": 0,
+    "queuePeak": 1,
+    "stopPending": 1,
+    "timers": 0,
+    "fetches": 0,
+    "served": 64,
+    "aborted": 1,
+    "errors": 0,
+    "faults": 19,
+    "timeouts": 1,
+    "dbBusy": 1,
+    "dbErrors": 6,
+    "dbRetries": 0,
+    "dbRollbacks": 6,
+    "droppedEvents": 0,
+    "uploadBytes": 0,
+    "inputBytes": 0,
+    "responseBytes": 0,
+    "capacityRefusals": 0,
+    "dbPrepares": 155,
+    "dbReuses": 91
+  },
+  "passed": true,
+  "ended": "2026-12-24T22:04:48.663Z"
+}

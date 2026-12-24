@@ -1,0 +1,121 @@
+{
+  "version": "0.2.0-alpha.2",
+  "tag": "p0-check-mac-03",
+  "build": "p0-release-02",
+  "target": "darwin-arm64",
+  "host": "darwin-arm64",
+  "started": "2026-12-24T22:04:29.541Z",
+  "cases": [
+    {
+      "id": "capacity",
+      "app": "stress",
+      "started": "2026-12-24T22:04:31.257Z",
+      "passed": true,
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "output": "97318aa5b8e5272b90cf1b675a64db7dac25337f7933d0693623467aa53567fb",
+      "ended": "2026-12-24T22:04:32.079Z"
+    },
+    {
+      "id": "http",
+      "app": "stress",
+      "started": "2026-12-24T22:04:32.080Z",
+      "passed": true,
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "output": "05d8c4ea774fe531332b270a345b55babd1dc10a5320fba63ce74b8599e97b9b",
+      "ended": "2026-12-24T22:04:32.629Z"
+    },
+    {
+      "id": "faults",
+      "app": "faults",
+      "started": "2026-12-24T22:04:32.629Z",
+      "passed": true,
+      "sha256": "111414d68823fb6e8d18464c8ca5da8f4ce1ac3532967d3c843c7b397fec6f34",
+      "output": "0eef2e76c0e297b290105ae23a60be04b43a6ef7276f8a064248da0fb0659188",
+      "ended": "2026-12-24T22:04:42.509Z"
+    },
+    {
+      "id": "packages-test",
+      "app": "portable",
+      "started": "2026-12-24T22:04:42.510Z",
+      "passed": true,
+      "sha256": "7db5e15d38e0f45568929f1ef316a5ce57cf24582603c5208a38a7425d060b36",
+      "output": "4308f69bc0364a41d951cdeccb6021ae2b88bd6bd6b98024b1e82c4f9e8f5d24",
+      "ended": "2026-12-24T22:04:43.333Z"
+    },
+    {
+      "id": "library-test",
+      "app": "library",
+      "started": "2026-12-24T22:04:43.334Z",
+      "passed": true,
+      "sha256": "6112a002ce0d89f0275d11db96df64b3b4dd78a5f7fc788ae310f9f36db56d47",
+      "output": "ae4038ac759a0deb90782ec0f97349e74cd89272dabfe5be9b18081442ec546f",
+      "ended": "2026-12-24T22:04:46.909Z"
+    },
+    {
+      "id": "recovery",
+      "app": "record-shop",
+      "started": "2026-12-24T22:04:46.909Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "88d878fb2a119b84cbbb9f9f41f329fb6aa1b815b4f69293e56de8d5d99187fe",
+      "ended": "2026-12-24T22:05:17.159Z"
+    },
+    {
+      "id": "storage",
+      "app": "record-shop",
+      "started": "2026-12-24T22:05:17.160Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "b21f00fab8f42639178fce254bf71c8dba97e06fa080fe215fc07e55ffb028bc",
+      "ended": "2026-12-24T22:06:38.953Z"
+    },
+    {
+      "id": "db-client",
+      "app": "record-shop",
+      "started": "2026-12-24T22:06:38.953Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "60a428079381201b5a16618b732126d72d160d4e4518d99db7bab1567c80180c",
+      "ended": "2026-12-24T22:08:23.264Z"
+    },
+    {
+      "id": "upgrade",
+      "app": "record-shop",
+      "started": "2026-12-24T22:08:23.265Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "0d37f6c0d86e5851167b5f48603c593bb042343c708577e974d7e83cb68aa20b",
+      "ended": "2026-12-24T22:08:24.939Z"
+    },
+    {
+      "id": "browser",
+      "app": "portable",
+      "started": "2026-12-24T22:08:24.940Z",
+      "passed": true,
+      "sha256": "7db5e15d38e0f45568929f1ef316a5ce57cf24582603c5208a38a7425d060b36",
+      "output": "10557b3ff8789c7987b5214a4407f7ce1a3f6a593db6932c88e1aa72a9189c8c",
+      "ended": "2026-12-24T22:08:34.853Z"
+    }
+  ],
+  "sources": {
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/production/diagnostics.mjs": "a3743af714775a70c3e0363ec42c81e272e0a2bb1b4b5ea2ef555fd9c5b2a339",
+    "standalone/vessel/db-client.mjs": "07556eaf8982eefe820d32b598619868b40baf3503f8293d01f704885c167757",
+    "standalone/examples/reading-list/exercise.mjs": "2c327576ef7d81ed2e640ebe169e1c19f3ec22a87244f58b33c56e201dfee8b5",
+    "standalone/examples/reading-list/dependencies.json": "dbb822227c6cabd9af592410e401eefef161e1ef4eda214351f45b88d5eb4755",
+    "standalone/examples/reading-list/public/drizzle-license.txt": "148d9328301a603d2cdf55466db1573ecc6d9f6ae39aa0a2cbbe2e29ab4b0be7",
+    "standalone/production/capacity.mjs": "15694b43360a7d04c34804e29bd9b6c6b8449483b5b75ab51a6160dfe808254b",
+    "standalone/production/http.mjs": "23782c092df2be9926fbf145a50657035a9964adf184ab404d9f5a93d67f8c2d",
+    "standalone/production/faults.mjs": "c2763d2385c72dd7a19da5dc0b6c44a0d5c6730f5aa1e569155c87c46084cd9a",
+    "standalone/production/packages-test.mjs": "27b9d368e3528aeeac00387cfb7f4e54fdd7df5b1192f8a01a91e81f7134abe2",
+    "standalone/production/library-test.mjs": "fd573eeeed1abd32ada10d597fbe3244d85e2823aa5caa7525de797680436e25",
+    "standalone/production/recovery.mjs": "5ca4fab2022bd08a6dd9b91b36e0444f06d8c047986220fc72333ec8e8ee8dcb",
+    "standalone/production/storage.mjs": "f23fdb8d116a7089357a60317e50daee58006cd2778380fa1a2e26dcc75d23cf",
+    "standalone/production/upgrade.mjs": "0134201813659fa9e4dbe6e70ccdbdf0722cf9ddcfc239ca780044ba5d7482b0",
+    "standalone/production/browser.mjs": "6e7803c4427a5c7e725a5eea7bad5123e6de431fbdb4d55dc0444059b999a818"
+  },
+  "passed": true,
+  "manifest": "fb349afc6024232658294b6c1a4e8c0f00253dca14a5384cc800ec57d1200033",
+  "ended": "2026-12-24T22:08:34.853Z",
+  "driver": "345a965987dfcf1f92ffbacf6591f168f7962ff5407c3043b06e46ebffaf9de9"
+}
