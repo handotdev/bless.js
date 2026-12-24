@@ -3,7 +3,7 @@ import type results from "../public/benchmarks.json"
 import { Replay } from "./icons"
 import { Hills } from "./scenery"
 
-const columns = ["Bless on Blood", "Bless on Node", "Next.js 16.5.3"]
+const columns = ["Vessel on Blood", "Vessel on Node", "Next.js 16.5.3"]
 const logos = ["blood", "node", "next"]
 const measurements: Record<string, [string, number]> = {
   build: ["100 pages with type checks", 3],
@@ -29,7 +29,7 @@ export function Benchmarks({
   const played = useRef(false)
   const [bless, , next] = metrics.find((m) => m.key === "build")!.numbers
   const total = Math.max(bless, next)
-  const finished = "Bless took " + bless + " seconds. Next.js took " + next + " seconds."
+  const finished = "Vessel took " + bless + " seconds. Next.js took " + next + " seconds."
   function start() {
     played.current = true
     if (paused) announce(finished)
@@ -101,7 +101,7 @@ export function Benchmarks({
           <p>A clean production build with strict type checks.</p>
           <div id="rows">
             {[bless, next].map((value, i) => {
-              const name = i ? "Next.js" : "Bless"
+              const name = i ? "Next.js" : "Vessel"
               return (
                 <div key={name} className="row">
                   <span>{name}</span>

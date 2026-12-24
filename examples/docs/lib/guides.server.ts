@@ -10,7 +10,7 @@ const code = (source:string, file:string):Example => ({file,source})
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", text:[
-      "Start in the Bless repository with Node 22.18+ and npm 10. The generator creates a new folder, unpacks the local framework and installs the starter’s locked dependencies.",
+      "Start in the Vessel repository with Node 22.18+ and npm 10. The generator creates a new folder, unpacks the local framework and installs the starter’s locked dependencies.",
       "Choose an empty directory if `my-app` already exists. The first run may download public dependencies. After the setup in `START-HERE.md`, add `--offline` to the first command to use the project cache."
     ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
     { title:"Make the first change", text:[
@@ -21,10 +21,10 @@ const pages: Record<string,Section[]> = {
       "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
     ], examples:[code(samples.weather,"app/weather/[city]/page.tsx")] },
     { title:"Inspect the result", text:[
-      "Open another terminal in `my-app`. Quote the query string so Bless can find the same request. The first command reads the last local trace. The second checks the inferred types."
+      "Open another terminal in `my-app`. Quote the query string so Vessel can find the same request. The first command reads the last local trace. The second checks the inferred types."
     ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')] },
     { title:"Try the complete shop", text:[
-      "From the Bless checkout, run `npm run shop` on a free port 3000. Search for Blue, pick list view, open Blue Hour and save it. Go Back, then reload. Search lives in the URL, the view in a layout, and saved picks in SQLite."
+      "From the Vessel checkout, run `npm run shop` on a free port 3000. Search for Blue, pick list view, open Blue Hour and save it. Go Back, then reload. Search lives in the URL, the view in a layout, and saved picks in SQLite."
     ] }
   ],
   "/routing":[
@@ -37,7 +37,7 @@ const pages: Record<string,Section[]> = {
       "Query strings do not choose a file. Read them through `new URL(request.url).searchParams`. Use `history.replaceState(history.state, \"\", url)` to keep a local filter shareable without dropping the current history identifier."
     ] },
     { title:"Keep a layout", text:[
-      "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Bless supplies the HTML document. Put a `title` element in the page.",
+      "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Vessel supplies the HTML document. Put a `title` element in the page.",
       "Use `Link` from `blessjs` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
@@ -64,7 +64,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.crate,"app/crate/page.tsx")] },
     { title:"Treat the result as public", text:[
       "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
-      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Bless rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
+      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Vessel rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
     ] },
     { title:"Choose a status and headers", text:[
       "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
@@ -87,14 +87,14 @@ const pages: Record<string,Section[]> = {
   ],
   "/debugging":[
     { title:"Ask what happened", text:[
-      "Run the shop from the Bless checkout. Request `/records/blue-hour` in your browser. In another terminal at the checkout root, inspect the page. Include the same query string if there was one."
+      "Run the shop from the Vessel checkout. Request `/records/blue-hour` in your browser. In another terminal at the checkout root, inspect the page. Include the same query string if there was one."
     ], examples:[shell("npm run inspect -- /records/blue-hour\nnpm run --silent inspect -- /records/blue-hour --json")] },
     { title:"Read build facts first", text:[
       "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. Large route maps can have deferred sections. A static path shows file facts.",
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
     { title:"Then read the observation", text:[
-      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Bless stores no raw query, body or cookie. Inspecting a trace never sends a request.",
+      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
       "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
       "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
@@ -123,7 +123,7 @@ const pages: Record<string,Section[]> = {
   ],
   "/benchmarks":[
     { title:"Read the same workload", text:[
-      "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two Bless adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
+      "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two Vessel adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
       "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
     ] },
     { title:"Explore the trials", text:[
@@ -140,7 +140,7 @@ const pages: Record<string,Section[]> = {
   ],
   "/from-next":[
     { title:"Keep the folder map", text:[
-      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Bless writes the document.",
+      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Vessel writes the document.",
       "Use `Link` from `blessjs` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
     ] },
     { title:"Move one query", text:[

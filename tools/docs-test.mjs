@@ -90,7 +90,7 @@ async function readEveryPair(tab,engine,label) {
     }
   }
   await tab.getByRole('button',{name:'Median'}).click()
-  await tab.getByLabel('Bless only').uncheck()
+  await tab.getByLabel('Vessel only').uncheck()
   let combinations=0
   for (const count of [1,32]) {
     await clients.selectOption(String(count))
@@ -147,7 +147,7 @@ async function site(engine) {
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await clean('/')
     assert.equal(await tab.locator('#home').getAttribute('class'),'leftHero')
-    assert.equal(await tab.locator('.madeWith').innerText(),'Made with Bless')
+    assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
     assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','GitHub','Back to top'])
     await shot('guide')
     const token=await tab.evaluate(()=>window.guideSession=Math.random())
@@ -225,7 +225,7 @@ async function site(engine) {
         await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
         await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
         await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
-        await tab.getByLabel('Bless only').check()
+        await tab.getByLabel('Vessel only').check()
         const changed=all.series.find(r=>r.engine==='blood'&&r.clients===1&&r.load==='static'&&r.round===3)
         assert.equal(await view.innerText(),changed.end.toFixed(3)+' ms')
         assert.equal(await tab.locator('[data-engine]').count(),2)
@@ -253,7 +253,7 @@ async function site(engine) {
       await clean('/benchmarks · '+width)
       await tab.getByRole('heading',{name:'Explore the trials'}).evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
-      await tab.locator('header').getByRole('link',{name:'Bless home'}).click()
+      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
       await tab.getByRole('link',{name:'Read the docs'}).click()
       await tab.getByRole('link',{name:'Explore the repository guides'}).click()
@@ -266,7 +266,7 @@ async function site(engine) {
       await tab.getByRole('textbox',{name:'Search the guide'}).fill('cache')
       await tab.getByRole('dialog').getByRole('link',{name:/Caching/}).click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
-      await tab.locator('header').getByRole('link',{name:'Bless home'}).click()
+      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
     }
     assert.deepEqual(issues,[])

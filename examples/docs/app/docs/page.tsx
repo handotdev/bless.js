@@ -17,7 +17,7 @@ const demo = `import { useState } from "react"
 import type { PageProps } from "blessjs"
 
 export function load() {
-  return { greeting: "Hello from Bless" }
+  return { greeting: "Hello from Vessel" }
 }
 
 export default function Page({ data }: PageProps<typeof load>) {
@@ -84,21 +84,21 @@ export default function Docs() {
   return (
     <Page>
       <main className="documentation">
-        <title>Documentation — Bless</title>
+        <title>Documentation — Vessel</title>
         <meta
           name="description"
-          content="Create a React app with Bless, add routes and server loaders, and run it with Blood or Node.js."
+          content="Create a React app with Vessel, add routes and server loaders, and run it with Blood or Node.js."
         />
         <Contents />
         <article>
           <section id="start">
             <h1>Get started.</h1>
             <p className="lead">
-              Build your first Bless page with React and TypeScript. You’ll need Node.js 22.18 or later and
+              Build your first Vessel page with React and TypeScript. You’ll need Node.js 22.18 or later and
               npm 10.
             </p>
             <p>
-              Save the starter in an empty folder outside any npm project. It includes Bless and the prebuilt
+              Save the starter in an empty folder outside any npm project. It includes Vessel and the prebuilt
               Blood binaries.
             </p>
             <div className="download">
@@ -159,20 +159,20 @@ export default function Docs() {
             </p>
             <Listing
               file="app/api/hello/route.ts"
-              source={'export function GET() {\n  return Response.json({ message: "Hello from Bless" })\n}'}
+              source={'export function GET() {\n  return Response.json({ message: "Hello from Vessel" })\n}'}
             />
             <Link href="/routing">Routing guide</Link>
           </section>
           <section id="loaders">
             <h2>Server loaders</h2>
             <p>
-              Export <code>load()</code> alongside your component. Bless runs the loader on the server and
+              Export <code>load()</code> alongside your component. Vessel runs the loader on the server and
               passes its result to the page as <code>data</code>. TypeScript infers the props from the return
               value.
             </p>
             <Listing file="app/page.tsx" source={demo} />
             <p>
-              Bless removes the loader and its private imports from the browser bundle. Everything you return
+              Vessel removes the loader and its private imports from the browser bundle. Everything you return
               is public. Keep credentials inside the loader and return only the data the visitor can see. By
               default, each request gets fresh data.
             </p>
@@ -219,7 +219,7 @@ export default function Docs() {
               <a href="#production">production build</a> above. Standalone builds are still in development.
             </p>
             <p>
-              Node.js and npm build the app on your machine. Bless packages the server, JavaScript engine,
+              Node.js and npm build the app on your machine. Vessel packages the server, JavaScript engine,
               routes, browser code and public assets into one executable for the target platform.
             </p>
             <p>

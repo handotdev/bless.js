@@ -26,7 +26,7 @@
       "key": "edit",
       "label": "Edit to paint",
       "unit": "ms",
-      "description": "Time from saving a component to seeing the change with state intact. Bless uses a local preview ahead of the public alpha.",
+      "description": "Time from saving a component to seeing the change with state intact. Vessel uses a local preview ahead of the public alpha.",
       "numbers": [
         28.05,
         28.15,
@@ -63,7 +63,7 @@
   ],
   "engines": {
     "blood": "Blood accepts and routes requests. A warm Node process renders React.",
-    "node": "Bless with Node handling HTTP and rendering in one process",
+    "node": "Vessel with Node handling HTTP and rendering in one process",
     "next": "Next.js App Router"
   },
   "source": {
@@ -75,9 +75,9 @@
     "record": "evidence/bench/alpha-1-r3-repeat/run.json",
     "recordSha256": "a0b919d985a32286958672cd8cc3710352ec5d22c2d8b315def9e98dde655c7d",
     "samples": "evidence/bench/alpha-1-r3-repeat/samples/{1..5}-{blood,node,next}-ssr-32.json.gz",
-    "repository": "https://github.com/handotdev/bless.js",
-    "method": "https://github.com/handotdev/bless.js/blob/main/bench/README.md",
-    "harness": "https://github.com/handotdev/bless.js/tree/main/bench",
+    "repository": "https://github.com/handotdev/vessel.js",
+    "method": "https://github.com/handotdev/vessel.js/blob/main/bench/README.md",
+    "harness": "https://github.com/handotdev/vessel.js/tree/main/bench",
     "reproduce": "npm run bench -- --samples=5000 --warmup=512 --label=my-release",
     "edit": "See editComparison for the separate local preview, its baseline and the original alpha timings. Other metrics use the release collection above."
   },
@@ -108,9 +108,9 @@
     }
   },
   "method": {
-    "fixture": "The same 100-page Listening Room catalog on loopback. Bless renders HTML and hydrates React. Next.js uses the App Router with its bundled React build. Link prefetch was disabled.",
+    "fixture": "The same 100-page Listening Room catalog on loopback. Vessel renders HTML and hydrates React. Next.js uses the App Router with its bundled React build. Link prefetch was disabled.",
     "aggregation": "Lower is better. Each numbers array lists Blood, direct Node and Next.js in that order. Values are medians of five trials per engine except edits, which pool five saves in each of ten sessions. Trial arrays are chronological. One KiB equals 1,024 bytes.",
-    "build": "Excludes dependency installation and the one-time compilation of the Blood listener. The same Bless observations are listed for both adapters.",
+    "build": "Excludes dependency installation and the one-time compilation of the Blood listener. The same Vessel observations are listed for both adapters.",
     "development": "Framework caches were cleared before launch. OS caches could stay warm. Edit timing ends after the correct text and state survive two animation frames.",
     "initialJS": "Sum of external JavaScript resources recompressed with gzip level 6. Inline scripts and HTTP headers are excluded.",
     "ssr": "Each engine started a fresh production server per round. The test used HTTP/1.1 keep-alive, identity encoding and 32 closed-loop clients. A unique value and the expected page content were checked for every response. First byte is the first socket data event. Each p95 uses nearest rank.",
@@ -480,7 +480,7 @@
         }
       }
     },
-    "method": "Timed the 100-page catalog on loopback. Ten fresh dev sessions per engine and version, alternating the order of the two Bless versions. Each session included five edits to the shared view. Timing starts before writing the file and stops after Chrome displays the expected heading and runs two animation callbacks. Every edit must preserve the search term, one matching result and the previous button count. All 50 observations per version and engine are included. Figures use the pooled median and nearest-rank p95 in milliseconds.",
+    "method": "Timed the 100-page catalog on loopback. Ten fresh dev sessions per engine and version, alternating the order of the two Vessel versions. Each session included five edits to the shared view. Timing starts before writing the file and stops after Chrome displays the expected heading and runs two animation callbacks. Every edit must preserve the search term, one matching result and the previous button count. All 50 observations per version and engine are included. Figures use the pooled median and nearest-rank p95 in milliseconds.",
     "caveat": "One local workload on macOS with ordinary in-place writes. Editing by replacing a file may use the slower directory watcher. The local preview includes development changes that are not in the public alpha download. This comparison is separate from the five-round release benchmark.",
     "order": [
       [

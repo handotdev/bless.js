@@ -3,7 +3,7 @@ import type measurements from "../lib/trials.json"
 import styles from "./trials.module.css"
 
 const engines = [
-  ["blood","Bless · Blood"], ["node","Bless · Node"], ["next","Next.js"]
+  ["blood","Vessel · Blood"], ["node","Vessel · Node"], ["next","Next.js"]
 ] as const
 const workloads = [
   ["ssr","Fresh HTML","Every render includes a new, checked ID and all twelve records."],
@@ -74,7 +74,7 @@ export function Trials({data}:{data:typeof measurements}) {
     <div className={styles.chart}>
       <div className={styles.header}>
         <span>{metric==="rate"?"Higher is better":"Lower is better"}</span>
-        <label><input type="checkbox" checked={zoom} onChange={e=>setZoom(e.target.checked)}/> Bless only</label>
+        <label><input type="checkbox" checked={zoom} onChange={e=>setZoom(e.target.checked)}/> Vessel only</label>
       </div>
       <div aria-live="polite" aria-atomic="true">
         {entries.map(({title,value,values,id})=>

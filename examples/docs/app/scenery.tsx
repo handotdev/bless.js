@@ -161,7 +161,7 @@ export function Lake({ paused, children }: { paused: boolean; children: ReactNod
       <img id="sky" loading="lazy" alt="" src="/art/lake.webp" />
       <img ref={fallback} alt="" id="fallback" loading="lazy" src="/art/reflection.webp" />
       <canvas id="gem" ref={ref} width="1000" height="1000" aria-hidden="true" />
-      <button id="playGem" type="button" aria-label="Make a ripple with the Bless icon" {...controls} />
+      <button id="playGem" type="button" aria-label="Make a ripple with the Vessel icon" {...controls} />
       <div id="fade" />
       {children}
     </footer>
@@ -174,7 +174,7 @@ export function LiquidMark({ paused }: { paused: boolean }) {
     <div className="heroMark">
       <canvas ref={ref} aria-hidden="true" />
       {!paused && (
-        <button type="button" aria-label="Stretch the liquid Bless mark" {...hover} {...controls} />
+        <button type="button" aria-label="Stretch the liquid Vessel mark" {...hover} {...controls} />
       )}
     </div>
   )

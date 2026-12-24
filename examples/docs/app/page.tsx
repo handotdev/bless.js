@@ -7,9 +7,9 @@ import { FieldGuide } from "./features"
 import { Lake, LiquidMark } from "./scenery"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
-const shareTitle = "Bless — The fastest React framework"
+const shareTitle = "Vessel — The fastest React framework"
 const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
-const shareImage = "https://blessjs.com/og.png"
+const shareImage = "https://vesseljs.com/og.png"
 
 export async function load() {
   const { records } = await example()
@@ -35,8 +35,8 @@ export default function Home({ data }: PageProps<typeof load>) {
       <title>{shareTitle}</title>
       <meta name="description" content={shareDescription} />
       <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="Bless" />
-      <meta property="og:url" content="https://blessjs.com/" />
+      <meta property="og:site_name" content="Vessel" />
+      <meta property="og:url" content="https://vesseljs.com/" />
       <meta property="og:title" content={shareTitle} />
       <meta property="og:description" content={shareDescription} />
       <meta property="og:image" content={shareImage} />

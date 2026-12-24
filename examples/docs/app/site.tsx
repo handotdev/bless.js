@@ -4,12 +4,12 @@ import { Mark, Sun, Moon, Menu, CopyIcon } from "./icons"
 import { Theme } from "./layout"
 import { chapters } from "../lib/contents"
 
-export const github = "https://github.com/handotdev/bless.js"
+export const github = "https://github.com/handotdev/vessel.js"
 function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="Bless home">
+    <Link className="brand" href="/" aria-label="Vessel home">
       <Mark />
-      Bless
+      Vessel
     </Link>
   )
 }
@@ -160,13 +160,13 @@ export function CopyAction({ label, value, id }: { label: string; value: string;
 
 const modes = ["Agent", "Terminal"]
 const prompts = [
-  "Start a Bless app using https://blessjs.com/docs",
-  "npx --yes https://blessjs.com/create-bless-0.1.0-alpha.1.tgz my-app",
+  "Start a Vessel app using https://vesseljs.com/docs",
+  "npx --yes https://vesseljs.com/create-bless-0.1.0-alpha.1.tgz my-app",
 ]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
   return (
     <div className="starter" id={id}>
-      <div className="modes" role="tablist" aria-label="Create a Bless app">
+      <div className="modes" role="tablist" aria-label="Create a Vessel app">
         {modes.map((name, i) => (
           <button
             type="button"
