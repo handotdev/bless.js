@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
-import { chapters } from '../examples/docs/lib/contents.ts'
+import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 import { mime } from '../packages/blessjs/src/assets.mjs'
 import { checkAsset } from '../tools/export-docs.mjs'
 import { json, root } from './support.mjs'
@@ -18,6 +18,8 @@ const manifest = json(join(build, 'manifest.json'))
 const paths = ['/', '/docs', '/example', '/listen', ...chapters.map(c => c.path)]
 const navigation = 'application/vnd.bless+json'
 const starter = json(join(root, 'artifacts/manifest.json')).generator
+assert.equal(command, 'npx create-vessel-app@latest my-app')
+assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
 assert.equal(new Set(paths).size, 12)
 
 // Check the entire output, including unreferenced files. A successful request for
@@ -96,7 +98,14 @@ try {
     const guide = chapters.find(chapter => chapter.path === path)
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
     if (guide) assert.equal(state.data.path, path)
-    if (path === '/docs') assert.ok(document.includes('href="/' + starter.file + '"'))
+    assert.match(document, /<title>[^<]*VesselJS[^<]*<\/title>/, path)
+    assert.doesNotMatch(document, /create-bless-|\bblessjs\b|\bVessel\b/, path)
+    if (path === '/') assert.equal(document.split('<code>Start a VesselJS app using https://vesseljs.com/docs</code>').length - 1, 2)
+    if (path === '/docs' || path === '/start') {
+      assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
+      assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
+    }
+    if (path === '/docs') assert.ok(document.includes('href="/record-picker.zip"'))
     for (const url of [manifest.boot, state.index, ...state.route.modules, ...state.route.css]) {
       assert.ok(url.startsWith('/_bless/') && files.has(url), 'Missing client asset: ' + url)
     }

@@ -4,14 +4,14 @@ import { Mark, Sun, Moon, Menu } from "./icons"
 import { CopyAction } from "./copy-action"
 import { Artwork } from "./artwork"
 import { Theme } from "./theme"
-import { chapters } from "../lib/contents"
+import { chapters, command } from "../lib/contents"
 
 export const github = "https://github.com/handotdev/vessel.js"
 function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="Vessel home">
+    <Link className="brand" href="/" aria-label="VesselJS home">
       <Mark />
-      Vessel
+      VesselJS
     </Link>
   )
 }
@@ -125,13 +125,13 @@ export function Page({ children }: { children: ReactNode }) {
 
 const modes = ["Agent", "Terminal"]
 const prompts = [
-  "Start a Vessel app using https://vesseljs.com/docs",
-  "npx --yes https://vesseljs.com/create-bless-0.1.0-alpha.1.tgz my-app",
+  "Start a VesselJS app using https://vesseljs.com/docs",
+  command,
 ]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
   return (
     <div className="starter" id={id}>
-      <div className="modes" role="tablist" aria-label="Create a Vessel app">
+      <div className="modes" role="tablist" aria-label="Create a VesselJS app">
         {modes.map((name, i) => (
           <button
             type="button"

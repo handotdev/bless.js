@@ -1,5 +1,6 @@
-// Literal new-user rehearsal. Check known commands against the README and run
-// only those commands. Never execute arbitrary shell text from a document.
+// Check the current npm instructions and rehearse the examples offline
+// with the archived installer. Never execute arbitrary text from a document.
+import { linkArchivedSdk } from './docs-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -11,12 +12,14 @@ import { chromium } from 'playwright'
 import { digest, evidence, eventually, execute, json, root, text, watchErrors } from '../tests/support.mjs'
 
 const readme = text('README.md')
+const archive = text('VERIFICATION.md')
 const { framework, generator } = json('artifacts/manifest.json')
 const cold = process.argv.includes('--cold')
 const creation = ['npx','--yes','./'+generator.file,'my-app']
 const block = (kind,n=1)=>readme.split('```'+kind+'\n')[n].split('```')[0].trim()
-assert.deepEqual(block('sh').split('\n'),[creation.join(' '),'cd my-app','npm run dev'])
-assert.ok(readme.includes('](artifacts/'+generator.file+')'))
+assert.deepEqual(block('sh').split('\n'),['npx create-vessel-app@latest my-app','cd my-app','npm run dev'])
+assert.ok(archive.includes(creation.join(' ')+'\ncd my-app\nnpm run dev'))
+assert.ok(archive.includes('](artifacts/'+generator.file+')'))
 assert.ok(readme.includes('"Welcome"'))
 const base = realpathSync(mkdtempSync('/tmp/bless-readme-'))
 const room = join(base,'First app')
@@ -34,7 +37,7 @@ const report = { started:new Date(), passed:false, readme:digest('README.md'), g
 const step = title=>{report.steps.push(title); console.log('  ✓ '+title)}
 const run = (args,cwd=app)=>{
   const cmd = args.join(' ')
-  assert.ok(readme.includes(cmd),cmd+' missing from README')
+  assert.ok((args === creation ? archive : readme).includes(cmd),cmd+' missing from documentation')
   report.commands.push(cmd)
   return execute(args[0],args.slice(1),cwd,env)
 }
@@ -96,6 +99,7 @@ try {
   env.npm_config_offline='true'
   report.commands.push('cd my-app')
   assert.equal(digest(join(app,'vendor/blessjs.tgz')),framework.sha256)
+  linkArchivedSdk(app)
   const local=createRequire(join(app,'package.json'))
   for (const name of ['blessjs','typescript','react','react-dom'])
     assert.ok(realpathSync(local.resolve(name)).startsWith(join(app,'node_modules/')),name)

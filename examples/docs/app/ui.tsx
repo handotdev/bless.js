@@ -42,7 +42,7 @@ export function Results({facts}:{facts:typeof measurements}) {
   return <div className="facts">
     <div className="table-scroll" tabIndex={0} role="region" aria-label="Performance measurements">
       <table>
-        <thead><tr><th scope="col">Workload</th><th scope="col">Vessel on Blood</th><th scope="col">Vessel on Node.js</th><th scope="col">Next.js</th></tr></thead>
+        <thead><tr><th scope="col">Workload</th><th scope="col">VesselJS on Blood</th><th scope="col">VesselJS on Node.js</th><th scope="col">Next.js</th></tr></thead>
         <tbody>{facts.rows.map(([test,...numbers])=><tr key={test}>
           <th scope="row">{test}</th>{numbers.map((value,i)=><td key={i}>{value}</td>)}
         </tr>)}</tbody>

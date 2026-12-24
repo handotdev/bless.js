@@ -1,8 +1,32 @@
-# ✦ Bless
+# Start with VesselJS
 
-**React without the ceremony.** Use Node 22.18+ and npm 10. Bless bundles experimental Blood 0.0.19 listeners for Apple silicon Macs and Linux arm64 with glibc. For just the starter, [download one file](README.md#create-an-app).
+Use Node.js 22.18+ and npm 10+. Start in the folder where you keep your projects.
 
-From the repository root, run the first two commands once per checkout. Then start the shop.
+```sh
+npx create-vessel-app@latest my-app
+cd my-app
+npm run dev
+```
+
+Open the URL in your terminal. Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading updates and both stars stay. Add a [dynamic route](https://vesseljs.com/start#part-3) to see how server data and React state work together.
+
+The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react) to your dependencies. Use `vessel-react` for types and components, and `vessel-react/server` for server utilities. Commit `package-lock.json` and run `npm ci` on your next machine.
+
+Blood comes bundled for Apple silicon Macs and glibc Linux on ARM64 and x64. Use `npm run dev -- --engine node` to select the direct Node.js server. See [installation options](https://vesseljs.com/docs#installation) for offline installs and troubleshooting.
+
+## Change a query without losing your search
+
+Keep the dev server running. In a second terminal, copy [the SQLite example](examples/docs/samples/crate.tsx) into `my-app/app/crate/page.tsx`. If you created `my-app` in the repository root, you can run
+
+```sh
+mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx
+```
+
+Open [My crate](http://127.0.0.1:3000/crate) and type `i`. In `app/crate/page.tsx`, change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The URL restores the query. In `my-app`, run `npm run explain -- '/crate?q=i'`. The [data guide](https://vesseljs.com/data#part-3) shows how to inspect the browser code.
+
+## Run the repository examples
+
+The repository includes the original shop and the benchmark fixtures. These commands are for contributors working in the repository root. Stop the starter first to free port 3000.
 
 ```sh
 npm ci --ignore-scripts --userconfig=/dev/null
@@ -10,16 +34,11 @@ npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit and create an app.
+Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit.
 
 ```sh
 npm run inspect -- /records/blue-hour
-npm run create -- my-app --offline
-cd my-app
-npm run dev -- --port 3001
 ```
-
-Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title update. Both stars stay. Stop this server with Ctrl-C and run `npm run build && npm start -- --port 3001`.
 
 **Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on an M4 Pro. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
 
@@ -28,20 +47,10 @@ Open [your app](http://127.0.0.1:3001). Click **Add a star** twice, then change 
 ## Go one step further
 
 - Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
-- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100) and press ⌘K or Ctrl-K. It runs on Bless. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **Bless only** and switch from **Fresh HTML** to **Small poster**. The [one-page README](README.md) adds a typed weather page and a GET handler.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/docs) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **VesselJS only** and switch from **Fresh HTML** to **Small poster**. The [README](README.md) adds a typed weather page and a GET handler.
 - Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
 - Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
 - The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).
-
-## Change a query without losing your search
-
-With the starter running in development on port 3001, add [this page](examples/docs/samples/crate.tsx) from another terminal in the repository root. It uses the starter stylesheet. The SQLite table lives for one request.
-
-```sh
-mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx
-```
-
-Open [My crate](http://127.0.0.1:3001/crate) and type `i`. In `my-app/app/crate/page.tsx` change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The query survives in the URL. From `my-app`, run `npm run explain -- '/crate?q=i'`. [The guide](http://127.0.0.1:3100/data#part-3) shows how to check the browser code and deliberately break and repair the inferred type.
 
 ## Starting from a fresh checkout
 
@@ -53,7 +62,7 @@ npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --igno
 npm run restore
 ```
 
-A cold npm cache needs public package downloads. If an offline install stops partway through, keep your new directory and run `npm ci --ignore-scripts --userconfig=/dev/null` inside it while online. The [generator](artifacts/create-bless-0.1.0-alpha.1.tgz) carries the [runtime](artifacts/blessjs-0.1.0-alpha.1.tgz) and pins the app dependencies. The [checksums](artifacts/SHA256SUMS) identify the pair.
+A cold npm cache needs public package downloads. The [archived release](VERIFICATION.md#exact-distributions) includes the original installer, runtime and checksums used by the offline tests. For a new app, use the [npm starter](#start-with-vesseljs).
 
 | From the repository root | Purpose |
 | --- | --- |

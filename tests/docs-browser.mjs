@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { command, quickStart } from '../examples/docs/lib/contents.ts'
 
 export async function checkBrowser(origin, paths) {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome', headless: true })
@@ -37,6 +38,16 @@ export async function checkBrowser(origin, paths) {
       }
     }
 
+    const starters = ['#heroStart', '#command']
+    for (const id of starters) {
+      assert.deepEqual(await page.locator(id + ' [role="tab"]').allTextContents(), ['Agent', 'Terminal'])
+      assert.equal(await page.locator(id + '-Agent').getAttribute('aria-selected'), 'true')
+      assert.equal(await page.locator(id + ' code').innerText(), 'Start a VesselJS app using https://vesseljs.com/docs')
+    }
+    await page.locator('#heroStart-Terminal').click()
+    for (const id of starters) assert.equal(await page.locator(id + ' code').innerText(), command)
+    await page.locator('#heroStart-Terminal').press('ArrowLeft')
+    assert.equal(await page.locator('#command-Agent').getAttribute('aria-selected'), 'true')
     await page.getByRole('button', { name: /After Rain/ }).click()
     assert.match(await page.locator('.fascia output').innerText(), /After Rain/)
     await page.getByRole('button', { name: 'View code' }).click()
@@ -55,6 +66,15 @@ export async function checkBrowser(origin, paths) {
       assert.equal(response.status(), 200, path)
       assert.match(response.headers()['content-type'], /^application\/json\b/)
       await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor()
+      if (path === '/docs') {
+        const steps = page.locator('#start pre')
+        assert.equal(await steps.innerText(), quickStart)
+        await page.getByRole('button', { name: 'Node.js', exact: true }).click()
+        assert.equal(await steps.innerText(), quickStart + ' -- --engine node')
+        assert.match(await page.locator('#production pre').innerText(), /npm start -- --engine node$/)
+        await page.getByRole('button', { name: 'Blood', exact: true }).click()
+        assert.equal(await steps.innerText(), quickStart)
+      }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
     assert.deepEqual(errors, [])

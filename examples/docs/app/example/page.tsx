@@ -11,7 +11,7 @@ export default function Example({ data }: PageProps<typeof load>) {
   return (
     <Page>
       <main className="landing">
-        <title>Record picker — Vessel</title>
+        <title>Record picker — VesselJS</title>
         <Picker records={data.records} standalone />
       </main>
     </Page>

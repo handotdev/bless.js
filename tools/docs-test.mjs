@@ -1,5 +1,6 @@
 // Test a complete example app using only the public listings. Also exercise
 // the documentation site itself with and without JavaScript on both engines.
+import { linkArchivedSdk } from './docs-fixture.mjs'
 import './docs-sync.mjs'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
@@ -37,6 +38,7 @@ async function examples() {
   }
   for(const [file,source] of Object.entries(listings)) put(file,source)
   put('tsconfig.json',text(join(src,'tsconfig.json')))
+  linkArchivedSdk(demo, join(root, 'packages/blessjs'))
   build(demo)
   const server=await serve(demo)
   const tab=await browser.newPage()
@@ -90,7 +92,7 @@ async function readEveryPair(tab,engine,label) {
     }
   }
   await tab.getByRole('button',{name:'Median'}).click()
-  await tab.getByLabel('Vessel only').uncheck()
+  await tab.getByLabel('VesselJS only').uncheck()
   let combinations=0
   for (const count of [1,32]) {
     await clients.selectOption(String(count))
@@ -146,9 +148,11 @@ async function site(engine) {
     assert.equal(response.headers()['x-bless-engine'],engine)
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.waitForSelector('.loader',{state:'detached'})
+    // The text fades in after the introduction. Audit the fully visible page.
+    await tab.waitForFunction(()=>getComputedStyle(document.querySelector('#home .wrap')).opacity==='1')
     await clean('/')
     assert.equal(await tab.locator('#home canvas.hero').count(),1)
-    assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
+    assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
     assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','GitHub','Back to top'])
     await shot('guide')
     const token=await tab.evaluate(()=>window.guideSession=Math.random())
@@ -183,7 +187,7 @@ async function site(engine) {
     assert.match(await tab.locator('#start pre').innerText(),/--engine node/)
     assert.match(await tab.locator('#production pre').innerText(),/--engine node/)
     await clean('/docs')
-    await tab.getByRole('link',{name:'Explore the repository guides'}).click()
+    await tab.getByRole('link',{name:'Build your first dynamic route'}).click()
     await tab.waitForURL(server.url+'/start')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
     await tab.goto(server.url+'/example')
@@ -212,7 +216,7 @@ async function site(engine) {
       await clean('/'+path)
       if (path==='start') {
         await shot('quick-start')
-        assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npm run create -- my-app\ncd my-app\nnpm run dev')
+        assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npx create-vessel-app@latest my-app\ncd my-app\nnpm run dev')
       }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {
@@ -230,7 +234,7 @@ async function site(engine) {
         await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
         await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
         await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
-        await tab.getByLabel('Vessel only').check()
+        await tab.getByLabel('VesselJS only').check()
         const changed=all.series.find(r=>r.engine==='blood'&&r.clients===1&&r.load==='static'&&r.round===3)
         assert.equal(await view.innerText(),changed.end.toFixed(3)+' ms')
         assert.equal(await tab.locator('[data-engine]').count(),2)
@@ -258,10 +262,10 @@ async function site(engine) {
       await clean('/benchmarks · '+width)
       await tab.getByRole('heading',{name:'Explore the trials'}).evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
-      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
+      await tab.locator('header').getByRole('link',{name:'VesselJS home'}).click()
       await tab.waitForURL(server.url+'/')
       await tab.getByRole('link',{name:'Read the docs'}).click()
-      await tab.getByRole('link',{name:'Explore the repository guides'}).click()
+      await tab.getByRole('link',{name:'Build your first dynamic route'}).click()
       await tab.waitForURL(server.url+'/start')
       await tab.waitForFunction(()=>document.activeElement?.tagName==='H1' && window.scrollY===0)
       await clean('/start · '+width)
@@ -271,7 +275,7 @@ async function site(engine) {
       await tab.getByRole('textbox',{name:'Search the guide'}).fill('cache')
       await tab.getByRole('dialog').getByRole('link',{name:/Caching/}).click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
-      await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
+      await tab.locator('header').getByRole('link',{name:'VesselJS home'}).click()
       await tab.waitForURL(server.url+'/')
     }
     assert.deepEqual(issues,[])

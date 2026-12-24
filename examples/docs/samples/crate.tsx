@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite"
 import { useState } from "react"
-import { Link, type LoadContext, type PageProps } from "blessjs"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
 import "../style.css"
 
 export function load({ request }: LoadContext) {
@@ -29,8 +29,8 @@ export default function Crate({ data }: PageProps<typeof load>) {
 
   return (
     <main>
-      <title>My crate · Vessel</title>
-      <header><img src="/star.svg" alt="" width="24" /> Vessel</header>
+      <title>My crate · VesselJS</title>
+      <header><img src="/star.svg" alt="" width="24" /> VesselJS</header>
       <section>
         <h1>My <em>crate.</em></h1>
         <p><input type="search" aria-label="Search records" placeholder="Search records"

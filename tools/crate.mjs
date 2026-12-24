@@ -1,5 +1,6 @@
 // Install the starter outside the checkout, follow the one-file SQLite lesson
 // while dev is running, then check the unchanged listing in production too.
+import { linkArchivedSdk } from './docs-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -184,6 +185,7 @@ try {
     execute(process.execPath,[join(root,'tools/create.mjs'),'my-app','--offline'],base,env)
     assert.equal(digest(join(dir,'vendor/blessjs.tgz')),framework.sha256)
     assert.equal(realpathSync(join(dir,'node_modules/blessjs')),join(dir,'node_modules/blessjs'))
+    linkArchivedSdk(dir)
     await run(dir,engine,'dev')
     writeFileSync(join(dir,'app/crate/page.tsx'),example)
     npm(dir,'build')

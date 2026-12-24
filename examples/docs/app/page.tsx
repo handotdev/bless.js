@@ -7,7 +7,7 @@ import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
-const shareTitle = "Vessel — The fastest React framework"
+const shareTitle = "VesselJS — The fastest React framework"
 const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
 const shareImage = "https://vesseljs.com/og.png"
 
@@ -53,7 +53,7 @@ export default function Home({ data }: PageProps<typeof load>) {
       <title>{shareTitle}</title>
       <meta name="description" content={shareDescription} />
       <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="Vessel" />
+      <meta property="og:site_name" content="VesselJS" />
       <meta property="og:url" content="https://vesseljs.com/" />
       <meta property="og:title" content={shareTitle} />
       <meta property="og:description" content={shareDescription} />

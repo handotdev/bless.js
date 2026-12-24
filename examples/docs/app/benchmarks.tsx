@@ -1,6 +1,6 @@
 import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
-const columns = ["Vessel on Blood", "Vessel on Node.js", "Next.js 16.5.3"]
+const columns = ["VesselJS on Blood", "VesselJS on Node.js", "Next.js 16.5.3"]
 const logos = ["blood", "node", "next"]
 const measurements: Record<string, [string, number]> = {
   build: ["100 pages with type checks", 3],
@@ -104,7 +104,7 @@ export function Benchmarks({
       </div>
       <div className="method">
         <span>
-          Both Vessel configurations use Node.js to render React.
+          Both VesselJS configurations use Node.js to render React.
           <br />
           Edit to paint uses a preview build with 50 saves per engine.
         </span>

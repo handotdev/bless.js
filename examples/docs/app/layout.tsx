@@ -65,7 +65,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <aside className="madeWith">
           <Mark />
           <span>
-            Made with <strong>Vessel</strong>
+            Made with <strong>VesselJS</strong>
           </span>
         </aside>
       </div>
