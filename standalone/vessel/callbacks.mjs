@@ -17,12 +17,13 @@ export function directCalls(bridge,read,clock,dispatch){
     let code=replace(bridge['requests.c'],/static JSValue request_headers\([^]*?(?=void submit_request\()/,read('dispatch.c'))
     code=replace(code,/    JSValue pairs=request_headers\([^]*?    invoke\(e,e->dispatch,6,args\);/,`    struct vessel_field fields_in[VESSEL_MAX_FIELDS];
     int count=request_fields(fields+2,r,fields_in);
-    if (count<0) { free(r); reply(m->key,DROP,NULL); return; }
+    if (count<0) { free(r); reply(m->key,DROP,NULL,0); return; }
+    r->input_charge=m->input_charge; m->input_charge=0;
     r->next=e->requests; e->requests=r; ++e->pending;
     e->executing=0;
     int rc=vessel_dispatch(ctx,e->dispatch,r->id,r->route,method,target,fields_in,(size_t)count,
         m->bytes.data+m->head_len+1,m->bytes.size-m->head_len-1);
-    end_db_setup(e);
+    end_db_turn(e);
     if (rc<0) report_error(ctx,"JavaScript callback");`)
     bridge['requests.c']=code
   }

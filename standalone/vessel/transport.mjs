@@ -20,7 +20,7 @@ export function transport(variant,code,bridge,read,recipe){
       '    fn release()')
   }
   if(has('file')){
-    asset=replace(asset,/pub fn next_block\([^]*?(?=\/\/ Match the renderer)/,read('file.blood')+'\n')
+    asset=replace(asset,/pub fn next_block\([^]*?(?=\/\/ Both kinds of reply)/,read('file.blood')+'\n')
     asset=replace(asset,'        if !next_block(mut c) { return false }\n','')
     server=replace(server,'c.phase != WAIT && c.to_client.len() > 0','c.phase != WAIT && (c.to_client.len() > 0 || c.asset != 0)')
     server=replace(server,/        if c.asset != 0 \{\n            if !next_block[^]*?            continue\n        \}\n/,'')
@@ -31,7 +31,7 @@ export function transport(variant,code,bridge,read,recipe){
       '        } else if c.to_client.len() > 0 {\n            if !send(')
   }
   if(has('reply')){
-    server=replace(server,/    let n = Embedded.length\(\)[^]*?(?=    c.deadline = now)/,read('reply.blood'))
+    server=replace(server,/    c.to_client.resize\(n, 0\)[^]*?(?=    c.deadline = now)/,read('reply.blood'))
   }
   if(has('path')){
     code['routes.blood']=replace(code['routes.blood'],'pub fn pathname(target: str)',
@@ -40,13 +40,9 @@ export function transport(variant,code,bridge,read,recipe){
     http=replace(http,'    send.push_bytes(bytes[0..last])\n    send.push_str(" HTTP/1.1\\r\\n")',
       '    let forward = req.id != "__assets" && req.id != "__public"\n'+
       '    if forward { send.push_bytes(bytes[0..last]); send.push_str(" HTTP/1.1\\r\\n") }')
-    http=replace(http,'equal(name, "accept-encoding") && routes.files.contains_str(req.path)',
-      '!forward && equal(name, "accept-encoding")')
     http=replace(http,'if copy { send.push_bytes','if forward && copy { send.push_bytes')
     http=replace(http,'    if req.close { send.push_str','    if !forward { return req }\n    if req.close { send.push_str')
     code['http.blood']=http
-    asset=replace(asset,'    let value = std.bytes.to_str(raw) ?? ""',
-      '    if std.bytes.find_byte2(raw, 0, raw.len, \'g\', \'G\') == raw.len { return false }\n    let value = std.bytes.to_str(raw) ?? ""')
   }
   if(has('head')){
     asset=replace(asset,'    media: str,\n    cache: str,','    identity: str,\n    encoded: str,')
@@ -58,6 +54,7 @@ export function transport(variant,code,bridge,read,recipe){
     asset=replace(asset,/    c.to_client.push_str\("HTTP\/1\.1 200 OK[^]*?(?=    if !c.request.head_only)/,
       '    if compressed { c.to_client.push_str(file.encoded) }\n'+
       '    else { c.to_client.push_str(file.identity) }\n'+
+      '    c.to_client.push_str("X-Vessel-Request-Id: ${c.request_id}\\r\\n")\n'+
       '    if c.request.close { c.to_client.push_str("Connection: close\\r\\n") }\n'+
       '    c.to_client.push_str("\\r\\n")\n'+
       '    let item = if compressed { file.zipped } else { file.raw }\n')

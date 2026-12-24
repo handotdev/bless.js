@@ -1,4 +1,3 @@
-    let n = Embedded.length()
     let result = Embedded.write_reply(c.browser)
     if result < 0 || result.to_u64() > n { return false }
     if result.to_u64() < n {

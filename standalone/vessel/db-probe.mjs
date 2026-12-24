@@ -14,8 +14,8 @@ export function diagnostics(bridge){
     const double duration=monotonic_ms()-started;
     if (rc!=SQLITE_OK || duration>75) {
         const int extended=sqlite3_extended_errcode(conn);
-        fprintf(stderr,"sql-probe op=exec status=%d extended=%d setup=%d before=%d after=%d transaction=%d bytes=%zu elapsed=%.3f\n",
-            rc,extended,e->opening_db,prior,sqlite3_get_autocommit(conn),
+        fprintf(stderr,"sql-probe op=exec status=%d extended=%d before=%d after=%d transaction=%d bytes=%zu elapsed=%.3f\n",
+            rc,extended,prior,sqlite3_get_autocommit(conn),
             sqlite3_txn_state(conn,NULL),strlen(sql),duration);
     }`)
   bridge['database.c']=replace(bridge['database.c'],'    if (JS_HasException(ctx)) return JS_EXCEPTION;',String.raw`    fprintf(stderr,"sql-probe op=error status=%d\n",code);

@@ -27,8 +27,11 @@ export function hex(bytes) {
 // additional await. Never retain a request or a loader result here.
 const modules=`    let entry = imported.get(route.id)
     if (!entry) {
-      entry = {loading: modules[route.id](), ready: undefined}
+      entry = {loading: Promise.resolve(modules[route.id]()), ready: undefined}
       imported.set(route.id, entry)
+      entry.loading.catch(() => {
+        if (imported.get(route.id) === entry) imported.delete(route.id)
+      })
     }
     const components = entry.ready ?? (entry.ready = await entry.loading)`
 
@@ -58,7 +61,8 @@ function fromTransport(pairs) {
   let cookie
   for (const [key, value] of pairs) {
     const name = key.toLowerCase()
-    if (skip.has(name) || name.startsWith('x-bless-')) continue
+    if (skip.has(name) || name.startsWith('x-bless-') || name === 'forwarded' ||
+        name === 'x-real-ip' || name.startsWith('x-forwarded-')) continue
     if (name === 'cookie') cookie = cookie === undefined ? value : cookie + '; ' + value
     else headers.append(name, value)
   }

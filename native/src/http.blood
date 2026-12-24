@@ -1,6 +1,7 @@
 namespace bless
 
 pub const HEAD_LIMIT: u64 = 16384
+pub const TARGET_LIMIT: u64 = 8192
 pub const BODY_LIMIT: u64 = 1048576
 
 @derive(Copy)
@@ -69,6 +70,100 @@ priv fn trim_field(value: [u8]) -> [u8] from { value } {
     value[start..end]
 }
 
+// Support DNS names, IPv4 literals and bracketed IPv6. Validate on the
+// listener so rejected authorities never reach a file or the JS adapter.
+priv fn ipv6(bytes: [u8]) -> bool {
+    if bytes.len < 2 || bytes.len > 39 { return false }
+    let groups: u64 = 0
+    let shortened = false
+    let i: u64 = 0
+    if bytes[0] == ':' {
+        if bytes[1] != ':' { return false }
+        shortened = true
+        i = 2
+    }
+    while i < bytes.len {
+        let start = i
+        while i < bytes.len && hex_digit(bytes[i]) < 16 { i += 1 }
+        if start == i || i - start > 4 { return false }
+        groups += 1
+        if i == bytes.len { break }
+        if bytes[i] != ':' || i + 1 == bytes.len { return false }
+        i += 1
+        if bytes[i] == ':' {
+            if shortened { return false }
+            shortened = true
+            i += 1
+        }
+    }
+    if shortened { groups < 8 } else { groups == 8 }
+}
+
+priv fn authority(raw: [u8]) -> bool {
+    if raw.len == 0 || raw.len > 260 { return false }
+    let i: u64 = 0
+    if raw[0] == '[' {
+        let end = std.bytes.find_byte(raw, 1, raw.len, ']')
+        if end == raw.len || !ipv6(raw[1..end]) { return false }
+        i = end + 1
+    } else {
+        let label: u64 = 0
+        while i < raw.len && raw[i] != ':' {
+            let b = raw[i]
+            if b == '.' {
+                if label == 0 || raw[i - 1] == '-' { return false }
+                label = 0
+            } else {
+                if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') ||
+                    (b >= '0' && b <= '9') || b == '_' || (b == '-' && label > 0)) { return false }
+                label += 1
+                if label > 63 { return false }
+            }
+            i += 1
+        }
+        if i == 0 || raw[i - 1] == '-' || i > 254 || (i == 254 && label > 0) { return false }
+    }
+    if i == raw.len { return true }
+    if raw[i] != ':' || i + 1 == raw.len || raw.len - i > 6 { return false }
+    let port = decimal(raw[i + 1..raw.len]) ?? 65536
+    port <= 65535
+}
+
+// Accept only explicit gzip with a valid nonzero quality. Both static and
+// dynamic replies use this decision. No wildcard or unrecognized parameters
+// can turn an explicit zero quality into permission to compress.
+priv fn positive_quality(q: [u8]) -> bool {
+    if q.len == 0 || q.len > 5 || (q[0] != '1' && q[0] != '0') { return false }
+    if q.len == 1 { return q[0] == '1' }
+    if q[1] != '.' { return false }
+    let accept = q[0] == '1'
+    for i in 2..q.len {
+        if q[i] < '0' || q[i] > '9' { return false }
+        if q[i] != '0' {
+            if q[0] == '1' { return false }
+            accept = true
+        }
+    }
+    accept
+}
+
+pub fn accepts_gzip(raw: [u8]) -> bool {
+    if std.bytes.find_byte2(raw, 0, raw.len, 'g', 'G') == raw.len { return false }
+    let at: u64 = 0
+    while at < raw.len {
+        let end = std.bytes.find_byte(raw, at, raw.len, ',')
+        let semicolon = std.bytes.find_byte(raw, at, end, ';')
+        if equal(trim_field(raw[at..semicolon]), "gzip") {
+            if semicolon == end { return true }
+            let eq = std.bytes.find_byte(raw, semicolon + 1, end, '=')
+            return eq < end && equal(trim_field(raw[semicolon + 1..eq]), "q") &&
+                positive_quality(trim_field(raw[eq + 1..end]))
+        }
+        at = end + 1
+    }
+    false
+}
+
 // Accept origin-form only. Never trust incoming forwarding metadata. Rebuild
 // the header and strip hop-by-hop framing before it crosses into Node.
 pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> RequestHead fails { Refusal } {
@@ -82,8 +177,10 @@ pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> R
     let legacy = std.bytes.eq(version, "HTTP/1.0")
     if !legacy && !std.bytes.eq(version, "HTTP/1.1") { fail Refusal { status: 400 } }
     let method = bytes[0..first]
+    if method.len > 16 { fail Refusal { status: 501 } }
     if equal(method, "CONNECT") || equal(method, "TRACE") { fail Refusal { status: 405 } }
     let target = bytes[first + 1..last]
+    if target.len > TARGET_LIMIT { fail Refusal { status: 414 } }
     if !check_value(target) || std.bytes.find_byte2(target, 0, target.len, '#', '\t') < target.len { fail Refusal { status: 400 } }
     let path = pathname(std.bytes.to_str(target) ?? "")
     if path.is_empty() { fail Refusal { status: 400 } }
@@ -110,7 +207,7 @@ pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> R
         let value = trim_field(bytes[colon + 1..stop])
         let copy = true
         if equal(name, "host") {
-            if host || value.len == 0 { fail Refusal { status: 400 } }
+            if host || !authority(value) { fail Refusal { status: 400 } }
             host = true
         } else if equal(name, "content-length") {
             if length || req.chunked { fail Refusal { status: 400 } }
@@ -126,15 +223,17 @@ pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> R
             if equal(value, "close") { req.close = true }
             else if !equal(value, "keep-alive") { fail Refusal { status: 400 } }
             copy = false
-        } else if equal(name, "accept-encoding") && routes.files.contains_str(req.path) {
+        } else if equal(name, "accept-encoding") {
             req.gzip = req.gzip || accepts_gzip(value)
         } else if equal(name, "expect") {
-            if !equal(value, "100-continue") { fail Refusal { status: 417 } }
+            if legacy || req.expect || !equal(value, "100-continue") { fail Refusal { status: 417 } }
             req.expect = true
             copy = false
         } else if equal(name, "upgrade") || equal(name, "trailer") {
             fail Refusal { status: 400 }
         } else if (name.len >= 8 && equal(name[0..8], "x-bless-")) ||
+                  (name.len >= 12 && equal(name[0..12], "x-forwarded-")) || equal(name, "forwarded") ||
+                  equal(name, "x-real-ip") || equal(name, "x-vessel-request-id") || equal(name, "proxy-authorization") ||
                   equal(name, "keep-alive") || equal(name, "proxy-connection") || equal(name, "te") {
             copy = false
         }
@@ -142,13 +241,28 @@ pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> R
         at = stop + 2
     }
     if !host && !legacy { fail Refusal { status: 400 } }
+    if req.read && (req.chunked || req.body_len > 0) { fail Refusal { status: 400 } }
     if req.id == "" { fail Refusal { status: 404 } }
     if req.close { send.push_str("Connection: close\r\n") }
+    if req.gzip { send.push_str("X-Bless-Gzip: 1\r\n") }
+    if legacy { send.push_str("X-Bless-Legacy: 1\r\n") }
     if length { send.push_str("Content-Length: "); send.push_u64(req.body_len); send.push_str("\r\n") }
     send.push_str("X-Bless-Route: ")
     send.push_str(req.id)
     send.push_str("\r\n")
     req
+}
+
+test "authority and bounded quality values" {
+    for value in ["a", "test.local:3000", "127.0.0.1", "EXAMPLE.COM.", "[::1]:65535", "[2001:db8::]", "[a:b:c:d:e:f:1:2]"] {
+        assert authority(value)
+    }
+    for value in ["", ".", "a..b", "..", "test:65536", "a:", ":90", "[]", "[1:2]", "bad/path", "[::1]foo", "[ab::1::]", "a@b"] {
+        assert !authority(value)
+    }
+    for value in ["gzip;q=bad", "gzip;foo=1", "gzip;q=1.01", "GZIP; q=0.000", "gzip; q=2", "gzip;q=0.0001"] {
+        assert !accepts_gzip(value)
+    }
 }
 
 test "framing and spoofed forwarding headers" {

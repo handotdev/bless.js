@@ -43,33 +43,12 @@ pub fn next_block(mut c: Connection) -> bool needs { Embedded } {
     true
 }
 
-// Match the renderer's explicit gzip negotiation, including q=0.
-pub fn accepts_gzip(raw: [u8]) -> bool {
-    let value = std.bytes.to_str(raw) ?? ""
-    for coding in value.split(",") {
-        let parts = std.text.ascii_lower_str(coding).split(";")
-        if parts[0].trim() == "gzip" {
-            let accept = true
-            for i in 1..parts.len() {
-                let pair = parts[i].split("=")
-                if pair.len() == 2 && pair[0].trim() == "q" {
-                    let q = pair[1].trim()
-                    if q == "0" || (q.starts_with("0.") && q.replace("0", "") == ".") {
-                        accept = false
-                    }
-                }
-            }
-            if accept { return true }
-        }
-    }
-    false
-}
-
+// Both kinds of reply use the gzip decision from request_head.
 pub fn direct(routes: Routes, mut c: Connection) -> bool needs { Embedded } {
     if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
     let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
     let compressed = file.zipped > 0 && c.request.gzip
-    c.to_client.push_str("HTTP/1.1 200 OK\r\nX-Bless-Engine: standalone\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ")
+    c.to_client.push_str("HTTP/1.1 200 OK\r\nX-Vessel-Request-Id: ${c.request_id}\r\nX-Bless-Engine: standalone\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ")
     c.to_client.push_str(file.media)
     c.to_client.push_str("\r\nCache-Control: ")
     c.to_client.push_str(file.cache)

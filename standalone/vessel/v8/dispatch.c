@@ -13,9 +13,10 @@ static int request_fields(char *at,struct request *r,struct vessel_field *fields
         if (!strcasecmp(at,"x-bless-route")) {
             snprintf(r->route,sizeof r->route,"%s",colon);
         } else if (!strcasecmp(at,"connection")) r->close=true;
+        else if (!strcasecmp(at,"x-bless-gzip")) r->gzip=true;
+        else if (!strcasecmp(at,"x-bless-legacy")) r->legacy=true;
         else {
             if (count>=VESSEL_MAX_FIELDS) return -1;
-            if (!strcasecmp(at,"accept-encoding") && gzip_accepted(colon)) r->gzip=true;
             fields[count++]=(struct vessel_field){at,colon};
         }
         at=stop+2;

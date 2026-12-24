@@ -10,8 +10,12 @@ pub const CLOSING: u8 = 5
 pub const READABLE: u8 = 1
 pub const WRITABLE: u8 = 2
 pub const DEADLINE: u64 = 10000000000
+pub const TOTAL_LIMIT: u64 = 60000000000
 pub const SLAB: u64 = 32768
 pub const CLIENT_LIMIT: u64 = 256
+// Correspond to UPLOADS and RESPONSES in engine.h. The queue owns INPUTS.
+priv const UPLOAD_POOL: u64 = 0
+priv const RESPONSE_POOL: u64 = 2
 
 pub struct Connection {
     key: u64,
@@ -19,6 +23,12 @@ pub struct Connection {
     front_watch: u8 = 0,
     phase: u8 = REQUEST,
     deadline: u64,
+    started: u64 = 0,
+    request_id: u64 = 0,
+    status: u64 = 0,
+    outcome: u64 = 0,
+    upload_charge: u64 = 0,
+    response_charge: u64 = 0,
     scan: u64 = 0,
     request: RequestHead = RequestHead {},
     asset: u64 = 0,
@@ -75,7 +85,40 @@ pub fn release(fd: i32) needs { std.sys.Net } {
     }
 }
 
-pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net, Embedded } {
+priv fn release_upload(mut c: Connection) needs { Embedded } {
+    if c.upload_charge == 0 { return }
+    Embedded.unreserve(UPLOAD_POOL, c.upload_charge)
+    c.upload_charge = 0
+    if c.body.cap() > SLAB * 2 { c.body = std.bytes.Bytes.new() }
+    if c.phase == UPLOAD && c.inbuf.cap() > SLAB * 2 {
+        // A small pipelined request may already follow a large POST.
+        let rest = std.bytes.Bytes.new()
+        rest.push_bytes(c.inbuf)
+        c.inbuf = move rest
+    }
+}
+
+priv fn release_response(mut c: Connection) needs { Embedded } {
+    if c.response_charge == 0 { return }
+    Embedded.unreserve(RESPONSE_POOL, c.response_charge)
+    c.response_charge = 0
+    if c.to_client.cap() > SLAB * 2 { c.to_client = std.bytes.Bytes.new() }
+}
+
+// One event at terminal delivery or connection cleanup. A keep-alive
+// socket can carry many IDs. No request metadata is read from a client.
+priv fn complete_exchange(mut c: Connection) needs { Embedded, std.sys.Clock } {
+    release_upload(mut c)
+    release_response(mut c)
+    if c.request_id != 0 {
+        Embedded.complete(c.request_id, c.status, c.outcome, (std.sys.Clock.now() - c.started) / 1000)
+        c.request_id = 0
+    }
+}
+
+pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net, Embedded, std.sys.Clock } {
+    if c.outcome == 0 { c.outcome = 1 }
+    complete_exchange(mut c)
     if c.pending { Embedded.cancel(c.worker, c.key) }
     if c.front_watch != 0 { std.sys.Poll.deregister(mut p, c.browser) ?? () }
     release(c.browser)
@@ -116,6 +159,8 @@ priv fn reason(status: u16) -> str {
     if status == 405 { return "Method Not Allowed" }
     if status == 408 { return "Request Timeout" }
     if status == 413 { return "Content Too Large" }
+    if status == 414 { return "URI Too Long" }
+    if status == 501 { return "Not Implemented" }
     if status == 417 { return "Expectation Failed" }
     if status == 431 { return "Request Header Fields Too Large" }
     if status == 502 { return "Bad Gateway" }
@@ -125,17 +170,21 @@ priv fn reason(status: u16) -> str {
 }
 
 pub fn refuse(mut c: Connection, status: u16) {
+    c.status = status.to_u64()
+    c.outcome = if status == 408 || status == 504 { 2 } else if status == 503 { 3 } else { 4 }
     let title = "$status ${reason(status)}"
     let html = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>$title</title><main><h1>$title</h1><a href=\"/\">Home</a></main>"
     c.to_client.clear()
-    c.to_client.push_str("HTTP/1.1 $title\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Bless-Engine: standalone\r\nConnection: close\r\nContent-Length: ${html.len()}\r\n\r\n")
+    if status == 503 { c.to_client.push_str("HTTP/1.1 $title\r\nRetry-After: 1\r\n") }
+    else { c.to_client.push_str("HTTP/1.1 $title\r\n") }
+    c.to_client.push_str("X-Vessel-Request-Id: ${c.request_id}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Bless-Engine: standalone\r\nConnection: close\r\nContent-Length: ${html.len()}\r\n\r\n")
     if !c.request.head_only && !std.bytes.starts_with(c.inbuf, "HEAD ") { c.to_client.push_str(html) }
     c.phase = CLOSING
     c.sent = 0
 }
 
 priv fn begin_request(mut runtime: Runtime, mut c: Connection)
-        needs { std.sys.Clock } fails { Refusal } {
+        needs { std.sys.Clock, Embedded } fails { Refusal } {
     let n = c.inbuf.len()
     let end = header_end(c.inbuf, c.scan)
     if end == 0 {
@@ -149,6 +198,13 @@ priv fn begin_request(mut runtime: Runtime, mut c: Connection)
     c.inbuf.consume(end)
     c.phase = UPLOAD
     c.scan = 0
+    // Reserve the whole declared size before acknowledging Expect. An
+    // unknown chunked size needs the full per-request body allowance.
+    let charge = if c.request.chunked { BODY_LIMIT } else { c.request.body_len }
+    if charge > 0 {
+        if Embedded.reserve(UPLOAD_POOL, charge) != 0 { fail Refusal { status: 503 } }
+        c.upload_charge = charge
+    }
     if c.request.expect && (c.request.chunked || c.request.body_len > c.inbuf.len()) {
         c.to_client.push_str("HTTP/1.1 100 Continue\r\n\r\n")
     }
@@ -170,7 +226,7 @@ priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
 
 priv fn dispatch(mut runtime: Runtime, mut c: Connection)
         needs { std.sys.Clock, Embedded } fails { Refusal } {
-    if direct(runtime.routes, mut c) { return }
+    if direct(runtime.routes, mut c) { c.status = 200; return }
     if c.request.id == "__assets" || c.request.id == "__public" { fail Refusal { status: 405 } }
     // Each request has one owner until its last byte or disconnect. Public
     // loader data can be shared without pinning rendering to one thread.
@@ -179,14 +235,15 @@ priv fn dispatch(mut runtime: Runtime, mut c: Connection)
         runtime.next = (runtime.next + 1) % runtime.workers
     }
     let result = if c.request.chunked {
-        Embedded.submit(c.worker, c.key, c.route_ns, c.outbound, c.body)
+        Embedded.submit(c.worker, c.key, c.request_id, c.route_ns, c.outbound, c.body)
     } else {
-        Embedded.submit(c.worker, c.key, c.route_ns, c.outbound, c.inbuf.view_range(0, c.request.body_len))
+        Embedded.submit(c.worker, c.key, c.request_id, c.route_ns, c.outbound, c.inbuf.view_range(0, c.request.body_len))
     }
     if result != 0 { fail Refusal { status: 503 } }
     c.outbound.clear()
     if c.request.chunked { c.body.clear() }
     else if c.request.body_len > 0 { c.inbuf.consume(c.request.body_len) }
+    release_upload(mut c)
     c.phase = WAIT
     c.pending = true
     c.deadline = std.sys.Clock.now() + DEADLINE
@@ -196,8 +253,26 @@ priv fn dispatch(mut runtime: Runtime, mut c: Connection)
 // message belongs to one live key. Never reuse it after dropping a connection.
 pub fn accept_reply(mut c: Connection, now: u64) -> bool needs { Embedded } {
     let kind = Embedded.kind()
-    if c.phase != WAIT || kind < 1 { return false }
+    if c.phase != WAIT { return false }
+    if kind < 1 {
+        if c.committed { c.outcome = 6; return false }
+        refuse(mut c, 503)
+        return true
+    }
+    c.status = Embedded.status()
+    if c.status == 503 { c.outcome = 3 }
+    if c.status == 504 { c.outcome = 2 }
     let n = Embedded.length()
+    // Reserve before the first write, including the direct write path.
+    // A short write can require retaining this whole slice until writable.
+    if n > SLAB {
+        if Embedded.reserve(RESPONSE_POOL, n) != 0 {
+            if c.committed { c.outcome = 3; return false }
+            refuse(mut c, 503)
+            return true
+        }
+        c.response_charge = n
+    }
     c.to_client.resize(n, 0)
     if Embedded.take(mut c.to_client.slice_mut(0, n)) != 0 { return false }
     c.deadline = now + DEADLINE
@@ -209,6 +284,9 @@ pub fn accept_reply(mut c: Connection, now: u64) -> bool needs { Embedded } {
 priv fn new_cycle(mut c: Connection, now: u64) {
     c.phase = REQUEST
     c.committed = false
+    c.status = 0
+    c.outcome = 0
+    c.started = 0
     c.deadline = now + DEADLINE
     c.scan = 0
     c.request = RequestHead {}
@@ -231,8 +309,9 @@ pub fn advance(mut runtime: Runtime, mut c: Connection)
             if !send(c.browser, mut c.to_client, mut c.sent) { return false }
             if c.to_client.len() > 0 { return true }
         }
-        if c.phase == CLOSING { return false }
+        if c.phase == CLOSING { complete_exchange(mut c); return false }
         if c.phase == STREAM {
+            release_response(mut c)
             c.committed = true
             c.phase = WAIT
             Embedded.drain(c.worker, c.key)
@@ -244,11 +323,16 @@ pub fn advance(mut runtime: Runtime, mut c: Connection)
             continue
         }
         if c.phase == COMPLETE {
+            complete_exchange(mut c)
             if c.request.close || runtime.draining { return false }
             new_cycle(mut c, std.sys.Clock.now())
         }
         if c.phase == REQUEST {
             if c.inbuf.len() == 0 { return !runtime.draining }
+            if c.request_id == 0 {
+                c.request_id = Embedded.request_id()
+                c.started = std.sys.Clock.now()
+            }
             try { begin_request(mut runtime, mut c)?; () } catch { err => refuse(mut c, err.status) }
             if c.phase == REQUEST { return true }
         }
@@ -281,6 +365,7 @@ pub fn handle_event(mut runtime: Runtime, mut c: Connection, ev: std.sys.PollEve
 pub fn timeout(mut c: Connection) needs { std.sys.Net } {
     // WAIT also covers the gap between chunks. Once the client has a status
     // line, close a stalled response without starting another one.
+    c.outcome = 2
     if c.committed || c.sent > 0 { return }
     if c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
         let status: u16 = if c.phase == WAIT { 504 } else { 408 }

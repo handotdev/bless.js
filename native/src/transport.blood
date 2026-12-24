@@ -152,6 +152,8 @@ priv fn reason(status: u16) -> str {
     if status == 405 { return "Method Not Allowed" }
     if status == 408 { return "Request Timeout" }
     if status == 413 { return "Content Too Large" }
+    if status == 414 { return "URI Too Long" }
+    if status == 501 { return "Not Implemented" }
     if status == 417 { return "Expectation Failed" }
     if status == 431 { return "Request Header Fields Too Large" }
     if status == 502 { return "Bad Gateway" }

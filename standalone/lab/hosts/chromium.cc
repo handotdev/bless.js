@@ -270,6 +270,11 @@ bool JS_IsObject(JSValue v){return ordinary(v) && v->object;}
 bool JS_IsFunction(JSContext *,JSValue v){return ordinary(v) && v->function;}
 bool JS_HasException(JSContext *c){return c->error!=JS_UNDEFINED;}
 JSValue JS_GetException(JSContext *c){return std::exchange(c->error,JS_UNDEFINED);}
+JSValue JS_Throw(JSContext *c,JSValue error){
+    JS_FreeValue(c,c->error);
+    c->error=error;
+    return JS_EXCEPTION;
+}
 extern "C" JSValue lab_raise(JSContext *c,const char *type,const char *message){
     HandleScope handles(c->vm);
     const auto why=text(c,message);

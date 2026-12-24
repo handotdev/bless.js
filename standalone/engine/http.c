@@ -43,7 +43,9 @@ static bool transport(const char *name) {
     return !strcasecmp(name,"connection") || !strcasecmp(name,"keep-alive") ||
         !strcasecmp(name,"content-length") || !strcasecmp(name,"transfer-encoding") ||
         !strcasecmp(name,"upgrade") || !strcasecmp(name,"trailer") || !strcasecmp(name,"te") ||
-        !strcasecmp(name,"x-bless-engine");
+        !strcasecmp(name,"x-bless-engine") || !strcasecmp(name,"x-vessel-request-id") ||
+        !strcasecmp(name,"proxy-connection") || !strcasecmp(name,"proxy-authorization") ||
+        !strcasecmp(name,"proxy-authenticate");
 }
 bool headers(JSContext *ctx, struct buffer *b, JSValueConst pairs, bool outbound) {
     int64_t len;

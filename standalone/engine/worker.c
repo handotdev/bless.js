@@ -64,7 +64,7 @@ static void report_error(JSContext *ctx, const char *where) {
 void invoke(struct engine *e, JSValue fn, int n, JSValue *args) {
     e->executing = 0;
     JSValue value = JS_Call(e->ctx,fn,JS_UNDEFINED,n,args);
-    end_db_setup(e);
+    end_db_turn(e);
     if (JS_IsException(value)) report_error(e->ctx, "JavaScript callback");
     JS_FreeValue(e->ctx,value);
     for (int i=0;i<n;i++) JS_FreeValue(e->ctx,args[i]);
@@ -74,7 +74,7 @@ void drain_jobs(struct engine *e) {
     for (int i=0; i<1024 && !e->interrupted && !stopping(); ++i) {
         e->executing = 0;
         int rc = JS_ExecutePendingJob(e->rt,&ctx);
-        end_db_setup(e);
+        end_db_turn(e);
         if (!rc) break;
         if (rc < 0) report_error(ctx, "JavaScript job");
         if (e->interrupted) break;
@@ -91,9 +91,12 @@ void drain_jobs(struct engine *e) {
         for (struct request *r=e->requests; r; r=r->next) {
             if (r->id!=e->executing) continue;
             struct buffer timeout={0};
-            if (!r->streaming && put(&timeout,"HTTP/1.1 504 Gateway Timeout\r\nCache-Control: no-store\r\nX-Bless-Engine: standalone\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
-                reply(r->key,CLOSING,&timeout);
-            else reply(r->key,DROP,NULL);
+            report_fault(e,r,0,4,0,0);
+            if (!r->streaming && format(&timeout,"HTTP/1.1 504 Gateway Timeout\r\nCache-Control: no-store\r\n"
+                    "X-Bless-Engine: standalone\r\nX-Vessel-Request-Id: %llu\r\nContent-Length: 0\r\n"
+                    "Connection: close\r\n\r\n",(unsigned long long)r->request_id))
+                reply(r->key,CLOSING,&timeout,504);
+            else { free(timeout.data); reply(r->key,DROP,NULL,0); }
             cancel_request(e,r->key);
             break;
         }
@@ -109,6 +112,14 @@ static NATIVE(executing) {
 static NATIVE(now) {
     (void)argv;
     return JS_NewFloat64(ctx,monotonic_ms());
+}
+static NATIVE(cwd) {
+    (void)argv;
+    char *path=getcwd(NULL,0);
+    if (!path) return JS_ThrowPlainError(ctx,"Working directory unavailable");
+    JSValue result=JS_NewString(ctx,path);
+    free(path);
+    return result;
 }
 static NATIVE(env) {
     REQUIRE(1);
@@ -196,6 +207,9 @@ static NATIVE(schedule) {
     if (!t) return JS_ThrowOutOfMemory(ctx);
     t->due = monotonic_ms()+ms;
     t->id = ++e->serial;
+#ifdef VESSEL_CONTINUATIONS
+    t->owner = vessel_context(ctx);
+#endif
     t->fn = JS_DupValue(ctx,argv[1]);
     struct timer **p = &e->first;
     while (*p && (*p)->due <= t->due) p = &(*p)->next;
@@ -205,7 +219,17 @@ static NATIVE(schedule) {
 static void pop_timer(struct engine *e, struct timer **p, bool run) {
     struct timer *t = *p;
     *p = t->next; --e->timers;
-    if (run) invoke(e,t->fn,0,NULL);
+    if (run) {
+#ifdef VESSEL_CONTINUATIONS
+        e->executing=t->owner;
+        JSValue value=vessel_timer_call(e->ctx,t->fn,t->owner);
+        end_db_turn(e);
+        if (JS_IsException(value)) report_error(e->ctx,"JavaScript timer");
+        JS_FreeValue(e->ctx,value);
+#else
+        invoke(e,t->fn,0,NULL);
+#endif
+    }
     JS_FreeValue(e->ctx,t->fn);
     free(t);
 }
@@ -223,7 +247,7 @@ static NATIVE(cancel_timer) {
 void register_function(JSContext *ctx, JSValue obj, const char *name, JSCFunction *fn, int n) {
     JS_SetPropertyStr(ctx,obj,name,JS_NewCFunction(ctx,fn,name,n));
 }
-static FILE *output_file(const char *name) {
+FILE *output_file(const char *name) {
     const char *path = getenv(name);
     if (!path || !*path) return NULL;
     int fd = open(path,O_WRONLY|O_APPEND|O_CREAT|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK,0600);
@@ -253,6 +277,21 @@ static bool bootstrap(struct engine *e) {
     e->metrics = output_file("BLESS_METRICS_FILE");
     JSValue global = JS_GetGlobalObject(ctx), obj = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx,obj,"pid",JS_NewInt32(ctx,getpid()));
+    JS_SetPropertyStr(ctx,obj,"platform",JS_NewString(ctx,
+#ifdef __APPLE__
+        "darwin"
+#else
+        "linux"
+#endif
+    ));
+    JS_SetPropertyStr(ctx,obj,"arch",JS_NewString(ctx,
+#ifdef __aarch64__
+        "arm64"
+#else
+        "x64"
+#endif
+    ));
+    register_function(ctx,obj,"cwd",cwd,0);
     JS_SetPropertyStr(ctx,obj,"tracing",JS_NewBool(ctx,!!e->trace));
     register_function(ctx,obj,"now",now,0);
     register_function(ctx,obj,"executing",executing,1);
@@ -271,7 +310,7 @@ static bool bootstrap(struct engine *e) {
     JS_SetPropertyStr(ctx,global,"__blessNative",obj);
     struct item source = item_at(PROGRAM);
     JSValue result = JS_Eval(ctx,(const char *)source.data,source.size,"app.js",JS_EVAL_TYPE_GLOBAL);
-    end_db_setup(e);
+    end_db_turn(e);
     if (JS_IsException(result)) {
         report_error(ctx,"embedded application initialization");
         JS_FreeValue(ctx,global);
@@ -293,10 +332,18 @@ static void sample(struct engine *e) {
     size_t peak;
     int stop_pending;
     size_t queued=queue_size(&peak,&stop_pending);
-    fprintf(e->metrics,"{\"time\":%lld,\"worker\":%d,\"heap\":%lld,\"allocated\":%lld,\"active\":%zu,\"queue\":%zu,\"queuePeak\":%zu,\"stopPending\":%d,\"timers\":%zu,\"fetches\":%d,\"served\":%llu,\"aborted\":%llu,\"errors\":%llu}\n",
+    fprintf(e->metrics,"{\"time\":%lld,\"worker\":%d,\"heap\":%lld,\"allocated\":%lld,\"active\":%zu,\"queue\":%zu,\"queuePeak\":%zu,\"stopPending\":%d,\"timers\":%zu,\"fetches\":%d,\"served\":%llu,\"aborted\":%llu,\"errors\":%llu,"
+        "\"faults\":%llu,\"timeouts\":%llu,\"dbBusy\":%llu,\"dbErrors\":%llu,\"dbRetries\":%llu,"
+        "\"dbRollbacks\":%llu,\"droppedEvents\":%llu,\"uploadBytes\":%llu,\"inputBytes\":%llu,"
+        "\"responseBytes\":%llu,\"capacityRefusals\":%llu}\n",
         (long long)time(NULL),e->index,(long long)usage.memory_used_size,(long long)usage.malloc_size,
         e->pending,queued,peak,stop_pending,e->timers,n,(unsigned long long)e->served,
-        (unsigned long long)e->aborted,(unsigned long long)e->errors);
+        (unsigned long long)e->aborted,(unsigned long long)e->errors,
+        (unsigned long long)e->faults,(unsigned long long)e->timeouts,(unsigned long long)e->db_busy,
+        (unsigned long long)e->db_errors,(unsigned long long)e->db_retries,
+        (unsigned long long)e->db_rollbacks,(unsigned long long)lost_events(),
+        (unsigned long long)reserved_bytes(UPLOADS),(unsigned long long)reserved_bytes(INPUTS),
+        (unsigned long long)reserved_bytes(RESPONSES),(unsigned long long)refused_reservations());
     fflush(e->metrics);
     e->sample_at = monotonic_ms()+5000;
 }

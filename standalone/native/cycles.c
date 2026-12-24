@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 extern int32_t bless_start(uint64_t);
-extern int32_t bless_submit(uint64_t, uint64_t, uint64_t, const uint8_t *, size_t, const uint8_t *, size_t);
+extern int32_t bless_submit(uint64_t, uint64_t, uint64_t, uint64_t, const uint8_t *, size_t, const uint8_t *, size_t);
 extern void bless_stop(void);
 extern uint64_t bless_pick(void), bless_length(void);
 extern int32_t bless_kind(void), bless_take(uint8_t *, size_t);
@@ -23,7 +23,7 @@ static void send_one(int worker, int key, const char *id, const char *path) {
     char head[1024];
     int n=snprintf(head,sizeof head,"GET %s HTTP/1.1\r\nHost: localhost\r\nX-Bless-Route: %s\r\n\r\n",path,id);
     assert(n>0 && n<(int)sizeof head);
-    assert(bless_submit(worker,key,512,(uint8_t *)head,n,NULL,0)==0);
+    assert(bless_submit(worker,key,key,512,(uint8_t *)head,n,NULL,0)==0);
 }
 static int receive_one(int fd) {
     struct pollfd p={.fd=fd,.events=POLLIN};

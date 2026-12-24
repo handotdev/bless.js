@@ -9,11 +9,13 @@ priv struct Server {
 }
 
 priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
-        needs { std.sys.Net, std.sys.Poll, Embedded } {
+        needs { std.sys.Net, std.sys.Poll, Embedded, std.sys.Clock } {
     for _ in 0..64 {
         let .Some(peer) = (try std.sys.Net.accept_nonblocking(listener)).ok() else { break }
         if server.clients.len() >= CLIENT_LIMIT {
-            std.sys.Net.send(peer, "HTTP/1.1 503 Service Unavailable\r\nX-Bless-Engine: standalone\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") ?? ()
+            let id = Embedded.request_id()
+            Embedded.complete(id, 503, 3, 0)
+            std.sys.Net.send(peer, "HTTP/1.1 503 Service Unavailable\r\nX-Vessel-Request-Id: $id\r\nRetry-After: 1\r\nCache-Control: no-store\r\nX-Bless-Engine: standalone\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") ?? ()
             std.sys.Net.close_quiet(move peer)
         } else {
             let key = server.serial
@@ -39,19 +41,24 @@ priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.
     }
 }
 
+priv fn timed_out(c: Connection, now: u64) -> bool {
+    now >= c.deadline || (c.request_id != 0 && now >= c.started + TOTAL_LIMIT)
+}
+
 priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
-        needs { std.sys.Poll, std.sys.Net, Embedded } {
+        needs { std.sys.Poll, std.sys.Net, Embedded, std.sys.Clock } {
     let expired: Vec<u64> = []
     for key in server.clients.keys_view() {
         if server.clients.get_view(key) is .Some(c) {
-            if shutdown || now >= c.deadline || (server.stop_after > 0 && c.phase == REQUEST) {
+            if shutdown || timed_out(c, now) || (server.stop_after > 0 && c.phase == REQUEST) {
                 expired.push(key)
             }
         }
     }
     for key in expired {
         if server.clients.remove(key) is .Some(c) {
-            if !shutdown && now >= c.deadline { timeout(mut c) }
+            if !shutdown && timed_out(c, now) { timeout(mut c) }
+            else { c.outcome = 5 }
             end_client(mut p, mut c)
         }
     }

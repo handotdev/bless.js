@@ -51,6 +51,7 @@ int JS_ExecutePendingJob(JSRuntime *,JSContext **);
 
 bool JS_HasException(JSContext *);
 JSValue JS_GetException(JSContext *);
+JSValue JS_Throw(JSContext *,JSValue);
 JSValue JS_ThrowTypeError(JSContext *,const char *,...);
 JSValue JS_ThrowRangeError(JSContext *,const char *,...);
 JSValue JS_ThrowPlainError(JSContext *,const char *,...);

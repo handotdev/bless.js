@@ -1,24 +1,16 @@
-// The V8 release predates Afterglow. Its recorded source map includes the
-// starter's files and the workspace scripts. Use those inputs for historical
-// replay only. Every other source, artifact and result comes from this checkout.
+// Replay the entire recorded source tree. The active SDK, parser, shop
+// and installer have moved on. Every artifact and evidence file is still
+// verified from this checkout, independently of the archived sources.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {constants,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {constants,copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {basename,join} from 'node:path'
+import {join} from 'node:path'
 import {artifacts,root,digest,json,targets,version} from '../standalone/vessel/shared.mjs'
 
 const [command,...args]=process.argv.slice(2)
 assert(['check','review','repack'].includes(command))
 const reference='1f370b82a142e079c89f22aed0281fefb34d31d5'
-const inputs=[
-  'package.json',
-  'packages/create-bless/package.json',
-  'packages/create-bless/bin/create-bless.mjs',
-  'packages/create-bless/template/app/page.tsx',
-  'packages/create-bless/template/public/print.svg',
-  'standalone/vessel/create.mjs'
-]
 const dir=join(artifacts,'packages')
 const {framework,generator}=json(join(dir,'manifest.json'))
 const archive=join(dir,'create-vessel-'+version+'.tgz')
@@ -38,22 +30,14 @@ try{
   if(command!=='repack'&&!existsSync(join(artifacts,'darwin-arm64/record-shop'))){
     throw Error('Full replay requires the separate executable and trace archive. See standalone/START-HERE.md. Use npm run test:checkout for a source checkout.')
   }
-  console.log('Replaying Vessel '+version+' with pre-Afterglow installer inputs from '+reference.slice(0,7))
-  const link=file=>symlinkSync(join(root,file),join(stage,file),'dir')
+  console.log('Replaying Vessel '+version+' with source tree '+reference.slice(0,7))
+  const tree=execFileSync('git',['archive','--format=tar',reference,'--','.',
+    ':(exclude)artifacts',':(exclude)evidence',':(exclude)standalone/artifacts',':(exclude)standalone/evidence'],
+    {cwd:root,maxBuffer:32*1024*1024})
+  execFileSync('tar',['-xf','-','-C',stage],{input:tree})
   mkdirSync(join(root,'.work'),{recursive:true})
-  for(const file of ['node_modules','.work','native','examples','evidence','artifacts'])link(file)
-  for(const file of ['package-lock.json','README.md','START-HERE.md'])copyFileSync(join(root,file),join(stage,file))
-  mkdirSync(join(stage,'packages'))
-  // Bench fixtures derive the checkout root from their own module URL.
-  // Copy the source files so native module resolution keeps a single root.
-  const local=['standalone/artifacts','standalone/evidence']
-  const skip=new Set([...inputs,...local,'packages/create-bless/runtime'].map(name=>join(root,name)))
-  for(const dir of ['bench','tests','tools','packages/blessjs','packages/create-bless','standalone']){
-    cpSync(join(root,dir),join(stage,dir),{
-      recursive:true,filter:file=>!skip.has(file)&&!['node_modules','.work','.git','.bless','.vessel'].includes(basename(file))
-    })
-  }
-  for(const file of local)link(file)
+  for(const file of ['node_modules','.work','evidence','artifacts','standalone/artifacts','standalone/evidence',
+      'packages/blessjs/bin/notices'])symlinkSync(join(root,file),join(stage,file),'dir')
   // The native build recorded component versions from the earlier compact
   // release. A fresh clone has its receipt but no compiled compact hosts.
   // Recreate missing metadata only inside this view. The verifier still
@@ -69,10 +53,6 @@ try{
       mkdirSync(dir,{recursive:true})
       writeFileSync(file,JSON.stringify(host)+'\n',{flag:'wx'})
     }
-  }
-  for(const file of inputs){
-    const old=execFileSync('git',['show',reference+':'+file],{cwd:root})
-    writeFileSync(join(stage,file),old,{flag:'wx'})
   }
   execFileSync(process.execPath,['standalone/vessel/'+command+'.mjs',...args],{cwd:stage,stdio:'inherit'})
   if(command==='repack')console.log('Rebuilt packages live under',join(root,'.work/standalone/vessel/packs'))

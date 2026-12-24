@@ -10,10 +10,12 @@ import { publicOrigin } from '../origin.mjs'
 import { serialize } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
 import { native } from './web-base.mjs'
+import { databaseFailure } from './db-errors.mjs'
 import { responsePayload, transportHeaders } from './web-http.mjs'
 
 const httpMethods = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']
-const skip = new Set(['connection','keep-alive','transfer-encoding','content-length','upgrade','te','trailer'])
+const skip = new Set(['connection','keep-alive','transfer-encoding','content-length','upgrade','te','trailer',
+  'proxy-connection','proxy-authorization','proxy-authenticate','x-vessel-request-id'])
 const json = 'application/json; charset=utf-8'
 const html = 'text/html; charset=utf-8'
 const advice = {
@@ -30,7 +32,8 @@ function filter(headers, incoming = false) {
   let cookie
   for (const [key, value] of headers) {
     const name = key.toLowerCase()
-    if (skip.has(name) || name.startsWith('x-bless-')) continue
+    if (skip.has(name) || name.startsWith('x-bless-') ||
+      (incoming && (name === 'forwarded' || name === 'x-real-ip' || name.startsWith('x-forwarded-')))) continue
     // Node's HTTP parser joins split Cookie lines with semicolons. A comma
     // would turn the second cookie into part of the preceding value.
     if (incoming && name === 'cookie') {
@@ -59,6 +62,12 @@ function allowed(page) {
   return result
 }
 
+// Native diagnostics accept only these category indexes and a numeric
+// SQLite result code. Never pass an arbitrary thrown value to the logger.
+const phases = ['request','modules','load','serialization','render','api','stream']
+const operations = ['none','open','wal','exec','get','all','run']
+const causes = ['exception','sqlite_busy','sqlite','deadline','cpu','capacity','transaction']
+
 class Call {
   controller = new AbortController()
   begin = native.now()
@@ -76,6 +85,12 @@ class Call {
   }
   time(key, since) {
     this.timings[key] = Math.round((native.now() - since) * 1000) / 1000
+  }
+  issue(cause, db) {
+    if (typeof native.issue === 'function') {
+      native.issue(this.id, phases.indexOf(this.phase), causes.indexOf(cause), db?.code ?? 0,
+        operations.indexOf(db?.operation ?? 'none'))
+    } else native.log('Bless · ' + this.phase + ' failed. ' + advice[this.phase])
   }
   headers(status, source, type) {
     // The common case is a page without application response headers.
@@ -120,8 +135,9 @@ class Call {
       return
     }
     const error = problemDetails(status)
-    const body = this.navigation ? JSON.stringify({error}) : problemDocument(error)
-    this.send(status, body, headers, this.navigation ? json : html)
+    const asJSON = this.api || this.navigation
+    const body = asJSON ? JSON.stringify({error}) : problemDocument(error)
+    this.send(status, body, headers, asJSON ? json : html)
   }
   abort() {
     this.done = true
@@ -154,9 +170,13 @@ class Call {
         // Delay commitment so a failing first read still becomes an HTTP 500.
         if (!this.committed) {
           native.start(this.id, status, this.headers(status, headers))
-          this.committed = true
         }
-        const ok = await new Promise(resolve => native.write(this.id, item.value, resolve))
+        const ok = await new Promise(resolve => {
+          native.write(this.id, item.value, resolve)
+          // start only stages headers. A rejected first write has put no
+          // bytes on the wire, so it can still become a normal error.
+          this.committed = true
+        })
         if (!ok) return this.abort()
       }
     } catch (error) {
@@ -194,7 +214,13 @@ export function install(manifest, modules) {
     const signal = request.signal
     const start = native.now()
     native.executing?.(call.id)
-    if (!imported.has(route.id)) imported.set(route.id, modules[route.id]())
+    if (!imported.has(route.id)) {
+      const loading = Promise.resolve(modules[route.id]())
+      imported.set(route.id, loading)
+      loading.catch(() => {
+        if (imported.get(route.id) === loading) imported.delete(route.id)
+      })
+    }
     const components = await imported.get(route.id)
     signal.throwIfAborted()
     call.time('modules', start)
@@ -276,18 +302,28 @@ export function install(manifest, modules) {
         call.deadline = native.timer(9000, () => {
           if (active.get(id) !== call) return
           active.delete(id)
+          call.issue('deadline')
           try { call.problem(504) } finally { call.abort() }
         })
-      } catch { return call.problem(503) }
+      } catch {
+        call.issue('capacity')
+        return call.problem(503, {'retry-after':'1'})
+      }
       await render(call, route, params, request)
     } catch (error) {
       if (call.done) return
-      if (error instanceof Response && !call.committed) {
-        const {status, headers} = error
-        if (status >= 300 && status < 400 && headers.has('location')) return call.send(status, null, headers)
-        return call.problem(status, headers)
-      }
-      native.log('Bless · ' + call.phase + ' failed. ' + advice[call.phase])
+      // A thrown Response can itself have invalid getters or oversized
+      // headers. Fall through to a clean error before releasing the timer.
+      try {
+        if (!call.committed && error instanceof Response) {
+          const {status, headers} = error
+          if (status >= 300 && status < 400 && headers.has('location')) return call.send(status, null, headers)
+          return call.problem(status, headers)
+        }
+      } catch { /* use only framework-owned headers below */ }
+      const db = databaseFailure(error)
+      call.issue(db ? db.busy ? 'sqlite_busy' : 'sqlite' : 'exception', db)
+      if (db?.busy) return call.problem(503, {'retry-after':'1'})
       call.problem(500)
     } finally { release(call) }
   }

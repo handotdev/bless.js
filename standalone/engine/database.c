@@ -4,36 +4,84 @@
 #include "engine.h"
 #include <limits.h>
 #include <math.h>
-#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-// Two simultaneous first opens can race while switching an empty database
-// to WAL, before SQLite's ordinary busy handler applies. Serialize only the
-// synchronous JS turn that opens a connection. Never keep this lock across
-// a pending Promise, and never retry SQL that may already have made writes.
-static pthread_mutex_t setup_lock=PTHREAD_MUTEX_INITIALIZER;
-static bool begin_db_setup(struct engine *e) {
-    if (e->opening_db) return true;
-    while (pthread_mutex_trylock(&setup_lock)) {
-        if (expired(e)) return false;
-        struct timespec pause={.tv_nsec=500000};
-        nanosleep(&pause,NULL);
-    }
-    e->opening_db=true;
-    return true;
+// A transaction on a synchronous connection must never leak into the next
+// callback on this isolate. Most turns don't touch SQLite at all.
+_Static_assert(MAX_DATABASES <= 32, "one bit per database");
+static int64_t current_request(struct engine *e) {
+#ifdef VESSEL_CONTINUATIONS
+    return vessel_context(e->ctx);
+#else
+    return e->executing;
+#endif
 }
-void end_db_setup(struct engine *e) {
-    if (e->opening_db) {
-        e->opening_db=false;
-        pthread_mutex_unlock(&setup_lock);
+#ifdef VESSEL_CONTINUATIONS
+static void checkpoint(void *opaque) {
+    end_db_turn(opaque);
+}
+#endif
+static void track_transaction(struct engine *e, int i) {
+    const uint32_t bit=1u<<i;
+    if (sqlite3_get_autocommit(e->db[i])) e->db_transactions &= ~bit;
+    else {
+        if (!e->db_transactions) {
+            e->db_owner=current_request(e);
+#ifdef VESSEL_CONTINUATIONS
+            // V8 can drain several await continuations in a single host
+            // checkpoint. Guard the next one even if no I/O takes place.
+            vessel_after_turn(e->ctx,checkpoint,e);
+#endif
+        }
+        e->db_transactions |= bit;
     }
+}
+void end_db_turn(struct engine *e) {
+    if (!e->db_transactions) return;
+    for (struct request *r=e->requests;r;r=r->next) {
+        if (r->id!=e->db_owner || r->unfinished) continue;
+        r->unfinished=true;
+        report_fault(e,r,0,6,0,0);
+    }
+    for (int i=0;i<MAX_DATABASES;++i) {
+        if (!(e->db_transactions & (1u<<i))) continue;
+        sqlite3 *db=e->db[i];
+        if (sqlite3_exec(db,"ROLLBACK",NULL,NULL,NULL)!=SQLITE_OK) {
+            // Never reuse a connection if cleanup itself failed. Keep its
+            // handle reserved so another open cannot alias a stale JS object.
+            ++e->db_errors;
+            sqlite3_close_v2(db);
+            e->db[i]=NULL;
+            e->db_timeout[i]=-1;
+        }
+        ++e->db_rollbacks;
+    }
+    e->db_transactions=0;
+    e->db_owner=0;
+}
+// A different request may already have a queued continuation. It cannot
+// join an abandoned transaction. Likewise the owner must never resume a
+// failed transaction with writes that silently run in autocommit mode.
+static bool permitted(struct engine *e) {
+    int64_t owner=current_request(e);
+    if (e->db_transactions && e->db_owner!=owner) end_db_turn(e);
+    if (!owner) return true; // worker initialization
+    for (struct request *r=e->requests;r;r=r->next)
+        if (r->id==owner) return !r->unfinished;
+    // The client went away or a deadline expired. Code that ignores its
+    // abort signal cannot resume writing through this stale continuation.
+    return false;
 }
 
 static int deadline(void *opaque) { return expired(opaque); }
-static int handle(JSContext *ctx, JSValueConst arg) {
+static int handle(JSContext *ctx, JSValueConst arg, bool cleanup) {
     struct engine *e = JS_GetContextOpaque(ctx);
+    if (!permitted(e) && !cleanup) {
+        JS_ThrowPlainError(ctx,"SQLite request ended or transaction crossed a synchronous boundary");
+        return -1;
+    }
     int32_t index;
     if (!JS_IsNumber(arg) || JS_ToInt32(ctx,&index,arg) || index<0 || index>=MAX_DATABASES || !e->db[index]) {
         JS_ThrowTypeError(ctx,"Invalid SQLite database");
@@ -43,7 +91,18 @@ static int handle(JSContext *ctx, JSValueConst arg) {
 }
 static JSValue sql_error(JSContext *ctx, int code) {
     if (JS_HasException(ctx)) return JS_EXCEPTION;
-    return JS_ThrowPlainError(ctx,"SQLite: %s",sqlite3_errstr(code));
+    struct engine *e=JS_GetContextOpaque(ctx);
+    if ((code & 255)==SQLITE_BUSY) ++e->db_busy; else ++e->db_errors;
+    const char *message=sqlite3_errstr(code);
+    JS_ThrowPlainError(ctx,"SQLite: %s",message);
+    JSValue error=JS_GetException(ctx);
+    if (JS_SetPropertyStr(ctx,error,"code",JS_NewString(ctx,"ERR_SQLITE_ERROR"))<0 ||
+        JS_SetPropertyStr(ctx,error,"errcode",JS_NewInt32(ctx,code))<0 ||
+        JS_SetPropertyStr(ctx,error,"errstr",JS_NewString(ctx,message))<0) {
+        JS_FreeValue(ctx,error);
+        return JS_EXCEPTION;
+    }
+    return JS_Throw(ctx,error);
 }
 static int open_database(const char *path, sqlite3 **db) {
     int flags=SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_NOMUTEX|SQLITE_OPEN_NOFOLLOW;
@@ -66,19 +125,20 @@ static int open_database(const char *path, sqlite3 **db) {
 static NATIVE(db_open) {
     REQUIRE(2);
     struct engine *e = JS_GetContextOpaque(ctx);
+    if (!permitted(e)) return JS_ThrowPlainError(ctx,"SQLite request ended or transaction crossed a synchronous boundary");
     int index=0;
-    while (index<MAX_DATABASES && e->db[index]) ++index;
+    while (index<MAX_DATABASES && (e->db[index] || e->db_timeout[index]<0)) ++index;
     if (index==MAX_DATABASES) return JS_ThrowRangeError(ctx,"Too many open SQLite databases");
     int32_t timeout;
     if (JS_ToInt32(ctx,&timeout,argv[1])) return JS_EXCEPTION;
     if (timeout<0 || timeout>1500) return JS_ThrowRangeError(ctx,"Use a SQLite timeout from 0 to 1500 ms");
-    if (!begin_db_setup(e)) return sql_error(ctx,SQLITE_BUSY);
     size_t n;
     const char *path=JS_ToCStringLen(ctx,&n,argv[0]);
     if (!path) return JS_EXCEPTION;
     sqlite3 *db=NULL;
     int rc = n && n==strlen(path) ? open_database(path,&db) : SQLITE_CANTOPEN;
     JS_FreeCString(ctx,path);
+    if (rc==SQLITE_OK) rc=sqlite3_extended_result_codes(db,1);
     if (rc==SQLITE_OK) rc=sqlite3_busy_timeout(db,timeout);
     if (rc==SQLITE_OK) rc=sqlite3_db_config(db,SQLITE_DBCONFIG_ENABLE_FKEY,1,NULL);
     if (rc!=SQLITE_OK) {
@@ -89,26 +149,71 @@ static NATIVE(db_open) {
     sqlite3_limit(db,SQLITE_LIMIT_LENGTH,MAX_BYTES);
     sqlite3_limit(db,SQLITE_LIMIT_SQL_LENGTH,1024*1024);
     e->db[index]=db;
+    e->db_timeout[index]=timeout;
     return JS_NewInt32(ctx,index);
 }
 static NATIVE(db_close) {
     REQUIRE(1);
     struct engine *e=JS_GetContextOpaque(ctx);
-    int index=handle(ctx,argv[0]);
+    int index=handle(ctx,argv[0],true);
     if (index<0) return JS_EXCEPTION;
     int rc=sqlite3_close_v2(e->db[index]);
     if (rc!=SQLITE_OK) return sql_error(ctx,rc);
     e->db[index]=NULL;
+    e->db_transactions &= ~(1u<<index);
     return JS_UNDEFINED;
 }
+static NATIVE(db_transaction) {
+    REQUIRE(1);
+    struct engine *e=JS_GetContextOpaque(ctx);
+    int index=handle(ctx,argv[0],true);
+    if (index<0) return JS_EXCEPTION;
+    return JS_NewBool(ctx,!sqlite3_get_autocommit(e->db[index]));
+}
+
+// A journal-mode transition can return BUSY immediately, even with SQLite's
+// busy timeout set. This one idempotent statement is the entire retry surface.
+// It is safe across independent processes. Never replay caller SQL, subqueries,
+// transactions, or a connection's existing read snapshot.
+static NATIVE(db_wal) {
+    REQUIRE(1);
+    struct engine *e=JS_GetContextOpaque(ctx);
+    int index=handle(ctx,argv[0],false);
+    if (index<0) return JS_EXCEPTION;
+    sqlite3 *db=e->db[index];
+    const int timeout=e->db_timeout[index];
+    const double until=fmin(e->wall_deadline,monotonic_ms()+timeout);
+    int rc,wait=1;
+    bool changed=false;
+    for (;;) {
+        rc=sqlite3_exec(db,"PRAGMA journal_mode=WAL",NULL,NULL,NULL);
+        if ((rc & 255)!=SQLITE_BUSY || !sqlite3_get_autocommit(db) || !timeout || expired(e)) break;
+        double left=until-monotonic_ms();
+        if (left<=wait) break;
+        struct timespec pause={.tv_nsec=wait*1000000L};
+        nanosleep(&pause,NULL);
+        left=until-monotonic_ms();
+        if (left<1 || expired(e)) break;
+        rc=sqlite3_busy_timeout(db,(int)left);
+        if (rc!=SQLITE_OK) break;
+        changed=true;
+        ++e->db_retries;
+        if (wait<16) wait*=2;
+    }
+    if (changed) sqlite3_busy_timeout(db,timeout);
+    if (rc!=SQLITE_OK) return sql_error(ctx,rc);
+    return JS_UNDEFINED;
+}
+
 static NATIVE(db_exec) {
     REQUIRE(2);
     struct engine *e=JS_GetContextOpaque(ctx);
-    int index=handle(ctx,argv[0]);
+    int index=handle(ctx,argv[0],false);
     if (index<0) return JS_EXCEPTION;
     const char *sql=JS_ToCString(ctx,argv[1]);
     if (!sql) return JS_EXCEPTION;
     int rc=sqlite3_exec(e->db[index],sql,NULL,NULL,NULL);
+    track_transaction(e,index);
     JS_FreeCString(ctx,sql);
     if (rc!=SQLITE_OK) return sql_error(ctx,rc);
     return JS_UNDEFINED;
@@ -206,7 +311,7 @@ static JSValue results(JSContext *ctx, sqlite3_stmt *stmt, sqlite3 *db, const ch
 static NATIVE(db_query) {
     REQUIRE(4);
     struct engine *e=JS_GetContextOpaque(ctx);
-    int index=handle(ctx,argv[0]);
+    int index=handle(ctx,argv[0],false);
     if (index<0) return JS_EXCEPTION;
     int64_t n;
     if (!JS_IsArray(argv[2]) || JS_GetLength(ctx,argv[2],&n) || n<0 || n>32766)
@@ -228,6 +333,7 @@ static NATIVE(db_query) {
     }
     JSValue output=rc==SQLITE_OK ? results(ctx,stmt,db,mode) : sql_error(ctx,rc);
     sqlite3_finalize(stmt);
+    track_transaction(e,index);
     JS_FreeCString(ctx,mode);
     return output;
 }
@@ -235,5 +341,7 @@ void register_database(JSContext *ctx, JSValue obj) {
     register_function(ctx,obj,"dbOpen",db_open,2);
     register_function(ctx,obj,"dbClose",db_close,1);
     register_function(ctx,obj,"dbExec",db_exec,2);
+    register_function(ctx,obj,"dbWal",db_wal,1);
+    register_function(ctx,obj,"dbTransaction",db_transaction,1);
     register_function(ctx,obj,"dbQuery",db_query,4);
 }
