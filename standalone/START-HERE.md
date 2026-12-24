@@ -6,7 +6,7 @@ Blood accepts HTTP requests, matches routes and serves assets. An embedded V8 en
 
 **The biggest limit is package compatibility.** Standalone supports a subset of Node APIs. Use the regular renderer for arbitrary filesystem access, native add-ons or dynamic imports the compiler cannot resolve. Use these experimental binaries with trusted local apps. Public Internet exposure has not been validated.
 
-[Local website](examples/website/README.md) · [Compatibility](COMPATIBILITY.md) · [Performance](frameworks/results.html) · [Production results](production/README.md) · [Operations](production/OPERATIONS.md) · [Installer checksums](production/packages/SHA256SUMS)
+[Local website](examples/website/README.md) · [Compatibility](COMPATIBILITY.md) · [Performance](production/STORE.md) · [Production results](production/RESULTS.md) · [Operations](production/OPERATIONS.md) · [Installer checksums](production/packages/SHA256SUMS)
 
 ## Build a shop from a fresh clone
 
@@ -69,13 +69,13 @@ Edit `app/page.tsx` and inspect [how the store works](vessel/Shop.md). After sto
 
 ## Copy just the executable
 
-For the current release, build from your app directory with `npm run build -- --standalone --target linux-arm64`, substituting the desired target. Copy the resulting file under `dist/`. The folder links in the table point to the optional alpha.1 archive. The table describes the tested systems. The Linux runs used a Docker Desktop VM on the same Mac.
+For the current release, build from your app directory with `npm run build -- --standalone --target linux-arm64`, substituting the desired target. Copy the resulting file under `dist/`. The table lists the supported build targets. For the optional alpha.1 archive, look under `standalone/artifacts/vessel/<target>/` and verify the [archived checksums](artifacts/vessel/SHA256SUMS). The Linux tests used a Docker Desktop VM on the same Mac.
 
-| Folder | Run environment | System requirements |
+| Target | Run environment | System requirements |
 | --- | --- | --- |
-| [darwin-arm64](artifacts/vessel/darwin-arm64/) | Apple M4 Pro, macOS 26.6.2. Restricted local process on a developer machine. | Mach-O targets macOS 15.0. System libc++, libSystem, zlib, CoreFoundation, Security and SystemConfiguration. Ad hoc signature. |
-| [linux-arm64](artifacts/vessel/linux-arm64/) | Native arm64 Linux guest with a minimal read-only filesystem. | 64-bit glibc, loader `/lib/ld-linux-aarch64.so.1` and the libraries below. |
-| [linux-x64](artifacts/vessel/linux-x64/) | x86-64 Linux under Rosetta, same isolation. Native x86-64 hardware remains untested. | 64-bit glibc, loader `/lib64/ld-linux-x86-64.so.2` and the libraries below. |
+| `darwin-arm64` | Apple M4 Pro, macOS 26.6.2. Restricted local process on a developer machine. | Mach-O targets macOS 15.0. System libc++, libSystem, zlib, CoreFoundation, Security and SystemConfiguration. Ad hoc signature. |
+| `linux-arm64` | Native arm64 Linux guest with a minimal read-only filesystem. | 64-bit glibc, loader `/lib/ld-linux-aarch64.so.1` and the libraries below. |
+| `linux-x64` | x86-64 Linux under Rosetta, same isolation. Native x86-64 hardware remains untested. | 64-bit glibc, loader `/lib64/ld-linux-x86-64.so.2` and the libraries below. |
 
 Both Linux targets require libc, libm, libz, libstdc++ and libgcc_s. Their highest imported symbol versions include `GLIBC_2.34`, `GLIBCXX_3.4.30`, `GCC_4.2.0` and `ZLIB_1.2.3.4`. The test used Debian bookworm libraries and a readable `/proc/self/exe`. An Alpine musl installation alone is insufficient. The [file audit](production/evidence/abi.json) lists the exact imports. The Mac sandbox limits process and file access on a machine with Node installed. The strongest isolation evidence comes from the two Linux scratch images.
 

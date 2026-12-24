@@ -40,7 +40,7 @@ The [production fixture](../../production/library-test.mjs) tested Unicode and p
 
 [Desktop](../../evidence/vessel/examples/drizzle-final-02/1080.png) · [Phone](../../evidence/vessel/examples/drizzle-final-02/390.png) · [Archived test record](../../evidence/vessel/examples/drizzle-final-02/receipt.json) · [Local adapter](../../artifacts/drizzle/vessel-drizzle-sqlite-0.1.0-alpha.1.tgz)
 
-Use a [Mac arm64](../../artifacts/drizzle/darwin-arm64/reading-list), [Linux arm64](../../artifacts/drizzle/linux-arm64/reading-list) or [Linux x64](../../artifacts/drizzle/linux-x64/reading-list) executable on a [compatible system](../../COMPATIBILITY.md). All three [independent rebuilds](../../evidence/vessel/examples/drizzle-binaries.json) matched the tested files. Verify the [checksums](../../artifacts/drizzle/SHA256SUMS) before copying. Pick a private directory for the database. On an Apple silicon Mac, run from the repository root
+If you have the separate test archive, find `standalone/artifacts/drizzle/<target>/reading-list`. Choose `darwin-arm64`, `linux-arm64` or `linux-x64` for your [system](../../COMPATIBILITY.md). All three [independent rebuilds](../../evidence/vessel/examples/drizzle-binaries.json) matched the tested files. Verify the [checksums](../../artifacts/drizzle/SHA256SUMS) before copying. Pick a private directory for the database. On an Apple silicon Mac, run from the repository root
 
 ```sh
 mkdir -p "$HOME/.vessel-demo"
