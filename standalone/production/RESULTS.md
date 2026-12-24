@@ -80,6 +80,8 @@ The [comparison driver](compare.mjs) alternated release order in ten pairs per s
 
 ## Remaining release checks
 
+A separate [offline x64 rehearsal](evidence/linux-x64-extended.json) finished all 100 rollouts and ten forced restarts. The one-worker and eight-worker endurance runs checked 261,252 and 259,560 responses respectively. Together that was 520,812 responses including 115,736 writes. Both passed their memory and file descriptor limits. The guest reported Rosetta translation. These counts are separate from the earlier six endurance runs.
+
 The [x64 kit](native-x64/README.md) contains the four release executables, a verifier and checksums. It needs one complete run on confirmed x86-64 hardware. The [result checker](native-result.mjs) rejects rehearsals. Keep the Linux x64 target provisional until that result is available.
 
 Before serving a public workload, test its actual dependencies, ingress, storage, backups and limits on the intended machines. These results cover the shipped examples and the documented HTTP/1.1 subset. They cannot establish Internet-facing readiness, cross-machine consistency or a universal framework ranking.

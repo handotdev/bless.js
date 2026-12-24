@@ -76,7 +76,24 @@ node standalone/production/kit.mjs local-apps current local-kit
 
 The archive and its `.sha256` file are in `.work/p0/kits/local-kit/`. Compare them with the recorded inventory. For an optional disconnected Docker rehearsal with the [pinned Python image](rehearse.mjs), run `node standalone/production/rehearse.mjs local-kit`. Add `--extended` to exercise the full workload locally. Both modes keep `nativeVerified` false.
 
-On the real machine, follow the [operator instructions](native-x64/README.md). Allow 65–90 minutes. Keep the machine awake and reserve a local temporary directory for disposable data. The machine needs Python with SQLite, the compatible Linux libraries and basic shell tools. No registry, repository, account credentials or network access are required. In this checkout, validate the unchanged returned file with
+The [extended rehearsal](evidence/linux-x64-extended.json) used the exact archive with the [full workload](rehearse-long.py) under CPU translation. It checked 100 two-listener rollouts, ten forced restarts and two 30.5-minute runs. It detected Rosetta and rejected a changed kit file. The rehearsal result cannot qualify the target.
+
+On a real x86-64 Linux machine, place the archive and its separately verified checksum in a private directory. Compare the checksum to the [release inventory](evidence/linux-x64-kit.json). Start in a fresh directory with no previous results.
+
+```sh
+kit=vessel-0.2.0-alpha.2-linux-x64
+sha256sum --check --strict "$kit.tar.gz.sha256" &&
+  tar -xzf "$kit.tar.gz" &&
+  "./$kit/verify.sh" --preflight > preflight.json
+```
+
+After a successful preflight, confirm the underlying hardware with the operator. Only on native x86-64 Linux, run
+
+```sh
+./vessel-0.2.0-alpha.2-linux-x64/verify.sh --confirm-native-x64 > native-result.json
+```
+
+Follow the [operator instructions](native-x64/README.md). Allow 65–90 minutes. Keep the machine awake and reserve a local temporary directory for disposable data. The machine needs Python with SQLite, the compatible Linux libraries and basic shell tools. No registry, repository, account credentials or network access are required. In this checkout, validate the unchanged returned file with
 
 ```sh
 npm run test:production:x64 -- /path/to/native-result.json

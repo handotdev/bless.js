@@ -115,3 +115,22 @@ test('native result validation requires both workloads, attestation, duration, d
     assert.throws(()=>checkResult(copy,reference),String(change))
   }
 })
+
+test('the archived release completed both full workloads under CPU translation and cannot qualify as native',()=>{
+  const full=read('linux-x64-extended')
+  assert.equal(full.archive,shipped.archive.sha256)
+  assert.equal(full.image,replay.image)
+  assert.equal(full.client,digest(join(import.meta.dirname,'rehearse-long.py')))
+  assert.equal(full.translationDetected,true)
+  assert.equal(full.rejectedChangedInput,true)
+  const {report}=full
+  assert.deepEqual(report.system.translationMarkers,['virtualapple','rosetta'])
+  const result=checkResult(report,shipped,'extended-rehearsal')
+  assert.equal(result.nativeVerified,false)
+  assert.equal(result.rounds,100)
+  assert.deepEqual(report.soaks.map(r=>r.checked),[261252,259560])
+  assert.deepEqual(report.soaks.map(r=>r.writes),[58056,57680])
+  assert.throws(()=>checkResult(report,shipped),/Wrong verification mode/)
+  const changed={...report,mode:'native',nativeVerified:true,nativeAttested:true}
+  assert.throws(()=>checkResult(changed,shipped),/translation detected/)
+})
