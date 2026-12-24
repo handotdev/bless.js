@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import {readFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import test from 'node:test'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {copy,files,hash} from '../vessel/shared.mjs'
+import {evidence} from './release.mjs'
+import {auditStore} from './store-check.mjs'
+
+function record(name,expected){
+  const dir=join(evidence,'store',name)
+  const bytes=readFileSync(join(dir,'run.json.gz'))
+  assert.equal(hash(bytes),expected)
+  const r=JSON.parse(gunzipSync(bytes))
+  const logs=Object.keys(r.controls).map(id=>id+'.txt')
+  const data=name==='smoke'?r.blocks.map(b=>b.file):['summary.json']
+  assert.deepEqual(files(dir),['run.json.gz',...logs,...data].sort())
+  return {dir,r,logs}
+}
+
+const smoke=record('smoke','d084dfe1bb188046f82486e22feaf142fb95d88c140fd3475d248b264f24b6da')
+
+test('the full short run reproduces each shop block from the original responses',()=>{
+  const {r,dir}=smoke
+  assert.equal(r.mode,'test')
+  const data=auditStore(r,dir,{raw:true,archived:true})
+  assert.equal(data.timed,8960)
+  assert.equal(data.writes,1792)
+  assert.deepEqual(data,auditStore(r,dir,{archived:true}))
+})
+
+test('a changed response, even with a new digest and identical latency, fails the private list check',t=>{
+  const r=structuredClone(smoke.r)
+  const dir=mkdtempSync(join(tmpdir(),'vessel-private-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  for(const file of smoke.logs)copy(join(smoke.dir,file),join(dir,file))
+  const first=r.blocks[0]
+  const rows=JSON.parse(gunzipSync(readFileSync(join(smoke.dir,first.file))))
+  rows.find(row=>row[1]==='saved')[12]=['another-customer']
+  const changed=gzipSync(JSON.stringify(rows))
+  writeFileSync(join(dir,first.file),changed)
+  first.sample=hash(changed)
+  assert.throws(()=>auditStore(r,dir,{raw:true,archived:true}),/another-customer/)
+})
+
+test('the comparison requires complete input, browser, process, session and workload records',()=>{
+  for(const change of [
+    r=>r.passed=false, r=>r.mode='study', r=>r.binary='0'.repeat(64),
+    r=>delete r.source['bench/http.mjs'], r=>r.source['standalone/vessel/create.mjs']='0'.repeat(64),
+    r=>r.machine.sdk.version='20', r=>r.controls.start.versions.react='17',
+    r=>r.browser.next.guest.push('blue-hour'), r=>r.browser.pages.posts--,
+    r=>r.servers.at(-1).argv.pop(), r=>r.servers[1].sessions--,
+    r=>r.blocks.pop(), r=>r.blocks[1].clients++, r=>r.blocks[2].rate++,
+    r=>r.blocks[3].traffic.counts.remove--, r=>r.blocks[4].cost.cpuMs--,
+    r=>r.blocks[5].traffic.completion.p95=0, r=>r.blocks[6].begin.at=r.ended
+  ]){
+    const copy=structuredClone(smoke.r)
+    change(copy)
+    assert.throws(()=>auditStore(copy,smoke.dir,{archived:true}),assert.AssertionError,String(change))
+  }
+})
