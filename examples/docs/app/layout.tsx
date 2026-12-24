@@ -1,15 +1,18 @@
-import { useState, useEffect, type ReactNode, createContext } from "react"
+import { useState, useEffect, type ReactNode } from "react"
 import { Mark } from "./icons"
+import { Theme } from "./theme"
+import "./fonts.css"
 import "./landing.css"
 import "./paper.css"
 
-// Match the saved theme before the browser paints the server-rendered page.
-const themeScript = `try {
+// Start decoding both embedded faces before the browser lays out the first line.
+const beforePaint = `if (document.fonts) {
+  Promise.allSettled([document.fonts.load("515 1em Sora"), document.fonts.load("435 1em Inter")])
+}
+try {
   const theme = localStorage.getItem("bless-theme")
   document.documentElement.classList.toggle("night",theme !== "light")
 } catch { document.documentElement.classList.add("night") }`
-
-export const Theme = createContext({ dark: true, toggle: () => {} })
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(true)
@@ -42,7 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-      <script>{themeScript}</script>
+      <script>{beforePaint}</script>
       <div id="top">
         <a className="skip" href="#content">
           Skip to content

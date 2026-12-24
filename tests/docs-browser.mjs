@@ -27,6 +27,14 @@ export async function checkBrowser(origin, paths) {
         const styles = [...document.querySelectorAll('link[data-bless-css]')]
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
+      if (path === '/') {
+        // Both faces must render the first screen without a late network font swap.
+        const fonts = await page.evaluate(() => ({
+          loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
+          requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
+        }))
+        assert.deepEqual(fonts, { loaded: ['Inter', 'Sora'], requests: [] })
+      }
     }
 
     await page.locator('#album').click()

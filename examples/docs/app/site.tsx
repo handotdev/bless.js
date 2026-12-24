@@ -1,7 +1,7 @@
 import { useContext, useRef, useEffect, useState, type ReactNode } from "react"
 import { Link } from "blessjs"
 import { Mark, Sun, Moon, Menu, CopyIcon } from "./icons"
-import { Theme } from "./layout"
+import { Theme } from "./theme"
 import { chapters } from "../lib/contents"
 
 export const github = "https://github.com/handotdev/vessel.js"
