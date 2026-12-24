@@ -2,11 +2,23 @@
 
 **React framework, built with Blood**
 
-[Run a full-stack shop from one file](standalone/START-HERE.md) or make an app of your own with the local **0.2.0-alpha.1** preview. The standalone build embeds V8 and requires compatible system libraries. Node, npm and the project's dependency tree stay on the development machine.
-
 ## Start an app
 
-Use Node 22.18+ and npm. The [installer in this checkout](standalone/artifacts/vessel/packages/manifest.json) includes the SDK. To create an Afterglow app from the repository root, run
+Use Node.js 22.18+ and npm 10+. Run these commands in the directory where you keep projects.
+
+```sh
+npx create-vessel-app@latest my-app
+cd my-app
+npm run dev
+```
+
+Open the URL in your terminal. Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. The edit should keep both stars. The [first route example](README.md#put-a-query-next-to-a-hook) shows how to add a loader.
+
+The generator installs `vessel-react` from npm. Use `vessel-react/server` for server utilities. Add `--no-install` to generate files only, then run `npm ci` in the project to install from the lockfile. If installation fails, keep your project and retry `npm ci` there.
+
+## Use the local SDK
+
+For framework development, the repository also has a [pinned installer](standalone/artifacts/vessel/packages/manifest.json). In a separate checkout, run
 
 ```sh
 npm run create -- my-app
@@ -14,7 +26,7 @@ cd my-app
 npm run dev -- --port 3001
 ```
 
-When the existing local npm cache contains all required dependencies, use `npm run create -- my-app --offline` instead. Keep `vendor/vesseljs.tgz` with your app. The archive and lockfile pin the local runtime. See the [one-file installation option](README.md#create-an-app) to work outside the repository.
+When the local npm cache contains all required dependencies, use `npm run create -- my-app --offline`. The local SDK uses `vesseljs` as a file dependency. Keep `vendor/vesseljs.tgz` with this checkout-generated app. The archived installer uses the benchmark starter via `npm run create:vessel -- my-app`. The [earlier public archive](PUBLIC-ALPHA.md) is available through `npm run create:legacy -- my-app`.
 
 Open [your app](http://127.0.0.1:3001). Click **Add a star** twice and change the greeting to `"Welcome"` in `app/page.tsx`. The edit should keep both stars.
 
@@ -22,7 +34,7 @@ For the complete SQLite shop, create a separate project from the local checkout 
 
 ## Change a query without losing your search
 
-From a second terminal at the repository root, add a [SQLite-backed route](standalone/vessel/starter/crate.tsx).
+From a second terminal at the repository root, add a [SQLite-backed route](standalone/vessel/starter/crate.tsx) to the local SDK app. If you created your app through npm, change the example's import from `vesseljs` to `vessel-react`.
 
 ```sh
 mkdir -p my-app/app/crate
@@ -42,10 +54,10 @@ Reload [the filtered list](http://127.0.0.1:3001/crate?q=i) with JavaScript disa
 
 ## Moving from Bless
 
-| Earlier alpha | Vessel preview |
+| Earlier alpha | Vessel on npm |
 | --- | --- |
-| `create-bless` | `create-vessel` from the local archive |
-| `blessjs` and `blessjs/server` | `vesseljs` and `vesseljs/server` |
+| `create-bless` | `create-vessel-app` |
+| `blessjs` and `blessjs/server` | `vessel-react` and `vessel-react/server` |
 | `bless dev`, `bless build`, `bless start` | `vessel dev`, `vessel build`, `vessel start` |
 | `bless explain` | `vessel explain` |
 | `.bless/` | `.vessel/` |
