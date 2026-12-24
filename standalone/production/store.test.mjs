@@ -20,7 +20,7 @@ function record(name,expected){
   return {dir,r,logs}
 }
 
-const smoke=record('smoke','d084dfe1bb188046f82486e22feaf142fb95d88c140fd3475d248b264f24b6da')
+const smoke=record('smoke','b1a50c87e2463b5880d0dce0fdaf3ed384e8b8525410ee38245144f13fe9bc1e')
 
 test('the full short run reproduces each shop block from the original responses',()=>{
   const {r,dir}=smoke
@@ -48,6 +48,8 @@ test('a changed response, even with a new digest and identical latency, fails th
 test('the comparison requires complete input, browser, process, session and workload records',()=>{
   for(const change of [
     r=>r.passed=false, r=>r.mode='study', r=>r.binary='0'.repeat(64),
+    r=>delete r.source['standalone/production/store-requests.mjs'],
+    r=>r.source['standalone/production/store-benchmark.mjs']='0'.repeat(64),
     r=>delete r.source['bench/http.mjs'], r=>r.source['standalone/vessel/create.mjs']='0'.repeat(64),
     r=>r.machine.sdk.version='20', r=>r.controls.start.versions.react='17',
     r=>r.browser.next.guest.push('blue-hour'), r=>r.browser.pages.posts--,
@@ -109,6 +111,8 @@ test('the Linux store used the Mac app inputs and reproduced each private respon
   const {r,dir}=linux
   assert.equal(r.mode,'test')
   assert.equal(r.target,'linux-arm64')
+  const shared='standalone/production/store-requests.mjs'
+  assert.equal(smoke.r.source[shared],r.source[shared])
   sameApplications(r)
   const data=auditStore(r,dir,{raw:true,archived:true})
   assert.equal(data.timed,8960)
@@ -160,6 +164,9 @@ test('the two Mac studies use the same release and driver on either side of rehe
   const a=record('overlap',studies.overlap[1]).r
   const b=record('repeat',studies.repeat[1]).r
   const kit=json(join(evidence,'linux-x64-extended.json')).report
+  const driver='standalone/production/store-benchmark.mjs'
+  assert.notEqual(a.source[driver],smoke.r.source[driver])
+  assert(!a.source['standalone/production/store-requests.mjs'])
   assert(Date.parse(kit.started)<Date.parse(a.started))
   assert(Date.parse(a.ended)<Date.parse(kit.ended))
   assert(Date.parse(kit.ended)<Date.parse(b.started))

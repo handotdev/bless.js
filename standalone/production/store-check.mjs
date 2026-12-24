@@ -52,11 +52,20 @@ function checkInputs(r,dir,archived){
     assert.equal(c.build.script,m.scripts.build)
   }
   if(r.target==='linux-arm64')return checkLinux(r,app)
-  assert.deepEqual(Object.keys(r.source).sort(),sources)
-  // The workspace starter can evolve independently of the released SDK.
-  // For a retained study verify its exact installer wrapper from the run.
-  // Fresh local comparisons always require the caller's checked-out code.
+  // The original Mac studies predate the common request loop. Match the
+  // exact old driver or require both files that implement the new one.
+  const driver='standalone/production/store-benchmark.mjs'
+  const measured='standalone/production/evidence/history/store-benchmark-release-02.mjs.txt'
+  const original=r.source[driver]===digest(join(root,measured))
+  const required=original?sources:[...sources,'standalone/production/store-requests.mjs'].sort()
+  assert.deepEqual(Object.keys(r.source).sort(),required)
   const source={...r.source}
+  if(original){
+    source[measured]=source[driver]
+    delete source[driver]
+  }
+  // A packaged study also pins the wrapper, so later starter changes
+  // do not invalidate a retained run. Local runs use the current wrapper.
   if(archived){
     const wrapper='standalone/vessel/create.mjs'
     source['standalone/production/evidence/history/create-release-02.mjs.txt']=source[wrapper]
