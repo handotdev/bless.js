@@ -9,7 +9,9 @@ import {order} from '../../bench/options.mjs'
 import {processCost,spread} from '../../bench/report.mjs'
 import {shopStats} from '../bench/shop-traffic.mjs'
 import {utilization} from '../frameworks/collect.mjs'
-import {meta} from '../frameworks/setup.mjs'
+import {lock,meta} from '../frameworks/setup.mjs'
+import {atomic,image,platform,toolchain} from '../frameworks/linux-inputs.mjs'
+import {command,storeSources} from './store-linux.mjs'
 import {columns,plan} from '../frameworks/store-traffic.mjs'
 import {checkAdaptation,framework,key,orderOfArms} from '../frameworks/storefront.mjs'
 import {verifyProgram} from '../frameworks/trials.mjs'
@@ -33,11 +35,23 @@ function checkInputs(r,dir,archived){
   const release=json(releasePath)
   assert.equal(r.version,release.version)
   assert.equal(r.manifest,release.manifest)
-  assert.equal(r.target,'darwin-arm64')
+  assert(['darwin-arm64','linux-arm64'].includes(r.target))
   assert.equal(digest(join(evidence,'apps.json')),release.builds)
   const app=json(join(evidence,'apps.json')).apps['record-shop']
   assert.equal(r.inputs,app.source.sha256)
   assert.equal(r.binary,app.outputs[r.target].sha256)
+  const {os,arch,sdk}=r.machine
+  assert.equal(os+'-'+arch,r.target)
+  assert.equal(sdk.version,'26.15.1')
+  assert.deepEqual(Object.keys(r.controls),arms.filter(framework))
+  for(const [id,c] of Object.entries(r.controls)){
+    assert.equal(c.id,id)
+    checkAdaptation(c,dir,app.source)
+    const m=meta(framework(id))
+    assert.deepEqual(c.versions,{...m.dependencies,...m.devDependencies})
+    assert.equal(c.build.script,m.scripts.build)
+  }
+  if(r.target==='linux-arm64')return checkLinux(r,app)
   assert.deepEqual(Object.keys(r.source).sort(),sources)
   // The workspace starter can evolve independently of the released SDK.
   // For a retained study verify its exact installer wrapper from the run.
@@ -49,19 +63,8 @@ function checkInputs(r,dir,archived){
     delete source[wrapper]
   }
   replay(source)
-  const {os,arch,sdk}=r.machine
-  assert.equal(os+'-'+arch,r.target)
-  assert.equal(sdk.version,'26.15.1')
   assert.equal(sdk.hash,'61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515')
   assert.equal(sdk.node,'7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470')
-  assert.deepEqual(Object.keys(r.controls),arms.filter(framework))
-  for(const [id,c] of Object.entries(r.controls)){
-    assert.equal(c.id,id)
-    checkAdaptation(c,dir,app.source)
-    const m=meta(framework(id))
-    assert.deepEqual(c.versions,{...m.dependencies,...m.devDependencies})
-    assert.equal(c.build.script,m.scripts.build)
-  }
   assert.match(r.chrome,/^\d+\./)
   assert.deepEqual(Object.keys(r.browser),arms)
   const {style,tracks}=r.browser.vessel
@@ -73,6 +76,50 @@ function checkInputs(r,dir,archived){
       documents:['/?q=Blue','/saved','/saved'],guestDocs:['/saved','/?q=Paper%20Moon','/saved'],
       initial:['blue-hour'],privateList:['blue-hour'],guest:[],other:['paper-moon'],
       style,tracks,bad:[],errors:[],posts:2},id)
+  }
+}
+
+function checkLinux(r,app){
+  assert.match(r.docker,/^linux\/(aarch64|arm64) /)
+  assert.equal(r.platform,platform)
+  assert.equal(r.image,image)
+  assert.deepEqual(r.command,command('<input>'))
+  assert.deepEqual(r.toolchain,toolchain)
+  assert.deepEqual({source:r.source,adapted:r.adapted},storeSources())
+  const {identity,config,machine,binary}=r
+  const pack=json(join(import.meta.dirname,'packages/manifest.json'))
+  assert.equal(identity.generator,pack.generator.sha256)
+  assert.equal(identity.archive,pack.framework.sha256)
+  assert.equal(identity.host,pack.hosts[r.target].sha256)
+  assert.deepEqual(identity.atomic,atomic)
+  assert.equal(identity.blobs,268)
+  assert.equal(identity.keys,'72c49303fb7eb7aa2c075f9dbf5d344860aa76e1051476ef599fe153e7c4b9df')
+  assert.equal(identity.locks.vessel,'4e44121e3b19f654c0925efc2cdd2369121d9b0d6805b4e1fd380518dfe0ba07')
+  for(const id of ['next','router','start'])assert.equal(identity.locks[id],digest(lock(id)))
+  assert.deepEqual(Object.keys(identity.included).sort(),[
+    'bench/http.mjs','bench/fixture.mjs','bench/options.mjs','bench/report.mjs','bench/bless/tsconfig.json',
+    ...['tsconfig.json','next.config.mjs','package.json'].map(f=>'bench/next/'+f),
+    ...files(join(root,'bench/shared')).map(f=>'bench/shared/'+f),
+    ...['fixture','linux-worker','router-node'].map(f=>'standalone/frameworks/'+f+'.mjs')].sort())
+  replay(identity.included)
+  assert.equal(hash(print({identity,config,toolchain,source:app.source,binary})),r.request)
+  assert.equal(machine.driver,'v'+toolchain.version)
+  assert.equal(machine.sdk.hash,toolchain.sha256)
+  assert.equal(machine.sdk.node,'62ef2e996f2243b00e542354359321a1fad6325906847ae49f6df1db3c2b5f5b')
+  assert.equal(machine.uid,65532)
+  assert.deepEqual(machine.network,['lo'])
+  assert(machine.clk>=100&&machine.page>=4096)
+  assert.deepEqual(r.checks,Object.fromEntries(arms.map(id=>[id,{sessions:2,steps:20}])))
+  assert(!('chrome' in r||'browser' in r))
+  for(const b of r.blocks){
+    for(const snap of [b.before,b.after]){
+      const [[pid,user,system,start,pages,exe]]=snap.processes
+      assert(pid>0&&start>0&&pages>0&&user>=0&&system>=0)
+      assert.equal(exe,workers[b.id]?'record-shop':'node')
+      assert.equal(snap.cpuMs,(user+system)*1000/machine.clk)
+      assert.equal(snap.rssMiB,pages*machine.page/1048576)
+    }
+    assert.equal(b.before.processes[0][3],b.after.processes[0][3])
   }
 }
 
