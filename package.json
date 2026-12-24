@@ -20,6 +20,7 @@
     "bench": "node bench/run.mjs",
     "shop": "cd examples/shop && bless dev",
     "docs": "cd examples/docs && bless dev --port 3100",
+    "build:docs": "node tools/export-docs.mjs && node tests/docs-export.mjs",
     "create": "node tools/create.mjs",
     "native": "native/build.sh && node tools/stage.mjs",
     "inspect": "cd examples/shop && bless explain"

@@ -1,0 +1,133 @@
+// Verify the publish directory without running Bless or requiring the Vercel CLI.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join, relative } from 'node:path'
+import { chapters } from '../examples/docs/lib/contents.ts'
+import { mime } from '../packages/blessjs/src/assets.mjs'
+import { checkAsset } from '../tools/export-docs.mjs'
+import { json, root } from './support.mjs'
+
+const config = json(join(root, 'vercel.json'))
+assert.equal(config.outputDirectory, 'examples/docs/dist')
+const dist = join(root, config.outputDirectory)
+const build = join(root, 'examples/docs/.bless/build')
+const manifest = json(join(build, 'manifest.json'))
+const paths = ['/', '/docs', '/example', '/listen', ...chapters.map(c => c.path)]
+const navigation = 'application/vnd.bless+json'
+const starter = json(join(root, 'artifacts/manifest.json')).generator
+assert.equal(new Set(paths).size, 12)
+
+// Check the entire output, including unreferenced files. A successful request for
+// the homepage alone would miss accidental publication of the server bundle.
+const files = new Set()
+assert.ok(lstatSync(dist).isDirectory())
+for (const item of readdirSync(dist, { recursive: true, withFileTypes: true })) {
+  if (item.isDirectory()) continue
+  assert.ok(item.isFile(), 'Unexpected link or special file: ' + item.name)
+  files.add('/' + relative(dist, join(item.parentPath, item.name)))
+}
+const pages = paths.flatMap(path => {
+  const base = '/_pages' + (path === '/' ? '/home' : path)
+  return [base + '.html', base + '.json']
+})
+for (const asset of manifest.assets) checkAsset(asset)
+assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path)]))
+for (const [kind, path, file] of [
+  ['asset', '/_bless/app-AK6NODTM.js', 'server/page.mjs'],
+  ['asset', '/_bless/manifest.json', 'client/manifest.json'],
+  ['asset', '/_bless/../manifest.json', 'client/../manifest.json'],
+  ['public', '/private.server.ts', 'public/private.server.ts'],
+  ['public', '/type/inter-LICENSE.txt', 'public/../requests.json'],
+  ['public', '/blessjs.tgz', 'public/blessjs.tgz']
+]) assert.throws(() => checkAsset({ kind, path, file }), assert.AssertionError)
+
+// Exercise the two source patterns and ordered Accept conditions used by vercel.json.
+// A preview is still needed to verify CDN behavior.
+function matches(source, path) {
+  if (source === '/') return path === '/'
+  assert.match(source, /^\/:page\([a-z|-]+\)$/)
+  return new RegExp('^' + source.replace(':page', '') + '$').test(path)
+}
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname
+  for (const rule of config.headers) {
+    if (matches(rule.source, path)) for (const { key, value } of rule.headers) res.setHeader(key, value)
+  }
+  let target = path
+  if (!files.has(path)) {
+    const rewrite = config.rewrites.find(rule => matches(rule.source, path) &&
+      (!rule.has || rule.has.every(({ type, key, value }) =>
+        type === 'header' && new RegExp('^' + value + '$').test(req.headers[key] ?? ''))))
+    if (rewrite) target = rewrite.destination.replace(':page', path.slice(1))
+  }
+  if (!files.has(target)) return res.writeHead(404).end()
+  res.setHeader('Content-Type', mime(target))
+  res.end(readFileSync(join(dist, target)))
+})
+
+try {
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const get = (path, accept = '*/*') => fetch(origin + path, { headers: { accept }, redirect: 'error' })
+  for (const path of paths) {
+    const html = await get(path, 'text/html')
+    const data = await get(path, navigation)
+    for (const response of [html, data]) {
+      assert.equal(response.status, 200, path)
+      assert.equal(response.headers.get('vary'), 'Accept')
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+    }
+    assert.match(html.headers.get('content-type'), /^text\/html\b/)
+    assert.match(data.headers.get('content-type'), /^application\/json\b/)
+    const document = await html.text()
+    const state = await data.json()
+    const embedded = document.match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)
+    assert.ok(embedded, 'Missing embedded state on ' + path)
+    assert.deepEqual(JSON.parse(embedded[1]), state, path)
+    assert.deepEqual(Object.keys(state).sort(), ['build', 'data', 'index', 'route'])
+    assert.deepEqual(Object.keys(state.route).sort(), ['css', 'id', 'modules', 'pattern'])
+    assert.equal(state.build, manifest.id)
+    const guide = chapters.find(chapter => chapter.path === path)
+    assert.equal(state.route.pattern, guide ? '/[guide]' : path)
+    if (guide) assert.equal(state.data.path, path)
+    if (path === '/docs') assert.ok(document.includes('href="/' + starter.file + '"'))
+    for (const url of [manifest.boot, state.index, ...state.route.modules, ...state.route.css]) {
+      assert.ok(url.startsWith('/_bless/') && files.has(url), 'Missing client asset: ' + url)
+    }
+    for (const [, url] of document.matchAll(/(?:src|href)="(\/[^"#?]*)/g)) {
+      assert.ok(files.has(url) || paths.includes(url), 'Broken link on ' + path + ': ' + url)
+    }
+  }
+  for (const asset of manifest.assets) {
+    const response = await get(asset.path)
+    assert.equal(response.status, 200, asset.path)
+    const body = Buffer.from(await response.arrayBuffer())
+    assert.ok(body.equals(readFileSync(join(build, asset.file))), asset.path)
+    if (asset.path.endsWith('.css')) {
+      for (const [, url] of body.toString().matchAll(/url\(["']?(\/[^)"']+)/g)) {
+        assert.ok(files.has(url), 'Missing CSS resource: ' + url)
+      }
+    }
+  }
+  const download = await get('/' + starter.file)
+  assert.equal(download.status, 200)
+  const archive = Buffer.from(await download.arrayBuffer())
+  assert.equal(createHash('sha256').update(archive).digest('hex'), starter.sha256)
+  assert.ok(archive.equals(readFileSync(join(root, 'artifacts', starter.file))))
+  for (const path of ['/unknown', '/.bless/build/manifest.json', '/manifest.json', '/requests.json',
+    '/' + manifest.routes[0].server[0], '/app/page.tsx', '/package.json']) {
+    for (const accept of ['text/html', navigation]) assert.equal((await get(path, accept)).status, 404, path)
+  }
+  console.log('Verified ' + paths.length + ' HTML/JSON pairs, ' + manifest.assets.length +
+    ' assets including the pinned starter, and the private file exclusions')
+  if (process.argv.includes('--browser')) {
+    const { checkBrowser } = await import('./docs-browser.mjs')
+    await checkBrowser(origin, paths)
+  }
+} finally {
+  await server[Symbol.asyncDispose]()
+}
