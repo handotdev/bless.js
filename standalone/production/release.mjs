@@ -48,7 +48,7 @@ function stage(tag,from=tag){
   save(releasePath,print(release))
 }
 
-function unpack(file,item,dir){
+export function unpack(file,item,dir){
   assert.equal(digest(file),item.sha256,item.name)
   execFileSync('tar',['-xzf',file,'-C',dir])
   const pkg=join(dir,'package')
