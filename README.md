@@ -6,7 +6,7 @@ Write a server query and an interactive React component in the same TypeScript f
 
 [Try the executable](standalone/START-HERE.md) · [Installation](#create-an-app) · [Performance](standalone/frameworks/README.md) · [Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Website](https://vesseljs.com)
 
-**Local alpha 0.2.0-alpha.1** · Standalone remains opt-in. Packages using arbitrary Node APIs, native add-ons or dynamic module loading need the ordinary renderer. The local archives are separate from anything currently offered on the website or npm.
+**Local alpha 0.2.0-alpha.2** · [Production checks and limits](standalone/production/README.md) · Standalone remains opt-in. Packages using arbitrary Node APIs, native add-ons or dynamic module loading need the ordinary renderer. The local archives are separate from anything currently offered on the website or npm.
 
 The [public starter and its walkthrough](PUBLIC-ALPHA.md) use the earlier `blessjs` package. Use `npm run create:legacy -- my-app` to try the exact Afterglow archive served by [vesseljs.com](https://vesseljs.com).
 
@@ -22,7 +22,7 @@ npm run dev
 
 Open the URL in the terminal. Click **Add a star** twice. In `app/page.tsx` replace `"Hello"` with `"Welcome"` and save. The greeting changes and both stars should remain.
 
-For the original 0.2 benchmark template, run `npm run create:vessel -- my-app`. You can also copy [create-vessel-0.2.0-alpha.1.tgz](standalone/artifacts/vessel/packages/create-vessel-0.2.0-alpha.1.tgz) to a directory outside this checkout and run `npx --yes ./create-vessel-0.2.0-alpha.1.tgz my-app`. The generator carries the [matching SDK](standalone/artifacts/vessel/packages/manifest.json) with all three native targets. Keep `vendor/` in the app. The first dependency install needs access to the public npm registry or an already populated cache.
+Use `npm run create:vessel -- my-app` to use the packaged Afterglow starter directly. To work outside this checkout, copy [create-vessel-0.2.0-alpha.2.tgz](standalone/production/packages/create-vessel-0.2.0-alpha.2.tgz) and run `npx --yes ./create-vessel-0.2.0-alpha.2.tgz my-app`. The generator carries the [matching SDK](standalone/production/packages/manifest.json) with all three native targets. Keep `vendor/` in the app. The first dependency install needs the npm registry or a populated cache.
 
 ## Put a query next to a hook
 
@@ -80,7 +80,7 @@ npm run dev
 
 Try a change to `app/page.tsx` or open [the shop guide](standalone/vessel/Shop.md). Stop the development server, then run `npm run build -- --standalone` and `./dist/record-shop --port 3000`. This helper leaves the original example untouched.
 
-For a smaller app with typed SQLite queries, use `npm run create:library -- reading-list`. The [Drizzle example](standalone/examples/drizzle/README.md) includes a local server adapter, Valibot request checks and an interactive React reading list.
+For a smaller app with typed SQLite queries, use `npm run create:library -- reading-list`. The [Drizzle example](standalone/examples/drizzle/README.md) imports Drizzle’s SQLite table builder directly and uses Valibot request checks in an interactive React reading list.
 
 For the original Node-backed example in the upstream repository, use the following checkout. It runs the version available on the remote. The local preview artifacts above have not been published.
 
@@ -105,7 +105,7 @@ Open the [interactive comparison](standalone/frameworks/results.html), [scorecar
 
 ### Verify the local results
 
-After [workspace setup](START-HERE.md#starting-from-a-fresh-checkout), run `npm run test:checkout`. It checks the source, four installers, the public download and the exported site. Two compact CLI tests require the optional [QuickJS host](standalone/COMPACT.md). The V8 installer includes its own native hosts.
+After [workspace setup](START-HERE.md#starting-from-a-fresh-checkout), run `npm run test:checkout`. It checks the source, five scaffold commands, the packaged Vessel CLI, the production evidence, the public download and the exported site. A local [QuickJS host](standalone/COMPACT.md) enables two additional compiler checks. Use `npm run check:production` for just the current release and its saved results. See [the operator guide](standalone/production/OPERATIONS.md) for request IDs, database contention and resource limits.
 
 The benchmark reports and recorded summaries are in Git. The full replay requires the separate test archive with its executables and per-request traces. With that archive in place, run
 
@@ -114,7 +114,7 @@ npm run test:vessel -- --quick
 npm run bench:vessel -- --check main
 ```
 
-The first command checks the release, including the packaged hosts, verified app builds and recorded test results. The second recomputes the main comparison from the raw responses. For the full replay, use `npm run review:vessel -- --bench`. [The replay tool](tools/recorded-vessel.mjs) reads the original starter and workspace metadata from Git revision `1f370b8`, which predates Afterglow. It checks the current runtime and the recorded hashes without changing your project files. See [how to collect a fresh comparison](standalone/frameworks/README.md#run-a-new-comparison) to test your machine.
+The first command checks the release, including the packaged hosts, verified app builds and recorded test results. The second recomputes the main comparison from the raw responses. For the full replay, use `npm run review:vessel -- --bench`. [The replay tool](tools/recorded-vessel.mjs) reads the original starter and workspace metadata from Git revision `1f370b8`, which predates Afterglow. It checks the archived runtime and the recorded hashes without changing your project files. See [how to collect a fresh comparison](standalone/frameworks/README.md#run-a-new-comparison) to test your machine.
 
 ## Go one step further
 

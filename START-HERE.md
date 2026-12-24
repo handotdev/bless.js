@@ -2,11 +2,11 @@
 
 **React framework, built with Blood**
 
-[Run a full-stack shop from one file](standalone/START-HERE.md) or make an app of your own with the local **0.2.0-alpha.1** preview. The standalone build embeds V8 and requires compatible system libraries. Node, npm and the project's dependency tree stay on the development machine.
+[Run a full-stack shop from one file](standalone/START-HERE.md) or make an app of your own with the local **0.2.0-alpha.2** preview. The standalone build embeds V8 and requires compatible system libraries. Node, npm and the project's dependency tree stay on the development machine.
 
 ## Start an app
 
-Use Node 22.18+ and npm. The [installer in this checkout](standalone/artifacts/vessel/packages/manifest.json) includes the SDK. To create an Afterglow app from the repository root, run
+Use Node 22.18+ and npm. The [installer in this checkout](standalone/production/packages/manifest.json) includes the SDK. To create an Afterglow app from the repository root, run
 
 ```sh
 npm run create -- my-app
@@ -84,6 +84,6 @@ npm run restore
 
 The first install may need the public npm registry. `npm run restore` stages the original listener. Run `npm run test:checkout` to check the source and both versions of the starter, scaffold the shop and reading list, and export the River site. Run `node tests/docs-export.mjs --browser` with Chrome installed to check the exported pages in a browser.
 
-The [standalone installer](standalone/artifacts/vessel/packages/manifest.json) contains the native hosts. Its original template remains available with `npm run create:vessel -- my-app`. The [prebuilt examples and full benchmark replay](standalone/START-HERE.md) use additional files from the local test archive.
+The [standalone installer](standalone/production/packages/manifest.json) contains the native hosts. Run `npm run create:vessel -- my-app` for its packaged Afterglow template. See [the production checks](standalone/production/README.md) and [operating guide](standalone/production/OPERATIONS.md) for supported targets, logs and database behavior. The [prebuilt examples and full benchmark replay](standalone/START-HERE.md) use additional files from the local test archive.
 
 The [original alpha guide](ALPHA-README.md) and [evidence](VERIFICATION.md) retain the commands, names and measurements for their original revision. Use `npm run create:legacy -- old-app` for the earlier generator in this checkout.

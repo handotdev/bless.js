@@ -1,12 +1,12 @@
 # Run Vessel from one file
 
-**React framework, built with Blood** · Local alpha 0.2.0-alpha.1
+**React framework, built with Blood** · Local alpha 0.2.0-alpha.2
 
 Blood accepts HTTP requests, matches routes and serves assets. An embedded V8 engine runs your TypeScript loaders, API routes and the React server renderer in the same process. The server needs no installed Node, npm, project tree or `node_modules`.
 
 **The biggest limit is package compatibility.** Standalone supports a subset of Node APIs. Use the regular renderer for arbitrary filesystem access, native add-ons or dynamic imports the compiler cannot resolve. Use these experimental binaries with trusted local apps. Public Internet exposure has not been validated.
 
-[Local website](examples/website/README.md) · [Compatibility](COMPATIBILITY.md) · [Performance](frameworks/results.html) · [Test results](vessel/VERIFICATION.md) · [Checksums](artifacts/vessel/SHA256SUMS)
+[Local website](examples/website/README.md) · [Compatibility](COMPATIBILITY.md) · [Performance](frameworks/results.html) · [Production results](production/README.md) · [Operations](production/OPERATIONS.md) · [Installer checksums](production/packages/SHA256SUMS)
 
 ## Build a shop from a fresh clone
 
@@ -23,6 +23,8 @@ For the River website, run `npm run build:docs` from the [prepared workspace](..
 
 ## Try it in a minute
 
+The prebuilt examples in this section come from the separate **alpha.1 test archive**. Use the build above for alpha.2 and the current SQLite changes. The checkout includes the [current installer](production/packages/manifest.json).
+
 On an Apple silicon Mac, from the repository root with the supplied [local builds](artifacts/vessel/), run
 
 ```sh
@@ -37,7 +39,7 @@ VESSEL_SHOP_DB="$HOME/.vessel-demo/picks.sqlite" \
 
 The Mac executable is 46.44 MiB, or 16.91 MiB [compressed](vessel/SIZES.md). Only the database and its SQLite journal files need a writable directory. You can rename the executable and run it from a read-only folder. On a machine where the app is already installed, check the file with `./record-shop --version`, `./record-shop --inspect` and `./record-shop --licenses`.
 
-To see the current [Vessel website and comparisons](examples/website/README.md), run the separate website executable. This example includes the full interactive report and starter download. Open [the results table](http://127.0.0.1:3001/#table) on port 3001.
+To see the archived [Vessel website and comparisons](examples/website/README.md), run the separate website executable. This example includes the full interactive report and starter download. Open [the results table](http://127.0.0.1:3001/#table) on port 3001.
 
 ```sh
 ./standalone/artifacts/website/darwin-arm64/vessel-site --host 127.0.0.1 --port 3001
@@ -63,11 +65,11 @@ cd record-shop
 npm run dev
 ```
 
-Edit `app/page.tsx` and inspect [how the store works](vessel/Shop.md). After stopping the development server, try `npm run build -- --standalone`. The shop in `dist/record-shop` uses the same application code as the demo above. To reuse the first demo’s database, set the same `VESSEL_SHOP_DB` when starting it. The installer refuses to replace existing directories. It accepts `--offline` for a populated project cache or `--no-install` to prepare source only.
+Edit `app/page.tsx` and inspect [how the store works](vessel/Shop.md). After stopping the development server, try `npm run build -- --standalone`. The new `dist/record-shop` includes versioned migrations and atomic first saves. To reuse an earlier shop database, back it up, stop the old instance and set the same `VESSEL_SHOP_DB` when starting the new build. See the [upgrade checks](production/upgrade.mjs). The installer refuses to replace existing directories. It accepts `--offline` for a populated project cache or `--no-install` to prepare source only.
 
 ## Copy just the executable
 
-Select a file under one of the target folders. The table describes the tested systems. The Linux runs used a Docker Desktop VM on the same Mac.
+For the current release, build from your app directory with `npm run build -- --standalone --target linux-arm64`, substituting the desired target. Copy the resulting file under `dist/`. The folder links in the table point to the optional alpha.1 archive. The table describes the tested systems. The Linux runs used a Docker Desktop VM on the same Mac.
 
 | Folder | Run environment | System requirements |
 | --- | --- | --- |
@@ -75,9 +77,9 @@ Select a file under one of the target folders. The table describes the tested sy
 | [linux-arm64](artifacts/vessel/linux-arm64/) | Native arm64 Linux guest with a minimal read-only filesystem. | 64-bit glibc, loader `/lib/ld-linux-aarch64.so.1` and the libraries below. |
 | [linux-x64](artifacts/vessel/linux-x64/) | x86-64 Linux under Rosetta, same isolation. Native x86-64 hardware remains untested. | 64-bit glibc, loader `/lib64/ld-linux-x86-64.so.2` and the libraries below. |
 
-Both Linux targets require libc, libm, libz, libstdc++ and libgcc_s. Their highest imported symbol versions include `GLIBC_2.34`, `GLIBCXX_3.4.30`, `GCC_4.2.0` and `ZLIB_1.2.3.4`. The test used Debian bookworm libraries and a readable `/proc/self/exe`. An Alpine musl installation alone is insufficient. The [file audit](evidence/vessel/releases/candidate-02/abi.json) lists the exact imports. The Mac sandbox limits process and file access on a machine with Node installed. The strongest isolation evidence comes from the two Linux scratch images.
+Both Linux targets require libc, libm, libz, libstdc++ and libgcc_s. Their highest imported symbol versions include `GLIBC_2.34`, `GLIBCXX_3.4.30`, `GCC_4.2.0` and `ZLIB_1.2.3.4`. The test used Debian bookworm libraries and a readable `/proc/self/exe`. An Alpine musl installation alone is insufficient. The [file audit](production/evidence/abi.json) lists the exact imports. The Mac sandbox limits process and file access on a machine with Node installed. The strongest isolation evidence comes from the two Linux scratch images.
 
-For example, copy only [the x64 Linux shop](artifacts/vessel/linux-x64/record-shop) to a compatible host. After copying, compare `sha256sum record-shop` with the [checksums](artifacts/vessel/SHA256SUMS), then use
+For example, copy `dist/record-shop` from a Linux build to a compatible host. Verify `sha256sum record-shop` against the `sha256` in `.vessel/build/standalone.json` from your build, then use
 
 ```sh
 chmod +x record-shop
@@ -85,13 +87,13 @@ mkdir -p "$HOME/.vessel-demo"
 VESSEL_SHOP_DB="$HOME/.vessel-demo/picks.sqlite" ./record-shop --host 127.0.0.1 --port 3000
 ```
 
-Each target also includes `starter`, `crate` (interactive SQLite search), `greetings-full`, `label-maker` (Zod validation), `landing` (the local Vessel website and matching generator download) and `stress` (test fixtures only).
+The earlier archive for each target also includes `starter`, `crate` (interactive SQLite search), `greetings-full`, `label-maker` (Zod validation), `landing` (the local Vessel website and matching generator download) and `stress` (test fixtures only).
 
 If your host expects a container, try the [tested Docker recipe](vessel/CONTAINERS.md). It creates a read-only image from a Linux executable and its six system dependencies. The image runs as an unprivileged user and reads `PORT`. The stateless greeting, starter and local landing page passed on Linux arm64 and translated Linux x64. The record shop and reading list each kept their data [across container replacements](vessel/CONTAINERS.md#keep-data-across-replacements) with a local SQLite volume. A host that only accepts JavaScript functions needs a different deployment target.
 
 ## Build your own
 
-Use Node 22.18+ and npm 10+ on the development machine. From the full checkout with the [Vessel installer](artifacts/vessel/packages/manifest.json), run
+Use Node 22.18+ and npm 10+ on the development machine. From the full checkout with the [Vessel installer](production/packages/manifest.json), run
 
 ```sh
 npm run create -- my-app
@@ -99,7 +101,7 @@ cd my-app
 npm run dev
 ```
 
-Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. Both stars should remain. See [the starter walkthrough](vessel/starter/README.md) for a loader and hook on one page. Stop the dev server, then build.
+Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. Both stars should remain. See [the loader and hook example](../README.md#put-a-query-next-to-a-hook) to add server data. Stop the dev server, then build.
 
 ```sh
 npm run build -- --standalone
@@ -116,13 +118,13 @@ For Linux cross-builds, append `--target linux-x64` or `--target linux-arm64` to
 | Record per-request timing locally | `VESSEL_TRACE_FILE="$PWD/.vessel/standalone.jsonl" ./dist/my-app` |
 | Inspect the last matching observation | `npm run explain -- /` |
 
-The default is one V8 worker. **Keep that default for the shop.** One eight-worker Linux test saw a failed write. It did not recur in [300 restarts](vessel/VERIFICATION.md#concurrent-saves). More workers use separate heaps and module state. Measure memory and SQLite contention before increasing the count. Keep secrets out of returned data, public files and compiled modules. Anyone who has the executable can read the app bundle.
+The default is one V8 worker. Alpha.2 [tests concurrent starts, writes and recovery](production/README.md) with multiple workers. Each worker has a separate heap and module state. Measure memory and lock contention before increasing the count. Use a database file for shared state. Keep secrets out of returned data, public files and compiled modules. Anyone who has the executable can read the app bundle.
 
 ## Follow the evidence
 
-Use `npm run test:checkout` for a fresh clone. The historical commands below use the full local test archive. The Git installer bundles the SDK once. `npm run pack:vessel` extracts the SDK and checks a reproducible repack against the recorded inputs at `1f370b8`. A full Git history is needed for that replay. Measurements from that revision cover its benchmark apps and the original starter.
+Use `npm run test:checkout` for a fresh clone. For the current SDK, `npm run check:production` verifies the installer and recorded results. `npm run pack:production -- local-repack` reproduces the packages under `.work/standalone/vessel/packs/local-repack/packages`. Choose a fresh name for each run. The historical commands below use the full local test archive. The Git installer bundles the SDK once. `npm run pack:vessel` extracts the SDK and checks a reproducible repack against the recorded inputs at `1f370b8`. A full Git history is needed for that replay. Measurements from that revision cover its benchmark apps and the original starter.
 
-- [Current validation and rebuilds](vessel/VERIFICATION.md) · [Machine-readable checklist](evidence/vessel/checklist.json) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md)
+- [Archived alpha.1 validation and rebuilds](vessel/VERIFICATION.md) · [Machine-readable checklist](evidence/vessel/checklist.json) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md)
 - [Scorecard](frameworks/SCORECARD.md) · [Framework comparisons](frameworks/README.md) · [Why it got faster](frameworks/EXPERIMENTS.md) · [Download sizes and build times](vessel/SIZES.md) · [Raw runs](evidence/bench/) · [Engineering log](PROGRESS.md)
 - [Earlier compact build](COMPACT.md) · [QuickJS measurements](BENCHMARKS.md) · [Engine comparison](evidence/bench/release-hosts/index.html)
 
