@@ -9,7 +9,8 @@ function median(values) {
 }
 export function checkResult(report,reference,mode='native'){
   const native = mode==='native'
-  assert(native || mode==='rehearsal')
+  const long = native || mode==='extended-rehearsal'
+  assert(long || mode==='rehearsal')
   assert.equal(report.schema,2)
   assert.equal(report.mode,mode,'Wrong verification mode')
   assert.equal(report.nativeAttested,native)
@@ -31,7 +32,7 @@ export function checkResult(report,reference,mode='native'){
   const [major,minor]=system.python.split('.').map(Number)
   assert(major>3 || major===3 && minor>=9)
   assert.deepEqual(report.transport,{streamBytes:24*1024*1024,packageIds:32,events:7,faults:9,healthyAfterDeadline:true})
-  const rounds=native?100:2
+  const rounds=long?100:2
   assert.deepEqual(report.cold,{rounds,reads:rounds*96,saves:rounds*32,forcedRestarts:Math.ceil(rounds/10)})
   assert.deepEqual(report.soaks.map(row=>row.workers),[1,8])
   let seconds=0
@@ -39,19 +40,19 @@ export function checkResult(report,reference,mode='native'){
     assert.equal(r.passed,true)
     assert.equal(r.restartReads,32)
     assert(Number.isFinite(r.busySeconds)&&r.busySeconds>=1.2&&r.busySeconds<4)
-    assert(Number.isFinite(r.seconds)&&r.seconds>=(native?1830:4),'Too short')
+    assert(Number.isFinite(r.seconds)&&r.seconds>=(long?1830:4),'Too short')
     seconds+=r.seconds
-    assert(Number.isSafeInteger(r.checked)&&r.checked>=(native?70000:36)&&r.checked%36===0)
+    assert(Number.isSafeInteger(r.checked)&&r.checked>=(long?70000:36)&&r.checked%36===0)
     assert(r.checked<=36*Math.ceil(r.seconds*4+1),'Impossible batch count')
     assert.equal(r.writes,r.checked/36*8)
     for(const [key,max,growth] of [['memoryMiB',512,64],['fds',1024,16]]){
       const values=r[key]
-      assert(Array.isArray(values)&&values.length>=(native?30:1))
+      assert(Array.isArray(values)&&values.length>=(long?30:1))
       assert.equal(values.length,r.fds.length)
       assert(values.length<=Math.ceil(r.seconds/60)+1)
       assert(values.every(n=>Number.isFinite(n)&&n>0&&n<max))
       if(key==='fds')assert(values.every(Number.isInteger))
-      if(native)assert(median(values.slice(-5))-median(values.slice(5,10))<=growth,key+' grew')
+      if(long)assert(median(values.slice(-5))-median(values.slice(5,10))<=growth,key+' grew')
     }
   }
   const elapsed=(Date.parse(report.ended)-Date.parse(report.started))/1000

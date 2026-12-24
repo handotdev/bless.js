@@ -53,6 +53,22 @@ function synthetic(){
   return {report,reference}
 }
 
+test('a full-duration local rehearsal has native workload requirements and no attestation',()=>{
+  const {report,reference}=synthetic()
+  const mode='extended-rehearsal'
+  Object.assign(report,{mode,nativeVerified:false,nativeAttested:false})
+  report.system.translationMarkers=['rosetta']
+  const result=checkResult(report,reference,mode)
+  assert.equal(result.nativeVerified,false)
+  assert.equal(result.checked,144000)
+  assert.throws(()=>checkResult(report,reference),/Wrong verification mode/)
+  assert.throws(()=>checkResult({...report,nativeAttested:true},reference,mode))
+  assert.throws(()=>checkResult({...report,cold:replay.report.cold},reference,mode))
+  assert.throws(()=>checkResult({...report,soaks:replay.report.soaks},reference,mode))
+  report.soaks[0].seconds=1829
+  assert.throws(()=>checkResult(report,reference,mode),/Too short/)
+})
+
 test('native result validation requires both workloads, attestation, duration, data and resource bounds',()=>{
   const {report,reference}=synthetic()
   assert.equal(checkResult(report,reference).checked,144000)
