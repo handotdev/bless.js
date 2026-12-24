@@ -1,0 +1,96 @@
+{
+  "target": "linux-arm64",
+  "engine": "linux/arm64",
+  "translated": false,
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "driver": "2cf1da7df75b8c0bc456a36e3d6905288064739b1f4d9eb9222b7f7fda5b6b46",
+  "sources": {
+    "standalone/production/volume-client.mjs": "e0c32bba07ed06b73d3b4e533f8e302adcfc7606b517fc7c617f4d56cc93e6d0",
+    "standalone/production/diagnostics.mjs": "a3743af714775a70c3e0363ec42c81e272e0a2bb1b4b5ea2ef555fd9c5b2a339",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323"
+  },
+  "result": {
+    "target": "linux-arm64",
+    "started": "2026-12-24T22:26:12.430Z",
+    "quota": 2097152,
+    "sha256": "b3eeab66cbffae72cd387dad1df95b55a4aca38686a5b15a9a9170270f2c34a5",
+    "cases": [
+      {
+        "workers": 1,
+        "failures": [
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "wal"
+          },
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "run"
+          },
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "exec"
+          }
+        ],
+        "cold": 2097152,
+        "reserved": 1994752,
+        "afterFailure": [
+          1,
+          1
+        ],
+        "afterRestart": [
+          2,
+          3
+        ]
+      },
+      {
+        "workers": 8,
+        "failures": [
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "wal"
+          },
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "run"
+          },
+          {
+            "phase": "api",
+            "cause": "sqlite",
+            "code": 13,
+            "operation": "exec"
+          }
+        ],
+        "cold": 2097152,
+        "reserved": 1994752,
+        "afterFailure": [
+          1,
+          1
+        ],
+        "afterRestart": [
+          2,
+          3
+        ]
+      }
+    ],
+    "logVolume": {
+      "dropped": 33,
+      "resumed": 1,
+      "rows": [
+        1,
+        1
+      ]
+    },
+    "ended": "2026-12-24T22:26:13.579Z",
+    "passed": true
+  }
+}

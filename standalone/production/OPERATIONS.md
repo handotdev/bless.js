@@ -44,6 +44,10 @@ For your own app, keep `BEGIN` through `COMMIT` or `ROLLBACK` inside **one synch
 
 An uncaught SQLite busy error in standalone produces a non-cacheable 503 with `Retry-After: 1`. Look for `sqlite_busy`, operation `run` and code 5 on a blocked write. The HTTP outcome alone says `overload`. A failed open can instead report `sqlite`, operation `open` and code 14. Check the configured filename and directory access. Retry only an operation that is safe to repeat. If a connection drops after a write, read the current state before deciding to send it again.
 
+If the database volume fills up, the shop can return a non-cacheable 500. Look for SQLite code 13 on `wal`, `run` or `exec`. Stop admitting writes while you restore free space on the database and temporary volumes. Never delete SQLite's WAL or shared memory files to recover space. Verify an existing private read, then a controlled write and a fresh read. A failed response alone cannot tell you which changes reached disk.
+
+Give logs and traces their own storage budget. If the event writer reports dropped events after a write failure, rotate the log and restart the process after fixing the destination. Verify that a new request ID appears. The [full-volume checks](README.md#check-recovery-when-storage-fills-up) exercise both failures using disposable storage.
+
 ## Diagnose a request
 
 The public `X-Vessel-Request-Id` is a decimal 64-bit identifier. Keep it as text. It changes for each exchange, including requests that reuse one connection. It is public diagnostic data. Keep authorization and identity checks independent of it.

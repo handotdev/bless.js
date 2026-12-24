@@ -44,6 +44,17 @@ Use `--target linux-arm64` or `--target linux-x64` with a matching build to run 
 
 The defaults are 20 fresh stores, 20 two-listener rollouts and three forced process stops. Each [cold start](../vessel/db-client.mjs) uses eight workers and 32 concurrent visitors. Each [rollout](storage.mjs) starts two eight-worker servers on one new file. Each [recovery test](recovery.mjs) kills only its own child process during writes, restarts with another worker count, and checks acknowledged changes before retrying uncertain saves. Only the shop's idempotent save is retried. A process crash does not simulate loss of power or storage.
 
+## Check recovery when storage fills up
+
+Use the same local Docker image as above. The [storage test](volume.mjs) mounts only the executable and three driver files, all read-only. A separate 2 MiB memory volume simulates the full database or log directory. The client checks its mount and limit before allocating space. Each command prints a JSON report.
+
+```sh
+node standalone/production/volume.mjs local-apps linux-arm64
+node standalone/production/volume.mjs local-apps linux-x64
+```
+
+The test requires failed writes to set no cookie, leave no new rows, and report code 13 privately. It also checks that a full log volume allows successful saves, counts lost events and resumes logging after a restart. [ARM64 results](evidence/volume/linux-arm64.json) · [Translated x64 results](evidence/volume/linux-x64.json)
+
 ## Verify the native Linux x64 target
 
 The [kit inventory](evidence/linux-x64-kit.json) identifies this release by the four executable hashes and the checksums of its operator files. With Python 3 and tar on the build machine, use the local build above to recreate it.
