@@ -83,6 +83,31 @@ Each ratio divides the throughput of one-worker Vessel by the other server’s t
 | Mac | TanStack Start | 1.79× | 14/14 | 14/14 | 2.51× | 14/14 | 14/14 |
 | Mac | Vessel standalone, 8 workers | 1.48× | 14/14 | 14/14 | 0.49× | 0/14 | 1/14 |
 
+## Pages, private reads and writes at 32 clients
+
+A shopper saving or removing a record saw a p95 of 3.312 ms on single-worker Vessel in Linux, compared with 6.091 ms on the same app on Node. The HTML bodies were the same size on average. Eight workers reduced write p95 on both systems, while write p99 rose from 4.062 to 4.260 ms on Linux and from 3.989 to 5.885 ms on the Mac. Choose the worker count using a latency target and a CPU budget alongside throughput.
+
+These are the same mixed requests, grouped after timing. Each 10,240-request block has 6,144 server-rendered pages, 2,048 private list reads and 2,048 saves or removals. The size column is the median of the mean uncompressed HTML body size per block. Each latency column is the median of 14 completion percentiles. Smaller is better. The Mac figures use the repeat.
+
+| Host | Production server | HTML KiB | HTML p95 ms | Read p95 ms | Write p95 ms | Write p99 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Linux | Vessel standalone, 1 worker | 9.03 | 3.375 | 3.318 | 3.312 | 4.062 |
+| Linux | Vessel on Node | 9.03 | 6.216 | 6.198 | 6.091 | 9.317 |
+| Linux | Next.js App Router | 13.73 | 45.289 | 12.532 | 10.967 | 16.785 |
+| Linux | Next.js Pages Router | 9.72 | 20.808 | 21.563 | 19.934 | 29.199 |
+| Linux | React Router on Node | 12.49 | 13.628 | 13.288 | 13.296 | 18.573 |
+| Linux | TanStack Start | 9.26 | 11.678 | 11.591 | 11.419 | 15.947 |
+| Linux | Vessel standalone, 8 workers | 9.03 | 2.720 | 2.516 | 2.857 | 4.260 |
+| Mac | Vessel standalone, 1 worker | 9.03 | 3.401 | 3.319 | 3.384 | 3.989 |
+| Mac | Vessel on Node | 9.03 | 6.625 | 6.426 | 6.656 | 9.939 |
+| Mac | Next.js App Router | 13.73 | 36.405 | 10.371 | 8.522 | 11.368 |
+| Mac | Next.js Pages Router | 9.72 | 16.438 | 16.774 | 16.439 | 25.290 |
+| Mac | React Router on Node | 12.49 | 11.967 | 11.672 | 11.721 | 17.380 |
+| Mac | TanStack Start | 9.26 | 9.967 | 10.065 | 10.044 | 13.798 |
+| Mac | Vessel standalone, 8 workers | 9.03 | 2.773 | 2.399 | 2.956 | 5.885 |
+
+Run `node standalone/production/store-operations.mjs shop-local` on a local run for the [breakdown](store-operations.mjs). It replays the response files and computes both client counts. The checkout tests verify the counts and summaries against the [Linux](evidence/store/linux-arm64/operations.json.gz), [Mac repeat](evidence/store/repeat/operations.json.gz) and [first Mac](evidence/store/overlap/operations.json.gz) block records.
+
 ## Mac with the x64 rehearsal running
 
 The [first study](evidence/store/overlap/summary.json) ran while a translated Linux x64 test client and server exercised a separate database on this Mac. The host also handled ordinary development activity. Each result below is the median of 14 blocks. Throughput is in requests per second. Times are end-to-end p95 in milliseconds.

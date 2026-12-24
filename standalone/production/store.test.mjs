@@ -15,7 +15,7 @@ function record(name,expected){
   assert.equal(hash(bytes),expected)
   const r=JSON.parse(gunzipSync(bytes))
   const logs=Object.keys(r.controls).map(id=>id+'.txt')
-  const data=name.endsWith('smoke')?r.blocks.map(b=>b.file):['summary.json']
+  const data=name.endsWith('smoke')?r.blocks.map(b=>b.file):['operations.json.gz','summary.json']
   assert.deepEqual(files(dir),['run.json.gz',...logs,...data].sort())
   return {dir,r,logs}
 }
@@ -131,11 +131,11 @@ test('the Linux check rejects unexpected network access, toolchain, inputs and p
 })
 
 const studies={
-  overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063'],
-  repeat:['p0-store-repeat-01','e397bd276cbdce2f8669ddb9afe04b4d08eaf3a71a5c831aaa9697089f74feb7'],
-  'linux-arm64':['p0-store-linux-01','bc53c2fb2dfc8f31b4463ff14f102cf159e497fb3315e6cca1c1b93cff44af20']
+  overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063','b931701ab24d4e3d518d633b806fd6c63711701276cf8932fa1927532cf1429f'],
+  repeat:['p0-store-repeat-01','e397bd276cbdce2f8669ddb9afe04b4d08eaf3a71a5c831aaa9697089f74feb7','9a0fa9b1ed58bb4fd252cdd7d6bfb091bcb700556984f0b6275a7e9862746720'],
+  'linux-arm64':['p0-store-linux-01','bc53c2fb2dfc8f31b4463ff14f102cf159e497fb3315e6cca1c1b93cff44af20','c2b36c3e0e4afece02ce2b1c26219d949628008379e8b91592b071b08b9c9084']
 }
-for(const [name,[tag,sum]] of Object.entries(studies)){
+for(const [name,[tag,sum,ops]] of Object.entries(studies)){
   test(name+' study retained every configuration, paired block and state check',()=>{
     const {dir,r}=record(name,sum)
     assert.equal(r.tag,tag)
@@ -147,6 +147,12 @@ for(const [name,[tag,sum]] of Object.entries(studies)){
     assert.equal(result.writes,401408)
     assert.equal(result.rows.length,14)
     assert.deepEqual(result,json(join(dir,'summary.json')))
+    const bytes=readFileSync(join(dir,'operations.json.gz'))
+    assert.equal(hash(bytes),ops)
+    const {rows,series}=JSON.parse(gunzipSync(bytes))
+    assert.deepEqual(summarizeOperations(r,series),rows)
+    assert.equal(rows.length,14)
+    for(const {html,read,write} of rows)assert.deepEqual([html.n,read.n,write.n],[86016,28672,28672])
   })
 }
 
