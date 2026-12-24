@@ -1808,8 +1808,8 @@ output,
   top: 181em;
 }
 #heroStart {
-  margin: 28em auto 0;
-  width: 596em;
+  margin: 28em 0 0;
+  width: fit-content;
   max-width: 100%;
 }
 .starter .modes {
@@ -1846,42 +1846,31 @@ output,
 }
 .prompt {
   display: grid;
-  align-items: center;
-  min-height: 64em;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: max(8px, 10em);
+  padding: max(15px, 18em) max(6px, 9em) max(15px, 18em) max(16px, 20em);
+  line-height: max(23px, 25em);
   color: #b40028;
   background: #f9dfe6;
-  padding: max(12px, 12em) 9em max(12px, 12em) 19em;
   text-align: left;
 }
 .night .prompt {
-  background: #36232b;
-  color: #ffa4b6;
+  background: #40212d;
+  color: #fff1f4;
 }
-.night #heroStart .prompt {
-  background: #37222c;
+.night .prompt .copyPrompt,
+.night .modes button:is(:hover, [aria-selected="true"]) {
+  color: #ff91a7;
 }
-/* Stack both prompts so switching tabs keeps the panel height stable. */
-.payload {
-  grid-area: 1 / 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max(44px, 44em);
-  align-items: start;
-  gap: max(4px, 8em);
-  line-height: max(20px, 22em);
-}
-.payload code {
-  font: 460 max(13px, 14em) monospace;
+.prompt code {
+  font: 500 max(15px, 16em) monospace;
   line-height: inherit;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   user-select: all;
 }
-.payload[aria-hidden="true"] {
-  visibility: hidden;
-  user-select: none;
-}
-.payload .copyPrompt {
+.prompt .copyPrompt {
   /* Center the touch target on the first line even when the text wraps. */
   margin-block: calc((1lh - max(44px, 44em)) / 2);
 }
@@ -1930,14 +1919,10 @@ output,
   top: 771em;
 }
 #command .prompt {
-  min-height: 72em;
-  padding-inline: 24em 12em;
+  padding-inline: max(16px, 24em) max(6px, 12em);
 }
-#command .payload {
-  line-height: max(20px, 26em);
-}
-#command .payload code {
-  font-size: max(13px, 17em);
+#command .prompt code {
+  font-size: max(15px, 17em);
 }
 #command .modes {
   justify-content: flex-start;
@@ -1947,12 +1932,7 @@ output,
     top: 168em;
   }
   #heroStart {
-    width: 634em;
     margin-top: 16em;
-  }
-  #heroStart .prompt {
-    padding: 12px 5px 12px 14px;
-    min-height: 66px;
   }
   #intro .readDocs {
     margin-top: 7px;
@@ -1969,9 +1949,6 @@ output,
   }
   #resources {
     top: calc(596em + 138px);
-  }
-  #command .prompt {
-    min-height: 62px;
   }
 }
 @media (min-width: 701px) and (max-width: 850px) {
@@ -1991,9 +1968,6 @@ output,
   #heroStart {
     margin-top: 8px;
   }
-  #heroStart .payload code {
-    font-size: 12px;
-  }
 }
 @media (max-width: 700px) {
   #intro {
@@ -2001,7 +1975,6 @@ output,
   }
   #heroStart {
     margin-top: 20px;
-    width: min(88vw, 485px);
   }
   #intro .readDocs {
     min-height: 44px;
@@ -2012,35 +1985,33 @@ output,
     gap: 22px;
   }
   #setup {
-    height: calc(70cqw + 270px);
+    height: auto;
+    padding-block: 70cqw 68px;
   }
   #fade {
     --fade-start: 47cqw;
     height: 33cqw;
   }
+  #command,
+  #resources {
+    position: relative;
+    top: auto;
+  }
   #command {
-    top: 70cqw;
     font-size: 1px;
   }
   #command .prompt,
   #heroStart .prompt {
-    min-height: 79px;
-    padding: 12px 4px 12px 15px;
+    padding: 14px 4px 14px 15px;
+    gap: 6px;
+    line-height: 21px;
   }
-  #heroStart .prompt {
-    min-height: 64px;
-  }
-  #command .payload,
-  .payload {
-    gap: 4px;
-    line-height: 20px;
-  }
-  #command .payload code,
-  .payload code {
-    font-size: clamp(12px, 3.15vw, 14px);
+  #command .prompt code,
+  #heroStart .prompt code {
+    font-size: 14px;
   }
   #resources {
-    top: calc(70cqw + 150px);
+    margin-top: 24px;
   }
 }
 #table small.note {
@@ -2090,9 +2061,6 @@ output,
   #resources nav {
     flex-wrap: wrap;
     row-gap: 0;
-  }
-  #setup {
-    height: calc(70cqw + 260px);
   }
   #home header {
     position: absolute;
@@ -2173,10 +2141,6 @@ output,
   text-wrap: balance;
   margin: 1.18em 0 0;
 }
-.leftHero #heroStart {
-  margin-inline: 0;
-  width: 538em;
-}
 @media (min-width: 701px) and (max-width: 1070px) {
   .leftHero #intro {
     left: 6%;
@@ -2187,7 +2151,6 @@ output,
     font-size: 78em;
   }
   .leftHero #heroStart {
-    width: 600em;
     margin-top: 12px;
   }
   .leftHero .heroMark {

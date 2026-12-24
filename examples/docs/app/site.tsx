@@ -192,14 +192,12 @@ export function Starter({ id, mode, select }: { id: string; mode: number; select
         ))}
       </div>
       <div className="prompt" id={id + "-panel"} role="tabpanel" aria-labelledby={id + "-" + modes[mode]}>
-        {prompts.map((text, i) => (
-          <div className="payload" key={text} aria-hidden={i !== mode}>
-            <code>{text}</code>
-            {i === mode && (
-              <CopyAction value={text} label={mode ? "Copy terminal command" : "Copy agent prompt"} />
-            )}
-          </div>
-        ))}
+        <code>{prompts[mode]}</code>
+        <CopyAction
+          key={mode}
+          value={prompts[mode]}
+          label={mode ? "Copy terminal command" : "Copy agent prompt"}
+        />
       </div>
     </div>
   )
