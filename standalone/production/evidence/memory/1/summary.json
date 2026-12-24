@@ -1,0 +1,64 @@
+{
+  "tag": "p0-memory-1-02",
+  "policy": {
+    "mode": "study",
+    "workers": 1,
+    "clients": 32,
+    "blocks": 160,
+    "count": 10240,
+    "idle": 16000
+  },
+  "run": "a19adad19b7be42d590ac1a2b7fe26a7c2d52404692ba679b175e942917c0c4d",
+  "binary": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+  "requests": 1638400,
+  "writes": 163840,
+  "rss": {
+    "quartiles": [
+      69.46875,
+      69.64063,
+      68.04688,
+      67.6875
+    ],
+    "peak": 83.09375,
+    "final": 68.67188,
+    "largestDrop": 17.70312
+  },
+  "fds": {
+    "n": 160,
+    "min": 46,
+    "p50": 46,
+    "p95": 46,
+    "p99": 46,
+    "max": 46,
+    "weakP95": true,
+    "weakP99": true
+  },
+  "afterIdle": 65.42188,
+  "drained": 65.42188,
+  "heaps": [
+    {
+      "worker": 0,
+      "samples": 31,
+      "served": 1474658,
+      "heap": {
+        "quartiles": [
+          9.67672,
+          9.704,
+          8.58949,
+          9.27744
+        ],
+        "peak": 24.17619,
+        "final": 9.27744,
+        "largestDrop": 19.00904
+      },
+      "queue": 0
+    }
+  ],
+  "restart": {
+    "integrity": "ok",
+    "foreignKeys": "ok",
+    "sessions": 32,
+    "guest": true,
+    "picks": 32
+  }
+}
