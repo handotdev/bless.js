@@ -65,6 +65,15 @@ function checkInputs(r,dir,archived){
   replay(source)
   assert.equal(sdk.hash,'61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515')
   assert.equal(sdk.node,'7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470')
+  for(const b of r.blocks){
+    for(const snap of [b.before,b.after]){
+      const [[pid,cpuMs,residentBytes,fds]]=snap.processes
+      assert(Number.isSafeInteger(pid)&&pid>0&&cpuMs>=0&&residentBytes>0)
+      assert.equal(snap.cpuMs,round(cpuMs))
+      assert.equal(snap.rssMiB,round(residentBytes/1048576))
+      assert.equal(snap.fds,fds<0?null:fds)
+    }
+  }
   assert.match(r.chrome,/^\d+\./)
   assert.deepEqual(Object.keys(r.browser),arms)
   const {style,tracks}=r.browser.vessel
@@ -165,6 +174,8 @@ function checkBlock(b,config){
   assert(b.ms>0&&b.rate>0)
   assert.equal(b.rate,round(1000*n/b.ms))
   assert.equal(b.busy,utilization(b.begin,b.end))
+  assert.equal(b.before.processes.length,1)
+  assert.equal(b.after.processes.length,1)
   assert.deepEqual(b.cost,processCost(b))
   assert(b.cost.stable&&b.cost.processes===1&&b.cost.cpuMs>0&&b.cost.rssMiB>0)
   const {ttfb,completion}=b.traffic

@@ -53,6 +53,8 @@ test('the comparison requires complete input, browser, process, session and work
     r=>r.servers.at(-1).argv.pop(), r=>r.servers[1].sessions--,
     r=>r.blocks.pop(), r=>r.blocks[1].clients++, r=>r.blocks[2].rate++,
     r=>r.blocks[3].traffic.counts.remove--, r=>r.blocks[4].cost.cpuMs--,
+    r=>r.blocks[2].after.processes[0][1]++, r=>r.blocks[5].before.processes[0][2]+=1048576,
+    r=>r.blocks[3].before.fds++,
     r=>r.blocks[5].traffic.completion.p95=0, r=>r.blocks[6].begin.at=r.ended
   ]){
     const copy=structuredClone(smoke.r)
@@ -98,7 +100,8 @@ test('the Linux check rejects unexpected network access, toolchain, inputs and p
 })
 
 const studies={
-  overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063']
+  overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063'],
+  repeat:['p0-store-repeat-01','e397bd276cbdce2f8669ddb9afe04b4d08eaf3a71a5c831aaa9697089f74feb7']
 }
 for(const [name,[tag,sum]] of Object.entries(studies)){
   test(name+' study retained every configuration, paired block and state check',()=>{
@@ -114,3 +117,19 @@ for(const [name,[tag,sum]] of Object.entries(studies)){
     assert.deepEqual(result,json(join(dir,'summary.json')))
   })
 }
+
+test('the two Mac studies use the same release and driver on either side of rehearsal completion',()=>{
+  const a=record('overlap',studies.overlap[1]).r
+  const b=record('repeat',studies.repeat[1]).r
+  const kit=json(join(evidence,'linux-x64-extended.json')).report
+  assert(Date.parse(kit.started)<Date.parse(a.started))
+  assert(Date.parse(a.ended)<Date.parse(kit.ended))
+  assert(Date.parse(kit.ended)<Date.parse(b.started))
+  for(const k of ['source','config','manifest','inputs','binary','chrome'])assert.deepEqual(a[k],b[k])
+  const {power:first,...machine}=a.machine
+  const {power:second,...repeat}=b.machine
+  assert.deepEqual(machine,repeat)
+  // Power was observed only at launch. Keep this difference visible.
+  assert.deepEqual([first,second],['AC Power','Battery Power'])
+  assert.equal(new Set([...a.blocks,...b.blocks].map(r=>r.sample)).size,392)
+})

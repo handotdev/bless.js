@@ -1,8 +1,55 @@
 # The private record shop on Vessel 0.2.0-alpha.2
 
+This comparison measures complete, signed-in HTTP responses on one Apple M4 Pro. Each configuration handles the same store, including 20% writes. All figures are medians of 14 blocks. For latency the median is taken over each block's percentile, with lower times preferred. CPU measures server time per completed request. RSS uses the larger of two process samples at the boundaries of each block. Memory can peak between samples. Timing excludes browser interactions and setup.
+
+The default standalone server uses one V8 worker. The eight-worker result helps size a deployment. It uses additional parallelism and memory. All other rows use one production process with that framework's standard thread settings.
+
+## Mac after the x64 rehearsal
+
+At 32 clients, one-worker Vessel served 11,207 requests/s. Its paired throughput was 7.02× Next.js App Router, 4.47× Pages Router and 1.67× Vessel on Node. It had the higher throughput and lower p95 in all 14 pairs against each of those three. Eight workers raised throughput to 21,706 requests/s. They also increased CPU per request from 104 to 187 µs and p99 from 3.982 to 5.764 ms. With just one client, one worker was faster and used less memory. [Study summary](evidence/store/repeat/summary.json)
+
+### With 32 clients
+
+| Production server | Requests/s ↑ | p50 ms ↓ | p95 ms ↓ | p99 ms ↓ | CPU µs/req ↓ | RSS MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vessel standalone, 1 worker | 11,207 | 2.770 | 3.383 | 3.982 | 104 | 68.6 |
+| Vessel on Node | 6,818 | 4.403 | 6.578 | 9.739 | 161 | 183.5 |
+| Next.js App Router | 1,596 | 26.006 | 34.793 | 40.237 | 788 | 376.6 |
+| Next.js Pages Router | 2,446 | 12.406 | 16.461 | 25.321 | 459 | 320.9 |
+| React Router on Node | 3,699 | 8.144 | 11.895 | 17.409 | 310 | 249.8 |
+| TanStack Start | 4,627 | 6.492 | 10.032 | 13.904 | 253 | 253.2 |
+| Vessel standalone, 8 workers | 21,706 | 1.077 | 2.732 | 5.764 | 187 | 170.0 |
+
+### With one client
+
+| Production server | Requests/s ↑ | p50 ms ↓ | p95 ms ↓ | p99 ms ↓ | CPU µs/req ↓ | RSS MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vessel standalone, 1 worker | 6,172 | 0.142 | 0.248 | 0.318 | 114 | 66.7 |
+| Vessel on Node | 4,274 | 0.188 | 0.375 | 0.564 | 181 | 162.1 |
+| Next.js App Router | 905 | 1.043 | 1.843 | 2.692 | 1,113 | 360.7 |
+| Next.js Pages Router | 1,893 | 0.452 | 0.822 | 1.144 | 505 | 310.3 |
+| React Router on Node | 2,733 | 0.327 | 0.620 | 0.858 | 345 | 227.6 |
+| TanStack Start | 3,303 | 0.257 | 0.529 | 0.768 | 273 | 237.0 |
+| Vessel standalone, 8 workers | 4,003 | 0.227 | 0.378 | 0.463 | 216 | 160.3 |
+
+The repeat began after the [x64 rehearsal](evidence/linux-x64-extended.json) finished. The original study began on AC power. The repeat began on battery. The Mac reports its power source at launch only. Ordinary development work continued, so the difference between studies cannot be attributed to the background workload alone.
+
+## Comparing the default server by round
+
+Each ratio divides the throughput of one-worker Vessel by the other server’s throughput in the same round, then takes the median of those ratios. A ratio above 1 favors one-worker Vessel. The two win columns for each client count show how often one-worker Vessel served more requests per second or completed the p95 request sooner. Each row has 14 pairs. The experiments share a host and time window, so these are descriptive counts.
+
+| Host | Other server | 1 client ratio | Faster | Lower p95 | 32 clients ratio | Faster | Lower p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mac | Vessel on Node | 1.42× | 14/14 | 14/14 | 1.67× | 14/14 | 14/14 |
+| Mac | Next.js App Router | 6.74× | 14/14 | 14/14 | 7.02× | 14/14 | 14/14 |
+| Mac | Next.js Pages Router | 3.22× | 14/14 | 14/14 | 4.47× | 14/14 | 14/14 |
+| Mac | React Router on Node | 2.29× | 14/14 | 14/14 | 3.09× | 14/14 | 14/14 |
+| Mac | TanStack Start | 1.79× | 14/14 | 14/14 | 2.51× | 14/14 | 14/14 |
+| Mac | Vessel standalone, 8 workers | 1.48× | 14/14 | 14/14 | 0.49× | 0/14 | 1/14 |
+
 ## Mac with the x64 rehearsal running
 
-The [first study](evidence/store/overlap/summary.json) ran while a translated Linux x64 test client and server exercised a separate database on this Mac. The host also handled ordinary development activity. Each result below is the median of 14 blocks. The throughputs are requests per second. Times are end-to-end p95 in milliseconds.
+The [first study](evidence/store/overlap/summary.json) ran while a translated Linux x64 test client and server exercised a separate database on this Mac. The host also handled ordinary development activity. Each result below is the median of 14 blocks. Throughput is in requests per second. Times are end-to-end p95 in milliseconds.
 
 | Production server | 1 client req/s | 1 client p95 | 32 clients req/s | 32 clients p95 |
 | --- | ---: | ---: | ---: | ---: |
