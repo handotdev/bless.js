@@ -49,6 +49,10 @@ Six [30.5-minute runs](endurance.test.mjs) kept 32 private sessions active. All 
 
 Separate Mac memory tests ran 1,638,400 requests and 163,840 writes per configuration with 32 clients. [One worker](evidence/memory/1/summary.json) reached 83.1 MiB sampled RSS and ended at 68.7 MiB. [Eight workers](evidence/memory/8/summary.json) reached 330.3 MiB and ended at 247.8 MiB. Open descriptor counts stayed at 46 and 81 respectively. Start with one worker and measure the actual concurrency and memory budget before scaling.
 
+## Framework comparison
+
+The [signed-in shop comparison](STORE.md) runs the packaged standalone server, Vessel on Node, both Next.js routers, React Router and TanStack Start. That workload uses 20% writes and includes no timed static assets. Keep its throughput figures separate from the release comparison below.
+
 ## Throughput changes from alpha.1
 
 With eight workers and 32 clients the Mac shop improved in all ten pairs. Throughput rose 28.83%, and p95 fell from 4.292 to 1.555 ms. Median response time **increased** from 0.509 to 0.740 ms. The Linux ARM64 shop gained 1.50% on median throughput, winning four of ten pairs. That difference is inconclusive. With one client, shop throughput fell about 3% and JSON throughput fell about 5.5% on both platforms.

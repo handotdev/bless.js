@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
 import {gzipSync,gunzipSync} from 'node:zlib'
-import {copy,files,hash} from '../vessel/shared.mjs'
+import {copy,files,hash,json} from '../vessel/shared.mjs'
 import {evidence} from './release.mjs'
 import {auditStore} from './store-check.mjs'
 
@@ -60,3 +60,20 @@ test('the comparison requires complete input, browser, process, session and work
     assert.throws(()=>auditStore(copy,smoke.dir,{archived:true}),assert.AssertionError,String(change))
   }
 })
+
+const studies={
+  overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063']
+}
+for(const [name,[tag,sum]] of Object.entries(studies)){
+  test(name+' study retained every configuration, paired block and state check',()=>{
+    const {dir,r}=record(name,sum)
+    assert.equal(r.tag,tag)
+    assert.equal(r.mode,'study')
+    const result=auditStore(r,dir,{archived:true})
+    assert.equal(result.blocks,196)
+    assert.equal(result.timed,2007040)
+    assert.equal(result.writes,401408)
+    assert.equal(result.rows.length,14)
+    assert.deepEqual(result,json(join(dir,'summary.json')))
+  })
+}
