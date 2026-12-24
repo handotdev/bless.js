@@ -4,6 +4,7 @@ import {join} from 'node:path'
 import {json,replay,targets} from '../vessel/shared.mjs'
 import {report} from '../vessel/pack.mjs'
 import {evidence,releasePath} from './release.mjs'
+import {matchRelease,standardApps} from './inspect.mjs'
 
 const release=json(releasePath)
 const {apps}=json(join(evidence,'apps.json'))
@@ -25,6 +26,30 @@ test('the SDK repacks identically and the clean checkout reproduced all 18 defau
   for(const name of names){
     assert.deepEqual(clean.apps[name],apps[name])
     assert.deepEqual(Object.keys(clean.apps[name].outputs),targets)
+  }
+})
+
+test('a reproducible build requires all fixture inputs, executables and target libraries',()=>{
+  const inventory=json(join(evidence,'abi.json'))
+  assert.equal(matchRelease(inventory,targets).verified,33)
+  const linux=targets.filter(t=>t.startsWith('linux-'))
+  delete inventory.architectures['darwin-arm64']
+  for(const {apps} of Object.values(inventory.architectures)){
+    for(const name in apps)if(!standardApps.includes(name))delete apps[name]
+  }
+  assert.equal(matchRelease(inventory,linux).verified,12)
+  assert.throws(()=>matchRelease(inventory,targets))
+  for(const change of [
+    r=>delete r.apps.library,
+    r=>r.apps.stress.bytes++,
+    r=>r.apps.starter.inputs='changed',
+    r=>r.apps.portable.sha256='changed',
+    r=>r.abi.linked.push('libnode.so'),
+    r=>r.host='changed'
+  ]){
+    const altered=structuredClone(inventory)
+    change(altered.architectures['linux-x64'])
+    assert.throws(()=>matchRelease(altered,linux))
   }
 })
 

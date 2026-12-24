@@ -9,6 +9,7 @@ import {bundles,packageEnv} from '../vessel/pack.mjs'
 import {scaffold} from '../examples/drizzle/create.mjs'
 import {command,install,apps,inputs} from '../vessel/apps.mjs'
 import {installPortable,extra} from './portable.mjs'
+import {buildTargets,standardApps} from './inspect.mjs'
 
 const [tag, from = 'current', ...names] = process.argv.slice(2)
 const packages = from === 'current' ? current : bundles(from)
@@ -17,14 +18,13 @@ assert.equal(metadata.version, sdkVersion)
 // Linux builders can produce both ELF executables without an Apple
 // codesigning toolchain. An official three-platform release still needs
 // all targets and passes through the stricter release inventory check.
-const platforms=metadata.platforms.filter(t=>process.platform==='darwin'||t!=='darwin-arm64')
-assert(platforms.length,'No compatible standalone target in this SDK')
+assert.deepEqual(metadata.platforms,targets)
 const out = make(join(root,'.work/p0',label(tag)))
 const temp = mkdtempSync(join(realpathSync(tmpdir()),'vessel-production-'))
 const env = packageEnv(make(join(temp,'home')))
 const receipt = {started:stamp(), version:sdkVersion, manifest:digest(join(packages,'manifest.json')), apps:{}}
 try {
-  for (const name of names.length ? names : ['record-shop','stress','starter','portable','faults','library']) {
+  for (const name of names.length ? names : standardApps) {
     assert(apps.includes(name) || ['library','portable','faults'].includes(name))
     assert(!receipt.apps[name], 'Duplicate application '+name)
     const installed = name==='library' ? {app:scaffold(temp,name,true,false,packages)}
@@ -33,8 +33,7 @@ try {
     const {app,source=inputs(app)} = installed
     if (['library','portable','faults'].includes(name)) command(app,env,'npm','run','check')
     const row = receipt.apps[name] = {source, outputs:{}}
-    for (const target of platforms) {
-      assert(targets.includes(target))
+    for (const target of buildTargets) {
       const log = command(app,env,process.execPath,'node_modules/vesseljs/bin/vessel.mjs','build','--standalone','--target',target)
       const info = json(join(app,'.vessel/build/standalone.json'))
       assert.equal(info.hostSha256, metadata.hosts[target].sha256)
