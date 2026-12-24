@@ -101,13 +101,15 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-Open the [interactive comparison](standalone/frameworks/results.html), [scorecard](standalone/frameworks/SCORECARD.md) and [engine experiments](standalone/lab/hosts/README.md). They separate request throughput, tail latency, CPU, memory, browser work and packaging time. Use the named build and workload for each result. The [compact engine report](standalone/BENCHMARKS.md) covers the earlier QuickJS implementation.
+The [alpha.2 shop comparison](standalone/production/STORE.md) measures signed-in requests to Vessel, Next.js, React Router and TanStack Start with one and 32 clients. Each run includes server-rendered pages, private reads and 20% writes. Check the [release results](standalone/production/RESULTS.md) for throughput changes since alpha.1, memory use and recovery tests.
+
+The earlier [interactive comparison](standalone/frameworks/results.html), [scorecard](standalone/frameworks/SCORECARD.md) and [engine experiments](standalone/lab/hosts/README.md) also cover browser work and packaging time. The [compact engine report](standalone/BENCHMARKS.md) uses QuickJS. Check the build and workload before comparing figures.
 
 ### Verify the local results
 
 After [workspace setup](START-HERE.md#starting-from-a-fresh-checkout), run `npm run test:checkout`. It checks the source, five scaffold commands, the packaged Vessel CLI, the production evidence, the public download and the exported site. A local [QuickJS host](standalone/COMPACT.md) enables two additional compiler checks. Use `npm run check:production` for just the current release and its saved results. See [the operator guide](standalone/production/OPERATIONS.md) for request IDs, database contention and resource limits.
 
-The benchmark reports and recorded summaries are in Git. The full replay requires the separate test archive with its executables and per-request traces. With that archive in place, run
+To rerun the alpha.2 shop comparison, follow the [local measurement instructions](standalone/production/STORE.md#reproduce-the-comparison). The full **alpha.1** replay below requires the separate test archive with its executables and per-request traces. With that archive in place, run
 
 ```sh
 npm run test:vessel -- --quick
