@@ -1,14 +1,27 @@
-# ![Bless. React without the ceremony.](docs/bless.png)
+# [![Vessel. React without the ceremony.](docs/vessel.png)](https://vesseljs.com/)
 
-**Bless is a full-stack React framework.** Read from SQLite and call `useState` in the same TypeScript file. The query stays on the server. Run `bless explain` to see what reached the browser and how long it took.
+**Vessel is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 
-[Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](BENCHMARKS.md) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
+[Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
 
 ## Create an app
 
-Use **Node 22.18+** and **npm 10**. This local alpha includes the experimental Blood listener for macOS on Apple silicon and Linux arm64 with glibc. You don’t need a global install or a Blood compiler.
+Use **Node.js 22.18+** and **npm 10**. Vessel is in **alpha** for local development. The packaged starter still uses the original names `create-bless` for the generator, `blessjs` for imports and `bless` for the CLI.
 
-Open [**create-bless-0.1.0-alpha.1.tgz**](artifacts/create-bless-0.1.0-alpha.1.tgz) and choose **Download raw file**. Save it in a new folder outside any npm project. Open that folder in your terminal.
+Run this in a directory outside an existing npm project.
+
+```bash
+npx --yes https://vesseljs.com/create-bless-0.1.0-alpha.1.tgz my-app
+cd my-app
+npm run dev
+```
+
+By default, Blood handles HTTP and Node.js renders React. The experimental Blood listener ships for macOS on Apple silicon and Linux arm64 with glibc. On other platforms, replace the last command with `npm run dev -- --engine node`.
+
+<details>
+<summary>Start from a downloaded archive or a repository checkout</summary>
+
+Download [**create-bless-0.1.0-alpha.1.tgz**](artifacts/create-bless-0.1.0-alpha.1.tgz) using **Download raw file**. Open a terminal in the folder containing the archive.
 
 ```sh
 npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app
@@ -16,17 +29,19 @@ cd my-app
 npm run dev
 ```
 
-**Already cloned Bless?** From the repository root, replace the first line with `npm run create -- my-app`. Both paths use the [same local packages](artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
+**Already cloned Vessel?** From the repository root, replace the first line with `npm run create -- my-app`. All three paths use the [same packages](artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
+
+</details>
 
 Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/page.tsx`, change `greeting` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. **Both stars stay.**
 
 <details>
 <summary>Using a different machine, a busy port or an offline cache?</summary>
 
-- Choose the direct Node server with `npm run dev -- --engine node` and `npm start -- --engine node`. Bless never switches engines automatically. See [tested platforms](VERIFICATION.md).
+- Choose the direct Node.js server with `npm run dev -- --engine node` and `npm start -- --engine node`. Vessel never switches engines automatically. See [tested platforms](VERIFICATION.md).
 - If port 3000 is busy, use `npm run dev -- --port 3001` and follow the address in the terminal.
 - In a [prepared checkout](START-HERE.md#starting-from-a-fresh-checkout), use `npm run create -- my-app --offline`. If installation stops after the files appear, run `npm ci --ignore-scripts --userconfig=/dev/null` inside `my-app` when online.
-- Keep `vendor/blessjs.tgz` with your app. The lockfile refers to it. This alpha uses local artifacts and has no npm release.
+- Keep `vendor/blessjs.tgz` with your app. The lockfile refers to this local copy of the framework.
 
 </details>
 
@@ -95,7 +110,7 @@ export default function Crate({ data }: PageProps<typeof load>) {
 
 `load` runs on the server. `PageProps<typeof load>` gives the component the inferred result type. **Everything you return is public JSON.** Look in page source for *Blue Hour*. The filter hides it, but the browser received all three records. The [browser check](evidence/clean/crate.json) also verifies that the SQL stays out of the scripts.
 
-### Ask Bless what happened
+### Inspect a request
 
 In a second terminal, from `my-app`, inspect the exact URL you just visited.
 
@@ -103,9 +118,9 @@ In a second terminal, from `my-app`, inspect the exact URL you just visited.
 npm run explain -- '/crate?q=i'
 ```
 
-**BUILD** identifies the matching file, layouts, server imports and compressed JavaScript. **LAST REQUEST** breaks down loading and rendering and explains the cache decision. Bless reads a local trace without sending another request. If no trace matches, reload that URL once.
+**BUILD** identifies the matching file, layouts, server imports and compressed JavaScript. **LAST REQUEST** breaks down loading and rendering and explains the cache decision. The CLI reads a local trace without sending another request. If no trace matches, reload that URL once.
 
-What if a page suddenly gets heavier? Compare [Blue Hour](evidence/explain/detail.txt) with [the next build](evidence/explain/increased.txt). Bless traced the extra **51.7 KiB** of compressed JavaScript to a single import.
+What if a page suddenly gets heavier? Compare [Blue Hour](evidence/explain/detail.txt) with [the next build](evidence/explain/increased.txt). The trace links the extra **51.7 KiB** of compressed JavaScript to a single import.
 
 ```text
 app/records/[slug]/page.tsx → lib/notes.ts → @fixture/liner-notes
@@ -195,8 +210,8 @@ Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching reco
 Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
 
 ```sh
-git clone https://github.com/handotdev/bless.git
-cd bless
+git clone https://github.com/handotdev/vessel.js.git
+cd vessel.js
 npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
@@ -206,7 +221,7 @@ Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List vie
 
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 
-**The docs run on Bless too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100), try [the record picker](http://127.0.0.1:3100/listen) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
+**The docs run on Vessel too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100/docs), try [the record picker](http://127.0.0.1:3100/example) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
 
 ### Build the static docs site
 
@@ -216,15 +231,17 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-On an Apple M4 Pro, the same 100-page catalog produced these medians across five local trials. Both builds included strict type checks. The edit test kept React state across 25 saves per engine.
+These results come from the [packaged alpha run](evidence/bench/alpha-1-r2/SUMMARY.md) on an Apple M4 Pro. Both frameworks built the same 100-page catalog with strict type checks. The table shows medians across five trials, with 25 state-preserving saves per engine for the edit measurement.
 
-| Measurement | Bless · Blood | Next.js 16.5.3 |
+| Measurement | Vessel on Blood | Next.js 16.5.3 |
 | --- | ---: | ---: |
 | Clean build | **1.075 s** | 3.283 s |
 | Dev start to first working button | **467 ms** | 1,313 ms |
 | Stateful edit to repaint | 72.88 ms | **43.29 ms** |
 | Blue Hour external JavaScript, gzip | **71.8 KiB** | 137.6 KiB |
 
-Blood served a small poster faster than direct Node. For fresh HTML, passing requests from Blood to Node added **8.1%** to single-client p95 time to first byte in the [16-round comparison](BENCHMARKS.md#focused-native-repeat). That missed the 5% target.
+The [homepage benchmarks](https://vesseljs.com/#benchmarks) use a [later run](examples/docs/public/benchmarks.json) and a separate preview for edit times. At 32 concurrent clients, the later run measured **2.838 ms** for Vessel on Blood and **30.017 ms** for Next.js at the 95th percentile for time to first byte of uncached HTML.
+
+Blood served a small poster faster than direct Node.js. For fresh HTML, passing requests from Blood to Node.js added **8.1%** to single-client p95 time to first byte in the [16-round comparison](BENCHMARKS.md#focused-native-repeat). That missed the 5% target.
 
 [Reproduce the benchmarks](BENCHMARKS.md#reproduce) · [Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)
