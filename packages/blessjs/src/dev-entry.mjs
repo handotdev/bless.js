@@ -1,2 +1,2 @@
-import './refresh.mjs'
+import './dev-deps.mjs'
 import './client.mjs'

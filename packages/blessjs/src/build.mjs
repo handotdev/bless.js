@@ -49,7 +49,7 @@ function typeCheck(root) {
 }
 
 function options(root, directory, routes, dev, policies, allRoutes, history) {
-  const client = { app: join(source, dev ? 'dev-entry.mjs' : 'client.mjs') }
+  const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   // A component may import from another page, even one that hasn't been
   // visited. Its server exports still have to be removed before resolution.
@@ -193,8 +193,27 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   return build
 }
 
+// The framework bootstrap has no application inputs. Bundle the renderer
+// once per dev server, outside the graph rebuilt on every file change.
+function shareRuntime() {
+  const require = createRequire(import.meta.url)
+  const shared = new Map([
+    [require.resolve('react'), 'React'],
+    [require.resolve('react-dom'), 'ReactDOM'],
+    [require.resolve('react-dom/client'), 'ReactDOMClient']
+  ])
+  return { name: 'bless-dev-runtime', setup(build) {
+    // Match physical entry files, not import names. Keep custom resolution
+    // and the normal browser boundary checks for everything else.
+    build.onLoad({ filter: /[/\\]react(-dom)?[/\\](index|client)\.js$/, namespace: 'file' }, ({ path }) => {
+      const name = shared.get(path)
+      if (name) return { contents: 'module.exports = globalThis.__blessRefresh.dependencies.' + name }
+    })
+  } }
+}
+
 export function compiler(root, dir, dev = false, prior) {
-  let key, contexts, sizes, discovered
+  let key, contexts, sizes, discovered, runtime
   const materialized = new Map()
   const policies = new Map()
   const history = dev && refreshHistory()
@@ -218,6 +237,13 @@ export function compiler(root, dir, dev = false, prior) {
       if (key !== next || !contexts) {
         await dispose()
         const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
+        if (dev) {
+          runtime ??= await esbuild.build({
+            ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
+            tsconfig: undefined, tsconfigRaw: {}, plugins: []
+          })
+          settings[0].plugins.push(shareRuntime())
+        }
         contexts = await Promise.all(settings.map(option => esbuild.context(option)))
         key = next
       }
@@ -227,6 +253,12 @@ export function compiler(root, dir, dev = false, prior) {
       if (dev && history.reuses(results[0].value.metafile)) {
         results[0].value = await contexts[0].rebuild()
         history.reset(results[0].value.metafile)
+      }
+      if (dev) {
+        const client = results[0].value
+        client.outputFiles.push(...runtime.outputFiles)
+        Object.assign(client.metafile.outputs, runtime.metafile.outputs)
+        client.metafile.inputs = { ...runtime.metafile.inputs, ...client.metafile.inputs }
       }
       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes

@@ -96,6 +96,23 @@ async function exercise(engine) {
     assert.equal(revision(),last)
     assert.deepEqual(errors,[])
     mark('A missing then invalid input recovers on save. Retired and unused JSON trigger no extra build')
+    // Replace the inode like an editor doing an atomic save, then continue
+    // editing that path. Each write must reach the mounted page only once.
+    const edited = label => page.replace('../record.json','../'+replacement)
+      .replace('{data.title}', '{data.title} '+label)
+    put('page.next',edited('A'))
+    renameSync(join(dir,'page.next'),join(dir,'app/page.tsx'))
+    await expect('dark','red','front','Repaired A')
+    await wait(150)
+    for (const label of ['B','C','B']) {
+      const offset = server.logs().length
+      put('app/page.tsx',edited(label))
+      await expect('dark','red','front','Repaired '+label)
+      await wait(150)
+      assert.equal(server.logs().slice(offset).match(/Updated in /g)?.length,1)
+    }
+    assert.deepEqual(errors,[])
+    mark('Atomic page replacement, ordinary edits and undo retain state with one update per write')
     report[engine]=visits
   } finally {
     await tab.close()

@@ -42,6 +42,63 @@ test('refresh epochs change on a retired JS URL or a full history, never on CSS 
   assert.equal(history.epoch,start+2)
 })
 
+test('dev reuses one browser bootstrap and its React instances across edits and route activation', async t=>{
+  const {dir,put}=temp(t)
+  const compilerDev=compiler(dir,join(dir,'.bless/dev'),true)
+  t.after(()=>compilerDev.dispose())
+  const page=label=>`
+    import { useState } from 'react'
+    import { createPortal } from 'react-dom'
+    import { createRoot } from 'react-dom/client'
+    export { useState, createPortal, createRoot }
+    export default function Page(){return <p>${label}</p>}
+  `
+  // More than 32 pages makes the compiler defer unvisited routes.
+  for(let i=1;i<=32;i++) put('app/r'+i+'/page.tsx',page('route '+i))
+  put('browser/package.json','{"type":"module"}')
+  // Execute the actual emitted app modules with the bootstrap's dependency
+  // contract. A bundled second copy would produce different function identities.
+  const {default:React}=await import('react')
+  const {default:ReactDOM}=await import('react-dom')
+  const {default:ReactDOMClient}=await import('react-dom/client')
+  const previous=globalThis.__blessRefresh
+  globalThis.__blessRefresh={dependencies:{React,ReactDOM,ReactDOMClient},register(){}}
+  t.after(()=>{
+    if(previous===undefined) delete globalThis.__blessRefresh
+    else globalThis.__blessRefresh=previous
+  })
+  const active=new Set()
+  let boot
+  async function verify(label){
+    put('app/page.tsx',page(label))
+    const build=await compilerDev.run(active)
+    const file=url=>build.assets.find(a=>a.path===url).file
+    const bytes=build.memory.browser.get(file(build.boot))
+    assert.ok(bytes?.length)
+    boot??=bytes
+    assert.ok(bytes===boot,'The bootstrap byte object was rebuilt')
+    for(const [name,body] of build.memory.browser) if(name.endsWith('.js')) put('browser/'+name,body)
+    const check=async (route,expected)=>{
+      assert.ok(route.js.includes(build.boot))
+      const entry=file(route.browser.modules.at(-1))
+      const app=await import(pathToFileURL(join(dir,'browser',entry)))
+      assert.equal(app.default().props.children,expected)
+      assert.equal(app.useState,React.useState)
+      assert.equal(app.createPortal,ReactDOM.createPortal)
+      assert.equal(app.createRoot,ReactDOMClient.createRoot)
+    }
+    await check(build.routes.find(r=>r.pattern==='/'),label)
+    const extra=build.routes.find(r=>r.pattern==='/r1')
+    if(active.has(extra.file)) await check(extra,'route 1')
+    else assert.equal(extra.pending,true)
+  }
+  await verify('original')
+  await verify('first edit')
+  active.add('app/r1/page.tsx')
+  await verify('first edit')
+  await verify('second edit')
+})
+
 test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
   const {dir}=temp(t)
   const references=new Map()

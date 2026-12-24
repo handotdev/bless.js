@@ -3,6 +3,53 @@ import { join } from 'node:path'
 import { compiler, diagnostic } from './build.mjs'
 import { json } from './responses.mjs'
 
+// macOS batches recursive directory events. Watch a bounded set of active
+// scripts directly too. The tree watcher still handles discovery, atomic
+// replacements and any file for which a direct watch isn't available.
+function scriptWatches(root, schedule) {
+  const files = new Map()
+  function remove(file) {
+    files.get(file)?.watcher.close()
+    files.delete(file)
+  }
+  function stat(file) {
+    try { return lstatSync(join(root, file), { bigint: true }) } catch {}
+  }
+  function version(info) { return [info.ino, info.ctimeNs, info.mtimeNs, info.size].join(':') }
+  return {
+    sync(scripts) {
+      for (const file of files.keys()) if (!scripts.has(file)) remove(file)
+      for (const file of scripts) {
+        if (files.has(file)) continue
+        const initial = stat(file)
+        if (!initial?.isFile()) continue
+        try {
+          const watcher = watch(join(root, file), event => {
+            const entry = files.get(file)
+            if (entry?.watcher !== watcher) return
+            const now = stat(file)
+            if (event !== 'change' || now?.ino !== initial.ino) return remove(file)
+            const next = version(now)
+            if (entry.last === next) return
+            entry.last = next
+            schedule(false)
+          })
+          watcher.on('error', () => { if (files.get(file)?.watcher === watcher) remove(file) })
+          files.set(file, { watcher, inode: initial.ino })
+        } catch { /* Directory watching remains active. */ }
+      }
+    },
+    duplicate(file) {
+      const entry = files.get(file)
+      if (!entry) return false
+      const info = stat(file)
+      if (info?.ino !== entry.inode) { remove(file); return false }
+      return entry.last === version(info)
+    },
+    close() { for (const file of files.keys()) remove(file) }
+  }
+}
+
 function notifications() {
   const waiting = new Set()
   const changes = {
@@ -37,11 +84,13 @@ export async function development(root, directory, onBuild) {
   const builder = compiler(root, directory, true)
   const changes = notifications()
   const watchers = new Map()
+  const scripts = scriptWatches(root, schedule)
   const active = new Set()
   const known = new Set()
   let rootInputs
   function remember(manifest) {
     rootInputs = manifest.memory.rootInputs
+    scripts.sync(manifest.memory.scripts)
     known.clear()
     for (const route of manifest.routes) {
       known.add(route.file)
@@ -98,7 +147,9 @@ export async function development(root, directory, onBuild) {
     dirty = true
     if (building) { pending = true; return }
     clearTimeout(timer)
-    timer = setTimeout(launch, 8)
+    // Coalesce ordinary writes briefly. Keep the longer delay for
+    // structural changes and error recovery.
+    timer = setTimeout(launch, scan || changes.error ? 8 : 1)
   }
   function attach() {
     const dirs = new Set(readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() &&
@@ -111,6 +162,7 @@ export async function development(root, directory, onBuild) {
       if (watchers.has(name) || !existsSync(join(root, name))) continue
       watchers.set(name, watch(join(root, name), { recursive: true }, (event, file) => {
         if (file && (file.startsWith('.') || /\.tsbuildinfo$|\.sqlite(?:-.+)?$/.test(file))) return
+        if (file && scripts.duplicate(join(name, file))) return
         // Only a plain edit to an existing source file can reuse discovery.
         // Route creation, renames, removals, links, public assets, directory
         // events and unknown events recheck the entire tree.
@@ -122,15 +174,21 @@ export async function development(root, directory, onBuild) {
       }))
     }
   }
+  function closeWatchers() {
+    closed = true
+    clearTimeout(timer)
+    for (const watcher of watchers.values()) watcher.close()
+    scripts.close()
+    changes.close()
+  }
   try {
     const initial = await builder.run(active)
     await onBuild(initial, changes)
-    remember(initial)
-    changes.notify(initial.id)
     attach()
     watchers.set('', watch(root, { recursive: false }, (event, file) => {
       if (!file) { attach(); return schedule() }
       if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
+      if (scripts.duplicate(file)) return
       if (event === 'rename') attach()
       if (rootInputs.has(file)) return schedule(false)
       if (file.startsWith('.')) return
@@ -139,12 +197,15 @@ export async function development(root, directory, onBuild) {
       if ((changes.error && (event === 'rename' || /\.(?:css|json|txt)$/.test(file))) ||
           /^(app|lib|public|components)$|\.[cm]?[jt]sx?$|^tsconfig\.json$/.test(file)) schedule()
     }))
-  } catch (error) { await builder.dispose(); throw error }
+    remember(initial)
+    changes.notify(initial.id)
+  } catch (error) {
+    closeWatchers()
+    await builder.dispose()
+    throw error
+  }
   return async () => {
-    closed = true
-    clearTimeout(timer)
-    for (const watcher of watchers.values()) watcher.close()
-    changes.close()
+    closeWatchers()
     await building
     await builder.dispose()
   }

@@ -38,12 +38,16 @@ export function devOutputs(root, dir, results, previous, references = new Map())
   const name = file => relative(dir, resolve(root, file))
   const browser = new Map(results[0].outputFiles.map(f => [name(f.path), f.contents]))
   const server = new Map(results[1].outputFiles.map(f => [name(f.path), f.contents]))
-  // Directory watchers handle nested files. Keep just the root inputs of
-  // both graphs so a stylesheet, font or loader import at ../ also refreshes.
+  // Track all root imports plus a bounded subset of active project scripts
+  // for the lower-latency macOS file watchers.
   const rootInputs = new Set()
+  const scripts = new Set()
   for (const {metafile} of results) {
     for (const path of Object.keys(metafile.inputs)) {
       if (!path.includes('/')) rootInputs.add(path.split(/[?#]/,1)[0])
+      if (process.platform === 'darwin' && scripts.size < 64 &&
+          /^[^./][^:?#]*\.[cm]?[jt]sx?$/.test(path) && !path.includes('node_modules/'))
+        scripts.add(path)
     }
   }
   const imports = new Map()
@@ -72,7 +76,7 @@ export function devOutputs(root, dir, results, previous, references = new Map())
     retained.clear()
   }
   return {
-    root, browser, sizes, rootInputs,
+    root, browser, sizes, rootInputs, scripts,
     // Current and draining requests may share an unchanged dependency.
     // Transfer those references before retiring the prior generation.
     activate() {
