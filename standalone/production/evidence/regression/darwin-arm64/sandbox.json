@@ -1,0 +1,226 @@
+{
+  "started": "2026-12-24T21:25:52.065Z",
+  "passed": true,
+  "target": "darwin-arm64",
+  "os": "26.6.2",
+  "workers": 1,
+  "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+  "profile": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+  "control": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+  "driver": "58394f00a8632e2f26a8f71db38900e3c034916a5fa7b1969111f879f579258a",
+  "runs": [
+    {
+      "name": "records Ω",
+      "linked": [
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libz.1.dylib",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration",
+        "/System/Library/Frameworks/Security.framework/Versions/A/Security"
+      ],
+      "port": 53017,
+      "pid": 35930,
+      "observations": [
+        {
+          "phase": "startup",
+          "live": {
+            "processes": [
+              [
+                35930,
+                30.916958,
+                24084480,
+                10
+              ]
+            ],
+            "cpuMs": 30.91696,
+            "rssMiB": 22.96875,
+            "fds": 10
+          },
+          "paths": [
+            "<temp>/Read only/records Ω",
+            "/usr/lib/dyld"
+          ],
+          "tcp": [
+            "127.0.0.1:53017"
+          ]
+        },
+        {
+          "phase": "serving",
+          "live": {
+            "processes": [
+              [
+                35930,
+                110.264708,
+                43417600,
+                18
+              ]
+            ],
+            "cpuMs": 110.26471,
+            "rssMiB": 41.40625,
+            "fds": 18
+          },
+          "paths": [
+            "<temp>/Read only/records Ω",
+            "<temp>/data/catalog.sqlite-shm",
+            "/usr/lib/dyld",
+            "<temp>/data/catalog.sqlite",
+            "<temp>/data/catalog.sqlite-wal"
+          ],
+          "tcp": [
+            "127.0.0.1:53017",
+            "127.0.0.1:53017->127.0.0.1:53158",
+            "127.0.0.1:53017->127.0.0.1:53159",
+            "127.0.0.1:53017->127.0.0.1:53160",
+            "127.0.0.1:53017->127.0.0.1:53161",
+            "127.0.0.1:53017->127.0.0.1:53162"
+          ]
+        },
+        {
+          "phase": "after",
+          "live": {
+            "processes": [
+              [
+                35930,
+                192.797792,
+                46989312,
+                18
+              ]
+            ],
+            "cpuMs": 192.79779,
+            "rssMiB": 44.8125,
+            "fds": 18
+          },
+          "paths": [
+            "<temp>/Read only/records Ω",
+            "<temp>/data/catalog.sqlite-shm",
+            "/usr/lib/dyld",
+            "<temp>/data/catalog.sqlite",
+            "<temp>/data/catalog.sqlite-wal"
+          ],
+          "tcp": [
+            "127.0.0.1:53017",
+            "127.0.0.1:53017->127.0.0.1:53158",
+            "127.0.0.1:53017->127.0.0.1:53159",
+            "127.0.0.1:53017->127.0.0.1:53160",
+            "127.0.0.1:53017->127.0.0.1:53161",
+            "127.0.0.1:53017->127.0.0.1:53162"
+          ]
+        }
+      ],
+      "requestsChecked": 400,
+      "gracefulExit": true,
+      "data": [
+        "catalog.sqlite"
+      ]
+    },
+    {
+      "name": "second-name",
+      "linked": [
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libz.1.dylib",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration",
+        "/System/Library/Frameworks/Security.framework/Versions/A/Security"
+      ],
+      "port": 53167,
+      "pid": 36053,
+      "observations": [
+        {
+          "phase": "startup",
+          "live": {
+            "processes": [
+              [
+                36053,
+                32.706792,
+                24002560,
+                10
+              ]
+            ],
+            "cpuMs": 32.70679,
+            "rssMiB": 22.89063,
+            "fds": 10
+          },
+          "paths": [
+            "<temp>/Read only/second-name",
+            "/usr/lib/dyld"
+          ],
+          "tcp": [
+            "127.0.0.1:53167"
+          ]
+        },
+        {
+          "phase": "serving",
+          "live": {
+            "processes": [
+              [
+                36053,
+                38.038167,
+                26722304,
+                18
+              ]
+            ],
+            "cpuMs": 38.03817,
+            "rssMiB": 25.48438,
+            "fds": 18
+          },
+          "paths": [
+            "<temp>/Read only/second-name",
+            "<temp>/data/catalog.sqlite-shm",
+            "/usr/lib/dyld",
+            "<temp>/data/catalog.sqlite",
+            "<temp>/data/catalog.sqlite-wal"
+          ],
+          "tcp": [
+            "127.0.0.1:53167",
+            "127.0.0.1:53167->127.0.0.1:53170",
+            "127.0.0.1:53167->127.0.0.1:53171",
+            "127.0.0.1:53167->127.0.0.1:53172",
+            "127.0.0.1:53167->127.0.0.1:53173",
+            "127.0.0.1:53167->127.0.0.1:53174"
+          ]
+        },
+        {
+          "phase": "after",
+          "live": {
+            "processes": [
+              [
+                36053,
+                131.156792,
+                46481408,
+                18
+              ]
+            ],
+            "cpuMs": 131.15679,
+            "rssMiB": 44.32813,
+            "fds": 18
+          },
+          "paths": [
+            "<temp>/Read only/second-name",
+            "<temp>/data/catalog.sqlite-shm",
+            "/usr/lib/dyld",
+            "<temp>/data/catalog.sqlite",
+            "<temp>/data/catalog.sqlite-wal"
+          ],
+          "tcp": [
+            "127.0.0.1:53167",
+            "127.0.0.1:53167->127.0.0.1:53170",
+            "127.0.0.1:53167->127.0.0.1:53171",
+            "127.0.0.1:53167->127.0.0.1:53172",
+            "127.0.0.1:53167->127.0.0.1:53173",
+            "127.0.0.1:53167->127.0.0.1:53174"
+          ]
+        }
+      ],
+      "requestsChecked": 400,
+      "gracefulExit": true,
+      "data": [
+        "catalog.sqlite"
+      ]
+    }
+  ],
+  "controls": "Data file accessible, unrelated read and write denied, fork and spawn denied",
+  "chrome": "sandbox.browser.json",
+  "ended": "2026-12-24T21:26:03.557Z"
+}

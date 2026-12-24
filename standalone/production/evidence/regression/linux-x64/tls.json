@@ -1,0 +1,555 @@
+{
+  "started": "2026-12-24T21:27:17.832Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "stress",
+  "workers": 4,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "2ffcef8e180478ae87d10ab6027ab9a1c438de0449d04f20f07d26ae0ceb8e07",
+  "bytes": 55279358,
+  "driverSha256": "701e44ae984ffdc2d549e2409e6803720ff86248ed962079e3b908d5598bb6e6",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:e54220fa747dda357c5482460d61731cc4c5a1e200d8006bcd7114b31be297d2",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data/ca.pem"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "data/ca.pem",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libstdc++.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "freshRequest": true,
+  "tls": {
+    "successfulPOSTs": 16,
+    "wrongHostRejected": true,
+    "trust": "ephemeral public CA only"
+  },
+  "processes": [
+    "32808               32777               renamed-app         /run/rosetta/rosetta /bin/renamed-app /bin/renamed-app --host 127.0.0.1"
+  ],
+  "live": {
+    "exe": "/run/rosetta/rosetta",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "73440 kB",
+      "Threads": "11",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/bin/renamed-app",
+      "/bin/renamed-app",
+      "/dev/null",
+      "/run/rosetta/rosetta",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventfd]",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[13754311]",
+      "pipe:[13754312]",
+      "pipe:[13758212]",
+      "pipe:[13758212]",
+      "pipe:[13758213]",
+      "pipe:[13758213]",
+      "pipe:[13758214]",
+      "pipe:[13758214]",
+      "pipe:[13758215]",
+      "pipe:[13758215]",
+      "pipe:[13758216]",
+      "pipe:[13758216]",
+      "socket:[13758211]",
+      "socket:[13762018]",
+      "socket:[13762019]",
+      "socket:[13762020]",
+      "socket:[13762021]",
+      "socket:[13764886]",
+      "socket:[13764887]",
+      "socket:[13764888]",
+      "socket:[13764889]",
+      "socket:[13766086]",
+      "socket:[13766087]",
+      "socket:[13766088]",
+      "socket:[13766089]",
+      "socket:[13768843]",
+      "socket:[13768844]",
+      "socket:[13768845]",
+      "socket:[13768846]",
+      "socket:[13769783]",
+      "socket:[13769785]",
+      "socket:[13769807]",
+      "socket:[13769809]",
+      "socket:[13769811]",
+      "socket:[13769812]",
+      "socket:[13769814]",
+      "socket:[13769815]",
+      "socket:[13769816]",
+      "socket:[13769818]",
+      "socket:[13769819]",
+      "socket:[13769820]",
+      "socket:[13769821]",
+      "socket:[13769822]",
+      "socket:[13769823]",
+      "socket:[13769824]",
+      "socket:[13769825]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "/lib/x86_64-linux-gnu/libstdc++.so.6",
+      "/lib/x86_64-linux-gnu/libz.so.1",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/run/rosetta/rosetta"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "13758211"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "13760154"
+      },
+      {
+        "local": "0100007F:93CA",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13764887"
+      },
+      {
+        "local": "0100007F:9F40",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760187"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:940C",
+        "state": "01",
+        "inode": "13760200"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93D8",
+        "state": "01",
+        "inode": "13760194"
+      },
+      {
+        "local": "0100007F:93D8",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13764888"
+      },
+      {
+        "local": "0100007F:9EE4",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760177"
+      },
+      {
+        "local": "0100007F:93F2",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13766089"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F52",
+        "state": "01",
+        "inode": "13769825"
+      },
+      {
+        "local": "0100007F:940C",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13768843"
+      },
+      {
+        "local": "0100007F:9406",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13762019"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93EC",
+        "state": "01",
+        "inode": "13760196"
+      },
+      {
+        "local": "0100007F:93FA",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13762018"
+      },
+      {
+        "local": "0100007F:9F12",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760182"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:942E",
+        "state": "01",
+        "inode": "13760203"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93F2",
+        "state": "01",
+        "inode": "13760197"
+      },
+      {
+        "local": "0100007F:9EFC",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760180"
+      },
+      {
+        "local": "0100007F:942E",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13768844"
+      },
+      {
+        "local": "0100007F:9F1C",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760183"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93CA",
+        "state": "01",
+        "inode": "13760192"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F1E",
+        "state": "01",
+        "inode": "13769820"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EFC",
+        "state": "01",
+        "inode": "13769815"
+      },
+      {
+        "local": "0100007F:943A",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13768845"
+      },
+      {
+        "local": "0100007F:9F2C",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760185"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:9426",
+        "state": "01",
+        "inode": "13760202"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93BE",
+        "state": "01",
+        "inode": "13760190"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:9444",
+        "state": "01",
+        "inode": "13760205"
+      },
+      {
+        "local": "0100007F:9F52",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760189"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F12",
+        "state": "01",
+        "inode": "13769818"
+      },
+      {
+        "local": "0100007F:9418",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13762020"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93C0",
+        "state": "01",
+        "inode": "13760191"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EDC",
+        "state": "01",
+        "inode": "13769809"
+      },
+      {
+        "local": "0100007F:93D0",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13766087"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F34",
+        "state": "01",
+        "inode": "13769822"
+      },
+      {
+        "local": "0100007F:93E2",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13766088"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F44",
+        "state": "01",
+        "inode": "13769824"
+      },
+      {
+        "local": "0100007F:9EDA",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760175"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93FA",
+        "state": "01",
+        "inode": "13760198"
+      },
+      {
+        "local": "0100007F:9426",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13762021"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93D0",
+        "state": "01",
+        "inode": "13760193"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EE8",
+        "state": "01",
+        "inode": "13769812"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:93E2",
+        "state": "01",
+        "inode": "13760195"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EE4",
+        "state": "01",
+        "inode": "13769811"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9ECA",
+        "state": "01",
+        "inode": "13769785"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EEE",
+        "state": "01",
+        "inode": "13769814"
+      },
+      {
+        "local": "0100007F:9ECA",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13758431"
+      },
+      {
+        "local": "0100007F:9EEE",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760179"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F40",
+        "state": "01",
+        "inode": "13769823"
+      },
+      {
+        "local": "0100007F:93BE",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13764886"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:9406",
+        "state": "01",
+        "inode": "13760199"
+      },
+      {
+        "local": "0100007F:93EC",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13764889"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EBA",
+        "state": "01",
+        "inode": "13769783"
+      },
+      {
+        "local": "0100007F:9F34",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760186"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F02",
+        "state": "01",
+        "inode": "13769816"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F1C",
+        "state": "01",
+        "inode": "13769819"
+      },
+      {
+        "local": "0100007F:9F44",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760188"
+      },
+      {
+        "local": "0100007F:9EE8",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760178"
+      },
+      {
+        "local": "0100007F:9F02",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760181"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:943A",
+        "state": "01",
+        "inode": "13760204"
+      },
+      {
+        "local": "0100007F:93C0",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13766086"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "0100007F:9418",
+        "state": "01",
+        "inode": "13760201"
+      },
+      {
+        "local": "0100007F:9444",
+        "remote": "0100007F:2329",
+        "state": "01",
+        "inode": "13768846"
+      },
+      {
+        "local": "0100007F:9EBA",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760174"
+      },
+      {
+        "local": "0100007F:9F1E",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760184"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9EDA",
+        "state": "01",
+        "inode": "13769807"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9F2C",
+        "state": "01",
+        "inode": "13769821"
+      },
+      {
+        "local": "0100007F:9EDC",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "13760176"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-24T21:27:23.501Z"
+}

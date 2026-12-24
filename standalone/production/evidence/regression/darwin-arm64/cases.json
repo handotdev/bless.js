@@ -1,0 +1,374 @@
+{
+  "tag": "p0-regress-mac-02",
+  "build": "p0-release-02",
+  "run": "p0-release-02",
+  "target": "darwin-arm64",
+  "mode": "all",
+  "seconds": 1830,
+  "workers": 1,
+  "hosts": "p0-hosts-02",
+  "source": "3936628a6c2121e37e585b3338e6ba5efbca57efc7f3a5f245e31180431c68d1",
+  "started": "2026-12-24T21:24:33.048Z",
+  "node": "v22.18.0",
+  "driver": "7cbef973162235288a61b13964804b8fee9b7347f8243fbed6ea77dfdc9b08eb",
+  "sources": {
+    "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+    "standalone/tests/helpers.mjs": "7e3086e7eede03efdffdec47b2a20a02e0ddc3e62d94d37240093fa2e4aba2df",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+    "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+    "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+    "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+    "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+    "standalone/bench/soak.mjs": "8e079ecc62a67e41765b5baf4684e02b7a6b3aa8f0e7a10de506bdb2b6d13e16",
+    "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+    "standalone/container/isolate.mjs": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+    "standalone/container/Dockerfile": "b629f2e19fb2b539deec2b0417add956df301774f03f7dc1152129b3cd6e9567",
+    "standalone/container/loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+    "standalone/container/trust.mjs": "06f130bb06b233863d81c9119d18a2ebeabcb84cdf95cdd9e83bc52f7d70608d",
+    "standalone/container/inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+    "standalone/container/measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+    "standalone/container/controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+    "standalone/container/mac.mjs": "98d59cdbfa2ba4e6dd661a9d14257fbd322812510d2c4f72aa94d0190af4d8f3",
+    "standalone/container/mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+    "standalone/container/regression.mjs": "8a96b392da83d71a2fdaa927e979f9bc594586aecf39caadb93da7a0e2ccc2bc",
+    "standalone/vessel/drivers.mjs": "6e167f059c060b0249dd6681f56d9c8c9b76fc1d6e2655153b9d358dc7933545",
+    "standalone/vessel/ui.mjs": "18635f58b7d6247b48b2410a670f89b01ecb458dca95f3f4fff4cef72e148906",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "standalone/examples/label-maker/http.mjs": "cc7e34087428bd80f1540d548e991e72cfdc95e40ff75552b22ddf69b5fe485c",
+    "standalone/examples/label-maker/browser.mjs": "a8de5efd9abca5b4027ce892b531ec64bfd8445ffdfde7511d85131eebffa6e5"
+  },
+  "materialized": {
+    "browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "shop.mjs": "2139133c8ba0eca4c02991ce8d6520adb33ca8475eb05945b0f631e774aafc6b",
+    "helpers.mjs": "c618c1b56427dbca3170234710e5a58c92aef87b4ae26719a638270520bb2c5a",
+    "service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+    "parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+    "budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+    "cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+    "transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "https.mjs": "2e35127efd1807a2d11a8356013b1a01d91ff3268a971c48894d68e659fb2c19",
+    "soak.mjs": "9c53d9b18be7222253d79e975c76cd5e7693ae7e57e571aec59f54feb4bec908",
+    "shop-traffic.mjs": "63760af4a6cfac636a88d3375c98c6faadea040f13783cc3188a4112e764c310",
+    "isolate.mjs": "701e44ae984ffdc2d549e2409e6803720ff86248ed962079e3b908d5598bb6e6",
+    "Dockerfile": "4c76afd772ae80c51125409b32afc1fdf86ccba0cae0baa3aaad07a749c81444",
+    "loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+    "trust.mjs": "70111ce822bf6afe1f1705b36fb2c020477276b5e453156a564eb1a7446b32af",
+    "inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+    "measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+    "controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+    "mac.mjs": "58394f00a8632e2f26a8f71db38900e3c034916a5fa7b1969111f879f579258a",
+    "mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+    "regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df"
+  },
+  "tests": [
+    "hello",
+    "greetings",
+    "shop",
+    "parallel",
+    "starter",
+    "landing",
+    "crate",
+    "label-maker",
+    "integrity",
+    "cache",
+    "https",
+    "transport",
+    "lifecycle",
+    "budget",
+    "sandbox",
+    "pool"
+  ],
+  "commands": [
+    {
+      "id": "hello",
+      "name": "dynamic-hello",
+      "sha256": "db5a69333e4229d8d6aeea4817016274718e35b6ef81d09600709524ab388aea",
+      "started": "2026-12-24T21:24:33.350Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/browser.mjs",
+        "--hello",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/dynamic-hello",
+        "--out=.work/p0/suites/p0-regress-mac-02/hello.json"
+      ],
+      "output": "1fb05f0f348c684e5fdf17338bacaaf538fe87b19b5430ec0d0e52c8bc88c5be",
+      "ended": "2026-12-24T21:24:36.436Z"
+    },
+    {
+      "id": "greetings",
+      "name": "greetings-full",
+      "sha256": "9e7845df31a93c7cb99f2284b273ecdd8eba302e9be16fef67a01801eb190ce0",
+      "started": "2026-12-24T21:24:36.436Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/browser.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/greetings-full",
+        "--out=.work/p0/suites/p0-regress-mac-02/greetings.json"
+      ],
+      "output": "ea9673495dcb20faa5a02cadf706c7ec337183a3f9c2c5fcc8ec2ec5fed55722",
+      "ended": "2026-12-24T21:24:39.250Z"
+    },
+    {
+      "id": "shop",
+      "name": "record-shop",
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "started": "2026-12-24T21:24:39.250Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/shop.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/record-shop",
+        "--out=.work/p0/suites/p0-regress-mac-02/shop.json"
+      ],
+      "output": "9142cafa15e298a55756bcd959a68a8ba0c222866309a9bcab6cd3f14e9e28f6",
+      "ended": "2026-12-24T21:24:45.798Z"
+    },
+    {
+      "id": "parallel",
+      "name": "record-shop",
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "started": "2026-12-24T21:24:45.798Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/parallel.mjs",
+        ".work/p0/p0-release-02/darwin-arm64/record-shop",
+        ".work/p0/suites/p0-regress-mac-02/parallel.json"
+      ],
+      "output": "4a467faf4dfd810ae0f1c09111a8ea9efecc6e25bc419a506d85f0a3b1bf34ac",
+      "ended": "2026-12-24T21:24:52.258Z"
+    },
+    {
+      "id": "starter",
+      "name": "starter",
+      "sha256": "f8475c4d65a26128a6c2d67d345a02b7d1e6e16b34c45aa65b4cf8f8c3b6e606",
+      "started": "2026-12-24T21:24:52.258Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=starter",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/starter",
+        "--out=.work/p0/suites/p0-regress-mac-02/starter.json"
+      ],
+      "output": "213ebfda5296570fc702d37da34f4957b6ef47f1a3bc3baad218d242d5d0042a",
+      "ended": "2026-12-24T21:24:57.125Z"
+    },
+    {
+      "id": "landing",
+      "name": "landing",
+      "sha256": "49de4f11e7ec7934fe6189e12508373f55f813eff716cd0a5d9078f29db5be93",
+      "started": "2026-12-24T21:24:57.126Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=landing",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/landing",
+        "--out=.work/p0/suites/p0-regress-mac-02/landing.json"
+      ],
+      "output": "52d919251de412b60ceb5218d3539976fd60554c6d04e0b6e1573eb5d9a369ec",
+      "ended": "2026-12-24T21:25:00.232Z"
+    },
+    {
+      "id": "crate",
+      "name": "crate",
+      "sha256": "ff74234af8e85e7b6596db093e396576af7098f74e89c292f730b51b85256011",
+      "started": "2026-12-24T21:25:00.232Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=crate",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/crate",
+        "--out=.work/p0/suites/p0-regress-mac-02/crate.json"
+      ],
+      "output": "dfcc92bd68372e1f50316b27c8b3c26a1f101a75220176132d453cccbe34a644",
+      "ended": "2026-12-24T21:25:02.498Z"
+    },
+    {
+      "id": "label-maker",
+      "name": "label-maker",
+      "sha256": "d627ffde3847bb633c6a55f31b8a43350132c8d970dd616316cf7edcb8de965b",
+      "started": "2026-12-24T21:25:02.498Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=label-maker",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/label-maker",
+        "--out=.work/p0/suites/p0-regress-mac-02/label-maker.json"
+      ],
+      "output": "1864c90989279cdc53ce13f588787deccfa39c8738dbf53370dca2b5040c8c83",
+      "ended": "2026-12-24T21:25:06.452Z"
+    },
+    {
+      "id": "integrity",
+      "name": "record-shop",
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "started": "2026-12-24T21:25:06.452Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/integrity.mjs",
+        ".work/p0/p0-release-02/darwin-arm64/record-shop",
+        ".work/p0/suites/p0-regress-mac-02/integrity.json"
+      ],
+      "output": "742d14a4f540a89df7231183f3a460c91359f0a95c6ab69282fb2fc8668983ed",
+      "ended": "2026-12-24T21:25:13.974Z"
+    },
+    {
+      "id": "cache",
+      "name": "stress",
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "started": "2026-12-24T21:25:13.975Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/cache.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/stress",
+        "--out=.work/p0/suites/p0-regress-mac-02/cache.json"
+      ],
+      "output": "53a27121590698407a06a162f8c906e6271848e9ee980ffe7c776679cfabd2b5",
+      "ended": "2026-12-24T21:25:19.926Z"
+    },
+    {
+      "id": "https",
+      "name": "stress",
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "started": "2026-12-24T21:25:19.926Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/https.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/stress",
+        "--out=.work/p0/suites/p0-regress-mac-02/https.json"
+      ],
+      "output": "22da864301f83f4c12d85b4899f70fd233961476ddeb025e79f99ef372321d67",
+      "ended": "2026-12-24T21:25:20.635Z"
+    },
+    {
+      "id": "transport",
+      "name": "stress",
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "started": "2026-12-24T21:25:20.635Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/transport.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/stress",
+        "--out=.work/p0/suites/p0-regress-mac-02/transport.json"
+      ],
+      "output": "b859bb710892396f1af8ed8e743c6f097cf58243bb31dc0d643f80fafa98c243",
+      "ended": "2026-12-24T21:25:31.180Z"
+    },
+    {
+      "id": "lifecycle",
+      "name": "stress",
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "started": "2026-12-24T21:25:31.181Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/lifecycle.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/stress",
+        "--out=.work/p0/suites/p0-regress-mac-02/lifecycle.json"
+      ],
+      "output": "7decdb00af74a6bc367431766a598245656e25f86aca0421b75ed9771f571194",
+      "ended": "2026-12-24T21:25:46.734Z"
+    },
+    {
+      "id": "budget",
+      "name": "stress",
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "started": "2026-12-24T21:25:46.735Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/budget.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/stress",
+        "--out=.work/p0/suites/p0-regress-mac-02/budget.json"
+      ],
+      "output": "357dcf60fb642c7db2d03b2623af82aa853996fb2f5a49d9ff63fe95811a8851",
+      "ended": "2026-12-24T21:25:52.011Z"
+    },
+    {
+      "id": "sandbox",
+      "name": "record-shop",
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "started": "2026-12-24T21:25:52.012Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/mac.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/record-shop",
+        "--out=.work/p0/suites/p0-regress-mac-02/sandbox.json",
+        "--workers=1"
+      ],
+      "output": "5c2673f237981caf7e8bee82a8a2189d1c40ac07aa66ddfdf0b37b5140c19d29",
+      "ended": "2026-12-24T21:26:03.597Z"
+    },
+    {
+      "id": "pool",
+      "name": "record-shop",
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "started": "2026-12-24T21:26:03.597Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-p0-regress-mac-02/mac.mjs",
+        "--binary=.work/p0/p0-release-02/darwin-arm64/record-shop",
+        "--out=.work/p0/suites/p0-regress-mac-02/pool.json",
+        "--workers=8",
+        "--quick"
+      ],
+      "output": "78f94ec6ec850cacaf484ab47944973ac7f841247ce58d4f10b3604c6dae2fd8",
+      "ended": "2026-12-24T21:26:08.362Z"
+    }
+  ],
+  "files": {
+    "starter": "f8475c4d65a26128a6c2d67d345a02b7d1e6e16b34c45aa65b4cf8f8c3b6e606",
+    "dynamic-hello": "db5a69333e4229d8d6aeea4817016274718e35b6ef81d09600709524ab388aea",
+    "greetings-full": "9e7845df31a93c7cb99f2284b273ecdd8eba302e9be16fef67a01801eb190ce0",
+    "record-shop": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+    "stress": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+    "landing": "49de4f11e7ec7934fe6189e12508373f55f813eff716cd0a5d9078f29db5be93",
+    "label-maker": "d627ffde3847bb633c6a55f31b8a43350132c8d970dd616316cf7edcb8de965b",
+    "crate": "ff74234af8e85e7b6596db093e396576af7098f74e89c292f730b51b85256011"
+  },
+  "passed": true,
+  "artifacts": {
+    "budget.json": "357dcf60fb642c7db2d03b2623af82aa853996fb2f5a49d9ff63fe95811a8851",
+    "cache.json": "53a27121590698407a06a162f8c906e6271848e9ee980ffe7c776679cfabd2b5",
+    "crate.json": "dfcc92bd68372e1f50316b27c8b3c26a1f101a75220176132d453cccbe34a644",
+    "greetings.json": "ea9673495dcb20faa5a02cadf706c7ec337183a3f9c2c5fcc8ec2ec5fed55722",
+    "hello.json": "1fb05f0f348c684e5fdf17338bacaaf538fe87b19b5430ec0d0e52c8bc88c5be",
+    "https.json": "22da864301f83f4c12d85b4899f70fd233961476ddeb025e79f99ef372321d67",
+    "integrity.json": "742d14a4f540a89df7231183f3a460c91359f0a95c6ab69282fb2fc8668983ed",
+    "label-maker.json": "1864c90989279cdc53ce13f588787deccfa39c8738dbf53370dca2b5040c8c83",
+    "landing.json": "52d919251de412b60ceb5218d3539976fd60554c6d04e0b6e1573eb5d9a369ec",
+    "lifecycle.json": "7decdb00af74a6bc367431766a598245656e25f86aca0421b75ed9771f571194",
+    "parallel.json": "4a467faf4dfd810ae0f1c09111a8ea9efecc6e25bc419a506d85f0a3b1bf34ac",
+    "pool.json": "78f94ec6ec850cacaf484ab47944973ac7f841247ce58d4f10b3604c6dae2fd8",
+    "sandbox.browser.json": "7edc9d0fdbc5f526285e12f988a5bc0f760c8a49e83db2061326f45871643009",
+    "sandbox.json": "5c2673f237981caf7e8bee82a8a2189d1c40ac07aa66ddfdf0b37b5140c19d29",
+    "shop.json": "9142cafa15e298a55756bcd959a68a8ba0c222866309a9bcab6cd3f14e9e28f6",
+    "starter.json": "213ebfda5296570fc702d37da34f4957b6ef47f1a3bc3baad218d242d5d0042a",
+    "transport.json": "b859bb710892396f1af8ed8e743c6f097cf58243bb31dc0d643f80fafa98c243"
+  },
+  "ended": "2026-12-24T21:26:08.366Z"
+}
