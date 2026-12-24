@@ -161,6 +161,7 @@ function checkRows(b,config,dir){
       assert.equal(cache,framework(b.id)?null:header)
     }
   }
+  return rows
 }
 
 function checkBlock(b,config){
@@ -189,7 +190,7 @@ function checkBlock(b,config){
   for(const p of ['min','p50','p95','p99','max'])assert(ttfb[p]<=completion[p]&&completion[p]<=b.ms)
 }
 
-export function auditStore(r,dir,{raw=false,archived=false}={}){
+export function auditStore(r,dir,{raw=false,archived=false,onRows}={}){
   label(r.tag)
   assert.equal(r.passed,true)
   assert(['study','test'].includes(r.mode))
@@ -215,7 +216,10 @@ export function auditStore(r,dir,{raw=false,archived=false}={}){
         checkBlock(b,r.config)
         pid??=b.before.processes[0][0]
         assert(pid>0&&b.before.processes[0][0]===pid)
-        if(raw)checkRows(b,r.config,dir)
+        if(raw){
+        const rows=checkRows(b,r.config,dir)
+        onRows?.(b,rows)
+      }
       }
     }
   }

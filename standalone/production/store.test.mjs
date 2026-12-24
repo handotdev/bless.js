@@ -7,6 +7,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {copy,files,hash,json} from '../vessel/shared.mjs'
 import {evidence} from './release.mjs'
 import {auditStore} from './store-check.mjs'
+import {analyzeOperations,summarizeOperations} from './store-operations.mjs'
 
 function record(name,expected){
   const dir=join(evidence,'store',name)
@@ -64,6 +65,36 @@ test('the comparison requires complete input, browser, process, session and work
 })
 
 const linux=record('arm-smoke','3910a676a12dde1445df358c6f4f6ea1c4540813794a99c9a26119a3d33750f4')
+test('split HTML, list and mutation latency on both pilots without dropping, moving or double counting rows',()=>{
+  for(const {r,dir} of [smoke,linux]){
+    const {rows,series,study}=analyzeOperations(r,dir,{archived:true})
+    assert.deepEqual(study,auditStore(r,dir,{archived:true}))
+    for(const b of r.blocks){
+      const raw=JSON.parse(gunzipSync(readFileSync(join(dir,b.file))))
+      const item=rows.find(row=>row.id===b.id&&row.clients===b.clients)
+      const expected={html:[],read:[],write:[]}
+      for(const line of raw){
+        const type=line[1]==='list'?'read':['remove','add'].includes(line[1])?'write':'html'
+        expected[type].push(line)
+      }
+      for(const [name,group] of Object.entries(expected)){
+        const times=group.map(line=>line[5]).sort((a,b)=>a-b)
+        const n=name==='html'?384:128
+        const bodyBytes=Number((group.reduce((total,line)=>total+line[6],0)/n).toFixed(5))
+        assert.deepEqual(item[name],{n,bodyBytes,p50:times[n/2-1],p95:times[Math.ceil(n*.95)-1],p99:times[Math.ceil(n*.99)-1]})
+      }
+    }
+    for(const change of [
+      s=>s.pop(),s=>s.reverse(),s=>s[0].write.n--,s=>s[0].read.bytes=0,
+      s=>s[0].html.p95=-1,s=>s[0].write.max=Number.MAX_SAFE_INTEGER,s=>s[0].read.weakP99=false
+    ]){
+      const corrupt=structuredClone(series)
+      change(corrupt)
+      assert.throws(()=>summarizeOperations(r,corrupt),assert.AssertionError,String(change))
+    }
+  }
+})
+
 function sameApplications(r){
   assert.equal(r.inputs,smoke.r.inputs)
   assert.equal(r.manifest,smoke.r.manifest)
