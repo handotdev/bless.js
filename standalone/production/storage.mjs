@@ -86,6 +86,34 @@ async function checkFailures(workers) {
         assert(record.waitMs >= 1200 && record.waitMs < 4000)
       }
     } finally { db.exec('ROLLBACK') }
+    // Existing sessions take the prepared write path, with no initial
+    // transaction callback. Check its own wait cap and absence of replay.
+    if (mode === 'verify') {
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const start = performance.now()
+        const r = await post(s, 'after-rain', users[0].cookie)
+        record.existingWaitMs = Math.round(performance.now()-start)
+        assert.equal(r.status,503)
+        assert.equal(r.headers.get('retry-after'),'1')
+        assert.equal(r.headers.get('set-cookie'),null)
+        assert.match(r.headers.get('cache-control'),/no-store/)
+        await r.arrayBuffer()
+        assert(record.existingWaitMs >= 1200 && record.existingWaitMs < 4000)
+      } finally { db.exec('ROLLBACK') }
+      await checkReads(s,users)
+      db.exec('BEGIN IMMEDIATE')
+      const addition = post(s,'after-rain',users[0].cookie)
+      await delay(130)
+      db.exec('ROLLBACK')
+      const added = await addition
+      assert.equal(added.status,200)
+      assert.deepEqual((await added.json()).picks,['after-rain','blue-hour'])
+      assert.deepEqual(counts(db),[1,2])
+      const removed = await post(s,'after-rain',users[0].cookie,false)
+      assert.equal(removed.status,200)
+      assert.deepEqual((await removed.json()).picks,['blue-hour'])
+    }
     // A short lock should wait once, then commit exactly once.
     db.exec('BEGIN IMMEDIATE')
     const pending = post(s, 'after-rain')

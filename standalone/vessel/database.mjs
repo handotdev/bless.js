@@ -19,13 +19,13 @@ export function database(bridge,kind){
     if (rc!=SQLITE_OK || opened>75)
         fprintf(stderr,"sql-probe op=open status=%d elapsed=%.3f\n",rc,opened);
     if (rc==SQLITE_OK) rc=sqlite3_busy_timeout(db,timeout);`)
-  const before='    JSValue output=rc==SQLITE_OK ? results(ctx,stmt,db,mode) : sql_error(ctx,rc);\n    sqlite3_finalize(stmt);'
+  const before='    JSValue output=rc==SQLITE_OK ? results(ctx,stmt,db,mode) : sql_error(ctx,rc);\n    int finish=release_statement(e,stmt,slot,reusable && !JS_IsException(output));'
   c=replace(c,before,String.raw`    const double run_at=monotonic_ms();
     const int prior=sqlite3_get_autocommit(db);
     const int writing=mode && !strcmp(mode,"run");
     JSValue output=rc==SQLITE_OK ? results(ctx,stmt,db,mode) : sql_error(ctx,rc);
     const double executed=monotonic_ms()-run_at;
-    const int finish=sqlite3_finalize(stmt);
+    const int finish=release_statement(e,stmt,slot,reusable && !JS_IsException(output));
     const double elapsed=monotonic_ms()-run_at;
     if (rc!=SQLITE_OK || finish!=SQLITE_OK || elapsed>75)
         fprintf(stderr,"sql-probe op=statement status=%d finish=%d writing=%d before=%d after=%d execution=%.3f elapsed=%.3f\n",

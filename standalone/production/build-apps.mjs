@@ -19,12 +19,13 @@ const temp = mkdtempSync(join(realpathSync(tmpdir()),'vessel-production-'))
 const env = packageEnv(make(join(temp,'home')))
 const receipt = {started:stamp(), version:sdkVersion, manifest:digest(join(packages,'manifest.json')), apps:{}}
 try {
-  for (const name of names.length ? names : ['record-shop','stress','starter','portable','faults']) {
+  for (const name of names.length ? names : ['record-shop','stress','starter','portable','faults','library']) {
     assert(apps.includes(name) || ['library','portable','faults'].includes(name))
-    const app = name==='library' ? scaffold(temp,name,true,false,packages)
-      : ['portable','faults'].includes(name) ? installPortable(packages,temp,env,name).app
-      : install(packages,temp,name,env).app
-    const source = inputs(app)
+    assert(!receipt.apps[name], 'Duplicate application '+name)
+    const installed = name==='library' ? {app:scaffold(temp,name,true,false,packages)}
+      : ['portable','faults'].includes(name) ? installPortable(packages,temp,env,name)
+      : install(packages,temp,name,env)
+    const {app,source=inputs(app)} = installed
     if (['library','portable','faults'].includes(name)) command(app,env,'npm','run','check')
     const row = receipt.apps[name] = {source, outputs:{}}
     for (const target of metadata.platforms) {

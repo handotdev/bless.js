@@ -93,42 +93,55 @@ export function changeTitle(slug: string, title: string) {
 
 const lifetime = 30 * 24 * 60 * 60
 
-function session(request: Request) {
-  const token = request.headers.get("cookie")?.match(/(?:^|;\s*)runout=([0-9a-f]{48})(?:;|$)/)?.[1]
-  if (token && db().prepare("SELECT 1 FROM sessions WHERE id = ? AND expires > unixepoch()").get(token)) {
-    return token
-  }
+function token(request: Request) {
+  return request.headers.get("cookie")?.match(/(?:^|;\s*)runout=([0-9a-f]{48})(?:;|$)/)?.[1]
 }
 
-function picks(id?: string) {
-  if (!id) return []
-  return db().prepare("SELECT slug FROM picks WHERE session = ? ORDER BY rowid DESC").all(id)
-    .map(row => String(row.slug))
+function picks(id: string) {
+  return db().prepare(`
+    SELECT slug FROM picks WHERE session = ?
+    AND EXISTS (SELECT 1 FROM sessions WHERE id = ? AND expires > unixepoch())
+    ORDER BY rowid DESC
+  `).all(id, id).map(row => String(row.slug))
 }
 
 export function readPicks(request: Request) {
-  return picks(session(request))
+  const id = token(request)
+  return id ? picks(id) : []
 }
 
 export function setPick(request: Request, slug: string, saved: boolean, headers: Headers) {
   const sql = db()
-  let created: string | undefined
-  const result = transaction(sql, () => {
-    let id = session(request)
-    if (!id) {
-      if (!saved) return []
-      id = created = randomBytes(24).toString("hex")
-      sql.exec("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires <= unixepoch() LIMIT 64)")
-      sql.prepare("INSERT INTO sessions VALUES (?, unixepoch() + ?)").run(id, lifetime)
+  const id = token(request)
+  // An existing selection is a single atomic SQL change. Test expiry in
+  // that same statement and release the write lock before reading the shelf.
+  if (id) {
+    if (!saved) {
+      sql.prepare(`
+        DELETE FROM picks WHERE session = ? AND slug = ?
+        AND EXISTS (SELECT 1 FROM sessions WHERE id = ? AND expires > unixepoch())
+      `).run(id, slug, id)
+      return picks(id)
     }
-    const query = saved ? "INSERT OR IGNORE INTO picks VALUES (?, ?)" :
-      "DELETE FROM picks WHERE session = ? AND slug = ?"
-    sql.prepare(query).run(id, slug)
-    return picks(id)
-  })
-  if (created) {
-    const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
-    headers.append("Set-Cookie", `runout=${created}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${lifetime}${secure}`)
+    const inserted = sql.prepare(`
+      INSERT INTO picks SELECT id, ? FROM sessions WHERE id = ? AND expires > unixepoch()
+      ON CONFLICT(session, slug) DO NOTHING
+    `).run(slug, id)
+    if (inserted.changes === 1) return picks(id)
+    // A duplicate is idempotent. An expired or unknown cookie gets a
+    // separate new session, never a write attached to the supplied token.
+    if (sql.prepare("SELECT 1 FROM sessions WHERE id = ? AND expires > unixepoch()").get(id)) return picks(id)
   }
+  if (!saved) return []
+  const created = randomBytes(24).toString("hex")
+  const result = transaction(sql, () => {
+    sql.exec("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires <= unixepoch() LIMIT 64)")
+    sql.prepare("INSERT INTO sessions VALUES (?, unixepoch() + ?)").run(created, lifetime)
+    const inserted = sql.prepare("INSERT INTO picks VALUES (?, ?)").run(created, slug)
+    if (inserted.changes !== 1) throw Error("The record was not saved")
+    return picks(created)
+  })
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+  headers.append("Set-Cookie", `runout=${created}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${lifetime}${secure}`)
   return result
 }

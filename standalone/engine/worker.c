@@ -335,7 +335,7 @@ static void sample(struct engine *e) {
     fprintf(e->metrics,"{\"time\":%lld,\"worker\":%d,\"heap\":%lld,\"allocated\":%lld,\"active\":%zu,\"queue\":%zu,\"queuePeak\":%zu,\"stopPending\":%d,\"timers\":%zu,\"fetches\":%d,\"served\":%llu,\"aborted\":%llu,\"errors\":%llu,"
         "\"faults\":%llu,\"timeouts\":%llu,\"dbBusy\":%llu,\"dbErrors\":%llu,\"dbRetries\":%llu,"
         "\"dbRollbacks\":%llu,\"droppedEvents\":%llu,\"uploadBytes\":%llu,\"inputBytes\":%llu,"
-        "\"responseBytes\":%llu,\"capacityRefusals\":%llu}\n",
+        "\"responseBytes\":%llu,\"capacityRefusals\":%llu,\"dbPrepares\":%llu,\"dbReuses\":%llu}\n",
         (long long)time(NULL),e->index,(long long)usage.memory_used_size,(long long)usage.malloc_size,
         e->pending,queued,peak,stop_pending,e->timers,n,(unsigned long long)e->served,
         (unsigned long long)e->aborted,(unsigned long long)e->errors,
@@ -343,7 +343,8 @@ static void sample(struct engine *e) {
         (unsigned long long)e->db_errors,(unsigned long long)e->db_retries,
         (unsigned long long)e->db_rollbacks,(unsigned long long)lost_events(),
         (unsigned long long)reserved_bytes(UPLOADS),(unsigned long long)reserved_bytes(INPUTS),
-        (unsigned long long)reserved_bytes(RESPONSES),(unsigned long long)refused_reservations());
+        (unsigned long long)reserved_bytes(RESPONSES),(unsigned long long)refused_reservations(),
+        (unsigned long long)e->db_prepares,(unsigned long long)e->db_reuses);
     fflush(e->metrics);
     e->sample_at = monotonic_ms()+5000;
 }
@@ -389,7 +390,10 @@ void run_worker(struct engine *e, int incoming) {
     while (e->requests) cancel_request(e,e->requests->key);
     while (e->first) pop_timer(e,&e->first,false);
     fetch_close(e);
-    for (int i=0;i<MAX_DATABASES;i++) if (e->db[i]) sqlite3_close_v2(e->db[i]);
+    for (int i=0;i<MAX_DATABASES;i++) if (e->db[i]) {
+        forget_statements(e,e->db[i]);
+        sqlite3_close_v2(e->db[i]);
+    }
     if (e->ctx) {
         JS_FreeValue(e->ctx,e->dispatch); JS_FreeValue(e->ctx,e->cancel);
         JS_FreeValue(e->ctx,e->shared_event);

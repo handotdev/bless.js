@@ -10,6 +10,7 @@
 #define NATIVE(name) JSValue name(JSContext *ctx, JSValueConst self __attribute__((unused)), int argc __attribute__((unused)), JSValueConst *argv)
 #define REQUIRE(n) do { if (argc < (n)) return JS_ThrowTypeError(ctx,"Missing native argument"); } while (0)
 #define MAX_DATABASES 32
+#define MAX_STATEMENTS 16
 #define MAX_FETCH 64
 #define MAX_PENDING 256
 #define MAX_BYTES (16u*1024*1024)
@@ -71,6 +72,10 @@ struct engine {
     bool fetch_ready;
     sqlite3 *db[MAX_DATABASES];
     int db_timeout[MAX_DATABASES];
+    bool db_manual_timeout[MAX_DATABASES];
+    sqlite3_stmt *statements[MAX_STATEMENTS];
+    unsigned next_statement;
+    uint64_t db_prepares, db_reuses;
     uint64_t db_busy, db_errors, db_retries, db_rollbacks;
     FILE *trace, *metrics;
     double sample_at;
@@ -87,6 +92,7 @@ void close_shared_cache(void);
 int pool_size(void);
 void register_database(JSContext *ctx, JSValue obj);
 void end_db_turn(struct engine *e);
+void forget_statements(struct engine *e, sqlite3 *db);
 void register_fetch(JSContext *ctx, JSValue obj);
 void fetch_wait(struct engine *e, int fd, int timeout);
 void fetch_tick(struct engine *e);

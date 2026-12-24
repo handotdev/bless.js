@@ -60,6 +60,7 @@ const checks=[
   ['write',200],['rollback',200],['conflict',500,'api','sqlite',2067,'run'],
   ['foreign',500,'api','sqlite',787,'exec'],['badSQL',500,'api','sqlite',1,'exec'],
   ['count',500,'api','sqlite',2067,'exec'],
+  ['deferred',500,'api','sqlite',787,'get'],['statements',200],['timeouts',200],
   ['orphan',500,'request','transaction'],['later',500,'request','transaction'],
   ['cross',500,'request','transaction'],['micro',500,'request','transaction'],
   ['thrown',500,'request','transaction'],['getter',500,'api','exception'],['proxy',500,'api','exception'],
@@ -136,6 +137,7 @@ try{
   }finally{db.close()}
   if(!observing){
     assert.equal(report.metrics.dbRollbacks,6)
+    assert(report.metrics.dbReuses>=80)
     assert.equal(report.metrics.aborted,1)
     assert.equal(report.metrics.active,0)
     assert.equal(report.metrics.timeouts,1)

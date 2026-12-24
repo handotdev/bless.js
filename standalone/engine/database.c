@@ -1,6 +1,6 @@
 // Synchronous SQLite lives on the VM thread only. Each JS database owns one
-// checked table index. Each query owns and finalizes its statement, including
-// exceptions from SQLite or JS conversion. No extension loader is linked.
+// checked table index. Each query owns its statement until it is finalized
+// or returned to a bounded idle pool. No extension loader is linked.
 #include "engine.h"
 #include <limits.h>
 #include <math.h>
@@ -11,6 +11,43 @@
 // A transaction on a synchronous connection must never leak into the next
 // callback on this isolate. Most turns don't touch SQLite at all.
 _Static_assert(MAX_DATABASES <= 32, "one bit per database");
+// Small, worker-local pool of idle parameterized statements. A slot never
+// owns an active cursor or previous bindings. SQLite invalidates and
+// recompiles v3 statements on a schema change. Never share across handles.
+void forget_statements(struct engine *e,sqlite3 *db) {
+    for (int i=0;i<MAX_STATEMENTS;i++) {
+        sqlite3_stmt *s=e->statements[i];
+        if (!s || sqlite3_db_handle(s)!=db) continue;
+        e->statements[i]=NULL;
+        sqlite3_finalize(s);
+    }
+}
+static sqlite3_stmt *borrow(struct engine *e,sqlite3 *db,const char *sql,int *slot) {
+    for (int i=0;i<MAX_STATEMENTS;i++) {
+        sqlite3_stmt *s=e->statements[i];
+        if (!s || sqlite3_db_handle(s)!=db) continue;
+        const char *saved=sqlite3_sql(s);
+        if (!saved || strcmp(saved,sql)) continue;
+        ++e->db_reuses;
+        *slot=i;
+        e->statements[i]=NULL;
+        return s;
+    }
+    return NULL;
+}
+static int release_statement(struct engine *e,sqlite3_stmt *s,int slot,bool reusable) {
+    if (!s || !reusable) return sqlite3_finalize(s);
+    // A single row from INSERT RETURNING does not prove commit. Both
+    // reset and finalize can report an error after a successful step.
+    int rc=sqlite3_reset(s);
+    if (rc==SQLITE_OK) rc=sqlite3_clear_bindings(s);
+    if (rc!=SQLITE_OK) { sqlite3_finalize(s); return rc; }
+    if (sqlite3_stmt_status(s,SQLITE_STMTSTATUS_MEMUSED,0)>65536) return sqlite3_finalize(s);
+    if (slot<0) slot=(int)(e->next_statement++ % MAX_STATEMENTS);
+    sqlite3_finalize(e->statements[slot]);
+    e->statements[slot]=s;
+    return SQLITE_OK;
+}
 static int64_t current_request(struct engine *e) {
 #ifdef VESSEL_CONTINUATIONS
     return vessel_context(e->ctx);
@@ -52,6 +89,7 @@ void end_db_turn(struct engine *e) {
             // Never reuse a connection if cleanup itself failed. Keep its
             // handle reserved so another open cannot alias a stale JS object.
             ++e->db_errors;
+            forget_statements(e,db);
             sqlite3_close_v2(db);
             e->db[i]=NULL;
             e->db_timeout[i]=-1;
@@ -76,6 +114,36 @@ static bool permitted(struct engine *e) {
 }
 
 static int deadline(void *opaque) { return expired(opaque); }
+
+// The connection option bounds synchronous waits. Let SQL override it
+// within the same range. Leave SQLite's normal busy handler in place for
+// this connection thereafter, including for multi-statement exec calls.
+static int watch_timeout(void *opaque,int op,const char *name,const char *arg,
+                         const char *schema,const char *origin) {
+    (void)schema; (void)origin;
+    if (op!=SQLITE_PRAGMA || !name || !arg || sqlite3_stricmp(name,"busy_timeout")) return SQLITE_OK;
+    if (!*arg || arg[strspn(arg,"0123456789")] || strtol(arg,NULL,10)>1500) return SQLITE_DENY;
+    *(bool *)opaque=true;
+    return SQLITE_OK;
+}
+
+// Brief overlapping WAL writes often finish in less than one millisecond.
+// Let SQLite retry the lock, never the statement or the user's callback.
+// Start the clock on first contention. Keep the same ceiling through the
+// final reset, even if SQLite encounters a different lock in the meantime.
+struct lock_wait { struct engine *engine; int ms; double until; };
+static int wait_for_write(void *opaque,int count) {
+    struct lock_wait *w=opaque;
+    if (expired(w->engine)) return 0;
+    const double now=monotonic_ms();
+    if (!w->until) w->until=fmin(w->engine->wall_deadline,now+w->ms);
+    const long ns=count<7 ? (50000L<<count) : 6400000L;
+    if (now+ns/1.0e6>=w->until) return 0;
+    const struct timespec pause={.tv_nsec=ns};
+    nanosleep(&pause,NULL);
+    return monotonic_ms()<w->until && !expired(w->engine);
+}
+
 static int handle(JSContext *ctx, JSValueConst arg, bool cleanup) {
     struct engine *e = JS_GetContextOpaque(ctx);
     if (!permitted(e) && !cleanup) {
@@ -140,6 +208,8 @@ static NATIVE(db_open) {
     JS_FreeCString(ctx,path);
     if (rc==SQLITE_OK) rc=sqlite3_extended_result_codes(db,1);
     if (rc==SQLITE_OK) rc=sqlite3_busy_timeout(db,timeout);
+    e->db_manual_timeout[index]=false;
+    if (rc==SQLITE_OK) rc=sqlite3_set_authorizer(db,watch_timeout,&e->db_manual_timeout[index]);
     if (rc==SQLITE_OK) rc=sqlite3_db_config(db,SQLITE_DBCONFIG_ENABLE_FKEY,1,NULL);
     if (rc!=SQLITE_OK) {
         if (db) sqlite3_close_v2(db);
@@ -157,6 +227,7 @@ static NATIVE(db_close) {
     struct engine *e=JS_GetContextOpaque(ctx);
     int index=handle(ctx,argv[0],true);
     if (index<0) return JS_EXCEPTION;
+    forget_statements(e,e->db[index]);
     int rc=sqlite3_close_v2(e->db[index]);
     if (rc!=SQLITE_OK) return sql_error(ctx,rc);
     e->db[index]=NULL;
@@ -187,7 +258,8 @@ static NATIVE(db_wal) {
     bool changed=false;
     for (;;) {
         rc=sqlite3_exec(db,"PRAGMA journal_mode=WAL",NULL,NULL,NULL);
-        if ((rc & 255)!=SQLITE_BUSY || !sqlite3_get_autocommit(db) || !timeout || expired(e)) break;
+        if ((rc & 255)!=SQLITE_BUSY || !sqlite3_get_autocommit(db) || !timeout ||
+            e->db_manual_timeout[index] || expired(e)) break;
         double left=until-monotonic_ms();
         if (left<=wait) break;
         struct timespec pause={.tv_nsec=wait*1000000L};
@@ -319,10 +391,17 @@ static NATIVE(db_query) {
     const char *mode=JS_ToCString(ctx,argv[3]);
     const char *sql=JS_ToCString(ctx,argv[1]), *tail=NULL;
     sqlite3 *db=e->db[index];
-    sqlite3_stmt *stmt=NULL;
-    int rc = sql && mode ? sqlite3_prepare_v2(db,sql,-1,&stmt,&tail) : SQLITE_ERROR;
-    if (rc==SQLITE_OK && (!stmt || tail[strspn(tail," \n\r\t;")])) {
-        JS_ThrowTypeError(ctx,"Expected one SQLite statement"); rc=SQLITE_ERROR;
+    const bool reusable=sql && mode && n>0 && strlen(sql)<=4096;
+    int slot=-1;
+    sqlite3_stmt *stmt=reusable ? borrow(e,db,sql,&slot) : NULL;
+    int rc=SQLITE_OK;
+    if (!stmt) {
+        ++e->db_prepares;
+        rc=sql && mode ? sqlite3_prepare_v3(db,sql,-1,reusable ? SQLITE_PREPARE_PERSISTENT : 0,
+                                            &stmt,&tail) : SQLITE_ERROR;
+        if (rc==SQLITE_OK && (!stmt || tail[strspn(tail," \n\r\t;")])) {
+            JS_ThrowTypeError(ctx,"Expected one SQLite statement"); rc=SQLITE_ERROR;
+        }
     }
     JS_FreeCString(ctx,sql);
     if (rc==SQLITE_OK && n!=sqlite3_bind_parameter_count(stmt)) rc=SQLITE_RANGE;
@@ -331,10 +410,19 @@ static NATIVE(db_query) {
         rc=bind_value(ctx,stmt,i+1,v);
         JS_FreeValue(ctx,v);
     }
+    struct lock_wait wait={.engine=e,.ms=e->db_timeout[index]};
+    const bool adaptive=rc==SQLITE_OK && n>0 && wait.ms>0 && !e->db_manual_timeout[index] &&
+                        !sqlite3_stmt_readonly(stmt) && sqlite3_get_autocommit(db);
+    if (adaptive) rc=sqlite3_busy_handler(db,wait_for_write,&wait);
     JSValue output=rc==SQLITE_OK ? results(ctx,stmt,db,mode) : sql_error(ctx,rc);
-    sqlite3_finalize(stmt);
+    int finish=release_statement(e,stmt,slot,reusable && !JS_IsException(output));
+    if (adaptive) sqlite3_busy_timeout(db,wait.ms);
     track_transaction(e,index);
     JS_FreeCString(ctx,mode);
+    if (finish!=SQLITE_OK && !JS_IsException(output)) {
+        JS_FreeValue(ctx,output);
+        return sql_error(ctx,finish);
+    }
     return output;
 }
 void register_database(JSContext *ctx, JSValue obj) {
