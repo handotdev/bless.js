@@ -395,7 +395,7 @@ export function drawSymbol(g, name, ms, x, y, progress = 0) {
 
 export function illustration(canvas, kind, light) {
   const g = canvas.getContext("2d")
-  if (kind === "hero") return hero(canvas, g, light)
+  if (kind === "hero") return hero(canvas, g, light, size)
   if (kind === "sunset") {
     size(canvas, g, canvas.clientWidth, canvas.clientHeight)
     return landscape(g, canvas.width, canvas.height)
@@ -429,14 +429,30 @@ export function illustration(canvas, kind, light) {
   return (ms) => drawEtching(g, kind, ms)
 }
 
-// Terraces pick up warm horizon light, then deepen toward the viewer.
-function dawn(t) {
-  const u = Math.min(1, t)
-  return (
-    "rgb(" + Math.round(255 - 122 * u) + "," + Math.round(122 - 101 * u) + "," + Math.round(91 - 25 * u) + ")"
-  )
+// Paint once while parsing the homepage, before React and the animation bundle arrive.
+// Pass every dependency explicitly so the inline script needs no module scope.
+export const initialTime = 5600
+function paintHero(draw, fit, time) {
+  const canvas = document.currentScript.parentElement.querySelector("canvas.hero")
+  const ctx = canvas.getContext("2d")
+  if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return
+  draw(canvas, ctx, document.documentElement.classList.contains("light"), fit)(time)
 }
-function hero(c, ctx, light) {
+
+// Hydrate the original script text even when the client bundle is minified.
+export const heroScript = typeof document === "undefined"
+  ? `(${paintHero})(${hero}, ${size}, ${initialTime})`
+  : document.getElementById("hero-frame")?.textContent ?? ""
+
+function hero(c, ctx, light, fit) {
+  const { sin, cos, PI } = Math
+  // Terraces pick up warm horizon light, then deepen toward the viewer.
+  function dawn(t) {
+    const u = Math.min(1, t)
+    return (
+      "rgb(" + Math.round(255 - 122 * u) + "," + Math.round(122 - 101 * u) + "," + Math.round(91 - 25 * u) + ")"
+    )
+  }
   const terrain = document.createElement("canvas"),
     ground = terrain.getContext("2d")
   const width = c.clientWidth,
@@ -447,7 +463,7 @@ function hero(c, ctx, light) {
   const top = mobile ? c.parentElement.offsetHeight - 169 - 431 * scale : 0
   const scene = Math.ceil((width - left) / scale)
   const dark = light ? "#fff8f5" : "#0f0c0e"
-  size(c, ctx, width, height)
+  fit(c, ctx, width, height)
   ctx.translate(left, top)
   ctx.scale(scale, scale)
   const d = Math.min(devicePixelRatio, 3)

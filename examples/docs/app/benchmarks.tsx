@@ -3,10 +3,10 @@ import { Artwork, useInView } from "./artwork"
 
 type Metric = typeof results.metrics[number]
 type Frameworks = Record<string, { name: string; version: string }>
-const groups = ["Server", "Browser", "Development"]
+const groups = ["Browser", "Server", "Development"]
 const notes: Record<string, string> = {
-  Server: "32 clients on loopback. Each request renders a fresh HTML page.",
   Browser: "12 cold launches in Chrome per server. Each visit opens the same record.",
+  Server: "32 clients on loopback. Each request renders a fresh HTML page.",
   Development: "8 builds, 12 dev launches and 120 edits per framework. Vessel uses Node.js in dev.",
 }
 
@@ -85,7 +85,7 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
         <div key={group} role="group" aria-label={group}>
           <div className="benchmarkGroup">
             {group}
-            {group === "Server" && (
+            {group === groups[0] && (
               <a href="/benchmarks">Explore all trials <span aria-hidden="true">→</span></a>
             )}
           </div>

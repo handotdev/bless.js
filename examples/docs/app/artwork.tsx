@@ -1,12 +1,12 @@
-import { useEffect, useContext, useRef, useState } from "react"
-import { illustration, type Scene } from "../lib/river"
+import { useEffect, useLayoutEffect, useContext, useRef, useState } from "react"
+import { illustration, initialTime, type Scene } from "../lib/river"
 import { Theme } from "./theme"
 
 export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { dark } = useContext(Theme)
-  const time = useRef(5600)
-  useEffect(() => {
+  const time = useRef(initialTime)
+  useLayoutEffect(() => {
     const canvas = ref.current!
     let paint: ((ms: number) => void) | undefined
     let frame = 0,
@@ -29,6 +29,8 @@ export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
       paint(time.current)
       if (visible && !(paused ?? motion.matches)) frame = requestAnimationFrame(tick)
     }
+    // Client navigation inserts a fresh canvas without running the inline script.
+    if (kind === "hero" && !canvas.hasAttribute("width")) refresh()
     const obs = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting
       refresh()
@@ -52,7 +54,8 @@ export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
       motion.removeEventListener("change", refresh)
     }
   }, [kind, paused, dark])
-  return <canvas aria-hidden="true" ref={ref} className={"drawing " + kind} />
+  // The first paint sets the hero canvas backing dimensions before hydration.
+  return <canvas aria-hidden="true" ref={ref} className={"drawing " + kind} suppressHydrationWarning={kind === "hero"} />
 }
 
 export function useInView<T extends HTMLElement>() {

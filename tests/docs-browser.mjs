@@ -2,9 +2,44 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { command, quickStart } from '../examples/docs/lib/contents.ts'
 
+// Delay the external modules so hydration cannot hide a blank first frame.
+async function checkHero(browser, origin, width, theme) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+  await page.addInitScript(value => localStorage.setItem('bless-theme', value), theme)
+  const gate = Promise.withResolvers()
+  await page.route('**/*.js', async route => {
+    await gate.promise
+    await route.continue()
+  })
+  try {
+    await page.goto(origin + '/', { waitUntil: 'commit' })
+    await page.locator('#hero-frame').waitFor({ state: 'attached' })
+    const frame = await page.evaluateHandle(() => {
+      const canvas = document.querySelector('canvas.hero')
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      if (document.documentElement.dataset.blessReady || !pixels.some((v, i) => i % 4 !== 3 && v > 200)) {
+        throw new Error('Missing first hero frame before hydration')
+      }
+      return canvas.toDataURL()
+    })
+    gate.resolve()
+    await page.locator('html[data-bless-ready="true"]').waitFor()
+    const unchanged = await page.evaluate(async first => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return document.querySelector('canvas.hero').toDataURL() === first
+    }, frame)
+    assert.ok(unchanged, 'Hero changed during hydration in ' + theme + ' mode')
+  } finally {
+    gate.resolve()
+    await page.close()
+  }
+}
+
 export async function checkBrowser(origin, paths) {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome', headless: true })
   try {
+    await checkHero(browser, origin, 1440, 'dark')
+    await checkHero(browser, origin, 390, 'light')
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     page.setDefaultTimeout(10000)
     await page.route(url => url.origin !== origin, route => route.abort())

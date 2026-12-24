@@ -40,6 +40,7 @@ for (const study of report.studies) {
   }
 }
 assert.equal(new Set(report.metrics.map(m => m.key)).size, 13)
+assert.deepEqual([...new Set(report.metrics.map(m => m.group))], ['lead', 'Browser', 'Server', 'Development'])
 for (const chart of report.metrics) {
   assert.ok(['ms', 'µs', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
   for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
@@ -149,6 +150,7 @@ try {
     if (guide) assert.equal(state.data.path, path)
     assert.doesNotMatch(document, /create-bless-|\bblessjs\b/, path)
     assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
+    assert.equal(document.includes('id="hero-frame"'), path === '/')
     if (path === '/') {
       assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
       assert.deepEqual(state.data.benchmarks.metrics, report.metrics)

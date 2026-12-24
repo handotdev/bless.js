@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react"
+import { useState, useLayoutEffect, type ReactNode } from "react"
 import { Theme } from "./theme"
 import "./fonts.css"
 import "./landing.css"
@@ -27,7 +27,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       localStorage.setItem("bless-theme", next ? "dark" : "light")
     } catch {}
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDark(document.documentElement.classList.contains("night"))
     function keyboard(e: KeyboardEvent) {
       if (

@@ -5,6 +5,7 @@ import trials from "../public/benchmarks.json"
 import { Site, Header, Starter, FooterLinks } from "./site"
 import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
+import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 
@@ -69,6 +70,7 @@ export default function Home({ data }: PageProps<typeof load>) {
               Read the docs
             </Link>
           </div>
+          <script id="hero-frame">{heroScript}</script>
         </section>
         <FieldGuide ms={Number(data.benchmarks.headline.median.toFixed(3))} paused={paused} />
         <Picker records={data.records} paused={paused} />
