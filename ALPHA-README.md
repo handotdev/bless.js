@@ -1,4 +1,6 @@
-# ![Bless. React without the ceremony.](docs/bless.svg)
+# Bless
+
+Historical guide for the checkout at `924a60b`. For the current download, see [the public starter](PUBLIC-ALPHA.md).
 
 **Bless is a full-stack React framework.** Read from SQLite and call `useState` in the same TypeScript file. The query stays on the server. Run `bless explain` to see what reached the browser and how long it took.
 

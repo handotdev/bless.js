@@ -18,7 +18,7 @@ if (starter) {
 const guide=text('START-HERE.md')
 const smallCheckout=(doc,heading)=>doc.split(heading)[1].split('```sh\n')[1].split('```')[0].trimEnd()
 const sparse=smallCheckout(guide,'## Small checkout')
-assert.equal(sparse,smallCheckout(text('README.md'),'## Try the record shop'),
+assert.equal(sparse,smallCheckout(text('README.md'),'For the original Node-backed example'),
   'Keep both shop walkthroughs on the same small checkout')
 assert.ok(sparse.endsWith('npm ci --ignore-scripts --userconfig=/dev/null\nnpm run restore\nnpm run shop'))
 const commands=['npm run shop','npm run inspect -- /records/blue-hour','npm run create -- my-app --offline',
@@ -142,14 +142,14 @@ try {
     const page=join(dir,'app/page.tsx')
     writeFileSync(page,text(page).replace('Hello','Welcome'))
     await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
-    assert.equal(await tab.title(),'Welcome, world. · Bless')
+    assert.equal(await tab.title(),'Welcome, world. · Vessel')
     assert.match(await add.innerText(),/2/)
     await dev.stop()
     report.commands.push('npm run build')
     execute('npm',['run','build'],dir,env)
     const prod=await listen(['start','--','--port','3001'],3001,dir)
     await open(prod.url)
-    assert.equal(await tab.title(),'Welcome, world. · Bless')
+    assert.equal(await tab.title(),'Welcome, world. · Vessel')
     await add.click()
     assert.match(await add.innerText(),/1/)
     await prod.stop()

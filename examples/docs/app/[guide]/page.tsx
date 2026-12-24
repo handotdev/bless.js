@@ -1,3 +1,4 @@
+import { Page, Search } from "../site"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
@@ -14,8 +15,8 @@ function prose(line:string) {
 
 export default function Chapter({data}:PageProps<typeof load>) {
   const next = chapters[data.index+1]
-  return <main className="wrap manual">
-    <title>{data.title+" · Bless"}</title>
+  return <Page><div className="guideBar"><Link href="/start">Guide</Link><Search/></div><main className="wrap manual">
+    <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
     <aside>
       <nav aria-label="Guide">
@@ -37,12 +38,12 @@ export default function Chapter({data}:PageProps<typeof load>) {
         {data.trials && i===1 && <Trials data={data.trials}/>}
       </section>)}
       <Link href={next?.path??"/"} className="next">
-        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Bless home"}</strong></div>
+        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Vessel home"}</strong></div>
         <span aria-hidden="true">→</span>
       </Link>
     </article>
     <nav className="outline" aria-label="On this page"><span className="eyebrow">On this page</span>
       {data.sections.map((s,i)=><a key={s.title} href={"#part-"+(i+1)}>{s.title}</a>)}
     </nav>
-  </main>
+  </main></Page>
 }

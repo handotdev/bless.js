@@ -1,12 +1,14 @@
-# <img src="docs/vessel.svg" width="27" height="29" alt=""> Vessel
+# [![Vessel. React framework, built with Blood.](docs/vessel.png)](https://vesseljs.com/)
 
 **React framework, built with Blood**
 
 Write a server query and an interactive React component in the same TypeScript file. A single `app/` directory defines pages, layouts and API routes. Blood accepts HTTP requests, matches routes and serves static assets. Use the ordinary Node renderer or package Blood, V8, React and the app into one executable.
 
-[Try the executable](standalone/START-HERE.md) · [Installation](#create-an-app) · [Performance](standalone/frameworks/README.md) · [Website](https://vesseljs.com)
+[Try the executable](standalone/START-HERE.md) · [Installation](#create-an-app) · [Performance](standalone/frameworks/README.md) · [Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Website](https://vesseljs.com)
 
 **Local alpha 0.2.0-alpha.1** · Standalone remains opt-in. Packages using arbitrary Node APIs, native add-ons or dynamic module loading need the ordinary renderer. The local archives are separate from anything currently offered on the website or npm.
+
+The [public starter and its walkthrough](PUBLIC-ALPHA.md) use the earlier `blessjs` package. Use `npm run create:legacy -- my-app` to try the exact Afterglow archive served by [vesseljs.com](https://vesseljs.com).
 
 ## Create an app
 
@@ -90,6 +92,12 @@ npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
 ```
+
+### Build the static docs site
+
+From the repository root with Node 22.18+ and the workspace dependencies, run `npm run build:docs`. The build uses the Node adapter on loopback to render each page twice. It checks that the HTML and navigation JSON agree, verifies browser assets and checks the starter archive against the release checksum. No Blood binary or running server is needed. To also check hydration and client navigation in installed Chrome, run `node tests/docs-export.mjs --browser` after the build.
+
+Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) publishes only `examples/docs/dist`. The sibling `.bless/build` contains private server modules and request traces. When adding a page or guide, update the route lists in [the exporter](tools/export-docs.mjs), [the export checks](tests/docs-export.mjs) and `vercel.json`. On a preview URL, verify that a normal request to each route returns HTML and the same URL with `Accept: application/vnd.bless+json` returns JSON.
 
 ## How fast is it?
 

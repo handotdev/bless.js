@@ -1,26 +1,170 @@
+@font-face {
+  font-family: Sora;
+  src: url(/type/sora.woff2) format("woff2");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/type/inter.woff2) format("woff2");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: PlexMono;
+  src: url(/type/ibm-plex-mono.woff2) format("woff2");
+  font-weight: 500;
+}
+
 * { box-sizing: border-box }
-body { margin: 0; color: #211f1c; background: #faf8f1; font: 17px/1.55 system-ui, sans-serif }
-main { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; padding: 0 6vw }
-header { display: flex; align-items: center; gap: 9px; height: 84px; font-size: 23px; font-weight: 680; letter-spacing: -.06em }
-section { text-align: center; align-self: center; padding: 24px 0 max(84px, 10vh) }
-.print {
-  width: clamp(112px, 19vmin, 190px);
-  aspect-ratio: 1;
-  margin: 0 auto 36px;
-  background: url("/print.svg") center / contain no-repeat;
-  transition: transform .55s cubic-bezier(.2,.75,.2,1.25);
+body { margin: 0; font: 440 16px/24px Inter, sans-serif; letter-spacing: -.025em }
+main:not(.starter) { padding: 5vw; text-align: center }
+
+.starter {
+  --base: #0f0c0e;
+  --text: #fff7f5;
+  --body: #c7b9bf;
+  --accent: #ff7789;
+  --code: #321c24;
+  --rule: #ffced01e;
+  --glint: #ffd2b5;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: max(100svh, 550px);
+  color: var(--text);
+  background: var(--base);
 }
-h1 { margin: 0; font: 400 clamp(50px, 9.2vw, 130px)/1 Georgia, serif; letter-spacing: -.068em }
-em { color: #b3241d; font-weight: 400 }
-p { margin: 24px 0 34px; color: #615b52; text-wrap: balance }
-code { padding: .16em .35em; font: .87em ui-monospace, monospace; color: #29261e; background: #ede9df; border-radius: .25em }
-button {
-  display: inline-flex; gap: 22px; align-items: center;
-  border: 0; border-radius: 32px; padding: 12px 20px 12px 24px;
-  color: #fffdf5; background: #201f1c; font: 550 16px/1.6 system-ui; cursor: pointer;
+.starter[data-theme="light"] {
+  --base: #fff8f5;
+  --text: #32111e;
+  --body: #65414c;
+  --accent: #ab0730;
+  --code: #f7dfe0;
+  --rule: #5b122421;
+  --glint: #c5063b;
 }
-button span { border-left: 1px solid #77726b; padding-left: 18px; font-variant-numeric: tabular-nums }
-button:hover { background: #a62319 }
-button:active { transform: translateY(1px) }
-button:focus-visible { outline: 3px solid #ac281e; outline-offset: 5px }
-@media (prefers-reduced-motion: reduce) { .print { transition: none } }
+
+.starter :is(header, nav, a, button) { display: flex; align-items: center }
+.starter header {
+  width: min(1040px, 88%);
+  height: 75px;
+  margin: auto;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+}
+.starter nav { gap: 40px; color: var(--body) }
+.starter a {
+  min-height: 44px;
+  color: inherit;
+  font: 500 14px Inter, sans-serif;
+  letter-spacing: -.023em;
+  text-decoration: none;
+}
+.starter a.brand { gap: 6px; font: 550 24px/27px Sora, sans-serif; letter-spacing: -.054em }
+.starter .brand svg, .starter nav :is(a, button):hover { color: var(--accent) }
+.starter nav a span + span { display: none }
+.starter button {
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: 540 14px/20px Inter, sans-serif;
+  letter-spacing: -.02em;
+  transition: filter .2s, transform .2s;
+}
+.starter nav button {
+  justify-content: center;
+  height: 44px;
+  width: 44px;
+  margin: 0 -12px 0 -14px;
+}
+.starter nav button::before {
+  content: "";
+  position: absolute;
+  height: 16px;
+  width: 1px;
+  background: var(--rule);
+  transform: translateX(-29px);
+}
+.starter :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+
+.starter section { margin: clamp(30px, 18svh - 44px, 220px) auto 0; text-align: center; padding: 0 16px }
+.starter h1 {
+  margin: 0;
+  font: 535 clamp(41px, 4vw, 54px)/1.07 Sora, sans-serif;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.starter em { font-style: normal; color: var(--accent) }
+.starter p { margin: 20px auto 28px; color: var(--body); text-wrap: balance }
+.starter code {
+  background: var(--code);
+  color: var(--text);
+  padding: 3px 6px;
+  font: 500 14px/1.5 PlexMono, monospace;
+  white-space: nowrap;
+}
+.starter section button {
+  gap: 20px;
+  margin: auto;
+  min-height: 46px;
+  background: var(--accent);
+  color: var(--base);
+  padding: 0 18px 0 22px;
+}
+.starter section button span {
+  border-left: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding-left: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.starter section button:hover { filter: brightness(1.09) }
+.starter button:active { transform: translateY(1px) }
+.afterglow { position: absolute; inset: 0; z-index: -1; pointer-events: none }
+.afterglow canvas {
+  position: absolute;
+  bottom: 1%;
+  width: 100%;
+  height: min(65%, calc(100% - 280px));
+  mask-image: linear-gradient(transparent, black 17%, black 83%, transparent 99%);
+}
+.afterglow::before, .afterglow::after {
+  content: "✦";
+  position: absolute;
+  top: 28%;
+  left: 18%;
+  color: var(--glint);
+  opacity: .7;
+  font-size: 15px;
+  text-shadow: 0 0 12px currentColor;
+}
+.afterglow::after { left: 81%; top: 23%; font-size: 11px }
+.afterglow i {
+  position: absolute;
+  top: calc(16% + var(--offset));
+  color: var(--glint);
+  font-style: normal;
+  text-shadow: 0 0 .7em #ff384e88;
+  animation: shine .65s cubic-bezier(.16,.88,.25,1.2);
+}
+@keyframes shine {
+  from { opacity: 0; transform: translateY(25px) rotate(-60deg) scale(.25) }
+  60% { transform: scale(1.3) }
+}
+@media (max-width: 700px) {
+  .starter a.brand { font-size: 21px; gap: 4px }
+  .starter nav { gap: 18px }
+  .starter nav a span:first-child, .starter nav button::before { display: none }
+  .starter nav a span + span { display: inline }
+  .starter nav button { margin-left: -6px }
+  .starter section { margin-top: clamp(36px, 23svh - 89px, 155px) }
+  .starter h1 { font-size: clamp(32px, 9.5vw, 44px) }
+  .starter p { max-width: 300px; line-height: 27px }
+  .afterglow canvas { height: min(54%, calc(100% - 287px)) }
+  .afterglow i { top: calc(54% + var(--offset) * .35) }
+  .afterglow::before { left: 8%; top: 40% }
+  .afterglow::after { left: 90%; top: 33% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starter button { transition: none }
+  .afterglow i { animation: none }
+}

@@ -28,12 +28,12 @@ Verification runs Chrome and both macOS adapters live. It checks archived Linux,
 
 ## Exact distributions
 
-Runtime and generator frozen at `dc53320`. [Inventory and file list](artifacts/manifest.json) · [Tarball checksums](artifacts/SHA256SUMS). From `artifacts/` use `shasum -a 256 -c SHA256SUMS`. The generator carries the runtime. The CLI reports the active engine and fails if the requested native file cannot run.
+The public Afterglow starter and its runtime are pinned at `a54d640`. The earlier tests above used the pair at [`dc53320`](https://github.com/handotdev/vessel.js/tree/dc53320/artifacts). [Inventory and file list](artifacts/manifest.json) · [Tarball checksums](artifacts/SHA256SUMS). From `artifacts/` use `shasum -a 256 -c SHA256SUMS`. The generator carries the runtime. The CLI reports the active engine and fails if the requested native file cannot run.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [blessjs-0.1.0-alpha.1.tgz](artifacts/blessjs-0.1.0-alpha.1.tgz) | 582,668 | `d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6` |
-| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 596,217 | `98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce` |
+| [blessjs-0.1.0-alpha.1.tgz](artifacts/blessjs-0.1.0-alpha.1.tgz) | 582,507 | `fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7` |
+| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 648,598 | `c944bc07719eb82ca64823d74c67d066ae5c69166ea4525c7f754f078549520a` |
 | macOS arm64 listener | 551,958 | `7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1` |
 | Linux arm64 glibc listener | 501,680 | `b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c` |
 

@@ -1,0 +1,203 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #fff4ed;
+  background: #0f0c0e;
+  font:
+    500 15px Inter,
+    sans-serif;
+}
+main {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+figure {
+  margin: 0;
+  width: min(92vw, 1050px, calc((100dvh - 100px) * 16 / 9));
+  background: #0f0c0e;
+}
+.screen {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  container-type: size;
+  isolation: isolate;
+  background: #220e15;
+}
+.scene,
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #82132a, #3f0b1c 46%, #170d13 94%);
+}
+.scene.ship {
+  background: radial-gradient(ellipse at center, #e71e3d, #780923 47%, #260917 96%);
+}
+.scene.typed {
+  background: radial-gradient(ellipse at center, #9e122c, #400a20 41%, #180d14 90%);
+}
+.scene.sunset {
+  background: #0f0c0e;
+}
+.sunset canvas {
+  height: 72%;
+  top: 10%;
+  mask-image:
+    linear-gradient(transparent 6%, #0002 19%, #000 44%, #000 71%, #0008 84%, transparent 98%),
+    radial-gradient(ellipse 75% 55% at 50% 58%, #000 49%, #000b 68%, transparent 98%);
+  mask-composite: intersect;
+}
+.scene.deck {
+  background: radial-gradient(ellipse at center, #942038, #350c19 58%, #1d0d16);
+}
+.scene .turntable:not([hidden]) {
+  width: min(78cqw, 81cqh);
+  padding: 0;
+}
+.scene .turntable .code {
+  font-size: clamp(9px, 2.27cqw, 13px);
+}
+.turntable .copyStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.turntable .switch {
+  color: #fff3ec;
+}
+.timeline {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #ffe8e010;
+}
+.timeline i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: #ff7587;
+}
+figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+figcaption > svg {
+  width: 20px;
+  height: auto;
+  color: #ff7789;
+}
+strong {
+  font: 500 16px Sora;
+  letter-spacing: -0.04em;
+}
+small {
+  margin-left: auto;
+  color: #b29ea3;
+  font: 13px "PlexMono";
+}
+nav {
+  display: flex;
+  margin-right: -10px;
+}
+nav button {
+  color: inherit;
+  background: none;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+nav svg {
+  width: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+}
+nav button:hover {
+  color: #ff7789;
+}
+nav button:focus-visible {
+  outline: 2px solid #ff7789;
+}
+figure:is(:fullscreen, .expanded) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+figure:is(:fullscreen, .expanded) > * {
+  width: min(100vw, calc((100dvh - 70px) * 16 / 9));
+}
+figure:is(:fullscreen, .expanded) figcaption {
+  padding-inline: 20px;
+}
+@media (min-aspect-ratio: 2/1) {
+  figure {
+    width: min(100vw, calc((100dvh - 70px) * 16 / 9));
+  }
+}
+@media (max-width: 650px) {
+  figure,
+  figure:is(:fullscreen, .expanded) > * {
+    width: 100%;
+  }
+  .screen {
+    aspect-ratio: 1/1;
+  }
+  figcaption {
+    padding: 9px 14px;
+    gap: 8px;
+  }
+  small {
+    display: none;
+  }
+  strong {
+    font-size: 14px;
+  }
+  nav {
+    margin-left: auto;
+  }
+  figcaption > svg {
+    width: 16px;
+  }
+}
+@media (max-width: 380px) {
+  figcaption > svg {
+    display: none;
+  }
+  nav button {
+    width: 39px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    animation: appear 0.43s ease-out both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: scale(1.035);
+    }
+  }
+}

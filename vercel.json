@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --include=dev --include=optional --ignore-scripts",
+  "buildCommand": "npm run build:docs",
+  "outputDirectory": "examples/docs/dist",
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Vary", "value": "Accept" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/:page(docs|example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "headers": [
+        { "key": "Vary", "value": "Accept" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.bless\\+json" }],
+      "destination": "/_pages/home.json"
+    },
+    { "source": "/", "destination": "/_pages/home.html" },
+    {
+      "source": "/:page(docs|example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.bless\\+json" }],
+      "destination": "/_pages/:page.json"
+    },
+    {
+      "source": "/:page(docs|example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "destination": "/_pages/:page.html"
+    }
+  ]
+}

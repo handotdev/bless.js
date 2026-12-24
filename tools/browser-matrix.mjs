@@ -101,7 +101,7 @@ async function exercise() {
           writeFileSync(source,code)
           for(const {tab,row} of views){
             await tab.getByRole('heading',{name:heading,exact:true}).waitFor()
-            assert.equal(await tab.title(),heading+' · Bless')
+            assert.equal(await tab.title(),heading+' · Vessel')
             assert.equal(await tab.locator('button span').innerText(),'✦ 2')
             assert.equal(await tab.evaluate(()=>window._visit),'same document')
             row.steps.push(kind)

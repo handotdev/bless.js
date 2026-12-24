@@ -1,4 +1,4 @@
-// Literal new-user rehearsal. Check known commands against the README and run
+// Literal new-user rehearsal. Check known commands against the public starter guide and run
 // only those commands. Never execute arbitrary shell text from a document.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -10,7 +10,7 @@ import { createServer } from 'node:net'
 import { chromium } from 'playwright'
 import { digest, evidence, eventually, execute, json, root, text, watchErrors } from '../tests/support.mjs'
 
-const readme = text('README.md')
+const readme = text('PUBLIC-ALPHA.md')
 const { framework, generator } = json('artifacts/manifest.json')
 const cold = process.argv.includes('--cold')
 const creation = ['npx','--yes','./'+generator.file,'my-app']
@@ -29,7 +29,7 @@ const env = {
   npm_config_fund:'false', npm_config_audit:'false', npm_config_update_notifier:'false'
 }
 const app = join(room,'my-app')
-const report = { started:new Date(), passed:false, readme:digest('README.md'), generator:generator.sha256,
+const report = { started:new Date(), passed:false, readme:digest('PUBLIC-ALPHA.md'), generator:generator.sha256,
   runtime:framework.sha256, node:process.version, engine:'blood', cold, steps:[], commands:[], stops:[], networkErrors:[] }
 const step = title=>{report.steps.push(title); console.log('  ✓ '+title)}
 const run = (args,cwd=app)=>{
@@ -119,9 +119,9 @@ try {
   const key=await tab.evaluate(()=>window.kept=Math.random())
   writeFileSync(home,text(home).replace('Hello','Welcome'))
   await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
-  assert.equal(await tab.title(),'Welcome, world. · Bless')
+  assert.equal(await tab.title(),'Welcome, world. · Vessel')
   assert.equal(await tab.evaluate(()=>window.kept),key)
-  assert.match(await tab.locator('button').innerText(),/2/)
+  assert.match(await tab.getByRole('button',{name:/Add a star/}).innerText(),/2/)
   step('Opened npm run dev, added two stars and kept them through a live edit')
   const put = (name,source)=>{
     const file=join(app,name)

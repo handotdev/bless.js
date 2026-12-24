@@ -1,0 +1,1132 @@
+{
+  "metrics": [
+    {
+      "key": "build",
+      "label": "Clean build",
+      "unit": "s",
+      "description": "A clean production build of 100 pages with strict type checks.",
+      "numbers": [
+        1.184,
+        1.184,
+        3.734
+      ]
+    },
+    {
+      "key": "startup",
+      "label": "First interaction",
+      "unit": "ms",
+      "description": "From starting the dev server with empty framework caches to a successful button click in Chrome.",
+      "numbers": [
+        435.68,
+        340.24,
+        1526.69
+      ]
+    },
+    {
+      "key": "edit",
+      "label": "Edit to paint",
+      "unit": "ms",
+      "description": "Time from saving a component to seeing the change with state intact. Vessel uses a local preview ahead of the public alpha.",
+      "numbers": [
+        28.05,
+        28.15,
+        43.99
+      ]
+    },
+    {
+      "key": "js",
+      "label": "Initial JavaScript",
+      "unit": "KiB",
+      "description": "External scripts on a first visit to Blue Hour. Each file was compressed separately with gzip at level 6.",
+      "numbers": [
+        71.8,
+        71.8,
+        137.6
+      ]
+    },
+    {
+      "key": "ssr",
+      "label": "Fresh HTML p95",
+      "unit": "ms",
+      "description": "Time to the first byte of uncached HTML at 32 concurrent clients. Median of five runs with 5,000 requests each.",
+      "numbers": [
+        2.838,
+        2.992,
+        30.017
+      ]
+    }
+  ],
+  "order": [
+    "blood",
+    "node",
+    "next"
+  ],
+  "engines": {
+    "blood": "Blood accepts and routes requests. A warm Node process renders React.",
+    "node": "Vessel with Node handling HTTP and rendering in one process",
+    "next": "Next.js App Router"
+  },
+  "source": {
+    "collection": "alpha-1-r3-repeat",
+    "started": "2026-12-23T19:36:32.207Z",
+    "finished": "2026-12-23T19:43:20.427Z",
+    "packageSha256": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+    "report": "BENCHMARKS.md",
+    "record": "evidence/bench/alpha-1-r3-repeat/run.json",
+    "recordSha256": "a0b919d985a32286958672cd8cc3710352ec5d22c2d8b315def9e98dde655c7d",
+    "samples": "evidence/bench/alpha-1-r3-repeat/samples/{1..5}-{blood,node,next}-ssr-32.json.gz",
+    "repository": "https://github.com/handotdev/vessel.js",
+    "method": "https://github.com/handotdev/vessel.js/blob/main/bench/README.md",
+    "harness": "https://github.com/handotdev/vessel.js/tree/main/bench",
+    "reproduce": "npm run bench -- --samples=5000 --warmup=512 --label=my-release",
+    "edit": "See editComparison for the separate local preview, its baseline and the original alpha timings. Other metrics use the release collection above."
+  },
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "logicalCores": 14,
+    "memoryGiB": 48,
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "power": "Battery Power",
+    "powerChecks": 15,
+    "versions": {
+      "node": "v22.18.0",
+      "npm": "10.9.3",
+      "chrome": "159.0.8154.113",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1",
+      "bloodCompilerPin": "0.0.19",
+      "next": "16.5.3",
+      "bundledReact": "19.3.0-canary-89d7b2b4-20261123"
+    }
+  },
+  "method": {
+    "fixture": "The same 100-page Listening Room catalog on loopback. Vessel renders HTML and hydrates React. Next.js uses the App Router with its bundled React build. Link prefetch was disabled.",
+    "aggregation": "Lower is better. Each numbers array lists Blood, direct Node and Next.js in that order. Values are medians of five trials per engine except edits, which pool five saves in each of ten sessions. Trial arrays are chronological. One KiB equals 1,024 bytes.",
+    "build": "Excludes dependency installation and the one-time compilation of the Blood listener. The same Vessel observations are listed for both adapters.",
+    "development": "Framework caches were cleared before launch. OS caches could stay warm. Edit timing ends after the correct text and state survive two animation frames.",
+    "initialJS": "Sum of external JavaScript resources recompressed with gzip level 6. Inline scripts and HTTP headers are excluded.",
+    "ssr": "Each engine started a fresh production server per round. The test used HTTP/1.1 keep-alive, identity encoding and 32 closed-loop clients. A unique value and the expected page content were checked for every response. First byte is the first socket data event. Each p95 uses nearest rank.",
+    "trials": 5,
+    "clients": 32,
+    "warmupRequests": 512,
+    "measuredRequestsPerTrial": 5000,
+    "timeoutMs": 10000,
+    "fullRunAudit": {
+      "errors": 0,
+      "requests": 900000,
+      "freshUUIDs": 450000,
+      "blocks": 180,
+      "workingPages": 300,
+      "browserLoads": 30,
+      "edits": 75
+    },
+    "caveat": "One local workload on a busy host. Round five of direct Node reached 98.4% host activity. In a separate 16-round comparison at 32 clients, Blood had a higher fresh HTML p95 than direct Node (3.163 vs 2.989 ms)."
+  },
+  "trials": {
+    "blood": {
+      "buildMs": [
+        1193.78471,
+        1300.05888,
+        1151.63554,
+        764.97708,
+        1183.80146
+      ],
+      "startupMs": [
+        435.67529,
+        531.23929,
+        500.40308,
+        373.52096,
+        354.16183
+      ],
+      "editsMs": [
+        [
+          36.39729,
+          44.0505,
+          28.041,
+          26.75092,
+          45.99525
+        ],
+        [
+          23.85963,
+          28.47638,
+          27.95404,
+          44.28812,
+          28.12317
+        ],
+        [
+          40.3365,
+          44.38183,
+          26.86012,
+          27.13175,
+          42.2945
+        ],
+        [
+          23.42983,
+          23.84825,
+          28.06413,
+          27.19092,
+          27.66217
+        ],
+        [
+          22.169,
+          26.35408,
+          27.41954,
+          25.54879,
+          27.61971
+        ],
+        [
+          33.10567,
+          59.45913,
+          28.90713,
+          27.07817,
+          42.05233
+        ],
+        [
+          38.66692,
+          54.44579,
+          25.90721,
+          25.07825,
+          25.71062
+        ],
+        [
+          39.67254,
+          42.79212,
+          26.59533,
+          26.78808,
+          38.11937
+        ],
+        [
+          38.76829,
+          58.02608,
+          27.34492,
+          26.40904,
+          20.03383
+        ],
+        [
+          39.45087,
+          44.44158,
+          44.57996,
+          28.256,
+          28.02075
+        ]
+      ],
+      "jsGzipBytes": [
+        73567,
+        73567,
+        73567,
+        73567,
+        73567
+      ],
+      "p95TtfbMs": [
+        2.28192,
+        2.37446,
+        2.83804,
+        3.26862,
+        3.14563
+      ]
+    },
+    "node": {
+      "buildMs": [
+        1193.78471,
+        1300.05888,
+        1151.63554,
+        764.97708,
+        1183.80146
+      ],
+      "startupMs": [
+        325.37538,
+        544.56342,
+        340.24029,
+        505.72004,
+        330.09054
+      ],
+      "editsMs": [
+        [
+          21.64538,
+          28.65871,
+          27.62683,
+          28.31329,
+          27.69283
+        ],
+        [
+          39.452,
+          43.91975,
+          21.66317,
+          41.56379,
+          28.32858
+        ],
+        [
+          37.58238,
+          43.08896,
+          41.56204,
+          26.01171,
+          26.22317
+        ],
+        [
+          30.83592,
+          20.28696,
+          26.80871,
+          25.3325,
+          24.90192
+        ],
+        [
+          41.18292,
+          43.43646,
+          27.3435,
+          27.61254,
+          44.72396
+        ],
+        [
+          30.32467,
+          23.1935,
+          28.30817,
+          27.45692,
+          27.46733
+        ],
+        [
+          24.0415,
+          28.03729,
+          27.98492,
+          27.98546,
+          26.89733
+        ],
+        [
+          40.73579,
+          43.75992,
+          26.88446,
+          27.10321,
+          45.70454
+        ],
+        [
+          39.44758,
+          41.77179,
+          27.15183,
+          28.2585,
+          44.66883
+        ],
+        [
+          40.14442,
+          43.68388,
+          27.37204,
+          25.93271,
+          43.13704
+        ]
+      ],
+      "jsGzipBytes": [
+        73567,
+        73567,
+        73567,
+        73567,
+        73567
+      ],
+      "p95TtfbMs": [
+        2.13225,
+        2.54046,
+        2.99242,
+        3.22021,
+        7.22675
+      ]
+    },
+    "next": {
+      "buildMs": [
+        3734.33096,
+        3800.97129,
+        3977.80912,
+        3663.53204,
+        3731.10625
+      ],
+      "startupMs": [
+        2033.45071,
+        1423.99988,
+        1533.72054,
+        1473.06287,
+        1526.69271
+      ],
+      "editsMs": [
+        [
+          45.13021,
+          45.13021,
+          44.00017,
+          43.96204,
+          44.065
+        ],
+        [
+          48.7295,
+          59.03375,
+          60.21192,
+          42.74562,
+          44.33833
+        ],
+        [
+          58.62204,
+          43.52658,
+          41.87813,
+          45.26517,
+          43.47133
+        ],
+        [
+          49.27246,
+          43.60196,
+          26.87862,
+          43.47904,
+          60.26867
+        ],
+        [
+          43.03467,
+          43.81554,
+          42.80554,
+          43.30304,
+          60.43092
+        ],
+        [
+          55.13579,
+          42.40283,
+          44.37762,
+          27.00217,
+          42.34192
+        ],
+        [
+          45.15158,
+          43.97075,
+          44.78746,
+          43.81062,
+          43.70142
+        ],
+        [
+          47.29283,
+          43.59354,
+          43.77671,
+          43.036,
+          40.15325
+        ],
+        [
+          39.37258,
+          45.42821,
+          26.64146,
+          45.27163,
+          26.15712
+        ],
+        [
+          54.13233,
+          57.72896,
+          44.43717,
+          44.10288,
+          45.707
+        ]
+      ],
+      "jsGzipBytes": [
+        140865,
+        140865,
+        140865,
+        140865,
+        140865
+      ],
+      "p95TtfbMs": [
+        30.01708,
+        29.35625,
+        33.65988,
+        30.32696,
+        29.04263
+      ]
+    }
+  },
+  "editComparison": {
+    "collection": "stateful-10",
+    "started": "2026-12-23T21:15:35.244Z",
+    "finished": "2026-12-23T21:17:29.217Z",
+    "environment": {
+      "cpu": "Apple M4 Pro",
+      "cores": 14,
+      "arch": "arm64",
+      "macOS": "26.6.2",
+      "power": "AC Power",
+      "node": "v22.18.0",
+      "chrome": "159.0.8154.113",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1",
+      "bloodCompilerPin": "0.0.19",
+      "next": "16.5.3",
+      "bundledReact": "19.3.0-canary-89d7b2b4-20261123"
+    },
+    "code": {
+      "before": "924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3",
+      "localPreviewSha256": "6700f7413bc3303c6c44304592c28d51b6b25ac9d02fc4d17077cd0dbbc76756",
+      "driverSha256": "cd4fb9d267031899ca6460bbec0f65c95bb45603311bf787409cc336903c010d",
+      "fixtures": {
+        "bless": {
+          "pages": 100,
+          "api": 1,
+          "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+        },
+        "next": {
+          "pages": 100,
+          "api": 1,
+          "sha256": "908997277fe901c0ea502a5e32253c0ffa34d34c7c1e176f46539d5d9466572c"
+        }
+      }
+    },
+    "method": "Timed the 100-page catalog on loopback. Ten fresh dev sessions per engine and version, alternating the order of the two Vessel versions. Each session included five edits to the shared view. Timing starts before writing the file and stops after Chrome displays the expected heading and runs two animation callbacks. Every edit must preserve the search term, one matching result and the previous button count. All 50 observations per version and engine are included. Figures use the pooled median and nearest-rank p95 in milliseconds.",
+    "caveat": "One local workload on macOS with ordinary in-place writes. Editing by replacing a file may use the slower directory watcher. The local preview includes development changes that are not in the public alpha download. This comparison is separate from the five-round release benchmark.",
+    "order": [
+      [
+        1,
+        "blood",
+        "baseline"
+      ],
+      [
+        1,
+        "blood",
+        "candidate"
+      ],
+      [
+        1,
+        "node",
+        "candidate"
+      ],
+      [
+        1,
+        "node",
+        "baseline"
+      ],
+      [
+        1,
+        "next",
+        "control"
+      ],
+      [
+        2,
+        "blood",
+        "candidate"
+      ],
+      [
+        2,
+        "blood",
+        "baseline"
+      ],
+      [
+        2,
+        "node",
+        "baseline"
+      ],
+      [
+        2,
+        "node",
+        "candidate"
+      ],
+      [
+        2,
+        "next",
+        "control"
+      ],
+      [
+        3,
+        "next",
+        "control"
+      ],
+      [
+        3,
+        "node",
+        "candidate"
+      ],
+      [
+        3,
+        "node",
+        "baseline"
+      ],
+      [
+        3,
+        "blood",
+        "baseline"
+      ],
+      [
+        3,
+        "blood",
+        "candidate"
+      ],
+      [
+        4,
+        "next",
+        "control"
+      ],
+      [
+        4,
+        "node",
+        "baseline"
+      ],
+      [
+        4,
+        "node",
+        "candidate"
+      ],
+      [
+        4,
+        "blood",
+        "candidate"
+      ],
+      [
+        4,
+        "blood",
+        "baseline"
+      ],
+      [
+        5,
+        "blood",
+        "baseline"
+      ],
+      [
+        5,
+        "blood",
+        "candidate"
+      ],
+      [
+        5,
+        "node",
+        "candidate"
+      ],
+      [
+        5,
+        "node",
+        "baseline"
+      ],
+      [
+        5,
+        "next",
+        "control"
+      ],
+      [
+        6,
+        "blood",
+        "candidate"
+      ],
+      [
+        6,
+        "blood",
+        "baseline"
+      ],
+      [
+        6,
+        "node",
+        "baseline"
+      ],
+      [
+        6,
+        "node",
+        "candidate"
+      ],
+      [
+        6,
+        "next",
+        "control"
+      ],
+      [
+        7,
+        "next",
+        "control"
+      ],
+      [
+        7,
+        "node",
+        "candidate"
+      ],
+      [
+        7,
+        "node",
+        "baseline"
+      ],
+      [
+        7,
+        "blood",
+        "baseline"
+      ],
+      [
+        7,
+        "blood",
+        "candidate"
+      ],
+      [
+        8,
+        "next",
+        "control"
+      ],
+      [
+        8,
+        "node",
+        "baseline"
+      ],
+      [
+        8,
+        "node",
+        "candidate"
+      ],
+      [
+        8,
+        "blood",
+        "candidate"
+      ],
+      [
+        8,
+        "blood",
+        "baseline"
+      ],
+      [
+        9,
+        "blood",
+        "baseline"
+      ],
+      [
+        9,
+        "blood",
+        "candidate"
+      ],
+      [
+        9,
+        "node",
+        "candidate"
+      ],
+      [
+        9,
+        "node",
+        "baseline"
+      ],
+      [
+        9,
+        "next",
+        "control"
+      ],
+      [
+        10,
+        "blood",
+        "candidate"
+      ],
+      [
+        10,
+        "blood",
+        "baseline"
+      ],
+      [
+        10,
+        "node",
+        "baseline"
+      ],
+      [
+        10,
+        "node",
+        "candidate"
+      ],
+      [
+        10,
+        "next",
+        "control"
+      ]
+    ],
+    "summary": {
+      "blood": {
+        "baseline": {
+          "paintMs": {
+            "n": 50,
+            "min": 43.26812,
+            "median": 60.59714,
+            "p95": 72.17171,
+            "max": 77.25029
+          },
+          "compilerLogMs": {
+            "n": 51,
+            "min": 17,
+            "median": 21,
+            "p95": 31,
+            "max": 33
+          }
+        },
+        "candidate": {
+          "paintMs": {
+            "n": 50,
+            "min": 20.03383,
+            "median": 28.05257,
+            "p95": 54.44579,
+            "max": 59.45913
+          },
+          "compilerLogMs": {
+            "n": 51,
+            "min": 7,
+            "median": 9,
+            "p95": 21,
+            "max": 23
+          }
+        },
+        "pairedDeltaMs": {
+          "n": 10,
+          "min": -34.826,
+          "median": -29.12435,
+          "p95": -19.00413,
+          "max": -19.00413
+        },
+        "pairedDeltasMs": [
+          -23.72721,
+          -32.33833,
+          -19.00413,
+          -30.38729,
+          -32.80159,
+          -27.86141,
+          -34.826,
+          -22.69309,
+          -33.57075,
+          -21.51046
+        ],
+        "fasterRounds": 10,
+        "medianReductionPct": 53.70645
+      },
+      "node": {
+        "baseline": {
+          "paintMs": {
+            "n": 50,
+            "min": 56.66942,
+            "median": 60.95112,
+            "p95": 75.23383,
+            "max": 78.29254
+          },
+          "compilerLogMs": {
+            "n": 50,
+            "min": 16,
+            "median": 21,
+            "p95": 30,
+            "max": 36
+          }
+        },
+        "candidate": {
+          "paintMs": {
+            "n": 50,
+            "min": 20.28696,
+            "median": 28.14789,
+            "p95": 44.66883,
+            "max": 45.70454
+          },
+          "compilerLogMs": {
+            "n": 51,
+            "min": 6,
+            "median": 9,
+            "p95": 17,
+            "max": 27
+          }
+        },
+        "pairedDeltaMs": {
+          "n": 10,
+          "min": -36.14208,
+          "median": -22.41324,
+          "p95": -19.63829,
+          "max": -19.63829
+        },
+        "pairedDeltasMs": [
+          -34.31525,
+          -21.14808,
+          -23.67841,
+          -36.14208,
+          -19.63829,
+          -33.29771,
+          -32.6015,
+          -20.94788,
+          -20.93534,
+          -20.75054
+        ],
+        "fasterRounds": 10,
+        "medianReductionPct": 53.81891
+      },
+      "next": {
+        "paintMs": {
+          "n": 50,
+          "min": 26.15712,
+          "median": 43.98546,
+          "p95": 60.21192,
+          "max": 60.43092
+        },
+        "compilerLogMs": null
+      }
+    },
+    "baselineEditsMs": {
+      "blood": [
+        [
+          60.56054,
+          51.59392,
+          55.49167,
+          60.1245,
+          64.43871
+        ],
+        [
+          56.83758,
+          60.4615,
+          44.17417,
+          61.44696,
+          60.71721
+        ],
+        [
+          72.17171,
+          58.61608,
+          59.44563,
+          59.12908,
+          59.34063
+        ],
+        [
+          57.57821,
+          52.85129,
+          45.72337,
+          61.41767,
+          60.879
+        ],
+        [
+          55.61912,
+          60.80625,
+          59.23317,
+          59.15567,
+          43.26812
+        ],
+        [
+          75.68333,
+          60.96708,
+          60.89508,
+          61.07987,
+          54.95367
+        ],
+        [
+          56.86263,
+          61.84383,
+          60.73321,
+          60.63375,
+          61.58288
+        ],
+        [
+          57.71863,
+          62.03146,
+          60.81246,
+          60.23721,
+          62.35783
+        ],
+        [
+          57.53383,
+          60.91567,
+          62.28275,
+          60.96875,
+          59.58242
+        ],
+        [
+          71.56129,
+          60.63717,
+          77.25029,
+          58.09154,
+          60.96133
+        ]
+      ],
+      "node": [
+        [
+          71.75154,
+          62.00808,
+          60.36167,
+          61.42475,
+          71.22558
+        ],
+        [
+          57.9265,
+          60.60008,
+          61.00729,
+          60.32438,
+          67.0965
+        ],
+        [
+          61.38675,
+          58.30262,
+          61.26079,
+          62.39771,
+          61.10933
+        ],
+        [
+          72.80413,
+          60.36142,
+          61.47458,
+          56.80025,
+          61.55658
+        ],
+        [
+          57.08787,
+          60.82121,
+          60.366,
+          61.48963,
+          62.54021
+        ],
+        [
+          59.79513,
+          59.18546,
+          60.76504,
+          60.78608,
+          62.07408
+        ],
+        [
+          56.90379,
+          60.58642,
+          61.35312,
+          74.84354,
+          60.39521
+        ],
+        [
+          56.66942,
+          62.52358,
+          58.76492,
+          61.68367,
+          78.29254
+        ],
+        [
+          74.415,
+          59.87171,
+          60.38292,
+          76.32983,
+          58.997
+        ],
+        [
+          75.23383,
+          60.37267,
+          60.89496,
+          59.04275,
+          62.93654
+        ]
+      ]
+    },
+    "originalAlpha": {
+      "metric": {
+        "key": "edit",
+        "label": "Edit to paint",
+        "unit": "ms",
+        "description": "Time from saving a component to seeing the change with input and button state intact. Median of 25 edits.",
+        "numbers": [
+          60.3,
+          60.37,
+          43.17
+        ]
+      },
+      "editsMs": {
+        "blood": [
+          [
+            62.09275,
+            58.95833,
+            60.14542,
+            71.11287,
+            60.22292
+          ],
+          [
+            57.25438,
+            61.27454,
+            60.09304,
+            53.99179,
+            58.84054
+          ],
+          [
+            57.73054,
+            62.19529,
+            60.30158,
+            60.93396,
+            61.914
+          ],
+          [
+            55.30708,
+            61.50562,
+            44.25812,
+            61.77296,
+            60.73933
+          ],
+          [
+            71.73462,
+            60.87646,
+            61.76312,
+            58.46733,
+            56.94
+          ]
+        ],
+        "node": [
+          [
+            56.32987,
+            66.9545,
+            55.58046,
+            61.18708,
+            60.83671
+          ],
+          [
+            57.64675,
+            57.55896,
+            59.32579,
+            61.08987,
+            61.17946
+          ],
+          [
+            69.6615,
+            59.60954,
+            61.13742,
+            59.62779,
+            60.625
+          ],
+          [
+            56.69479,
+            43.36308,
+            44.22121,
+            61.99563,
+            66.34046
+          ],
+          [
+            71.80062,
+            60.30463,
+            60.37017,
+            59.68442,
+            61.00267
+          ]
+        ],
+        "next": [
+          [
+            36.39929,
+            62.49779,
+            42.00954,
+            44.28908,
+            44.87954
+          ],
+          [
+            34.27354,
+            61.17696,
+            43.21758,
+            42.55592,
+            41.80821
+          ],
+          [
+            44.32787,
+            44.03383,
+            28.88871,
+            43.83579,
+            28.38892
+          ],
+          [
+            44.55567,
+            44.7345,
+            33.58438,
+            43.97929,
+            43.17317
+          ],
+          [
+            41.41312,
+            40.14113,
+            43.92879,
+            42.15008,
+            42.0785
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -123,7 +123,7 @@ export default function Shows({data}: PageProps<typeof load>) {
       throw error
     }
     assert.equal(await tab.locator('button span').innerText(),'✦ 2')
-    assert.equal(await tab.title(),'Welcome, world. · Bless')
+    assert.equal(await tab.title(),'Welcome, world. · Vessel')
     check('edit')
     await editInputs([tab],inside('cat','app/page.tsx'),(name,contents)=>
       js('require("node:fs").writeFileSync(process.argv[1],process.argv[2])',name,contents))
