@@ -13,7 +13,7 @@ const shop=json(join(evidence,'apps.json')).apps['record-shop']
 // shop sources and all three executables before using the endurance runs.
 assert.deepEqual(json(receipt).apps['record-shop'],shop)
 
-for(const target of targets)for(const workers of [1]){
+for(const target of targets)for(const workers of [1,8]){
   test(target+' with '+workers+' worker(s) sustained 32 private sessions and recovered after restart',()=>{
     const dir=join(base,target+'-'+workers)
     const cases=json(join(dir,'cases.json'))
