@@ -26,18 +26,19 @@
     "shop": "cd examples/shop && bless dev",
     "docs": "cd examples/docs && bless dev --port 3100",
     "build:docs": "node tools/export-docs.mjs && node tests/docs-export.mjs",
-    "create": "node standalone/vessel/create.mjs",
+    "create": "node standalone/vessel/create.mjs --afterglow",
     "native": "native/build.sh && node tools/stage.mjs",
     "inspect": "cd examples/shop && bless explain",
     "create:library": "node standalone/examples/drizzle/create.mjs",
     "create:shop": "node standalone/vessel/create-shop.mjs",
     "create:vessel": "node standalone/vessel/create.mjs",
     "create:legacy": "node tools/create.mjs",
-    "pack:vessel": "node standalone/vessel/repack.mjs",
+    "pack:vessel": "node tools/recorded-vessel.mjs repack",
     "verify:vessel": "node standalone/vessel/verify.mjs",
-    "test:vessel": "node standalone/vessel/check.mjs",
-    "review:vessel": "node standalone/vessel/review.mjs",
-    "bench:vessel": "node standalone/frameworks/run.mjs"
+    "test:vessel": "node tools/recorded-vessel.mjs check",
+    "review:vessel": "node tools/recorded-vessel.mjs review",
+    "bench:vessel": "node standalone/frameworks/run.mjs",
+    "test:checkout": "npm test && npm run test:standalone && node tests/checkout.mjs && npm run build:docs"
   },
   "engines": {
     "node": ">=22.18.0"

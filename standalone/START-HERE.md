@@ -8,6 +8,19 @@ Blood accepts HTTP requests, matches routes and serves assets. An embedded V8 en
 
 [Local website](examples/website/README.md) · [Compatibility](COMPATIBILITY.md) · [Performance](frameworks/results.html) · [Test results](vessel/VERIFICATION.md) · [Checksums](artifacts/vessel/SHA256SUMS)
 
+## Build a shop from a fresh clone
+
+With Node 22.18+ and npm 10+ on the development machine, start in the full checkout. This path uses the SDK inside the committed generator. It works without a separate download of the example executables.
+
+```sh
+npm run create:shop -- record-shop
+cd record-shop
+npm run build -- --standalone
+./dist/record-shop --host 127.0.0.1 --port 3000
+```
+
+For the River website, run `npm run build:docs` from the [prepared workspace](../START-HERE.md#starting-from-a-fresh-checkout). The packaged website and benchmark screenshots below document the earlier design. The Git checkout contains the [current site source](../examples/docs) and the [public Afterglow download](../PUBLIC-ALPHA.md).
+
 ## Try it in a minute
 
 On an Apple silicon Mac, from the repository root with the supplied [local builds](artifacts/vessel/), run
@@ -78,7 +91,7 @@ If your host expects a container, try the [tested Docker recipe](vessel/CONTAINE
 
 ## Build your own
 
-Use Node 22.18+ and npm 10+ on the development machine. With the two [Vessel archives](artifacts/vessel/packages/manifest.json) in this checkout, run
+Use Node 22.18+ and npm 10+ on the development machine. From the full checkout with the [Vessel installer](artifacts/vessel/packages/manifest.json), run
 
 ```sh
 npm run create -- my-app
@@ -106,6 +119,8 @@ For Linux cross-builds, append `--target linux-x64` or `--target linux-arm64` to
 The default is one V8 worker. **Keep that default for the shop.** One eight-worker Linux test saw a failed write. It did not recur in [300 restarts](vessel/VERIFICATION.md#concurrent-saves). More workers use separate heaps and module state. Measure memory and SQLite contention before increasing the count. Keep secrets out of returned data, public files and compiled modules. Anyone who has the executable can read the app bundle.
 
 ## Follow the evidence
+
+Use `npm run test:checkout` for a fresh clone. The historical commands below use the full local test archive. The Git installer bundles the SDK once. `npm run pack:vessel` extracts the SDK and checks a reproducible repack against the recorded inputs at `1f370b8`. A full Git history is needed for that replay. Measurements from that revision cover its benchmark apps and the original starter.
 
 - [Current validation and rebuilds](vessel/VERIFICATION.md) · [Machine-readable checklist](evidence/vessel/checklist.json) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md)
 - [Scorecard](frameworks/SCORECARD.md) · [Framework comparisons](frameworks/README.md) · [Why it got faster](frameworks/EXPERIMENTS.md) · [Download sizes and build times](vessel/SIZES.md) · [Raw runs](evidence/bench/) · [Engineering log](PROGRESS.md)

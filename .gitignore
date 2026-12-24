@@ -18,7 +18,22 @@ packages/blessjs/bin/bless-*-*
 packages/create-bless/runtime/
 packages/blessjs/bin/notices/
 packages/blessjs/bin/standalone/
-standalone/artifacts/
+# The installer already carries the SDK and all three native hosts. Keep
+# just that installer, its receipts and the small optional SQLite adapter.
+standalone/artifacts/*
+!standalone/artifacts/vessel/
+standalone/artifacts/vessel/*
+!standalone/artifacts/vessel/SHA256SUMS
+!standalone/artifacts/vessel/release.json
+!standalone/artifacts/vessel/packages/
+standalone/artifacts/vessel/packages/*
+!standalone/artifacts/vessel/packages/manifest.json
+!standalone/artifacts/vessel/packages/SHA256SUMS
+!standalone/artifacts/vessel/packages/create-vessel-0.2.0-alpha.1.tgz
+!standalone/artifacts/drizzle/
+standalone/artifacts/drizzle/*
+!standalone/artifacts/drizzle/SHA256SUMS
+!standalone/artifacts/drizzle/vessel-drizzle-sqlite-0.1.0-alpha.1.tgz
 # Per-request traces live beside the local results and can exceed 1 GB.
 standalone/evidence/bench/*/samples/
 standalone/evidence/vessel/retention/*/blocks/

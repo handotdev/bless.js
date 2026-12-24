@@ -6,7 +6,7 @@
 
 ## Start an app
 
-Use Node 22.18+ and npm. From the root of the delivered checkout with its [local packages](standalone/artifacts/vessel/packages/manifest.json), run
+Use Node 22.18+ and npm. The [installer in this checkout](standalone/artifacts/vessel/packages/manifest.json) includes the SDK. To create an Afterglow app from the repository root, run
 
 ```sh
 npm run create -- my-app
@@ -82,6 +82,8 @@ npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --igno
 npm run restore
 ```
 
-The first install may need the public npm registry. `npm run restore` stages the original listener. The versioned Vessel preview ships separately in `standalone/artifacts/vessel`. [Build and verify the preview](standalone/START-HERE.md) with its own inputs.
+The first install may need the public npm registry. `npm run restore` stages the original listener. Run `npm run test:checkout` to check the source and both versions of the starter, scaffold the shop and reading list, and export the River site. Run `node tests/docs-export.mjs --browser` with Chrome installed to check the exported pages in a browser.
+
+The [standalone installer](standalone/artifacts/vessel/packages/manifest.json) contains the native hosts. Its original template remains available with `npm run create:vessel -- my-app`. The [prebuilt examples and full benchmark replay](standalone/START-HERE.md) use additional files from the local test archive.
 
 The [original alpha guide](ALPHA-README.md) and [evidence](VERIFICATION.md) retain the commands, names and measurements for their original revision. Use `npm run create:legacy -- old-app` for the earlier generator in this checkout.

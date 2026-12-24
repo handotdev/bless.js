@@ -1,11 +1,26 @@
 #!/usr/bin/env node
 import {spawnSync,execFileSync} from 'node:child_process'
-import {mkdtempSync,mkdirSync,rmSync} from 'node:fs'
-import {join,resolve} from 'node:path'
+import {copyFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
+import {dirname,join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {artifacts,root,json,digest,version} from './shared.mjs'
 
-export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.execPath,bin=process.env.PATH}={}){
+// Only the checkout's interactive starter uses Afterglow. The archived
+// generator and reproducibility runs keep their tested template and SDK.
+function afterglow(template){
+  const source=join(root,'packages/create-bless/template')
+  for(const dir of ['app','public'])rmSync(join(template,dir),{recursive:true})
+  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/landscape.ts','public/star.svg']
+  for(const face of ['ibm-plex-mono','inter','sora']){
+    files.push('public/type/'+face+'.woff2','public/type/'+face+'-LICENSE.txt')
+  }
+  for(const file of files){
+    mkdirSync(dirname(join(template,file)),{recursive:true})
+    copyFileSync(join(source,file),join(template,file))
+  }
+}
+
+export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.execPath,bin=process.env.PATH,workspace=false}={}){
   const manifest=json(join(dir,'manifest.json'))
   const {generator}=manifest
   if(generator?.name!=='create-vessel-'+version+'.tgz')throw Error('Missing or incompatible create-vessel package')
@@ -18,6 +33,7 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
     if(digest(entry)!==generator.members['bin/create-vessel.mjs']||
         digest(join(tmp,'package/runtime/vesseljs.tgz'))!==manifest.framework.sha256)
       throw Error('The starter and framework packages do not match.')
+    if(workspace)afterglow(join(tmp,'package/template'))
     mkdirSync(cache,{recursive:true})
     const exit=spawnSync(node,[entry,...args],{cwd:cwd??resolve(process.env.INIT_CWD||process.cwd()),
       stdio:'inherit',env:{PATH:bin,HOME:tmp,LANG:'en_US.UTF-8',npm_config_cache:cache,
@@ -27,7 +43,8 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
   }finally{rmSync(tmp,{recursive:true,force:true})}
 }
 if(import.meta.filename===process.argv[1]){
-  try{process.exitCode=create(join(artifacts,'packages'),process.argv.slice(2))}
+  const workspace=process.argv[2]==='--afterglow'
+  try{process.exitCode=create(join(artifacts,'packages'),process.argv.slice(workspace?3:2),{workspace})}
   catch(error){
     console.error('Vessel · '+(error.code==='ENOENT'?'Missing local starter. See standalone/START-HERE.md for the archive or build instructions.':error.message))
     process.exitCode=1

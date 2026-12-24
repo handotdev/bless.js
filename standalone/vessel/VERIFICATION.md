@@ -68,6 +68,8 @@ The [Mac](../evidence/vessel/database/handover-mac-01.json), [native arm64 guest
 
 ## Check the supplied files
 
+For a source checkout, follow [the workspace setup](../../START-HERE.md#starting-from-a-fresh-checkout) and use `npm run test:checkout`. The release evidence below predates the River site and Afterglow starter. For the historical checks, keep the full local test archive and revision `1f370b8` available. `npm run review:vessel -- --bench` restores the original installer inputs in a temporary directory and verifies the results there.
+
 Run from the repository root. Only developers running the verifier need the tools below. The [executable quickstart](../START-HERE.md) needs none of them. For a fresh disposable checkout with local artifacts and evidence, use the tested Mac toolchain of Node 22.18.0, npm 10.9.3 and system tar. The initial install may fetch the pinned devDependencies. The restore command stages the original listener notices from the archived alpha.
 
 ```sh
