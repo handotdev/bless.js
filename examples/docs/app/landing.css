@@ -2346,26 +2346,49 @@ output,
   height: 100%;
   object-fit: cover;
 }
-.fieldItems article:first-child .fieldArt {
+:root:not(.night) .fieldArt[data-art="react"] {
   background:
     radial-gradient(ellipse 42% 7% at 50% 93%, #8e0b2938, transparent),
     linear-gradient(135deg, #fff4f5, #ffdbdf 65%, #fff2f3);
 }
-.fieldItems article:first-child img {
+.fieldArt[data-art="react"] img {
   width: 80%;
   left: 10%;
+}
+:root:not(.night) .fieldArt[data-art="react"] img {
   filter: brightness(1.055);
   mask-image: radial-gradient(ellipse 51% 52% at center, black 78%, transparent);
+}
+/* Keep the artwork and its silhouette together as it moves over the dark surface. */
+.night .fieldArt {
+  background:
+    radial-gradient(ellipse 42% 7% at 50% 93%, #0c0007c9, transparent),
+    radial-gradient(ellipse 68% 68% at 50% 60%, #931a34, #501524 56%, #301820 100%);
+}
+.night .fieldArt img {
+  mask: var(--silhouette) center / 100% 100% no-repeat;
+}
+.night .fieldArt[data-art="react"] img {
+  --silhouette: url("/art/react-mask.svg");
+  height: auto;
+  top: 50%;
+  translate: 0 -50%;
+}
+.night .fieldArt[data-art="field-blood"] img {
+  --silhouette: url("/art/field-blood-mask.svg");
+}
+.night .fieldArt[data-art="field-standalone"] img {
+  --silhouette: url("/art/field-standalone-mask.svg");
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .landing:not(.motion-off) .fieldArt {
     --x: 0;
     --y: 0;
   }
-  .fieldItems article:first-child .fieldArt {
+  .fieldArt[data-art="react"] {
     --turn: 7deg;
   }
-  .fieldItems article:last-child .fieldArt img {
+  .fieldArt[data-art="field-standalone"] img {
     --turn: -1.5deg;
     transform-origin: 50% 80%;
   }

@@ -34,7 +34,7 @@ export function FieldGuide() {
         <div className="fieldItems">
           {features.map(({ art, title, copy }, index) => (
             <article key={art}>
-              <div className="fieldArt" onPointerMove={followPointer}>
+              <div className="fieldArt" data-art={art} onPointerMove={followPointer}>
                 <img alt="" loading="lazy" src={"/art/" + art + ".webp"} />
               </div>
               <span aria-hidden="true">0{index + 1}</span>
