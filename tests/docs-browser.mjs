@@ -13,12 +13,19 @@ export async function checkBrowser(origin, paths) {
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
     page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText))
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
+    async function checkBrand(path) {
+      const name = path === '/' ? 'Vessel' : 'VesselJS'
+      const labels = page.locator('#topbar .brand, #resources .brand, .madeWith strong')
+      assert.deepEqual(await labels.allTextContents(), [name, name, name], path)
+      assert.equal(await page.getByRole('link', { name: name + ' home', exact: true }).count(), 2, path)
+    }
 
     // Finish on the homepage for the interactive checks below.
     for (const path of [...paths].reverse()) {
       const response = await page.goto(origin + path)
       assert.equal(response.status(), 200, path)
       await page.locator('html[data-bless-ready="true"] main h1').waitFor()
+      await checkBrand(path)
       assert.ok(await page.evaluate(async () => {
         await document.fonts.ready
         await Promise.all([...document.images].map(img => {
@@ -42,7 +49,7 @@ export async function checkBrowser(origin, paths) {
     for (const id of starters) {
       assert.deepEqual(await page.locator(id + ' [role="tab"]').allTextContents(), ['Agent', 'Terminal'])
       assert.equal(await page.locator(id + '-Agent').getAttribute('aria-selected'), 'true')
-      assert.equal(await page.locator(id + ' code').innerText(), 'Start a VesselJS app using https://vesseljs.com/docs')
+      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app using https://vesseljs.com/docs')
     }
     await page.locator('#heroStart-Terminal').click()
     for (const id of starters) assert.equal(await page.locator(id + ' code').innerText(), command)
@@ -57,7 +64,8 @@ export async function checkBrowser(origin, paths) {
     for (const [selector, path, heading] of [
       ['.readDocs', '/docs', 'Get started.'],
       ['article a[href="/start"]', '/start', 'Quick start'],
-      ['a.next', '/routing', 'Routing']
+      ['a.next', '/routing', 'Routing'],
+      ['#topbar .brand', '/', /The fastest/]
     ]) {
       const [response] = await Promise.all([
         page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.bless+json'),
@@ -66,6 +74,7 @@ export async function checkBrowser(origin, paths) {
       assert.equal(response.status(), 200, path)
       assert.match(response.headers()['content-type'], /^application\/json\b/)
       await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor()
+      await checkBrand(path)
       if (path === '/docs') {
         const steps = page.locator('#start pre')
         assert.equal(await steps.innerText(), quickStart)
@@ -78,6 +87,6 @@ export async function checkBrowser(origin, paths) {
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
     assert.deepEqual(errors, [])
-    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated three links without reloading`)
+    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated four links without reloading`)
   } finally { await browser.close() }
 }

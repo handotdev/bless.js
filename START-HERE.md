@@ -40,14 +40,12 @@ Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List 
 npm run inspect -- /records/blue-hour
 ```
 
-**Best result** · A strict build of [100 interactive pages](BENCHMARKS.md) took 1.075 s versus 3.283 s for Next.js on an M4 Pro. Blue Hour shipped 47.8% less external JavaScript on the shared fixture.
-
-**Biggest weakness** · Sending React work to a second process cost CPU and [added 8.1% to single-client SSR p95](BENCHMARKS.md#focused-native-repeat) versus direct Node in the 16-round test. Serving a small poster directly through Blood cut p95 by 26%. Use this [local alpha](VERIFICATION.md) for prototypes and keep the experimental listener off the public internet.
+For the [current benchmarks](https://vesseljs.com/benchmarks), we compared the standalone server with Next.js, TanStack Start and React Router. The [earlier 0.1 run](BENCHMARKS.md) measured a 1.075 s build versus 3.283 s for Next.js and 47.8% less external JavaScript on Blue Hour. The two studies used different server builds.
 
 ## Go one step further
 
 - Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
-- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/docs) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **VesselJS only** and switch from **Fresh HTML** to **Small poster**. The [README](README.md) adds a typed weather page and a GET handler.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/docs) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **TanStack Start** under **Compare with** and switch from **macOS · Fresh HTML** to **Small SVG**. The [README](README.md) adds a typed weather page and a GET handler.
 - Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
 - Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
 - The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).

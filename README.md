@@ -216,7 +216,16 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-These results come from the [packaged alpha run](evidence/bench/alpha-1-r2/SUMMARY.md) on an Apple M4 Pro. Both frameworks built the same 100-page catalog with strict type checks. The table shows medians across five trials, with 25 state-preserving saves per engine for the edit measurement.
+On a 100-page React catalog with 32 concurrent clients in a Linux ARM64 VM, standalone VesselJS had **95.1% lower p95 response time** than Next.js App Router. The headline uses the median reduction across 12 paired rounds. Median p95 was 1.19 ms for VesselJS and 24.21 ms for Next.js.
+
+On macOS with the same client count, standalone VesselJS served **33,388 fresh HTML responses per second**. TanStack Start served 12,443, React Router’s Node adapter served 3,691, React Router Serve handled 3,199 and Next.js App Router served 2,214. TanStack Start led on JSON throughput.
+
+The [homepage benchmarks](https://vesseljs.com/#benchmarks) show server, browser and development results. The [interactive report](https://vesseljs.com/benchmarks) includes the separate Next.js Pages Router run and a signed-in SQLite shop. [Download the measurements](examples/docs/public/benchmarks.json) to compare individual rounds. These are local Apple M4 Pro results from December 24, 2026.
+
+<details>
+<summary>Earlier 0.1 release measurements</summary>
+
+The [archived run](evidence/bench/alpha-1-r2/SUMMARY.md) used a 100-page catalog with strict type checks. The table shows medians across five trials, with 25 state-preserving saves per engine for the edit measurement.
 
 | Measurement | VesselJS on Blood | Next.js 16.5.3 |
 | --- | ---: | ---: |
@@ -225,8 +234,8 @@ These results come from the [packaged alpha run](evidence/bench/alpha-1-r2/SUMMA
 | Stateful edit to repaint | 72.88 ms | **43.29 ms** |
 | Blue Hour external JavaScript, gzip | **71.8 KiB** | 137.6 KiB |
 
-The [homepage benchmarks](https://vesseljs.com/#benchmarks) use a [later run](examples/docs/public/benchmarks.json) and a separate preview for edit times. At 32 concurrent clients, the later run measured **2.838 ms** for VesselJS on Blood and **30.017 ms** for Next.js at the 95th percentile for time to first byte of uncached HTML.
+[Reproduce the archived measurements](BENCHMARKS.md#reproduce)
 
-Blood served a small poster faster than direct Node.js. For fresh HTML, passing requests from Blood to Node.js added **8.1%** to single-client p95 time to first byte in the [16-round comparison](BENCHMARKS.md#focused-native-repeat). That missed the 5% target.
+</details>
 
-[Reproduce the benchmarks](BENCHMARKS.md#reproduce) · [Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)
+[Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)

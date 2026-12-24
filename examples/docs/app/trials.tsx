@@ -1,113 +1,148 @@
 import { useState } from "react"
-import type measurements from "../lib/trials.json"
+import type measurements from "../public/benchmarks.json"
 import styles from "./trials.module.css"
 
-const engines = [
-  ["blood","VesselJS on Blood"], ["node","VesselJS on Node.js"], ["next","Next.js"]
-] as const
-const workloads = [
-  ["ssr","Fresh HTML","Every render includes a new, checked ID and all twelve records."],
-  ["json","JSON endpoint","The API returns a different verified value on every request."],
-  ["static","Small poster","Each response contains the same 283-byte SVG."],
-  ["wave","Large graphic","Each response contains all 10,121 bytes of the graphic."],
-  ["hit","Cache hit","A warm public data result goes through a new HTML render."],
-  ["miss","Cache miss","A new key on each request forces a load and HTML render."]
-] as const
 const measures = {
-  first:["First byte · p95","ms",3],
-  median:["First byte · p50","ms",3],
-  tail:["First byte · p99","ms",3],
-  end:["Complete · p95","ms",3],
-  rate:["Throughput","req/s",0],
-  cpu:["CPU per response","µs",1],
-  rss:["Process tree RSS","MiB",1]
+  end: ["Completion · p95", "ms", 3],
+  median: ["Completion · p50", "ms", 3],
+  tail: ["Completion · p99", "ms", 3],
+  first: ["First byte · p95", "ms", 3],
+  cpu: ["CPU per response", "µs", 1],
+  rss: ["Process tree RSS", "MiB", 1],
 } as const
 type Metric = keyof typeof measures
-const format = (n:number,places:number)=>n.toLocaleString("en-US",{
-  minimumFractionDigits:places,maximumFractionDigits:places
-})
-const middle = (values:number[])=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)]
-const signed = (n:number)=>Math.abs(n)<0.05?"≈0%":(n>0?"+":"−")+format(Math.abs(n),1)+"%"
+type Results = {
+  frameworks: Record<string, { name: string; version: string }>
+  studies: typeof measurements.studies
+}
+function versionOf(data: Results, study: Results["studies"][number], id: string) {
+  return id === "vessel" ? study.vesselVersion : data.frameworks[id].version
+}
+const format = (n: number, places: number) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places })
 
-export function Trials({data}:{data:typeof measurements}) {
-  const [load,setLoad] = useState("ssr")
-  const [metric,setMetric] = useState<Metric>("first")
-  const [clients,setClients] = useState(32)
-  const [round,setRound] = useState(0)
-  const [zoom,setZoom] = useState(false)
-  const [,unit,places] = measures[metric]
-  const names = {first:"p95 first-byte time",median:"median first-byte time",tail:"p99 first-byte time",
-    end:"p95 completion time",rate:"throughput",cpu:"CPU time per response",rss:"process tree RSS"}
-  const blocks = data.series.filter(b=>b.clients===clients && b.load===load)
-  const entries = engines.filter(([id])=>!zoom || id!=="next").map(([id,title])=>{
-    const values = blocks.filter(b=>b.engine===id).sort((a,b)=>a.round-b.round).map(b=>b[metric])
-    const value = round ? values[round-1] : middle(values)
-    return { id, title, value, values }
+// The studies have even round counts. Average both central observations.
+function middle(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b)
+  const i = Math.floor(sorted.length / 2)
+  return (sorted[i] + sorted[sorted.length - 1 - i]) / 2
+}
+const signed = (n: number) =>
+  Math.abs(n) < 0.05 ? "≈0%" : (n > 0 ? "+" : "−") + format(Math.abs(n), 1) + "%"
+
+export function ResultsTable({ data, workload }: { data: Results; workload: string }) {
+  const study = data.studies.find(s => s.key === workload && s.clients === 32)!
+  return (
+    <div className="facts">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={study.label + " at 32 clients"}>
+        <table>
+          <thead><tr>
+            <th scope="col">Server</th><th scope="col">Req/s</th>
+            <th scope="col">p95 ms</th><th scope="col">RSS MiB</th>
+          </tr></thead>
+          <tbody>{study.series.map(row => (
+            <tr key={row.id}>
+              <th scope="row">{data.frameworks[row.id].name} <small className={styles.version}>v{versionOf(data, study, row.id)}</small></th>
+              <td>{format(middle(row.rate), 0)}</td>
+              <td>{format(middle(row.end), 2)}</td>
+              <td>{format(middle(row.rss), 1)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="footnote">32 clients · {study.rounds} rounds · {format(study.samples, 0)} requests per server per round</p>
+    </div>
+  )
+}
+
+export function Trials({ data }: { data: Results }) {
+  const [load, setLoad] = useState("linux")
+  const [metric, setMetric] = useState<Metric>("end")
+  const [clients, setClients] = useState(32)
+  const [round, setRound] = useState(0)
+  const [compare, setCompare] = useState("next")
+  const [label, unit, places] = measures[metric]
+  const variants = data.studies.filter(s => s.key === load)
+  const study = variants.find(s => s.clients === clients)!
+  const entries = study.series.map(row => {
+    const values = row[metric]
+    return { id: row.id, title: data.frameworks[row.id].name, values, value: round ? values[round - 1] : middle(values) }
   })
-  // Keep the same axis when selecting a different round. The dots mark every
-  // observed block, so a slow trial remains visible even at the median.
-  const max = Math.max(...entries.flatMap(item=>item.values))
-  const percent = (value:number)=>100*value/max+"%"
-  const delta = (entries[0].value/entries[1].value-1)*100
-  // The median of five ratios can disagree with a ratio of the medians.
-  // Pair the same chronological round, even while a single bar is selected.
-  const paired = entries[0].values.map((value,i)=>(value/entries[1].values[i]-1)*100)
-  const leads = paired.filter(n=>metric==="rate"?n>0:n<0).length
+  const [vessel, ...peers] = entries
+  const peer = peers.find(p => p.id === compare) ?? peers[0]
+  const max = Math.max(...entries.flatMap(item => item.values))
+  const percent = (value: number) => 100 * value / max + "%"
+  const delta = (vessel.value / peer.value - 1) * 100
+  const paired = vessel.values.map((v, i) => (v / peer.values[i] - 1) * 100)
+  const leads = paired.filter(n => n < 0).length
+  const change = Math.abs(delta) < 0.05 ? "within 0.05% of" :
+    format(Math.abs(delta), 1) + "% " + (delta > 0 ? "higher than" : "lower than")
+
   return <div className={styles.panel}>
     <div className={styles.pickers}>
       <label>Workload
-        <select value={load} onChange={e=>setLoad(e.target.value)}>
-          {workloads.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        <select value={load} onChange={e => { setLoad(e.target.value); setClients(32); setRound(0) }}>
+          {data.studies.filter(s => s.clients === 32).map(s =>
+            <option key={s.key} value={s.key}>{s.label}</option>)}
         </select>
       </label>
       <label>Measurement
-        <select value={metric} onChange={e=>setMetric(e.target.value as Metric)}>
-          {Object.entries(measures).map(([id,[label]])=><option key={id} value={id}>{label}</option>)}
+        <select value={metric} onChange={e => setMetric(e.target.value as Metric)}>
+          {Object.entries(measures).map(([id, [name]]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
       <label>Clients
-        <select value={clients} onChange={e=>setClients(Number(e.target.value))}>
-          <option>1</option><option>32</option>
+        <select value={clients} disabled={variants.length === 1}
+          onChange={e => { setClients(Number(e.target.value)); setRound(0) }}>
+          {variants.map(s => <option key={s.clients}>{s.clients}</option>)}
+        </select>
+      </label>
+      <label>Compare with
+        <select value={peer.id} disabled={peers.length === 1} onChange={e => setCompare(e.target.value)}>
+          {peers.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
       </label>
     </div>
     <div className={styles.chart}>
       <div className={styles.header}>
-        <span>{metric==="rate"?"Higher is better":"Lower is better"}</span>
-        <label><input type="checkbox" checked={zoom} onChange={e=>setZoom(e.target.checked)}/> VesselJS only</label>
+        <span>Lower is better</span>
+        <span>{round ? "Round " + round : "Median of " + study.rounds + " rounds"}</span>
       </div>
       <div aria-live="polite" aria-atomic="true">
-        {entries.map(({title,value,values,id})=>
-          <div className={styles.row} key={id} data-engine={id}>
-            <div className={styles.label}>{title}<strong>{format(value,places)} {unit}</strong></div>
+        {entries.map(({ title, value, values, id }) =>
+          <div className={styles.row} key={id} data-engine={id} data-peer={id === peer.id || undefined}>
+            <div className={styles.label}>
+              <span>{title} <small className={styles.version}>v{versionOf(data, study, id)}</small></span>
+              <strong>{format(value, places)} {unit}</strong>
+            </div>
             <div className={styles.track} aria-hidden="true">
-              <span style={{width:percent(value)}}/>
-              {values.map((v,i)=><b key={i} style={{left:percent(v)}} data-active={i+1===round||undefined}/>)}
+              <span style={{ width: percent(value) }} />
+              {values.map((v, i) => <b key={i} style={{ left: percent(v) }} data-active={i + 1 === round || undefined} />)}
             </div>
           </div>
         )}
         <div className={styles.delta}>
-          <p>{round?"Round "+round:"Comparing medians"} · Blood’s {names[metric]} is <strong>{Math.abs(delta)<0.05?"within 0.05% of":format(Math.abs(delta),1)+"% "+(delta>0?"higher than":"lower than")}</strong> direct Node’s.</p>
-          <p data-pairs="">Blood led Node in <strong>{leads} of {data.rounds}</strong> rounds. The median paired change was <strong>{signed(middle(paired))}</strong>.</p>
+          <p>{round ? "Round " + round : "Median"} · {label} for {vessel.title} is <strong>{change}</strong> for {peer.title}.</p>
+          <p data-pairs="">{vessel.title} led in <strong>{leads} of {study.rounds}</strong> rounds. The median paired change was <strong>{signed(middle(paired))}</strong>.</p>
         </div>
       </div>
       <div role="group" aria-label="Show round" className={styles.rounds}>
-        <button aria-pressed={!round} onClick={()=>setRound(0)}>Median</button>
-        {Array.from({length:data.rounds},(_,i)=><button key={i} aria-pressed={round===i+1} aria-label={"Round "+(i+1)}
-          onClick={()=>setRound(i+1)}>{i+1}</button>)}
+        <button aria-pressed={!round} onClick={() => setRound(0)}>Median</button>
+        {paired.map((_, i) => <button key={i} aria-pressed={round === i + 1} aria-label={"Round " + (i + 1)}
+          onClick={() => setRound(i + 1)}>{i + 1}</button>)}
       </div>
-      <p className={styles.note}>Dots show all five trials. Each bar starts at zero. The scale stays fixed across rounds.</p>
+      <p className={styles.note}>Each dot marks one round. Bars start at zero and keep the same scale across rounds.</p>
     </div>
     <div className={styles.detail}>
-      <p>{workloads.find(w=>w[0]===load)?.[2]}</p>
-      <p>{format(data.count,0)} responses per trial after {data.warmup} warmups. {metric==="rss"?"RSS is sampled and can count shared memory twice.":metric==="tail"?"Only the slowest 1% of requests determine this tail.":"All timed responses passed."}</p>
+      <p>{study.detail}</p>
+      <p>{format(study.samples, 0)} timed responses per server after {format(study.warmup, 0)} warmups per round.</p>
       <details>
         <summary>All values in {unit}</summary>
         <div className="table-scroll" role="region" aria-label="Trial values" tabIndex={0}>
           <table>
-            <thead><tr><th scope="col">Round</th>{entries.map(r=><th scope="col" key={r.id}>{r.title}</th>)}<th scope="col">Blood vs Node</th></tr></thead>
-            <tbody>{Array.from({length:data.rounds},(_,i)=>
-              <tr key={i}><th scope="row">{i+1}</th>{entries.map(r=><td key={r.id}>{format(r.values[i],places)}</td>)}<td>{signed(paired[i])}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">Round</th>{entries.map(r => <th scope="col" key={r.id}>{r.title}</th>)}<th scope="col">{vessel.title} vs {peer.title}</th></tr></thead>
+            <tbody>{paired.map((difference, i) =>
+              <tr key={i}><th scope="row">{i + 1}</th>{entries.map(r => <td key={r.id}>{format(r.values[i], places)}</td>)}<td>{signed(difference)}</td></tr>)}</tbody>
           </table>
         </div>
       </details>

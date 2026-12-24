@@ -120,7 +120,11 @@ assert.ok(text('evidence/explain/increased.txt').includes(chain),'Stale import p
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.ok(docs.scans>=18)
-assert.equal(docs.checks.filter(c=>c.combinations===84 && c.changes===420).length,2)
+// Every peer on p95 completion, plus five more measurements for the default peer.
+const {studies}=json('examples/docs/public/benchmarks.json')
+const combinations=studies.reduce((n,s)=>n+s.series.length-1+5,0)
+const changes=studies.reduce((n,s)=>n+(s.series.length-1+5)*s.rounds,0)
+assert.equal(docs.checks.filter(c=>c.combinations===combinations && c.changes===changes).length,2)
 assert.deepEqual(docs.issues,[])
 assert.equal(docs.chrome,smoke.browser)
 for (const engine of ['blood','node']) {

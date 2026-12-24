@@ -1,10 +1,9 @@
 import samples from "./snippets.json"
-import figures from "./numbers.json"
-import trials from "./trials.json"
+import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
 
 type Example = { file:string, source:string, terminal?:boolean }
-type Section = { title:string, text:string[], examples?:Example[] }
+type Section = { title:string, text:string[], examples?:Example[], table?:string, explorer?:boolean, download?:boolean }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
 const pages: Record<string,Section[]> = {
@@ -127,20 +126,33 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }
   ],
   "/benchmarks":[
-    { title:"Read the same workload", text:[
-      "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two VesselJS adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
-      "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
+    { title:"Fresh React HTML on Linux", table:"linux", text:[
+      "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. The client checked the response before sending another request.",
+      "With 32 clients, median p95 response time was 1.19 ms for standalone VesselJS and 24.21 ms for Next.js App Router. VesselJS had lower latency in all 12 rounds. We calculated the percentage reduction in each round and took the median to get 95.1%.",
+      "The p95 column shows how long it took 95% of requests to reach the last byte. RSS measures resident memory across the server processes."
     ] },
-    { title:"Explore the trials", text:[
-      "Select a round to see its measurements. Median compares the middle result for each engine. Pairing compares Blood with direct Node in each round first, then takes the middle percentage. Watch how the two answers can disagree."
+    { title:"Explore the trials", explorer:true, text:[
+      "Pick a workload, a measurement and a comparison server. Select a round to see the individual results. The bars default to each server’s median. The paired change compares the two servers within each round before taking the median.",
+      "The lead changes with the workload. On macOS at 32 clients, TanStack Start handled more JSON requests per second, and React Router’s Node adapter served more large SVGs. The separate Next.js Pages Router run used the same standalone executable."
     ] },
-    { title:"Repeat the comparison", text:[
-      "Start from the checkout with both dependency locks installed, Chrome available and the host quiet. Run `npm run bench`. Every run gets a new directory in `evidence/bench`. Keep the raw trial files with their summaries.",
-      "The harness checks complete content, a different identifier on each fresh request and a working hydrated control. It warms every HTTP workload, then interleaves five trials at one and 32 clients. It counts errors, checks process trees, and reports the median of per-trial percentiles. Read ranges before drawing conclusions."
+    { title:"Fresh React HTML on macOS", table:"ssr", text:[
+      "On macOS, VesselJS served 33,388 requests per second with a p95 of 1.65 ms. Next.js App Router served 2,214 with a p95 of 17.24 ms. Each row summarizes the same 12 rounds on macOS."
     ] },
-    { title:"Know the limits", text:[
-      "This is one local interactive fixture. It cannot predict your database, internet latency or deployment. Shared loader hits and misses, fresh SSR, JSON and static responses are measured separately. Production latency uses identity encoding. Browser repaint timing has frame-level resolution.",
-      "Blood adds a private hop to React and can answer small files itself. Direct Node is the control for that tradeoff. In the separate 16-round repeat in `BENCHMARKS.md`, Blood missed the 5% overhead target for fresh HTML. The poster benefited from direct delivery. Review the sample counts before interpreting p99."
+    { title:"Signed-in record shop", table:"shop", text:[
+      "Each shopper searched the catalog, opened record pages, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each client had its own session. The test checked its final saved list against the database.",
+      "Both Next.js routers ran in this study. The Pages Router used `getServerSideProps` for HTML. Both used an App Router handler for JSON."
+    ] },
+    { title:"Preview on a shared Mac", table:"preview-overlap", text:[
+      "We repeated the shop test with the 0.2.0-alpha.2 standalone preview. A separate Linux x64 test ran on the same Mac. Compare servers within this table. The different background load makes it unsuitable for measuring the change between releases."
+    ] },
+    { title:"How we measured", download:true, text:[
+      "The main studies used a local VesselJS 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
+      "VesselJS ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
+      "Each chart summarizes separate rounds. For p95, we calculated the 95th percentile within each round, then took the median of those percentiles. CPU covers the server process tree. RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
+    ] },
+    { title:"Browser and development", text:[
+      "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",
+      "Build times cover eight runs with dependencies installed. The VesselJS production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
     ] }
   ],
   "/from-next":[
@@ -162,6 +174,9 @@ const pages: Record<string,Section[]> = {
 export function guide(path:string) {
   const index = chapters.findIndex(c=>c.path===path)
   if (index<0 || !pages[path]) throw new Response(null,{status:404})
-  return { ...chapters[index], index, sections:pages[path], results:path==="/benchmarks"?figures:null,
-    trials:path==="/benchmarks"?trials:null }
+  return { ...chapters[index], index, sections:pages[path],
+    trials:path==="/benchmarks" ? {
+      frameworks: { ...benchmarks.frameworks, vessel:{ ...benchmarks.frameworks.vessel, name:"VesselJS" } },
+      studies: benchmarks.studies
+    } : null }
 }

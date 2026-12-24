@@ -72,52 +72,49 @@ async function examples() {
       {files:Object.keys(listings)})
   } finally { await tab.close(); await server.stop() }
 }
-// Reconstruct every pair from the original HTTP blocks. In particular, the
-// five-round p95 ratio and the median within-round ratio can disagree.
-async function readEveryPair(tab,engine,label) {
-  const {http}=json(join(root,'evidence/bench',label,'run.json'))
+const format=(value,places)=>value.toLocaleString('en-US',{minimumFractionDigits:places,maximumFractionDigits:places})
+const signed=value=>Math.abs(value)<0.05?'≈0%':(value>0?'+':'−')+format(Math.abs(value),1)+'%'
+function median(values) {
+  const sorted=values.toSorted((a,b)=>a-b)
+  return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2
+}
+// Compare the same round across servers before taking the median. A ratio
+// of two medians can give a different answer.
+async function readEveryPair(tab,engine,studies) {
   const workload=tab.getByRole('combobox',{name:'Workload'})
   const clients=tab.getByRole('combobox',{name:'Clients'})
   const measurement=tab.getByRole('combobox',{name:'Measurement'})
-  const metric={
-    first:r=>r.ttfb.p95,median:r=>r.ttfb.p50,tail:r=>r.ttfb.p99,end:r=>r.complete.p95,
-    rate:r=>r.okPerSecond,cpu:r=>1000*r.cost.cpuMs/r.count,rss:r=>r.cost.rssMiB
-  }
-  const compare=(shown,expected)=>{
-    if(Math.abs(expected)<0.05) assert.equal(shown,'≈0%')
-    else {
-      assert.match(shown,/^[+−][\d,]+\.\d%$/)
-      const n=Number(shown.slice(0,-1).replaceAll(',','').replace('−','-'))
-      assert.ok(Math.abs(n-expected)<=0.050001,shown+' compared with '+expected)
-    }
-  }
-  await tab.getByRole('button',{name:'Median'}).click()
-  await tab.getByLabel('VesselJS only').uncheck()
-  let combinations=0
-  for (const count of [1,32]) {
-    await clients.selectOption(String(count))
-    for (const key of ['ssr','json','static','wave','hit','miss']) {
-      await workload.selectOption(key)
-      const rows=http.filter(row=>row.workload===key&&row.concurrency===count)
-      assert.equal(rows.length,15)
-      for (const [name,value] of Object.entries(metric)) {
+  const compare=tab.getByRole('combobox',{name:'Compare with'})
+  await tab.getByRole('button',{name:'Median',exact:true}).click()
+  let combinations=0,changes=0
+  for (const {key,clients:count,rounds,series} of studies) {
+    await workload.selectOption(key)
+    if(count!==32) await clients.selectOption(String(count))
+    const vessel=series.find(row=>row.id==='vessel')
+    const peers=series.filter(row=>row.id!=='vessel')
+    assert.ok(vessel && peers.length && rounds>0,key)
+    // Exercise every peer for p95 completion and all six measures for one peer.
+    const baseline=peers.find(row=>row.id==='next')??peers[0]
+    for(const peer of peers) {
+      if(peers.length>1) await compare.selectOption(peer.id)
+      const measures=peer===baseline?['first','median','end','tail','cpu','rss']:['end']
+      for(const name of measures) {
         await measurement.selectOption(name)
-        const differences=Array.from({length:5},(_,i)=>{
-          const read=id=>value(rows.find(row=>row.index===i&&row.engine===id))
-          return (read('blood')-read('node'))*100/read('node')
-        })
+        const label=[key,count,peer.id,name].join(' ')
+        assert.equal(vessel[name].length,rounds,label)
+        assert.equal(peer[name].length,rounds,label)
+        const deltas=vessel[name].map((value,i)=>(value/peer[name][i]-1)*100)
+        const wins=deltas.filter(n=>n<0).length
         const cells=await tab.locator('details tbody td:last-child').allTextContents()
-        assert.equal(cells.length,5)
-        cells.forEach((s,i)=>compare(s,differences[i]))
-        const [wins,middle]=await tab.locator('[data-pairs] strong').allTextContents()
-        assert.equal(wins,differences.filter(v=>name==='rate'?v>0:v<0).length+' of 5')
-        compare(middle,differences.sort((x,y)=>x-y)[2])
+        assert.deepEqual(cells,deltas.map(signed),label)
+        assert.deepEqual(await tab.locator('[data-pairs] strong').allTextContents(),
+          [wins+' of '+rounds,signed(median(deltas))],label)
         combinations++
+        changes+=rounds
       }
     }
   }
-  assert.equal(combinations,84)
-  check(engine+' verified paired directions, medians and every displayed round change',{combinations,changes:combinations*5})
+  check(engine+' verified paired directions, medians and round changes against the download',{combinations,changes})
 }
 async function site(engine) {
   const server=await serve(docs,{engine})
@@ -152,7 +149,7 @@ async function site(engine) {
     await tab.waitForFunction(()=>getComputedStyle(document.querySelector('#home .wrap')).opacity==='1')
     await clean('/')
     assert.equal(await tab.locator('#home canvas.hero').count(),1)
-    assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
+    assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
     assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','GitHub','Back to top'])
     await shot('guide')
     const token=await tab.evaluate(()=>window.guideSession=Math.random())
@@ -176,9 +173,21 @@ async function site(engine) {
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
     assert.equal(await tab.locator('#benchmarks a[download]').getAttribute('href'),'/benchmarks.json')
-    const cells=await tab.locator('.trial .result code').allTextContents()
-    const ordered=trials.metrics.toSorted((a,b)=>Number(b.key==='ssr')-Number(a.key==='ssr'))
-    assert.deepEqual(cells.map(c=>parseFloat(c.replaceAll(',',''))),ordered.flatMap(row=>row.numbers))
+    const charts=async group=>{
+      const rows=trials.metrics.filter(row=>row.group==='lead'||row.group===group)
+      const values=rows.flatMap(row=>row.values.map(({value})=>format(value,row.precision)+' '+row.unit))
+      assert.deepEqual(await tab.locator('.trial .result code').allTextContents(),values,group)
+      const versions=rows.flatMap(row=>row.values.map(({id})=>'v'+trials.frameworks[id].version))
+      assert.deepEqual(await tab.locator('.trial .result small').allTextContents(),versions,group)
+      const colors=await tab.locator('.result:not([data-series="vessel"]) b').evaluateAll(
+        bars=>bars.map(b=>getComputedStyle(b).backgroundColor))
+      assert.equal(new Set(colors).size,1)
+    }
+    await charts('Server')
+    for (const group of ['Browser','Development','Server']) {
+      await tab.locator('#benchmarks').getByRole('button',{name:group,exact:true}).click()
+      await charts(group)
+    }
     await tab.getByRole('link',{name:'Read the docs'}).click()
     await tab.waitForURL(server.url+'/docs')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
@@ -215,34 +224,37 @@ async function site(engine) {
       await tab.waitForFunction(path=>document.querySelector('aside [aria-current]')?.getAttribute('href')==='/'+path,path)
       await clean('/'+path)
       if (path==='start') {
+        assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
         await shot('quick-start')
         assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npx create-vessel-app@latest my-app\ncd my-app\nnpm run dev')
       }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {
-        assert.equal(await tab.locator('td').first().innerText(),json(join(src,'lib/numbers.json')).rows[0][1])
-        const all=json(join(src,'lib/trials.json'))
-        const view=tab.locator('[data-engine="blood"] strong')
+        assert.equal(await tab.locator('.madeWith').innerText(),'Made with VesselJS')
+        assert.equal(await tab.locator('td').first().innerText(),'42,130')
+        const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
+        const view=tab.locator('[data-engine="vessel"] strong')
         const heading=tab.getByRole('heading',{name:'Explore the trials'})
         await heading.evaluate(h=>h.scrollIntoView())
-        const results=all.series.filter(r=>r.engine==='blood'&&r.clients===32&&r.load==='ssr')
-        const expected=results.map(r=>r.first).sort((a,b)=>a-b)[2].toFixed(3)+' ms'
-        assert.equal(await view.innerText(),expected)
+        const latency=study('linux',32).series.find(row=>row.id==='vessel').end
+        assert.equal(await view.innerText(),format(median(latency),3)+' ms')
+        assert.equal(await tab.getByRole('combobox',{name:'Compare with'}).inputValue(),'next')
         await shot('trials')
-        await tab.getByRole('button',{name:'Round 3'}).click()
-        assert.equal(await view.innerText(),results.find(r=>r.round===3).first.toFixed(3)+' ms')
-        await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
+        const third=tab.getByRole('button',{name:'Round 3',exact:true})
+        await third.click()
+        assert.equal(await view.innerText(),format(latency[2],3)+' ms')
         await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
+        await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
         await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
-        await tab.getByLabel('VesselJS only').check()
-        const changed=all.series.find(r=>r.engine==='blood'&&r.clients===1&&r.load==='static'&&r.round===3)
-        assert.equal(await view.innerText(),changed.end.toFixed(3)+' ms')
-        assert.equal(await tab.locator('[data-engine]').count(),2)
+        await third.click()
+        const changed=study('static',1)
+        assert.equal(await view.innerText(),format(changed.series.find(row=>row.id==='vessel').end[2],3)+' ms')
+        assert.equal(await tab.locator('[data-engine]').count(),changed.series.length)
         await tab.locator('summary').click()
-        assert.equal(await tab.locator('details tbody tr').count(),5)
+        assert.equal(await tab.locator('details tbody tr').count(),changed.rounds)
         await clean('/benchmarks · expanded')
-        await readEveryPair(tab,engine,all.run)
-        check(engine+' reproduced the median and an individual trial from the archived HTTP blocks')
+        await readEveryPair(tab,engine,trials.studies)
+        check(engine+' reproduced the median and an individual trial from the published measurements')
       }
       await tab.locator('a.next').click()
     }

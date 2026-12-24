@@ -1,5 +1,4 @@
 import { useState, useEffect, type ReactNode } from "react"
-import { Mark } from "./icons"
 import { Theme } from "./theme"
 import "./fonts.css"
 import "./landing.css"
@@ -62,12 +61,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         {children}
-        <aside className="madeWith">
-          <Mark />
-          <span>
-            Made with <strong>VesselJS</strong>
-          </span>
-        </aside>
       </div>
     </Theme.Provider>
   )

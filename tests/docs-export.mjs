@@ -22,6 +22,45 @@ assert.equal(command, 'npx create-vessel-app@latest my-app')
 assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
 assert.equal(new Set(paths).size, 12)
 
+// Keep the headline and the landing page medians tied to the downloadable rounds.
+const report = json(join(dist, 'benchmarks.json'))
+const median = values => {
+  const list = values.toSorted((a, b) => a - b)
+  return (list[Math.floor((list.length - 1) / 2)] + list[Math.floor(list.length / 2)]) / 2
+}
+for (const study of report.studies) {
+  assert.equal(study.series[0].id, 'vessel')
+  for (const row of study.series) {
+    assert.notEqual(row.id, 'node')
+    assert.ok(report.frameworks[row.id].version)
+    for (const name of Object.keys(report.units)) {
+      assert.equal(row[name].length, study.rounds)
+      assert.ok(row[name].every(n => Number.isFinite(n) && n > 0))
+    }
+  }
+}
+for (const chart of report.metrics) {
+  assert.ok(['ms', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
+  for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
+}
+const at32 = key => report.studies.find(s => s.key === key && s.clients === 32)
+const linux = at32('linux').series
+const next = linux.find(s => s.id === 'next')
+const change = linux[0].end.map((n, i) => 100 * (1 - n / next.end[i]))
+assert.equal(Number(median(change).toFixed(5)), report.headline.reduction)
+assert.equal(change.filter(n => n > 0).length, report.headline.wins)
+assert.equal(Number(median(linux[0].first).toFixed(5)), report.headline.ttfb)
+for (const [key, study, measure] of [
+  ['latency', 'linux', 'end'], ['end', 'ssr', 'end'], ['rss', 'ssr', 'rss'],
+  ['shop', 'shop', 'end'], ['json', 'json', 'end']
+]) {
+  const metric = report.metrics.find(m => m.key === key)
+  assert.equal(metric.source, at32(study).source)
+  assert.deepEqual(metric.values, at32(study).series.map(row => ({
+    id: row.id, value: Number(median(row[measure]).toFixed(5))
+  })))
+}
+
 // Check the entire output, including unreferenced files. A successful request for
 // the homepage alone would miss accidental publication of the server bundle.
 const files = new Set()
@@ -98,9 +137,22 @@ try {
     const guide = chapters.find(chapter => chapter.path === path)
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
     if (guide) assert.equal(state.data.path, path)
-    assert.match(document, /<title>[^<]*VesselJS[^<]*<\/title>/, path)
-    assert.doesNotMatch(document, /create-bless-|\bblessjs\b|\bVessel\b/, path)
-    if (path === '/') assert.equal(document.split('<code>Start a VesselJS app using https://vesseljs.com/docs</code>').length - 1, 2)
+    assert.doesNotMatch(document, /create-bless-|\bblessjs\b/, path)
+    if (path === '/') {
+      assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
+      assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
+      assert.ok(document.includes(report.headline.reduction.toFixed(1) + '%'))
+      assert.match(document, /<title>Vessel — [^<]+<\/title>/)
+      assert.ok(document.includes('property="og:site_name" content="Vessel"'))
+      assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/docs</code>').length - 1, 2)
+    } else {
+      assert.match(document, /<title>[^<]*VesselJS[^<]*<\/title>/, path)
+      assert.doesNotMatch(document, /\bVessel\b/, path)
+    }
+    if (path === '/benchmarks') {
+      assert.deepEqual(state.data.trials.studies, report.studies)
+      assert.doesNotMatch(document, /VesselJS on Node|Higher is better/)
+    }
     if (path === '/docs' || path === '/start') {
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)

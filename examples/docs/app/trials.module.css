@@ -8,7 +8,7 @@
 }
 .pickers {
   display:grid;
-  grid-template-columns:1.2fr 1.45fr minmax(73px,.56fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:14px;
   padding:20px var(--inset) 23px;
   background:var(--warm);
@@ -23,20 +23,18 @@
   width:100%;
   height:42px;
   padding:0 8px;
-  font:500 15px Text,sans-serif;
+  font:500 15px Inter,sans-serif;
   border-radius:6px;
   margin-top:6px;
 }
 .chart { padding:20px var(--inset) }
 .header,.label { display:flex; justify-content:space-between; align-items:center; gap:8px }
 .header { font-size:14px; color:var(--muted); flex-wrap:wrap }
-.header label { display:flex; align-items:center; gap:6px; cursor:pointer }
-.header input { margin:0; accent-color:var(--accent); width:16px; height:16px }
-.row { padding:16px 0 7px; --paint:var(--ink) }
-.row[data-engine="blood"] { --paint:var(--accent) }
-.row[data-engine="next"] { --paint:var(--muted) }
+.row { padding:16px 0 7px; --paint:#958790 }
+.row[data-engine="vessel"] { --paint:var(--accent) }
+.version { font:450 12px/1.5 Inter,sans-serif; color:var(--muted); white-space:nowrap }
 .label { font-size:16px; font-weight:610 }
-.label strong { color:var(--paint); font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums }
+.label strong { color:var(--ink); font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums }
 .track { position:relative; height:10px; margin-top:8px; background:var(--rule); border-radius:3px }
 .track span { display:block; height:100%; background:var(--paint); border-radius:3px }
 .track b { position:absolute; border:1.5px solid var(--surface); background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
@@ -44,8 +42,9 @@
 .delta { font-size:15px; letter-spacing:-.01em; margin:18px 0 }
 .delta p + p { margin-top:5px }
 .delta strong { font-variant-numeric:tabular-nums }
-.rounds { display:grid; grid-template-columns:2.1fr repeat(5,1fr); gap:5px }
-.rounds button { padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
+.rounds { display:flex; flex-wrap:wrap; gap:5px }
+.rounds button:first-child { flex-basis:72px }
+.rounds button { flex:1 0 34px; padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
 .rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }
 .rounds button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
 .note { font-size:13px; color:var(--muted); margin-top:11px }
@@ -54,8 +53,12 @@
 .detail summary { cursor:pointer; font-weight:580; color:var(--accent); margin-top:10px }
 .detail table { margin-top:8px; color:var(--ink) }
 @media (max-width:650px) {
-  .pickers { grid-template-columns:1fr 72px; gap:9px 12px; padding-block:15px 18px }
-  .pickers label:nth-child(2) { grid-area:2/1/3/3 }
+  .pickers { grid-template-columns:minmax(0,1fr) 72px; gap:9px 12px; padding-block:15px 18px }
+  .pickers label:nth-child(2), .pickers label:last-child { grid-column:1/-1 }
+  .pickers label:nth-child(3) { grid-area:1/2 }
+  .label span { min-width:0 }
+  .label strong { white-space:nowrap }
+  .version { display:block }
   .rounds { gap:3px }
   .rounds button { font-size:13px }
   .label,.label strong { font-size:14px }
