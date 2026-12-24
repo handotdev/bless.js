@@ -1,9 +1,31 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Link } from "blessjs"
-import { CopyAction } from "./site"
-import { sourceCode } from "./snippet"
+import { Machine } from "./machine"
+import { useInView } from "./artwork"
 
 type Album = { title: string; artist: string; art: string }
+function Divider({ end = false }: { end?: boolean }) {
+  const { ref, entered } = useInView<HTMLDivElement>()
+  const title = end ? "End of live example" : "Live example"
+  return (
+    <div
+      ref={ref}
+      className={"cue" + (entered ? " arrived" : "")}
+      data-end={end || undefined}
+      role="separator"
+      aria-label={title}
+    >
+      <span aria-hidden="true">
+        {Array.from(title, (ch, i) => (
+          <i key={i} style={{ animationDelay: i * 29 + "ms" }}>
+            {ch}
+          </i>
+        ))}
+      </span>
+    </div>
+  )
+}
+
 export function Picker({
   records,
   paused = false,
@@ -13,115 +35,71 @@ export function Picker({
   paused?: boolean
   standalone?: boolean
 }) {
-  const [current, set] = useState(0)
-  const cover = useRef<HTMLImageElement>(null)
-  function pick(i: number) {
-    if (i === current) return
-    set(i)
-    if (!paused && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      cover.current?.animate(
-        [
-          { opacity: 0.5, transform: "translateX(-2%)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 245, easing: "ease-out" },
-      )
-  }
+  const [current, pick] = useState(0)
+  const Heading = standalone ? "h1" : "h2"
   return (
     <section id="example">
-      <div id="demo">
-        {standalone ? <h1>Record picker.</h1> : <h2>Live example.</h2>}
-        <div className="intro">
-          The server sends four records. Pick one to change the cover in your browser without another data
-          request.
-        </div>
-        <div id="shelf">
-          {records.map((record, i) => (
-            <button key={record.art} aria-pressed={i === current} onClick={() => pick(i)}>
-              <img src={record.art} alt="" />
-              <span>
-                <b>{record.title}</b>
-                <small>{record.artist}</small>
-              </span>
-              <em aria-hidden="true">0{i + 1}</em>
-              <span className="eq" aria-hidden="true">
-                {[8, 17, 25, 14, 20, 9].map((n) => (
-                  <span key={n} style={{ height: n + "em" }} />
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-        <button id="album" aria-label="Next record" onClick={() => pick((current + 1) % records.length)}>
-          <img className="disc" alt="" src="/art/vinyl.webp" />
-          <img className="art" ref={cover} src={records[current].art} alt={records[current].title} />
-        </button>
-        <div id="bridge">
-          <span>How it works</span>
-        </div>
-      </div>
-      <Source standalone={standalone} />
-    </section>
-  )
-}
-const lines = sourceCode.split("\n").slice(3)
-function Source({ standalone }: { standalone: boolean }) {
-  const [server, select] = useState(true)
-  return (
-    <section id="source">
-      <div>
-        <h2>
-          A loader <br />
-          and a hook.
-        </h2>
-        <div className="tabs">
-          <button id="srv" aria-pressed={server} onClick={() => select(true)}>
-            Server
-          </button>
-          <button id="cli" aria-pressed={!server} onClick={() => select(false)}>
-            Browser
-          </button>
-        </div>
-        <p id="explain">
-          {server
-            ? "The loader returns all four titles. TypeScript infers the page props from its return value."
-            : "The hook tracks the selected record. Click the sleeve to advance to the next one."}
-        </p>
-        {standalone ? (
-          <Link href="/docs#loaders">Read about loaders</Link>
-        ) : (
-          <Link href="/example">Open the full example</Link>
-        )}
-        <a href="/record-picker.zip" download className="withArt">
-          Download with artwork
-        </a>
-      </div>
-      <div className={"editor " + (server ? "server" : "browser")}>
-        <div className="file">
-          <span>&lt;/&gt;</span>
-          <code>app/example/page.tsx</code>
-          <CopyAction id="snippetCopy" label="Copy code example" value={sourceCode} />
-        </div>
-        <div className="snippet">
-          {lines.map((line, i) => (
-            <pre key={i} data-line={i + 1} className={i < 4 ? "loader" : i >= 5 && i <= 7 ? "local" : ""}>
-              {line
-                .split(
-                  /("[^"]+"|\b(?:export|default|function|const|return|typeof|load|PageProps|useState|Player|button)\b)/g,
-                )
-                .map((token, j) =>
-                  j % 2 === 0 ? (
-                    token
-                  ) : /^(export|default|function|const|return|typeof)$/.test(token) ? (
-                    <b key={j}>{token}</b>
-                  ) : (
-                    <em key={j}>{token}</em>
-                  ),
-                )}
-            </pre>
-          ))}
+      {!standalone && <Divider />}
+      <div className={"turntable" + (paused ? " still" : "")}>
+        <div className="tt-inner">
+          <div className="library">
+            <Heading>
+              A loader and a hook.<span>Four records, one request.</span>
+            </Heading>
+            <p>
+              In this live example, the loader sends all four records to your browser. Pick a record, then
+              open the deck to see how React’s useState hook keeps track of your choice.
+            </p>
+            <div className="tracklist" role="group" aria-label="Records">
+              {records.map((record, i) => (
+                <button
+                  type="button"
+                  className="song"
+                  key={record.title}
+                  aria-pressed={i === current}
+                  onClick={() => pick(i)}
+                  onKeyDown={(e) => {
+                    const dir = (
+                      { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>
+                    )[e.key]
+                    if (!dir) return
+                    e.preventDefault()
+                    const n = (i + dir + records.length) % records.length
+                    pick(n)
+                    e.currentTarget.parentElement!.querySelectorAll("button")[n].focus()
+                  }}
+                >
+                  <small>0{i + 1}</small>
+                  <img alt="" src={record.art} />
+                  <strong>{record.title}</strong>
+                  <span>{record.artist}</span>
+                  <i aria-hidden="true">
+                    <b />
+                    <b />
+                    <b />
+                    <b />
+                    <b />
+                    <b />
+                  </i>
+                </button>
+              ))}
+            </div>
+            <div className="resources">
+              <Link href="/docs#loaders">Read about loaders</Link>
+              <a href="/record-picker.zip" download>
+                Download example
+              </a>
+            </div>
+          </div>
+          <Machine
+            current={current}
+            title={records[current].title}
+            next={() => pick((current + 1) % records.length)}
+            paused={paused}
+          />
         </div>
       </div>
+      {!standalone && <Divider end />}
     </section>
   )
 }

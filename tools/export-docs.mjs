@@ -18,7 +18,7 @@ const navigation = 'application/vnd.bless+json'
 const publicFiles = [
   /^\/(apple-touch-icon\.png|benchmarks\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
-  /^\/art\/[\w-]+\.(png|svg|webp)$/,
+  /^\/river\/[\w-]+\.svg$/,
   /^\/sleeves\/[\w-]+\.svg$/,
   /^\/type\/[\w-]+(?:\.woff2|-LICENSE\.txt)$/
 ]

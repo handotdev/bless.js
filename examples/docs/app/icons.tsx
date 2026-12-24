@@ -1,14 +1,14 @@
 export function Mark() {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="279.0"
-      height="300"
-      viewBox="0 0 279.0 300"
-      fill="currentColor"
-    >
-      <path d="M0 199V83C0 34 32 0 80 0C123 0 157 24 157 64C157 120 88 122 22 207C12 220 0 219 0 199Z" />
-      <path d="M8 256C32 210 132 116 205 116C251 116 279 144 279 183C279 256 162 300 44 300C8 300 -7 285 8 256Z" />
+    <svg xmlns="http://www.w3.org/2000/svg" width="260" height="240" viewBox="0 0 260 240">
+      <path
+        fill="currentColor"
+        d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"
+      />
+      <path
+        fill="currentColor"
+        d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"
+      />
     </svg>
   )
 }
@@ -57,20 +57,6 @@ export function CopyIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
       <rect x="8" y="8" width="13" height="13" rx="2" />
       <path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1" />
-    </svg>
-  )
-}
-export function Replay() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3.3 10a8.8 8.8 0 1 1 1.3 7M3.3 4v6h6" />
     </svg>
   )
 }

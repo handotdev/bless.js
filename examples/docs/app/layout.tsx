@@ -4,20 +4,30 @@ import { Theme } from "./theme"
 import "./fonts.css"
 import "./landing.css"
 import "./paper.css"
+import "./river.css"
+import "./turntable.css"
 
-// Start decoding both embedded faces before the browser lays out the first line.
+// Start decoding the embedded faces before the browser lays out the first line.
 const beforePaint = `if (document.fonts) {
-  Promise.allSettled([document.fonts.load("515 1em Sora"), document.fonts.load("435 1em Inter")])
+  Promise.allSettled([document.fonts.load("515 1em Sora"), document.fonts.load("435 1em Inter"), document.fonts.load("500 1em PlexMono")])
 }
 try {
   const theme = localStorage.getItem("bless-theme")
+  document.documentElement.classList.toggle("light",theme === "light")
   document.documentElement.classList.toggle("night",theme !== "light")
-} catch { document.documentElement.classList.add("night") }`
+} catch { document.documentElement.classList.add("night") }
+try {
+  if(location.pathname==="/" && !location.hash && performance.getEntriesByType("navigation")[0]?.type!=="back_forward" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("starting")
+    setTimeout(()=>document.documentElement.classList.remove("starting"),4500)
+  }
+} catch {}`
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(true)
   function toggle() {
     const next = !document.documentElement.classList.contains("night")
+    document.documentElement.classList.toggle("light", !next)
     document.documentElement.classList.toggle("night", next)
     setDark(next)
     try {
@@ -33,6 +43,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         !e.ctrlKey &&
         !e.altKey &&
         !e.repeat &&
+        !e.shiftKey &&
         !(e.target as HTMLElement)?.closest("input,textarea,select,[contenteditable]")
       )
         toggle()

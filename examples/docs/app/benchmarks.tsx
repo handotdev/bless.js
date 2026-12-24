@@ -1,9 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type results from "../public/benchmarks.json"
-import { Replay } from "./icons"
-import { Hills } from "./scenery"
-
-const columns = ["Vessel on Blood", "Vessel on Node", "Next.js 16.5.3"]
+import { Artwork, useInView } from "./artwork"
+const columns = ["Vessel on Blood", "Vessel on Node.js", "Next.js 16.5.3"]
 const logos = ["blood", "node", "next"]
 const measurements: Record<string, [string, number]> = {
   build: ["100 pages with type checks", 3],
@@ -13,6 +10,38 @@ const measurements: Record<string, [string, number]> = {
   ssr: ["Time to first byte at 32 clients", 3],
 }
 type Metrics = typeof results.metrics
+function Chart({ metric }: { metric: Metrics[number] }) {
+  const { ref, entered } = useInView<HTMLDivElement>()
+  const [subtitle, precision] = measurements[metric.key]
+  const max = Math.max(...metric.numbers)
+  return (
+    <div className={"trial" + (entered ? " entered" : "")} ref={ref}>
+      <h3>
+        {metric.key === "ssr" ? "Fresh HTML · p95" : metric.label}
+        {metric.key === "edit" && <small>Preview</small>}
+      </h3>
+      <p>{subtitle}</p>
+      {metric.numbers.map((n, i) => (
+        <div className="result" key={columns[i]}>
+          <span>
+            <img src={"/river/" + logos[i] + ".svg"} alt="" />
+            {columns[i]}
+          </span>
+          <i>
+            <b style={{ width: (100 * n) / max + "%" }} />
+          </i>
+          <code>
+            {n.toLocaleString("en-US", {
+              minimumFractionDigits: precision,
+              maximumFractionDigits: precision,
+            })}{" "}
+            {metric.unit}
+          </code>
+        </div>
+      ))}
+    </div>
+  )
+}
 export function Benchmarks({
   metrics,
   paused,
@@ -22,176 +51,68 @@ export function Benchmarks({
   paused: boolean
   toggle: () => void
 }) {
-  const section = useRef<HTMLElement>(null),
-    table = useRef<HTMLTableElement>(null)
-  const [run, replay] = useState(0)
-  const [status, announce] = useState("")
-  const played = useRef(false)
-  const [bless, , next] = metrics.find((m) => m.key === "build")!.numbers
-  const total = Math.max(bless, next)
-  const finished = "Vessel took " + bless + " seconds. Next.js took " + next + " seconds."
-  function start() {
-    played.current = true
-    if (paused) announce(finished)
-    else replay((v) => v + 1)
-  }
-  useEffect(() => {
-    const rows = new IntersectionObserver(
-      (entries) => {
-        for (const item of entries)
-          if (item.isIntersecting) {
-            item.target.classList.add("in")
-            rows.unobserve(item.target)
-          }
-      },
-      { threshold: 0.35 },
-    )
-    table.current!.querySelectorAll("tbody tr").forEach((row) => rows.observe(row))
-    return () => rows.disconnect()
-  }, [])
-  useEffect(() => {
-    if (played.current) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.intersectionRatio >= 0.4) && !played.current) {
-          observer.disconnect()
-          start()
-        }
-      },
-      { threshold: 0.4 },
-    )
-    observer.observe(section.current!)
-    return () => observer.disconnect()
-  }, [paused])
-  useEffect(() => {
-    if (!run || paused) return
-    const bars = section.current!.querySelectorAll<HTMLElement>(".track i")
-    const timers = section.current!.querySelectorAll("output")
-    const began = performance.now()
-    let frame = 0
-    function paint(time: number) {
-      ;[bless, next].forEach((value, i) => {
-        const seconds = Math.min(value, time)
-        bars[i].style.transform = "scaleX(" + seconds / total + ")"
-        timers[i].textContent = seconds.toFixed(3) + " s"
-      })
-    }
-    function step(now: number) {
-      const elapsed = Math.max(0, (now - began) / 1000)
-      paint(elapsed)
-      if (elapsed < total) frame = requestAnimationFrame(step)
-      else announce(finished)
-    }
-    announce("Replaying both builds.")
-    step(began)
-    return () => {
-      cancelAnimationFrame(frame)
-      paint(total)
-    }
-  }, [run, paused, bless, next])
+  const ssr = metrics.find((m) => m.key === "ssr")!
+  const reduction = (100 * (1 - ssr.numbers[0] / ssr.numbers[2])).toFixed(1) + "%"
   return (
-    <>
-      <section id="benchmarks" ref={section}>
-        <button id="motion" onClick={toggle} aria-label={(paused ? "Play" : "Pause") + " motion"}>
-          {paused ? "▶  Play" : "Ⅱ  Pause"} motion
-        </button>
-        <Hills paused={paused} />
-        <div id="compare">
-          <h2>100 pages in {bless.toFixed(3)} s</h2>
-          <p>A clean production build with strict type checks.</p>
-          <div id="rows">
-            {[bless, next].map((value, i) => {
-              const name = i ? "Next.js" : "Vessel"
-              return (
-                <div key={name} className="row">
-                  <span>{name}</span>
-                  <div className="track">
-                    <i style={{ transform: "scaleX(" + value / total + ")" }} />
-                  </div>
-                  <output aria-label={name + " build time"} aria-live="off">
-                    {value.toFixed(3) + " s"}
-                  </output>
-                </div>
-              )
-            })}
+    <section className="wrap" id="benchmarks">
+      <h2>
+        Benchmarks
+        <span>
+          Apple M4 Pro
+          <svg
+            aria-hidden="true"
+            className="mac"
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="20"
+            viewBox="0 0 18 20"
+          >
+            <path fill="#95858a" d="M2 16h14v3H2z" />
+            <path fill="#c6b7b9" d="M1 1h16v16H1z" />
+            <path fill="#e1d3d4" d="M1 1h16v1H2v14H1z" />
+            <path fill="#a8999e" d="M16 2h1v15H1v-1h15z" />
+            <rect x="3" y="3" width="12" height="9.5" rx="1.5" fill="#28161e" />
+            <g fill="#ffacb1">
+              <path id="mac-eyes" d="M6 5h1.5v2.5H6zm4.5 0H12v2.5h-1.5z" />
+              <path d="M5.5 8.5H7v1H5.5zm1.5 1h4v1.25H7zm4-1h1.5v1H11z" />
+            </g>
+            <path fill="#42242e" d="M10 14h5v1h-5z" />
+            <path fill="#c13e5c" d="M3 13.75h1.5v1.5H3z" />
+          </svg>
+          100-page catalog · Median of five runs
+        </span>
+      </h2>
+      <div className="trials">
+        <article className="lead">
+          <Artwork kind="benchmark" paused={paused} />
+          <div>
+            {reduction === "90.5%" ? (
+              <img width="298" height="89" className="percent" src="/river/p95.svg" alt={reduction} />
+            ) : (
+              <strong>{reduction}</strong>
+            )}
+            <h3>Lower time to first byte</h3>
+            <p>On Blood vs. Next.js at p95</p>
           </div>
-          <button id="replay" onClick={start}>
-            <Replay />
-            <span>Replay both builds</span>
-          </button>
-        </div>
-        <div id="status" role="status">
-          {status}
-        </div>
-      </section>
-      <section id="table">
-        <h2>Benchmarks</h2>
-        <p>
-          <span>Lower is better ↓</span>Same record shop, same Apple M4 Pro. Each row has its own scale.
-        </p>
-        <div className="matrix">
-          <table ref={table} aria-label="Benchmark results">
-            <colgroup>
-              <col style={{ width: "29.6154%" }} />
-              <col style={{ width: "24.2308%" }} />
-              <col style={{ width: "24.2308%" }} />
-              <col />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span>Measurement</span>
-                </th>
-                {columns.map((name, i) => (
-                  <th key={name} scope="col">
-                    <span>
-                      <img src={"/art/" + logos[i] + ".png"} alt="" />
-                      {name}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map(({ key, label, numbers, unit }) => {
-                const [subtitle, precision] = measurements[key]
-                const max = Math.max(...numbers)
-                return (
-                  <tr key={key}>
-                    <th scope="row">
-                      <b>
-                        {label}
-                        {key === "edit" && <mark>Preview</mark>}
-                      </b>
-                      <small>{subtitle}</small>
-                    </th>
-                    {numbers.map((value, i) => (
-                      <td key={columns[i]}>
-                        <span className="metricLabel" aria-hidden="true">
-                          <img src={"/art/" + logos[i] + ".png"} alt="" />
-                          {columns[i]}
-                        </span>
-                        <div style={{ "--ratio": (value / max) * 100 + "%" } as CSSProperties}>
-                          <code>{value.toFixed(precision) + " " + unit}</code>
-                        </div>
-                      </td>
-                    ))}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <small className="note">
-          <span>
-            Median of five runs on the same 100-page catalog. Edit to paint uses a preview build with 50 saves
-            per engine.
-          </span>
-          <a href="/benchmarks.json" download>
-            Download trial data
-          </a>
-        </small>
-      </section>
-    </>
+          <Chart metric={ssr} />
+        </article>
+        {metrics
+          .filter((m) => m !== ssr)
+          .map((m) => (
+            <Chart key={m.key} metric={m} />
+          ))}
+      </div>
+      <div className="method">
+        <span>
+          Both Vessel configurations use Node.js to render React.
+          <br />
+          Edit to paint uses a preview build with 50 saves per engine.
+        </span>
+        <button onClick={toggle}>{paused ? "Play" : "Pause"} motion</button>
+        <a href="/benchmarks.json" download>
+          Download trial data
+        </a>
+      </div>
+    </section>
   )
 }

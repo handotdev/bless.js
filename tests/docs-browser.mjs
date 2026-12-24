@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 export async function checkBrowser(origin, paths) {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome', headless: true })
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     page.setDefaultTimeout(10000)
@@ -28,17 +28,20 @@ export async function checkBrowser(origin, paths) {
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
       if (path === '/') {
-        // Both faces must render the first screen without a late network font swap.
+        // All three faces must render the first screen without a late network font swap.
         const fonts = await page.evaluate(() => ({
           loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
           requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
         }))
-        assert.deepEqual(fonts, { loaded: ['Inter', 'Sora'], requests: [] })
+        assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] })
       }
     }
 
-    await page.locator('#album').click()
-    await page.locator('#album .art[alt="After Rain"]').waitFor()
+    await page.getByRole('button', { name: /After Rain/ }).click()
+    assert.match(await page.locator('.fascia output').innerText(), /After Rain/)
+    await page.getByRole('button', { name: 'View code' }).click()
+    assert.match(await page.locator('#player-code .watch').textContent(), /data.records\[1\].*After Rain/)
+    await page.keyboard.press('Escape')
     const token = await page.evaluate(() => window.guideSession = Math.random())
     for (const [selector, path, heading] of [
       ['.readDocs', '/docs', 'Get started.'],

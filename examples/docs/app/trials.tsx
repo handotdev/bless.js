@@ -3,7 +3,7 @@ import type measurements from "../lib/trials.json"
 import styles from "./trials.module.css"
 
 const engines = [
-  ["blood","Vessel · Blood"], ["node","Vessel · Node"], ["next","Next.js"]
+  ["blood","Vessel on Blood"], ["node","Vessel on Node.js"], ["next","Next.js"]
 ] as const
 const workloads = [
   ["ssr","Fresh HTML","Every render includes a new, checked ID and all twelve records."],

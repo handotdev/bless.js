@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useLayoutEffect } from "react"
 import { Link, type PageProps } from "blessjs"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
 import { Header, Starter, FooterLinks } from "./site"
 import { FieldGuide } from "./features"
-import { Lake, LiquidMark } from "./scenery"
+import { Artwork } from "./artwork"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 const shareTitle = "Vessel — The fastest React framework"
@@ -30,8 +30,26 @@ export default function Home({ data }: PageProps<typeof load>) {
     media.addEventListener("change", change)
     return () => media.removeEventListener("change", change)
   }, [])
+  const [arrival, enter] = useState(false)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const first = root.classList.contains("starting")
+    root.classList.remove("starting")
+    if (first && !window.scrollY) enter(true)
+  }, [])
+  useEffect(() => {
+    if (!arrival) return
+    const finish = () => enter(false)
+    // Keep navigation available even if drawing fails or the tab loses its context.
+    const timer = setTimeout(finish, 8500)
+    window.addEventListener("keydown", finish)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener("keydown", finish)
+    }
+  }, [arrival])
   return (
-    <main className={paused ? "landing motion-off" : "landing"}>
+    <main className={"river" + (paused ? " still" : "") + (arrival ? " arriving" : "")}>
       <title>{shareTitle}</title>
       <meta name="description" content={shareDescription} />
       <meta property="og:type" content="website" />
@@ -49,27 +67,33 @@ export default function Home({ data }: PageProps<typeof load>) {
       <meta name="twitter:description" content={shareDescription} />
       <meta name="twitter:image" content={shareImage} />
       <meta name="twitter:image:alt" content={shareTitle} />
-      <section id="home" className="leftHero">
+      {arrival && <button className="loader" aria-label="Skip introduction" onClick={() => enter(false)} />}
+      <section id="home">
+        <Artwork kind="hero" paused={paused} arrival={arrival} onReveal={enter} />
         <Header />
-        <LiquidMark paused={paused} />
-        <div id="intro">
+        <div className="wrap">
           <h1 id="content" tabIndex={-1}>
-            The fastest<br />React framework
+            The fastest
+            <br />
+            React framework
           </h1>
-          <p>Next.js-style file routing with an ultra-fast runtime written in Blood.</p>
+          <p>
+            Build full-stack React apps with file-based routing and a native HTTP server written in Blood.
+          </p>
           <Starter id="heroStart" mode={mode} select={select} />
           <Link className="readDocs" href="/docs">
             Read the docs
           </Link>
         </div>
       </section>
-      <FieldGuide />
+      <FieldGuide ms={data.metrics.find((m) => m.key === "ssr")!.numbers[0]} paused={paused} />
       <Picker records={data.records} paused={paused} />
       <Benchmarks metrics={data.metrics} paused={paused} toggle={() => pause(!paused)} />
-      <Lake paused={paused}>
+      <footer className="afterglow">
+        <Artwork kind="sunset" paused={paused} />
         <Starter id="command" mode={mode} select={select} />
         <FooterLinks />
-      </Lake>
+      </footer>
     </main>
   )
 }

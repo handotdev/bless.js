@@ -41,6 +41,8 @@ for (const [kind, path, file] of [
   ['asset', '/_bless/../manifest.json', 'client/../manifest.json'],
   ['public', '/private.server.ts', 'public/private.server.ts'],
   ['public', '/type/inter-LICENSE.txt', 'public/../requests.json'],
+  ['public', '/river/demo.js', 'public/river/demo.js'],
+  ['public', '/art/old.webp', 'public/art/old.webp'],
   ['public', '/blessjs.tgz', 'public/blessjs.tgz']
 ]) assert.throws(() => checkAsset({ kind, path, file }), assert.AssertionError)
 
