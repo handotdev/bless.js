@@ -3,11 +3,11 @@ import type measurements from "../public/benchmarks.json"
 import styles from "./trials.module.css"
 
 const measures = {
-  end: ["Completion · p95", "ms", 3],
   median: ["Completion · p50", "ms", 3],
+  end: ["Completion · p95", "ms", 3],
   tail: ["Completion · p99", "ms", 3],
   first: ["First byte · p95", "ms", 3],
-  cpu: ["CPU per response", "µs", 1],
+  cpu: ["CPU per request", "µs", 1],
   rss: ["Process tree RSS", "MiB", 1],
 } as const
 type Metric = keyof typeof measures
@@ -38,13 +38,16 @@ export function ResultsTable({ data, workload }: { data: Results; workload: stri
         <table>
           <thead><tr>
             <th scope="col">Server</th><th scope="col">Req/s</th>
-            <th scope="col">p95 ms</th><th scope="col">RSS MiB</th>
+            <th scope="col">p50 ms</th><th scope="col">p95 ms</th>
+            <th scope="col">CPU µs/req</th><th scope="col">RSS MiB</th>
           </tr></thead>
           <tbody>{study.series.map(row => (
             <tr key={row.id}>
               <th scope="row">{data.frameworks[row.id].name} <small className={styles.version}>v{versionOf(data, study, row.id)}</small></th>
               <td>{format(middle(row.rate), 0)}</td>
+              <td>{format(middle(row.median), 2)}</td>
               <td>{format(middle(row.end), 2)}</td>
+              <td>{format(middle(row.cpu), 1)}</td>
               <td>{format(middle(row.rss), 1)}</td>
             </tr>
           ))}</tbody>
@@ -57,7 +60,7 @@ export function ResultsTable({ data, workload }: { data: Results; workload: stri
 
 export function Trials({ data }: { data: Results }) {
   const [load, setLoad] = useState("linux")
-  const [metric, setMetric] = useState<Metric>("end")
+  const [metric, setMetric] = useState<Metric>("median")
   const [clients, setClients] = useState(32)
   const [round, setRound] = useState(0)
   const [compare, setCompare] = useState("next")

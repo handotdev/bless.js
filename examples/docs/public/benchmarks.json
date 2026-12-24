@@ -33,7 +33,7 @@
     "nodeServer": "26.15.1",
     "client": "22.18.0"
   },
-  "method": "Apple M4 Pro, 14 cores, macOS 26.6.2. Client and server shared the same host over HTTP/1.1 loopback. Linux ran in an ARM64 VM. Vessel uses Blood with one embedded V8 worker in production and Node.js in development. Preview shop studies are labeled separately. Each series is in round order. Values in metrics are medians. The headline is the median percentage reduction in p95 completion time against Next.js App Router within matched rounds for fresh HTML at 32 clients on Linux ARM64.",
+  "method": "Apple M4 Pro, 14 cores, macOS 26.6.2. Client and server shared the same host over HTTP/1.1 loopback. Linux ran in an ARM64 VM. Vessel uses Blood with one embedded V8 worker in production and Node.js in development. Preview shop studies are labeled separately. Each series is in round order. Values in metrics are medians. For fresh HTML with 32 clients on Linux ARM64, we compared p50 completion time, CPU time per request and resident memory. Each percentage is 100 × (1 − Vessel median / Next.js App Router median) across 12 rounds.",
   "units": {
     "rate": "requests/s",
     "first": "p95 first byte (ms)",
@@ -44,7 +44,10 @@
     "rss": "process tree RSS (MiB)"
   },
   "headline": {
-    "reduction": 95.13832,
+    "median": 0.6895,
+    "reduction": 95.48361,
+    "cpuReduction": 94.64156,
+    "memoryReduction": 88.56609,
     "wins": 12,
     "ttfb": 1.18431
   },
@@ -52,7 +55,7 @@
     {
       "group": "lead",
       "key": "latency",
-      "label": "Fresh HTML · p95",
+      "label": "Response time · p50",
       "detail": "Linux ARM64 VM · 32 concurrent clients",
       "unit": "ms",
       "precision": 2,
@@ -61,31 +64,95 @@
       "values": [
         {
           "id": "vessel",
-          "value": 1.18965
+          "value": 0.6895
         },
         {
           "id": "start",
-          "value": 4.67431
+          "value": 2.52544
         },
         {
           "id": "router-node",
-          "value": 14.386
+          "value": 9.17604
         },
         {
           "id": "router",
-          "value": 14.76198
+          "value": 11.65452
         },
         {
           "id": "next",
-          "value": 24.20525
+          "value": 15.26662
+        }
+      ]
+    },
+    {
+      "group": "lead",
+      "key": "cpu",
+      "label": "CPU time per request",
+      "detail": "Linux ARM64 VM · 32 concurrent clients",
+      "unit": "µs",
+      "precision": 1,
+      "source": "vessel-linux-01",
+      "count": 12,
+      "values": [
+        {
+          "id": "vessel",
+          "value": 37
+        },
+        {
+          "id": "start",
+          "value": 132.5
+        },
+        {
+          "id": "router-node",
+          "value": 386
+        },
+        {
+          "id": "router",
+          "value": 497.5
+        },
+        {
+          "id": "next",
+          "value": 690.5
+        }
+      ]
+    },
+    {
+      "group": "lead",
+      "key": "memory",
+      "label": "Server memory · RSS",
+      "detail": "Linux ARM64 VM · 32 concurrent clients",
+      "unit": "MiB",
+      "precision": 1,
+      "source": "vessel-linux-01",
+      "count": 12,
+      "values": [
+        {
+          "id": "vessel",
+          "value": 46.73633
+        },
+        {
+          "id": "start",
+          "value": 254.70508
+        },
+        {
+          "id": "router-node",
+          "value": 306.81836
+        },
+        {
+          "id": "router",
+          "value": 277.78711
+        },
+        {
+          "id": "next",
+          "value": 408.75195
         }
       ]
     },
     {
       "group": "Server",
-      "key": "end",
+      "key": "median",
       "label": "Fresh HTML",
-      "detail": "macOS · p95 response time",
+      "detail": "macOS · Median response time",
       "unit": "ms",
       "precision": 2,
       "source": "vessel-production-01",
@@ -93,23 +160,23 @@
       "values": [
         {
           "id": "vessel",
-          "value": 1.65105
+          "value": 0.86347
         },
         {
           "id": "start",
-          "value": 4.03929
+          "value": 2.30892
         },
         {
           "id": "router-node",
-          "value": 13.05864
+          "value": 8.20181
         },
         {
           "id": "router",
-          "value": 11.58073
+          "value": 9.70565
         },
         {
           "id": "next",
-          "value": 17.24479
+          "value": 14.20646
         }
       ]
     },
@@ -142,70 +209,6 @@
         {
           "id": "next",
           "value": 419.20313
-        }
-      ]
-    },
-    {
-      "group": "Server",
-      "key": "shop",
-      "label": "Signed-in record shop",
-      "detail": "macOS · p95 across reads and writes",
-      "unit": "ms",
-      "precision": 2,
-      "source": "vessel-store-01",
-      "count": 12,
-      "values": [
-        {
-          "id": "vessel",
-          "value": 3.0049
-        },
-        {
-          "id": "start",
-          "value": 7.37457
-        },
-        {
-          "id": "router-node",
-          "value": 9.5404
-        },
-        {
-          "id": "pages",
-          "value": 12.51848
-        },
-        {
-          "id": "next",
-          "value": 27.51387
-        }
-      ]
-    },
-    {
-      "group": "Server",
-      "key": "json",
-      "label": "JSON API",
-      "detail": "macOS · p95 response time",
-      "unit": "ms",
-      "precision": 2,
-      "source": "vessel-production-01",
-      "count": 12,
-      "values": [
-        {
-          "id": "vessel",
-          "value": 1.39352
-        },
-        {
-          "id": "start",
-          "value": 1.42356
-        },
-        {
-          "id": "router-node",
-          "value": 3.12398
-        },
-        {
-          "id": "router",
-          "value": 4.45227
-        },
-        {
-          "id": "next",
-          "value": 4.42075
         }
       ]
     },

@@ -216,7 +216,15 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-On a 100-page React catalog with 32 concurrent clients in a Linux ARM64 VM, standalone VesselJS had **95.1% lower p95 response time** than Next.js App Router. The headline uses the median reduction across 12 paired rounds. Median p95 was 1.19 ms for VesselJS and 24.21 ms for Next.js.
+Standalone VesselJS had **95.5% lower median response time (p50)** than Next.js App Router when rendering fresh HTML for a 100-page React catalog. The test ran with 32 concurrent clients in a Linux ARM64 VM.
+
+| Measurement | Standalone VesselJS | Next.js App Router | Reduction |
+| --- | ---: | ---: | ---: |
+| Response time to last byte (p50) | 0.69 ms | 15.27 ms | 95.5% |
+| CPU time per request | 37.0 µs | 690.5 µs | 94.6% |
+| Resident memory across server processes (RSS) | 46.7 MiB | 408.8 MiB | 88.6% |
+
+Each value is the median of 12 rounds. We calculated reductions from the unrounded medians using Next.js App Router as the baseline.
 
 On macOS with the same client count, standalone VesselJS served **33,388 fresh HTML responses per second**. TanStack Start served 12,443, React Router’s Node adapter served 3,691, React Router Serve handled 3,199 and Next.js App Router served 2,214. TanStack Start led on JSON throughput.
 

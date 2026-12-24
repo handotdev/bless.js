@@ -6,7 +6,7 @@ type Metric = typeof results.metrics[number]
 type Frameworks = Record<string, { name: string; version: string }>
 const groups = ["Server", "Browser", "Development"]
 const notes: Record<string, string> = {
-  Server: "32 clients on loopback. The shop writes to SQLite on one in five requests.",
+  Server: "32 clients on loopback. Each request renders a fresh HTML page.",
   Browser: "12 cold launches in Chrome per server. Each visit opens the same record.",
   Development: "8 builds, 12 dev launches and 120 edits per framework. Vessel uses Node.js in dev.",
 }
@@ -39,11 +39,16 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
 
 type Props = Pick<typeof results, "metrics" | "frameworks" | "headline"> & {
   paused: boolean
-  toggle: () => void
 }
-export function Benchmarks({ metrics, frameworks, headline, paused, toggle }: Props) {
+export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
   const [group, select] = useState(groups[0])
-  const lead = metrics.find(m => m.group === "lead")!
+  const [selected, setSelected] = useState("latency")
+  const lead = metrics.find(m => m.key === selected)!
+  const highlights = [
+    { key: "latency", label: "Lower median response time", reduction: headline.reduction },
+    { key: "cpu", label: "Less CPU time per request", reduction: headline.cpuReduction },
+    { key: "memory", label: "Less server memory", reduction: headline.memoryReduction },
+  ]
   return (
     <section className="wrap" id="benchmarks">
       <h2>
@@ -76,12 +81,27 @@ export function Benchmarks({ metrics, frameworks, headline, paused, toggle }: Pr
       <div className="trials">
         <article className="lead">
           <Artwork kind="benchmark" paused={paused} />
-          <div>
-            <strong className="multiplier">{headline.reduction.toFixed(1) + "%"}</strong>
-            <h3>Lower p95 response time</h3>
-            <p>vs. Next.js App Router · Median of {lead.count} paired rounds</p>
+          <div className="highlights" role="group" aria-labelledby="comparison">
+            <h3 id="comparison">Vessel vs. {frameworks.next.name}</h3>
+            <p>Fresh HTML · Median of {lead.count} rounds</p>
+            {highlights.map(({ key, label, reduction }) => (
+              <button
+                key={key}
+                aria-pressed={selected === key}
+                aria-controls="comparisonChart"
+                onClick={() => setSelected(key)}
+              >
+                <strong>{reduction.toFixed(1) + "%"}</strong>
+                <span>{label}</span>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                  <path d="M5 2l6 6-6 6" stroke="currentColor" strokeWidth="2" fill="none" />
+                </svg>
+              </button>
+            ))}
           </div>
-          <Chart metric={lead} frameworks={frameworks} />
+          <div id="comparisonChart" aria-live="polite">
+            <Chart metric={lead} frameworks={frameworks} />
+          </div>
         </article>
       </div>
       <div className="benchmarkGroups" role="group" aria-label="Benchmark category">
@@ -100,7 +120,6 @@ export function Benchmarks({ metrics, frameworks, headline, paused, toggle }: Pr
       </div>
       <div className="method">
         <span>Vessel v{frameworks.vessel.version} · Standalone production build · One V8 worker</span>
-        <button onClick={toggle}>{paused ? "Play" : "Pause"} motion</button>
         <a href="/benchmarks.json" download>Download trial data</a>
       </div>
     </section>

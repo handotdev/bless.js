@@ -173,8 +173,10 @@ async function site(engine) {
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
     assert.equal(await tab.locator('#benchmarks a[download]').getAttribute('href'),'/benchmarks.json')
-    const charts=async group=>{
-      const rows=trials.metrics.filter(row=>row.group==='lead'||row.group===group)
+    assert.equal(await tab.locator('#benchmarks .method button').count(),0)
+    const charts=async (group,selected='latency')=>{
+      assert.equal(await tab.locator('.lead .trial').getAttribute('data-metric'),selected)
+      const rows=trials.metrics.filter(row=>row.key===selected||row.group===group)
       const values=rows.flatMap(row=>row.values.map(({value})=>format(value,row.precision)+' '+row.unit))
       assert.deepEqual(await tab.locator('.trial .result code').allTextContents(),values,group)
       const versions=rows.flatMap(row=>row.values.map(({id})=>'v'+trials.frameworks[id].version))
@@ -184,6 +186,12 @@ async function site(engine) {
       assert.equal(new Set(colors).size,1)
     }
     await charts('Server')
+    for(const [key,label] of [['cpu','Less CPU'],['memory','Less server memory'],['latency','Lower median']]) {
+      const button=tab.locator('.highlights button').filter({hasText:label})
+      await button.click()
+      assert.equal(await button.getAttribute('aria-pressed'),'true')
+      await charts('Server',key)
+    }
     for (const group of ['Browser','Development','Server']) {
       await tab.locator('#benchmarks').getByRole('button',{name:group,exact:true}).click()
       await charts(group)
@@ -236,7 +244,7 @@ async function site(engine) {
         const view=tab.locator('[data-engine="vessel"] strong')
         const heading=tab.getByRole('heading',{name:'Explore the trials'})
         await heading.evaluate(h=>h.scrollIntoView())
-        const latency=study('linux',32).series.find(row=>row.id==='vessel').end
+        const latency=study('linux',32).series.find(row=>row.id==='vessel').median
         assert.equal(await view.innerText(),format(median(latency),3)+' ms')
         assert.equal(await tab.getByRole('combobox',{name:'Compare with'}).inputValue(),'next')
         await shot('trials')

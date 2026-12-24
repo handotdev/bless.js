@@ -127,16 +127,16 @@ const pages: Record<string,Section[]> = {
   ],
   "/benchmarks":[
     { title:"Fresh React HTML on Linux", table:"linux", text:[
-      "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. The client checked the response before sending another request.",
-      "With 32 clients, median p95 response time was 1.19 ms for standalone VesselJS and 24.21 ms for Next.js App Router. VesselJS had lower latency in all 12 rounds. We calculated the percentage reduction in each round and took the median to get 95.1%.",
-      "The p95 column shows how long it took 95% of requests to reach the last byte. RSS measures resident memory across the server processes."
+      "With 32 concurrent clients, standalone VesselJS had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for VesselJS and 15.27 ms for Next.js. VesselJS had a lower p50 in all 12 rounds.",
+      "VesselJS also used 94.6% less CPU time per request and 88.6% less resident memory across the server processes. At p95, response times were 1.19 ms for VesselJS and 24.21 ms for Next.js.",
+      "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. Each client checked the response before sending another request."
     ] },
     { title:"Explore the trials", explorer:true, text:[
       "Pick a workload, a measurement and a comparison server. Select a round to see the individual results. The bars default to each server’s median. The paired change compares the two servers within each round before taking the median.",
       "The lead changes with the workload. On macOS at 32 clients, TanStack Start handled more JSON requests per second, and React Router’s Node adapter served more large SVGs. The separate Next.js Pages Router run used the same standalone executable."
     ] },
     { title:"Fresh React HTML on macOS", table:"ssr", text:[
-      "On macOS, VesselJS served 33,388 requests per second with a p95 of 1.65 ms. Next.js App Router served 2,214 with a p95 of 17.24 ms. Each row summarizes the same 12 rounds on macOS."
+      "On macOS, median response time was 0.86 ms for VesselJS and 14.21 ms for Next.js App Router. VesselJS served 33,388 requests per second and Next.js served 2,214. Each row summarizes the same 12 rounds on macOS."
     ] },
     { title:"Signed-in record shop", table:"shop", text:[
       "Each shopper searched the catalog, opened record pages, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each client had its own session. The test checked its final saved list against the database.",
@@ -148,7 +148,8 @@ const pages: Record<string,Section[]> = {
     { title:"How we measured", download:true, text:[
       "The main studies used a local VesselJS 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
       "VesselJS ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
-      "Each chart summarizes separate rounds. For p95, we calculated the 95th percentile within each round, then took the median of those percentiles. CPU covers the server process tree. RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
+      "Within each round, p50 and p95 measure how long it took 50% and 95% of requests to reach the last byte. The tables show the median of each measurement across rounds. We calculated the Linux reductions from the unrounded medians using Next.js App Router as the baseline.",
+      "CPU time and resident memory (RSS) cover the server process tree. Summing RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
     ] },
     { title:"Browser and development", text:[
       "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",

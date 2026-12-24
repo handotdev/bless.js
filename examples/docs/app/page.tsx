@@ -89,9 +89,9 @@ export default function Home({ data }: PageProps<typeof load>) {
             </Link>
           </div>
         </section>
-        <FieldGuide ms={Number(data.benchmarks.headline.ttfb.toFixed(3))} paused={paused} />
+        <FieldGuide ms={Number(data.benchmarks.headline.median.toFixed(3))} paused={paused} />
         <Picker records={data.records} paused={paused} />
-        <Benchmarks {...data.benchmarks} paused={paused} toggle={() => pause(!paused)} />
+        <Benchmarks {...data.benchmarks} paused={paused} />
         <footer className="afterglow">
           <Artwork kind="sunset" paused={paused} />
           <Starter id="command" mode={mode} select={select} />

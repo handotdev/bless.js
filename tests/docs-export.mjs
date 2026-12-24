@@ -40,19 +40,28 @@ for (const study of report.studies) {
   }
 }
 for (const chart of report.metrics) {
-  assert.ok(['ms', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
+  assert.ok(['ms', 'µs', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
   for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
 }
 const at32 = key => report.studies.find(s => s.key === key && s.clients === 32)
 const linux = at32('linux').series
 const next = linux.find(s => s.id === 'next')
-const change = linux[0].end.map((n, i) => 100 * (1 - n / next.end[i]))
-assert.equal(Number(median(change).toFixed(5)), report.headline.reduction)
-assert.equal(change.filter(n => n > 0).length, report.headline.wins)
-assert.equal(Number(median(linux[0].first).toFixed(5)), report.headline.ttfb)
+const vessel = linux[0]
+const headline = report.headline
+assert.equal(median(vessel.median), headline.median)
+assert.equal(vessel.median.filter((n, i) => n < next.median[i]).length, headline.wins)
+assert.equal(Number(median(vessel.first).toFixed(5)), headline.ttfb)
+const reductions = [
+  ['median', headline.reduction], ['cpu', headline.cpuReduction], ['rss', headline.memoryReduction]
+]
+for (const [field, reduction] of reductions) {
+  const percent = 100 * (1 - median(vessel[field]) / median(next[field]))
+  assert.equal(Number(percent.toFixed(5)), reduction, field)
+}
+assert.deepEqual(report.metrics.filter(m => m.group === 'Server').map(m => m.key), ['median', 'rss'])
 for (const [key, study, measure] of [
-  ['latency', 'linux', 'end'], ['end', 'ssr', 'end'], ['rss', 'ssr', 'rss'],
-  ['shop', 'shop', 'end'], ['json', 'json', 'end']
+  ['latency', 'linux', 'median'], ['cpu', 'linux', 'cpu'], ['memory', 'linux', 'rss'],
+  ['median', 'ssr', 'median'], ['rss', 'ssr', 'rss']
 ]) {
   const metric = report.metrics.find(m => m.key === key)
   assert.equal(metric.source, at32(study).source)
@@ -141,7 +150,11 @@ try {
     if (path === '/') {
       assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
       assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
-      assert.ok(document.includes(report.headline.reduction.toFixed(1) + '%'))
+      assert.deepEqual(state.data.benchmarks.headline, headline)
+      assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
+      for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
+      assert.ok(document.includes('Lower median response time'))
+      assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
       assert.match(document, /<title>Vessel — [^<]+<\/title>/)
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))
       assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/docs</code>').length - 1, 2)
@@ -151,6 +164,7 @@ try {
     }
     if (path === '/benchmarks') {
       assert.deepEqual(state.data.trials.studies, report.studies)
+      for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
       assert.doesNotMatch(document, /VesselJS on Node|Higher is better/)
     }
     if (path === '/docs' || path === '/start') {
