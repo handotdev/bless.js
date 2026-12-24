@@ -1,4 +1,3 @@
-import { useState } from "react"
 import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
 
@@ -29,7 +28,7 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
               minimumFractionDigits: metric.precision,
               maximumFractionDigits: metric.precision,
             })}{" "}
-            {metric.unit}
+            {metric.unit === "µs" ? <abbr title="microseconds">µs</abbr> : metric.unit}
           </code>
         </div>
       ))}
@@ -41,14 +40,7 @@ type Props = Pick<typeof results, "metrics" | "frameworks" | "headline"> & {
   paused: boolean
 }
 export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
-  const [group, select] = useState(groups[0])
-  const [selected, setSelected] = useState("latency")
-  const lead = metrics.find(m => m.key === selected)!
-  const highlights = [
-    { key: "latency", label: "Lower median response time", reduction: headline.reduction },
-    { key: "cpu", label: "Less CPU time per request", reduction: headline.cpuReduction },
-    { key: "memory", label: "Less server memory", reduction: headline.memoryReduction },
-  ]
+  const lead = metrics.find(m => m.group === "lead")!
   return (
     <section className="wrap" id="benchmarks">
       <h2>
@@ -81,43 +73,30 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
       <div className="trials">
         <article className="lead">
           <Artwork kind="benchmark" paused={paused} />
-          <div className="highlights" role="group" aria-labelledby="comparison">
-            <h3 id="comparison">Vessel vs. {frameworks.next.name}</h3>
-            <p>Fresh HTML · Median of {lead.count} rounds</p>
-            {highlights.map(({ key, label, reduction }) => (
-              <button
-                key={key}
-                aria-pressed={selected === key}
-                aria-controls="comparisonChart"
-                onClick={() => setSelected(key)}
-              >
-                <strong>{reduction.toFixed(1) + "%"}</strong>
-                <span>{label}</span>
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
-                  <path d="M5 2l6 6-6 6" stroke="currentColor" strokeWidth="2" fill="none" />
-                </svg>
-              </button>
-            ))}
+          <div>
+            <strong className="multiplier">{headline.reduction.toFixed(1) + "%"}</strong>
+            <h3>Lower median response time</h3>
+            <p>vs. {frameworks.next.name} · Median of {lead.count} rounds</p>
           </div>
-          <div id="comparisonChart" aria-live="polite">
-            <Chart metric={lead} frameworks={frameworks} />
-          </div>
+          <Chart metric={lead} frameworks={frameworks} />
         </article>
       </div>
-      <div className="benchmarkGroups" role="group" aria-label="Benchmark category">
-        {groups.map(name => (
-          <button key={name} aria-pressed={group === name} onClick={() => select(name)}>{name}</button>
-        ))}
-        <a href="/benchmarks">Explore all trials <span aria-hidden="true">→</span></a>
-      </div>
-      <div aria-live="polite">
-        <div className="trials">
-          {metrics.filter(m => m.group === group).map(m => (
-            <Chart key={m.key} metric={m} frameworks={frameworks} />
-          ))}
+      {groups.map(group => (
+        <div key={group} role="group" aria-label={group}>
+          <div className="benchmarkGroup">
+            {group}
+            {group === "Server" && (
+              <a href="/benchmarks">Explore all trials <span aria-hidden="true">→</span></a>
+            )}
+          </div>
+          <div className="trials">
+            {metrics.filter(m => m.group === group).map(m => (
+              <Chart key={m.key} metric={m} frameworks={frameworks} />
+            ))}
+          </div>
+          <p className="benchmarkNote">{notes[group]}</p>
         </div>
-        <p className="benchmarkNote">{notes[group]}</p>
-      </div>
+      ))}
       <div className="method">
         <span>Vessel v{frameworks.vessel.version} · Standalone production build · One V8 worker</span>
         <a href="/benchmarks.json" download>Download trial data</a>

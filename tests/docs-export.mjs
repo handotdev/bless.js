@@ -39,6 +39,7 @@ for (const study of report.studies) {
     }
   }
 }
+assert.equal(new Set(report.metrics.map(m => m.key)).size, 13)
 for (const chart of report.metrics) {
   assert.ok(['ms', 'µs', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
   for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
@@ -58,7 +59,7 @@ for (const [field, reduction] of reductions) {
   const percent = 100 * (1 - median(vessel[field]) / median(next[field]))
   assert.equal(Number(percent.toFixed(5)), reduction, field)
 }
-assert.deepEqual(report.metrics.filter(m => m.group === 'Server').map(m => m.key), ['median', 'rss'])
+assert.deepEqual(report.metrics.filter(m => m.group === 'Server').map(m => m.key), ['cpu', 'memory', 'median', 'rss'])
 for (const [key, study, measure] of [
   ['latency', 'linux', 'median'], ['cpu', 'linux', 'cpu'], ['memory', 'linux', 'rss'],
   ['median', 'ssr', 'median'], ['rss', 'ssr', 'rss']
@@ -151,9 +152,15 @@ try {
       assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
       assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
       assert.deepEqual(state.data.benchmarks.headline, headline)
+      const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
+      assert.ok(charts, 'Missing benchmark section')
+      assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
+      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), report.metrics.map(m => m.key))
+      assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),
+        report.metrics.flatMap(m => m.values.map(row => row.id)))
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
-      for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
-      assert.ok(document.includes('Lower median response time'))
+      for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
+      assert.match(charts, /lower median response time/i)
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
       assert.match(document, /<title>Vessel — [^<]+<\/title>/)
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))

@@ -78,6 +78,27 @@ function median(values) {
   const sorted=values.toSorted((a,b)=>a-b)
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2
 }
+async function checkCharts(tab,{metrics,frameworks,headline}) {
+  const section=tab.locator('#benchmarks')
+  assert.equal(await section.locator('a[download]').getAttribute('href'),'/benchmarks.json')
+  assert.equal(await section.locator('button,[role="button"],[role="tab"],[role="tablist"]').count(),0)
+  assert.equal(await section.locator('.lead .trial').getAttribute('data-metric'),'latency')
+  for(const [selector,reduction] of [['.lead',headline.reduction],
+    ['[data-metric="cpu"]',headline.cpuReduction],['[data-metric="memory"]',headline.memoryReduction]]) {
+    assert.ok((await section.locator(selector).innerText()).includes(reduction.toFixed(1)+'%'),selector)
+  }
+  const charts=section.locator('.trial:visible')
+  assert.equal(metrics.length,13)
+  assert.deepEqual(await charts.evaluateAll(rows=>rows.map(row=>row.dataset.metric)),metrics.map(m=>m.key))
+  const values=metrics.flatMap(m=>m.values.map(({value})=>format(value,m.precision)+' '+m.unit))
+  const versions=metrics.flatMap(m=>m.values.map(({id})=>'v'+frameworks[id].version))
+  const codes=await charts.locator('.result code:visible').allTextContents()
+  assert.deepEqual(codes.map(s=>s.trim().replace(/\s+/g,' ')),values)
+  assert.deepEqual(await charts.locator('.result small:visible').allTextContents(),versions)
+  const colors=await charts.locator('.result:not([data-series="vessel"]) b').evaluateAll(
+    bars=>bars.map(b=>getComputedStyle(b).backgroundColor))
+  assert.deepEqual(new Set(colors),new Set(['rgb(149, 135, 144)']))
+}
 // Compare the same round across servers before taking the median. A ratio
 // of two medians can give a different answer.
 async function readEveryPair(tab,engine,studies) {
@@ -172,30 +193,7 @@ async function site(engine) {
     await tab.keyboard.press('Escape')
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
-    assert.equal(await tab.locator('#benchmarks a[download]').getAttribute('href'),'/benchmarks.json')
-    assert.equal(await tab.locator('#benchmarks .method button').count(),0)
-    const charts=async (group,selected='latency')=>{
-      assert.equal(await tab.locator('.lead .trial').getAttribute('data-metric'),selected)
-      const rows=trials.metrics.filter(row=>row.key===selected||row.group===group)
-      const values=rows.flatMap(row=>row.values.map(({value})=>format(value,row.precision)+' '+row.unit))
-      assert.deepEqual(await tab.locator('.trial .result code').allTextContents(),values,group)
-      const versions=rows.flatMap(row=>row.values.map(({id})=>'v'+trials.frameworks[id].version))
-      assert.deepEqual(await tab.locator('.trial .result small').allTextContents(),versions,group)
-      const colors=await tab.locator('.result:not([data-series="vessel"]) b').evaluateAll(
-        bars=>bars.map(b=>getComputedStyle(b).backgroundColor))
-      assert.equal(new Set(colors).size,1)
-    }
-    await charts('Server')
-    for(const [key,label] of [['cpu','Less CPU'],['memory','Less server memory'],['latency','Lower median']]) {
-      const button=tab.locator('.highlights button').filter({hasText:label})
-      await button.click()
-      assert.equal(await button.getAttribute('aria-pressed'),'true')
-      await charts('Server',key)
-    }
-    for (const group of ['Browser','Development','Server']) {
-      await tab.locator('#benchmarks').getByRole('button',{name:group,exact:true}).click()
-      await charts(group)
-    }
+    await checkCharts(tab,trials)
     await tab.getByRole('link',{name:'Read the docs'}).click()
     await tab.waitForURL(server.url+'/docs')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
@@ -271,6 +269,7 @@ async function site(engine) {
     for (const width of [390,320]) {
       await tab.setViewportSize({width,height:844})
       await clean('/ · '+width)
+      await checkCharts(tab,trials)
       if(width===390) await shot('guide-mobile')
       await tab.locator('#navToggle').click()
       await tab.locator('#phoneNav a[href="/docs"]').click()
@@ -304,6 +303,7 @@ async function site(engine) {
       const r=await plain.goto(server.url+'/'+path)
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
+      if(path==='') await checkCharts(plain,trials)
       assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path)
     }
     assert.equal((await plain.goto(server.url+'/unknown')).status(),404)

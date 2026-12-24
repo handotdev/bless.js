@@ -424,71 +424,25 @@
 .trials .lead:before {
   background: linear-gradient(90deg, #210e17ae, #210e1728 32%, transparent 39%, #210e17ec 55%, #210e17f5);
 }
-.river .highlights p {
-  margin-bottom: 16px;
-}
-.highlights button {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 2.7em 1fr auto;
-  gap: 0.32em;
-  align-items: center;
-  min-height: 76px;
-  padding: 0 0.25em;
-  font: 550 clamp(34px, 4.2vw, 52px)/1 Sora;
-  text-align: left;
-  border-left: 3px solid transparent;
-}
-.highlights button + button {
-  border-top: 1px solid #ffced02e;
-}
-.highlights button:hover {
-  background: #ffced012;
-}
-.highlights button[aria-pressed=true] {
-  border-left-color: #ff94a0;
-  background: linear-gradient(90deg, #f656733b, #f656730c);
-}
-.highlights strong {
-  font-weight: inherit;
+.trials .multiplier {
+  display: block;
+  margin: 0 0 14px -0.04em;
   color: #ff9ca9;
+  font: 550 clamp(54px, 6.5vw, 84px)/1 Sora;
   letter-spacing: -0.075em;
 }
-.highlights span {
-  font: 530 16px/1.25 Inter;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-.highlights svg {
-  color: #ff9ca9;
-  opacity: 0.55;
-}
-.highlights button:is(:hover, [aria-pressed=true]) svg {
-  opacity: 1;
-}
-.river .benchmarkGroups {
+.river .benchmarkGroup {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 0 clamp(16px,3vw,32px);
   margin: 32px 0;
-  border-bottom: 1px solid var(--rv-rule);
-}
-.river .benchmarkGroups button,
-.river .benchmarkGroups a {
   padding: 12px 0;
   font: 520 15px/22px Inter;
   letter-spacing: -0.02em;
   color: var(--rv-body);
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid var(--rv-rule);
 }
-.river .benchmarkGroups button[aria-pressed=true],
-.river .benchmarkGroups button:hover {
-  color: var(--rv-accent);
-  border-color: currentColor;
-}
-.river .benchmarkGroups a {
-  margin-left: auto;
+.river .benchmarkGroup a {
   color: var(--rv-accent);
   text-underline-offset: 4px;
 }
@@ -535,6 +489,10 @@
 }
 .trials .result code {
   text-align: right;
+}
+.trials .result abbr {
+  font-family: monospace;
+  text-decoration: none;
 }
 .river .method {
   display: flex;
@@ -781,7 +739,7 @@ html:has(.arriving) {
     grid-template-columns: 1fr;
   }
   .trials .lead {
-    grid-template-columns: 46fr 54fr;
+    grid-template-columns: 40fr 60fr;
   }
   .river #benchmarks h2 > span {
     text-wrap: balance;
@@ -830,13 +788,6 @@ html:has(.arriving) {
   .trials .lead {
     grid-template-columns: 100%;
     gap: 30px;
-  }
-  .highlights button {
-    font-size: clamp(30px, 10vw, 46px);
-    min-height: 68px;
-  }
-  .highlights span {
-    font-size: 15px;
   }
   .trials .lead:before {
     background: linear-gradient(#210e1788, #210e1766 38%, #210e17f5 65%);
@@ -926,16 +877,9 @@ html:has(.arriving) {
     font-size: 20px;
     line-height: 1.35;
   }
-  .river .benchmarkGroups {
+  .river .benchmarkGroup {
     margin: 22px 0;
-    gap: 0 16px;
-  }
-  .river .benchmarkGroups button,
-  .river .benchmarkGroups a {
     font-size: 14px;
-  }
-  .river .benchmarkGroups a {
-    margin-left: 0;
   }
   .river .afterglow {
     margin-top: -22px;
@@ -977,6 +921,7 @@ html:has(.arriving) {
   .river .signals .ship-card {
     padding: 16px 20px;
   }
+  .trials .trial p,
   .trials .lead :is(h3, p) {
     text-wrap: balance;
   }
