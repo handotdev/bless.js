@@ -10,7 +10,7 @@
 
 Use these builds with trusted applications and controlled ingress. Public Internet exposure has not been validated. The listener implements a bounded HTTP/1.1 subset. Terminate TLS upstream. The package compiler supports [specific built-ins and npm fixtures](../BUNDLING.md#built-in-imports-in-020-alpha2). The public site, registry publishing and any hosted adapters have separate release processes.
 
-[Operator guide](OPERATIONS.md) · [Supported features](../COMPATIBILITY.md) · [Installer](packages/create-vessel-0.2.0-alpha.2.tgz) · [Release inventory](release.json) · [Test records](evidence/)
+[Results and limits](RESULTS.md) · [Operator guide](OPERATIONS.md) · [Supported features](../COMPATIBILITY.md) · [Installer](packages/create-vessel-0.2.0-alpha.2.tgz) · [Release inventory](release.json) · [Test records](evidence/)
 
 ## Reproduce from a clean checkout
 
