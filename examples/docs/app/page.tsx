@@ -1,23 +1,21 @@
 import { useState, useEffect } from "react"
-import { Link, type LoadContext, type PageProps } from "blessjs"
+import { Link, type PageProps } from "blessjs"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
 import { Header, Starter, FooterLinks } from "./site"
 import { FieldGuide } from "./features"
-import { HeroArt, Lake, LiquidMark } from "./scenery"
+import { Lake, LiquidMark } from "./scenery"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 const shareTitle = "Bless — The fastest React framework"
 const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
 const shareImage = "https://blessjs.com/og.png"
 
-export async function load({ request }: LoadContext) {
+export async function load() {
   const { records } = await example()
-  const hero = new URL(request.url).searchParams.get("hero")
   return {
     records,
     metrics: trials.metrics,
-    hero: hero === "center" || hero === "stacked" ? hero : "left",
   }
 }
 export default function Home({ data }: PageProps<typeof load>) {
@@ -51,17 +49,14 @@ export default function Home({ data }: PageProps<typeof load>) {
       <meta name="twitter:description" content={shareDescription} />
       <meta name="twitter:image" content={shareImage} />
       <meta name="twitter:image:alt" content={shareTitle} />
-      <section id="home" className={data.hero + "Hero"}>
+      <section id="home" className="leftHero">
         <Header />
-        {data.hero === "center" ? <HeroArt paused={paused} /> : <LiquidMark paused={paused} />}
+        <LiquidMark paused={paused} />
         <div id="intro">
           <h1 id="content" tabIndex={-1}>
-            The fastest{data.hero === "stacked" ? " " : <br />}React framework
+            The fastest<br />React framework
           </h1>
-          <p>
-            Next.js-style file routing with an {data.hero === "center" && <br />}ultra-fast runtime written in
-            Blood.
-          </p>
+          <p>Next.js-style file routing with an ultra-fast runtime written in Blood.</p>
           <Starter id="heroStart" mode={mode} select={select} />
           <Link className="readDocs" href="/docs">
             Read the docs

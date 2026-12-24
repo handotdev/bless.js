@@ -5,7 +5,7 @@ import "./paper.css"
 
 // Match the saved theme before the browser paints the server-rendered page.
 const themeScript = `try {
-  const theme = new URLSearchParams(location.search).get("theme") ?? localStorage.getItem("bless-theme")
+  const theme = localStorage.getItem("bless-theme")
   document.documentElement.classList.toggle("night",theme !== "light")
 } catch { document.documentElement.classList.add("night") }`
 

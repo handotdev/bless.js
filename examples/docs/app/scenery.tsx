@@ -1,6 +1,5 @@
-import { useEffect, useRef, useContext, type ReactNode } from "react"
-import { Theme } from "./layout"
-import { createLiquid, createMark, iconWater, gulf } from "../lib/liquid"
+import { useEffect, useRef, type ReactNode } from "react"
+import { createMark, iconWater, gulf } from "../lib/liquid"
 
 // Each scene has its own clock. Suspend it outside the viewport and while the tab is hidden.
 function animate(
@@ -47,46 +46,6 @@ function animate(
     cancelAnimationFrame(request)
     document.removeEventListener("visibilitychange", refresh)
   }
-}
-
-export function HeroArt({ paused }: { paused: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const { dark } = useContext(Theme)
-  const renderer = useRef<ReturnType<typeof createLiquid> | null>(null)
-  const clock = useRef(1.55)
-  useEffect(() => {
-    const canvas = ref.current!
-    try {
-      renderer.current ??= createLiquid(canvas)
-    } catch {
-      canvas.hidden = true
-      return
-    }
-    const start = clock.current
-    return animate(canvas, paused, (t, resize) => {
-      const w = canvas.clientWidth,
-        h = canvas.clientHeight
-      if (resize) {
-        const factor = Math.min(devicePixelRatio || 1, 2, Math.max(1600, Math.min(2240, w)) / Math.max(w, h))
-        canvas.width = Math.round(w * factor)
-        canvas.height = Math.round(h * factor)
-      }
-      clock.current = start + t
-      renderer.current!(clock.current, dark ? 0 : 1, w, h, w <= 700)
-    })
-  }, [paused, dark])
-  return (
-    <>
-      {["dark", "light"].map((theme) => (
-        <picture key={theme} className={theme === "dark" ? "night-art" : "day-art"}>
-          <source media="(max-width:700px)" srcSet={"/art/phone-" + theme + ".webp"} />
-          <source media="(min-width:1681px)" srcSet={"/art/wide-" + theme + ".webp"} />
-          <img src={"/art/hero-" + theme + ".webp"} alt="" />
-        </picture>
-      ))}
-      <canvas ref={ref} id="living" aria-hidden="true" width="1440" height="794" />
-    </>
-  )
 }
 
 export function Hills({ paused }: { paused: boolean }) {

@@ -269,16 +269,6 @@ async function site(engine) {
       await tab.locator('header').getByRole('link',{name:'Bless home'}).click()
       await tab.waitForURL(server.url+'/')
     }
-    for (const [mode,theme] of [['center','light'],['stacked','dark']]) {
-      await tab.goto(server.url+'/?hero='+mode+'&theme='+theme)
-      await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
-      assert.equal(await tab.locator('#home').getAttribute('class'),mode+'Hero')
-      assert.equal(await tab.evaluate(()=>document.documentElement.classList.contains('night')),theme==='dark')
-      for (const width of [390,1440]) {
-        await tab.setViewportSize({width,height:900})
-        await clean('/?hero='+mode+' · '+width)
-      }
-    }
     assert.deepEqual(issues,[])
     const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:844}})
     for (const path of ['','docs','example',...sections,'listen']) {
