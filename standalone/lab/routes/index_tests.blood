@@ -1,0 +1,55 @@
+namespace bless
+
+test "ordered choice includes the first matching wildcard" {
+    let s = "x\tpage\t/[kind]/[item]/end\ny\tpage\t/a/[id]/[page]\nz\tpage\t/a/fixed/end\n"
+    for i in 0..24 {
+        s.push("r$i\tpage\t/r$i/[id]/end\n")
+    }
+    let .Some(routes) = parse_routes(s) else { assert false; return }
+    assert !routes.index.links.is_empty()
+    assert choose(routes, "/a/some/end") == "x"
+    assert choose(routes, "/a/fixed/end") == "z"
+    assert choose(routes, "/a/some/new") == "y"
+    assert choose(routes, "/r22/some/end") == "x"
+    assert choose(routes, "/r22/some/absent") == ""
+    assert choose(routes, "/missing") == ""
+}
+
+test "overlapping patterns preserve manifest priority" {
+    let s = ""
+    for i in 0..64 {
+        s.push("a$i\tpage\t/[locale]/sec$i/[doc]/home\n")
+        s.push("b$i\tpage\t/[locale]/sec$i/main/[id]\n")
+        s.push("c$i\tapi\t/api/[item]/sec$i\n")
+        if i == 29 { s.push("fallback\tpage\t/en/[section]/[doc]/home\n") }
+    }
+    let .Some(routes) = parse_routes(s) else { assert false; return }
+    let .Some(group) = routes.index.depth.get_view(5) else { assert false; return }
+    assert group.axis == 2
+    for i in 0..70 {
+        for lang in ["en", "de", "漢字"] {
+            for suffix in ["main/home", "main/x", "doc/home", "doc/next", "", "x", "x/y/z"] {
+                let target = "/$lang/sec$i/$suffix"
+                let path = pathname(target)
+                assert choose(routes, path) == ordered_choice(routes, path)
+            }
+            let url = "/api/$lang/sec$i"
+            assert choose(routes, url) == ordered_choice(routes, url)
+        }
+    }
+    assert choose(routes, "/en/sec29/v/home") == "a29"
+    assert choose(routes, "/en/sec30/v/home") == "fallback"
+    assert choose(routes, "/de/sec30/main/home") == "a30"
+    assert choose(routes, "/de/sec30/main/new") == "b30"
+}
+
+test "short manifests retain the ordinary scan" {
+    let s = ""
+    for i in 0..MIN_INDEX {
+        s.push("r$i\tpage\t/[user]/$i\n")
+        let .Some(routes) = parse_routes(s) else { assert false; return }
+        assert routes.index.links.is_empty() == (i + 1 < MIN_INDEX)
+        assert choose(routes, "/user/$i") == "r$i"
+        assert choose(routes, "/user/0") == "r0"
+    }
+}

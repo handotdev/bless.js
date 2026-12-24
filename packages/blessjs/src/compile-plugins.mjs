@@ -104,18 +104,22 @@ export function styles(root, browser) {
   return { name: 'bless-styles', setup(build) {
     build.onResolve({ filter: /^bless-style:/ }, args => ({ path: args.path.slice('bless-style:'.length), namespace: 'bless-style' }))
     build.onLoad({ filter: /.*/, namespace: 'bless-style' }, ({ path }) => ({
-      contents: sheet.get(path), loader: 'css', resolveDir: dirname(path), watchFiles: [path]
+      contents: sheet.get(path), loader: 'css', resolveDir: dirname(resolve(root,path)), watchFiles: [resolve(root,path)]
     }))
     build.onLoad({ filter: /\.module\.css$/, namespace: 'file' }, ({ path }) => {
       const { code, exports } = transformCSS({ filename: relative(root, path), code: readFileSync(path), cssModules: true })
       const names = {}
-      for (const [key, value] of Object.entries(exports)) {
+      // Lightning CSS does not promise a stable map order. Emit the same
+      // JS and content hashes across rebuilds and different install paths.
+      for (const key of Object.keys(exports).sort()) {
+        const value = exports[key]
         if (value.composes.some(item => item.type === 'dependency'))
           throw new Error('Cross-file CSS composition is unsupported. Import both CSS modules and combine the classes.')
         names[key] = [value.name, ...value.composes.map(item => item.name)].join(' ')
       }
-      if (browser) sheet.set(path, code)
-      const css = browser ? `import ${JSON.stringify('bless-style:' + path)};\n` : ''
+      const key = relative(root,path)
+      if (browser) sheet.set(key, code)
+      const css = browser ? `import ${JSON.stringify('bless-style:' + key)};\n` : ''
       return { loader: 'js', contents: css + `export default ${JSON.stringify(names)};`, resolveDir: dirname(path) }
     })
     if (!browser) build.onLoad({ filter: /\.css$/ }, () => ({ loader: 'empty', contents: '' }))

@@ -33,7 +33,9 @@ export function validateHTML(body, slug) {
   let expected = ""
   for (let i = 0; i < titles.length; i++) expected += "<li>" + titles[(index + i) % 12] + "</li>"
   check(list === expected, "wrong track order or incomplete list")
-  return serial[2]
+  // A regexp capture can retain its entire source document in V8. Keep
+  // only the verified ASCII UUID across the millions of freshness checks.
+  return Buffer.from(serial[2], "ascii").toString("ascii")
 }
 
 export function validate({ status, headers, body }, { engine, workload, slug, seen, cached }) {
@@ -71,7 +73,7 @@ export function validate({ status, headers, body }, { engine, workload, slug, se
   return serial
 }
 
-export function request(port, path, agent, timeout = 10000) {
+export function request(port, path, agent, timeout = 10000, options) {
   const start = performance.now()
   let first, headersAt, status, headers
   let bytes = 0, complete = false
@@ -79,7 +81,8 @@ export function request(port, path, agent, timeout = 10000) {
   return new Promise(resolve => {
     const req = http.request({
       host: "127.0.0.1", port, path, agent,
-      headers: { "accept-encoding": "identity" }
+      method: options?.method,
+      headers: { "accept-encoding": "identity", ...options?.headers }
     })
     const timer = setTimeout(() => {
       req.destroy(new Error("deadline exceeded"))
@@ -111,7 +114,7 @@ export function request(port, path, agent, timeout = 10000) {
       response.once("end", finish)
       response.once("error", finish)
     })
-    req.end()
+    req.end(options?.body)
   })
 }
 
@@ -138,7 +141,8 @@ export function timingStats(samples) {
   return Object.fromEntries([...values].map(([key, durations]) => [key, stats(durations)]))
 }
 
-export async function trial({ engine, port, workload, concurrency, count, warmup, seen, snapshot, timeout }) {
+export async function trial({ engine, port, workload, concurrency, count, warmup, seen, snapshot, timeout,
+  path: fixedPath, verify = validate }) {
   const agent = new http.Agent({ keepAlive: true, maxSockets: concurrency, maxFreeSockets: concurrency })
   // Fresh prefix also avoids reusing Next's disk cache when rerunning against a warm build.
   const prefix = randomUUID().slice(0, 12)
@@ -148,7 +152,7 @@ export async function trial({ engine, port, workload, concurrency, count, warmup
       workload === "hit" ? prefix + "-000000" : "blue-hour"
     const path = workload === "static" ? "/poster.svg" : workload === "wave" ? "/wave.svg" : workload === "json" ? "/api/pulse" :
       (workload === "ssr" ? "/records/" : "/archive/") + slug
-    const result = await request(port, path, agent, timeout)
+    const result = await request(port, fixedPath ?? path, agent, timeout)
     if (index >= warmup && result.headers && !exampleHeaders) {
       const allowed = ["x-bless-engine", "x-powered-by", "cache-control", "x-bless-cache",
         "content-type", "content-encoding", "server-timing", "connection", "transfer-encoding"]
@@ -158,7 +162,7 @@ export async function trial({ engine, port, workload, concurrency, count, warmup
     let serial
     try {
       if (!error) {
-        serial = validate(result, { engine, workload, slug, seen, cached })
+        serial = verify(result, { engine, workload, slug, seen, cached })
         if (workload === "hit") cached ||= serial
         check(result.ttfb > 0 && result.ttfb <= result.total, "invalid first-byte timing")
       }

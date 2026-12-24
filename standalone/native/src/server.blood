@@ -1,0 +1,188 @@
+namespace bless
+
+// Token 0 accepts connections, 1 drains the completion queue. Browser
+// connections receive monotonically increasing tokens starting at 2.
+priv struct Server {
+    clients: Map<u64, Connection>,
+    serial: u64 = 2,
+    stop_after: u64 = 0,
+}
+
+priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
+        needs { std.sys.Net, std.sys.Poll, Embedded } {
+    for _ in 0..64 {
+        let .Some(peer) = (try std.sys.Net.accept_nonblocking(listener)).ok() else { break }
+        if server.clients.len() >= CLIENT_LIMIT {
+            std.sys.Net.send(peer, "HTTP/1.1 503 Service Unavailable\r\nX-Bless-Engine: standalone\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") ?? ()
+            std.sys.Net.close_quiet(move peer)
+        } else {
+            let key = server.serial
+            server.serial += 1
+            let c = Connection { key: key, browser: std.os.into_raw(move peer), deadline: now + DEADLINE }
+            if (try arm(mut p, mut c)).is_ok() {
+                server.clients.insert(key, move c)
+            } else {
+                end_client(mut p, mut c)
+            }
+        }
+    }
+}
+
+priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, ev: std.sys.PollEvent, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Clock, Embedded } {
+    let key = ev.token.raw
+    let .Some(c) = server.clients.remove(key) else { return }
+    if handle_event(mut runtime, mut c, ev, now) && (try arm(mut p, mut c)).is_ok() {
+        server.clients.insert(key, move c)
+    } else {
+        end_client(mut p, mut c)
+    }
+}
+
+priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
+        needs { std.sys.Poll, std.sys.Net, Embedded } {
+    let expired: Vec<u64> = []
+    for key in server.clients.keys_view() {
+        if server.clients.get_view(key) is .Some(c) {
+            if shutdown || now >= c.deadline || (server.stop_after > 0 && c.phase == REQUEST) {
+                expired.push(key)
+            }
+        }
+    }
+    for key in expired {
+        if server.clients.remove(key) is .Some(c) {
+            if !shutdown && now >= c.deadline { timeout(mut c) }
+            end_client(mut p, mut c)
+        }
+    }
+}
+
+priv fn completions(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Clock, Embedded } {
+    for _ in 0..128 {
+        let key = Embedded.pick()
+        if key == 0 { break }
+        if server.clients.remove(key) is .Some(c) {
+            if accept_reply(mut c, now) && advance(mut runtime, mut c) && (try arm(mut p, mut c)).is_ok() {
+                server.clients.insert(key, move c)
+            } else {
+                end_client(mut p, mut c)
+            }
+        }
+        Embedded.release()
+    }
+}
+
+priv fn run(mut runtime: Runtime, listener: std.os.Fd, ready: i32, mut p: std.sys.Poller, watcher: std.sys.SignalWatcher)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Signals, std.sys.Stdio, Embedded }
+        fails { std.sys.IoError } {
+    let server = Server { clients: Map.new() }
+    defer sweep(mut server, mut p, 0, true)
+    let next_check: u64 = 0
+    let events = Vec.with_capacity(std.sys.Poll.batch_capacity())
+    std.sys.Poll.register_fd(mut p, listener.borrow(), std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
+    std.sys.Poll.register(mut p, ready, std.sys.Token { raw: 1 }, std.sys.Interest.of(.Readable))?
+    let port = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.write_out("READY $port\n")?
+    while true {
+        let _ = std.sys.Poll.wait(mut p, mut events, .Some(100000000))?
+        let now = std.sys.Clock.now()
+        if now >= next_check {
+            next_check = now + 100000000
+            if !runtime.draining && std.sys.Signals.try_recv(watcher)?.is_some() {
+                std.sys.Poll.deregister_fd(mut p, listener.borrow())?
+                runtime.draining = true
+                server.stop_after = now + 2000000000
+            }
+            sweep(mut server, mut p, now, false)
+        }
+        if runtime.draining && (server.clients.len() == 0 || now >= server.stop_after) { break }
+        for ev in events {
+            if ev.token.raw == 0 {
+                if !runtime.draining { accept_ready(mut server, mut p, listener, now) }
+            } else if ev.token.raw == 1 {
+                completions(mut runtime, mut server, mut p, now)
+            } else {
+                dispatch_event(mut runtime, mut server, mut p, ev, now)
+            }
+        }
+    }
+}
+
+priv fn serve(port: u16, host: str, workers: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, Embedded }
+        fails { std.sys.IoError } {
+    std.sys.Process.ignore_sigpipe()
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer std.sys.Signals.close(move signals) ?? ()
+    let runtime = Runtime { routes: load_routes()?, workers: workers }
+    let addr = if host == "0.0.0.0" { std.sys.SocketAddr.unspecified(port) } else { std.sys.SocketAddr.localhost(port) }
+    let listener = std.sys.Net.listen(addr, std.sys.ListenOptions { backlog: 256 })?
+    defer std.sys.Net.close_quiet(move listener)
+    std.sys.Net.set_nonblocking(listener, true)?
+    let p = std.sys.Poll.open()?
+    defer std.sys.Poll.close(mut p) ?? ()
+    let ready = Embedded.start(workers)
+    if ready < 0 { fail std.sys.io(.Invalid, "embedded application failed to start") }
+    defer Embedded.stop()
+    run(mut runtime, listener, ready, mut p, signals)?
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc, Embedded } {
+        if Embedded.open() != 0 { return 1 }
+        defer Embedded.close()
+        let argv = std.os.args()
+        let port = std.sys.Env.var("PORT") ?? "3000"
+        let count = std.sys.Env.var("BLESS_WORKERS") ?? "1"
+        let host = "127.0.0.1"
+        let i: u64 = 0
+        while i < argv.len() {
+            let arg = argv[i].clone()
+            if arg == "--help" || arg == "-h" {
+                std.sys.Stdio.write_out("Bless standalone\nUsage: ./app [--host 127.0.0.1|0.0.0.0] [--port PORT] [--workers 1..16]\nDefault port is PORT or 3000. Use port 0 to choose a free port.\nOne JS worker by default. Each extra worker has independent module state.\n--version   --inspect   --licenses   --help\n") ?? ()
+                return 0
+            }
+            if arg == "--version" || arg == "-v" {
+                std.sys.Stdio.write_out("Bless standalone 0.1.0-alpha.1 / Blood 0.0.19 / QuickJS-NG 0.18.0\n") ?? ()
+                return 0
+            }
+            if arg == "--inspect" || arg == "--licenses" {
+                if Embedded.print(if arg == "--inspect" { 3 } else { 2 }) != 0 { return 1 }
+                return 0
+            }
+            i += 1
+            if i >= argv.len() {
+                std.sys.Stdio.eprintln("Missing value or unknown option. Run with --help.")
+                return 2
+            }
+            if arg == "--port" || arg == "-p" { port = argv[i].clone() }
+            else if arg == "--host" { host = argv[i].clone() }
+            else if arg == "--workers" { count = argv[i].clone() }
+            else {
+                std.sys.Stdio.eprintln("Unknown option. Run with --help.")
+                return 2
+            }
+            i += 1
+        }
+        let n = std.num.parse_u64(port) ?? 65536
+        let workers = std.num.parse_u64(count) ?? 0
+        if workers < 1 || workers > 16 {
+            std.sys.Stdio.eprintln("Use --workers 1 through 16.")
+            return 2
+        }
+        if n > 65535 || (host != "127.0.0.1" && host != "0.0.0.0") {
+            std.sys.Stdio.eprintln("Use --port 0 through 65535 and --host 127.0.0.1 or 0.0.0.0.")
+            return 2
+        }
+        try {
+            serve(n.to_u16(), host, workers)?
+            0
+        } catch {
+            err => {
+                std.sys.Stdio.eprintln("Blood could not serve $host:$n (${err.kind}). Check the port and the standalone build.")
+                1
+            },
+        }
+    }
+}

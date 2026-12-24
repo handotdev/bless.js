@@ -1,6 +1,8 @@
 # What passed, what changed and what remains
 
-Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Try it](START-HERE.md) · [Performance](BENCHMARKS.md) · [Operating limits](ARCHITECTURE.md#operating-boundary)
+For the current Vessel alpha, see [one-file verification](standalone/vessel/VERIFICATION.md).
+
+Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Original guide](ALPHA-README.md) · [Performance](BENCHMARKS.md) · [Operating limits](ARCHITECTURE.md#operating-boundary)
 
 **Recommended for local prototypes on the two tested arm64 targets.** The packages run without a global Bless command or a Blood compiler. The guide, record shop and generated app use the same public API. Keep the native listener behind a trusted boundary. Browser coverage, an HTTPS rehearsal and the limits of the measurements are below.
 
@@ -22,7 +24,7 @@ The first includes the smoke test, audits the archived timings and writes its re
 
 Verification runs Chrome and both macOS adapters live. It checks archived Linux, Docker, Firefox, WebKit, empty-cache and performance evidence without pulling images, downloading browsers or retiming the benchmark. To repeat those environments, see [additional checks](#additional-checks). The source archive exercise requires a local Git checkout.
 
-**After editing the guides** · Run `node tools/readme.mjs --cold` after changing the README and `node tools/tour.mjs` after changing the walkthrough. These commands replace the corresponding recorded evidence. The first uses a fresh npm cache and downloads locked dependencies. The offline suite checks the saved inputs against the current files, repeats the README and its [type error exercise](README.md#ask-bless-what-happened) on installed packages, and compares the numbers with the archived HTTP and browser measurements.
+**After editing the guides** · Run `node tools/readme.mjs --cold` after changing the README and `node tools/tour.mjs` after changing the walkthrough. These commands replace the corresponding recorded evidence. The first uses a fresh npm cache and downloads locked dependencies. The offline suite checks the saved inputs against the current files, repeats the README and its [type error exercise](ALPHA-README.md#ask-bless-what-happened) on installed packages, and compares the numbers with the archived HTTP and browser measurements.
 
 ## Exact distributions
 
@@ -72,7 +74,7 @@ A [separate diagnostic run](evidence/soak/README.md#did-the-renderer-pause) meas
 
 The [independent first-use reviewer](evidence/review/first-use.md) built a walking-trail planner from just a README and local packages. That exposed a missing icon, unclear edit order and the need for `npm run --silent explain` when piping JSON. The revised instructions run in a [literal npm rehearsal](tools/readme.mjs). The [first interrupt](evidence/clean/readme-first-attempt.json) exposed a failed dev poll. The repaired shutdown passed [five repeats](evidence/clean/readme-repeat.json). Those are historical rehearsals. Timings count scripted steps without human typing. A full document navigation can cancel the previous page’s outstanding change poll. [Release verification](tools/check-release.mjs) accepts only a Chrome cancellation of `/_bless/dev` and rejects any failed HTTP status on that endpoint.
 
-The [GitHub README](README.md) now starts with just the generator. Both rehearsals used a fresh HOME and a directory with spaces. The [empty-cache run](evidence/clean/readme-cold.json) took 1,663 ms to create the app and 3,720 ms from the first command to two button clicks. The [offline run](evidence/clean/readme.json) took 1,281 and 3,285 ms respectively. These are single scripted observations. The cold run allowed npm downloads only while creating the app. To repeat it without replacing the saved report, run `BLESS_EVIDENCE_ROOT="$PWD/.work/first-use" node tools/readme.mjs --cold`.
+The [GitHub README](ALPHA-README.md) now starts with just the generator. Both rehearsals used a fresh HOME and a directory with spaces. The [empty-cache run](evidence/clean/readme-cold.json) took 1,663 ms to create the app and 3,720 ms from the first command to two button clicks. The [offline run](evidence/clean/readme.json) took 1,281 and 3,285 ms respectively. These are single scripted observations. The cold run allowed npm downloads only while creating the app. To repeat it without replacing the saved report, run `BLESS_EVIDENCE_ROOT="$PWD/.work/first-use" node tools/readme.mjs --cold`.
 
 Both runs kept the two stars through a greeting edit, pasted the SQLite page, reversed a query, restored the filter with Back, matched three lines of `bless explain` output to the README, added a dynamic page and an API, checked the types and built the app. Chrome rendered both matching records with JavaScript off in production. All three records were in the public snapshot. The two cancelled development polls in each report occurred on document navigation. The [shop walkthrough](evidence/clean/tour.json) also ran the guide in parallel, saved Blue Hour, restored its list and search on Back, then saw the public miss change to a cookie bypass.
 

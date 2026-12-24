@@ -1,0 +1,8 @@
+// Static response fields are fixed at load time. Connection-specific
+// framing is still emitted in direct(), including HEAD and close.
+priv fn asset_header(media: str, cache: str, item: u64, vary: bool, encoded: bool) -> str needs { Embedded } {
+    let variation = if vary { "Vary: Accept-Encoding\r\n" } else { "" }
+    let coding = if encoded { "Content-Encoding: gzip\r\n" } else { "" }
+    let n = Embedded.size(item)
+    "HTTP/1.1 200 OK\r\nX-Bless-Engine: standalone\r\nX-Content-Type-Options: nosniff\r\nContent-Type: $media\r\nCache-Control: $cache\r\n${variation}${coding}Content-Length: $n\r\n"
+}

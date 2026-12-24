@@ -3,6 +3,7 @@ node_modules/
 .DS_Store
 .work/
 .bless/
+.vessel/
 .turbo/
 .next/
 *.log
@@ -15,3 +16,9 @@ node_modules/
 packages/blessjs/bin/bless-*-*
 packages/create-bless/runtime/
 packages/blessjs/bin/notices/
+packages/blessjs/bin/standalone/
+standalone/artifacts/
+# Per-request traces live beside the local results and can exceed 1 GB.
+standalone/evidence/bench/*/samples/
+standalone/evidence/vessel/retention/*/blocks/
+examples/*/dist/

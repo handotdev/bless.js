@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" role="img" aria-labelledby="title desc">
+<title id="title">Vessel build times on macOS</title>
+<desc id="desc">Each panel covers one build step. Each pair shows one round, npm on the left and the CLI called directly on the right. Solid color is the time Vessel reports. The pale cap covers all other elapsed time in that command.</desc>
+<rect width="1120" height="700" rx="16" fill="#fbf9f7"/>
+<g font-family="system-ui, sans-serif" font-size="13" fill="#251f1c">
+<text x="28" y="41" font-size="22" font-weight="660">Where build time goes</text>
+<text x="28" y="69" font-size="15" fill="#605654">100 pages  /  milliseconds per command</text>
+<rect x="541" y="29" width="16" height="16" rx="3" fill="#900122"/><text x="565" y="42">npm (left)</text>
+<rect x="680" y="29" width="16" height="16" rx="3" fill="#116663"/><text x="704" y="42">Direct (right)</text>
+<rect x="825" y="29" width="16" height="16" rx="3" fill="#c8bfba"/><text x="849" y="42">Outside reported build time</text>
+<text x="541" y="69" fill="#605654">The full bar is wall time. Each pair is one round in chronological order.</text>
+<text x="34" y="119" font-size="17" font-weight="610">Clean</text>
+<rect x="83" y="143" width="459" height="173" fill="white"/>
+<path d="M83 316h459" stroke="#e4dcd6"/><text x="73" y="320" text-anchor="end" fill="#605654">0</text>
+<path d="M83 229.5h459" stroke="#e4dcd6"/><text x="73" y="233.5" text-anchor="end" fill="#605654">2,250</text>
+<path d="M83 143h459" stroke="#e4dcd6"/><text x="73" y="147" text-anchor="end" fill="#605654">4,500</text>
+<text x="102.125" y="337" text-anchor="middle" fill="#605654">1</text>
+<rect x="88.355" y="232.00022637111113" width="12.6225" height="83.99977362888887" fill="#c8bfba"><title>Round 1 · npm · 2,185 ms total</title></rect>
+<rect x="88.355" y="272.2117777777778" width="12.6225" height="43.788222222222224" fill="#900122"><title>Round 1 · npm · 1,139 ms reported</title></rect>
+<rect x="103.2725" y="277.83460955333334" width="12.6225" height="38.16539044666666" fill="#c8bfba"><title>Round 1 · direct · 993 ms total</title></rect>
+<rect x="103.2725" y="281.8997777777778" width="12.6225" height="34.10022222222222" fill="#116663"><title>Round 1 · direct · 887 ms reported</title></rect>
+<text x="140.375" y="337" text-anchor="middle" fill="#605654">2</text>
+<rect x="126.605" y="273.3455813333333" width="12.6225" height="42.65441866666667" fill="#c8bfba"><title>Round 2 · npm · 1,110 ms total</title></rect>
+<rect x="126.605" y="284.55244444444446" width="12.6225" height="31.447555555555557" fill="#900122"><title>Round 2 · npm · 818 ms reported</title></rect>
+<rect x="141.5225" y="280.7072776288889" width="12.6225" height="35.29272237111111" fill="#c8bfba"><title>Round 2 · direct · 918 ms total</title></rect>
+<rect x="141.5225" y="284.5908888888889" width="12.6225" height="31.40911111111111" fill="#116663"><title>Round 2 · direct · 817 ms reported</title></rect>
+<text x="178.625" y="337" text-anchor="middle" fill="#605654">3</text>
+<rect x="164.855" y="272.8356526844444" width="12.6225" height="43.16434731555556" fill="#c8bfba"><title>Round 3 · npm · 1,123 ms total</title></rect>
+<rect x="164.855" y="281.1308888888889" width="12.6225" height="34.86911111111111" fill="#900122"><title>Round 3 · npm · 907 ms reported</title></rect>
+<rect x="179.7725" y="281.7986592777778" width="12.6225" height="34.20134072222222" fill="#c8bfba"><title>Round 3 · direct · 890 ms total</title></rect>
+<rect x="179.7725" y="286.0133333333333" width="12.6225" height="29.986666666666668" fill="#116663"><title>Round 3 · direct · 780 ms reported</title></rect>
+<text x="216.875" y="337" text-anchor="middle" fill="#605654">4</text>
+<rect x="203.105" y="209.70048177555557" width="12.6225" height="106.29951822444443" fill="#c8bfba"><title>Round 4 · npm · 2,765 ms total</title></rect>
+<rect x="203.105" y="217.8897777777778" width="12.6225" height="98.11022222222222" fill="#900122"><title>Round 4 · npm · 2,552 ms reported</title></rect>
+<rect x="218.0225" y="278.29836642444445" width="12.6225" height="37.701633575555555" fill="#c8bfba"><title>Round 4 · direct · 981 ms total</title></rect>
+<rect x="218.0225" y="282.3611111111111" width="12.6225" height="33.63888888888889" fill="#116663"><title>Round 4 · direct · 875 ms reported</title></rect>
+<text x="255.125" y="337" text-anchor="middle" fill="#605654">5</text>
+<rect x="241.355" y="274.1577875" width="12.6225" height="41.842212499999995" fill="#c8bfba"><title>Round 5 · npm · 1,088 ms total</title></rect>
+<rect x="241.355" y="282.63022222222224" width="12.6225" height="33.36977777777778" fill="#900122"><title>Round 5 · npm · 868 ms reported</title></rect>
+<rect x="256.2725" y="280.81970033333334" width="12.6225" height="35.18029966666666" fill="#c8bfba"><title>Round 5 · direct · 915 ms total</title></rect>
+<rect x="256.2725" y="284.9368888888889" width="12.6225" height="31.06311111111111" fill="#116663"><title>Round 5 · direct · 808 ms reported</title></rect>
+<text x="293.375" y="337" text-anchor="middle" fill="#605654">6</text>
+<rect x="279.605" y="273.4267936844444" width="12.6225" height="42.57320631555556" fill="#c8bfba"><title>Round 6 · npm · 1,107 ms total</title></rect>
+<rect x="279.605" y="281.9766666666667" width="12.6225" height="34.02333333333333" fill="#900122"><title>Round 6 · npm · 885 ms reported</title></rect>
+<rect x="294.5225" y="280.65738942666667" width="12.6225" height="35.34261057333333" fill="#c8bfba"><title>Round 6 · direct · 919 ms total</title></rect>
+<rect x="294.5225" y="284.66777777777776" width="12.6225" height="31.33222222222222" fill="#116663"><title>Round 6 · direct · 815 ms reported</title></rect>
+<text x="331.625" y="337" text-anchor="middle" fill="#605654">7</text>
+<rect x="317.855" y="274.63429985333335" width="12.6225" height="41.36570014666667" fill="#c8bfba"><title>Round 7 · npm · 1,076 ms total</title></rect>
+<rect x="317.855" y="283.0531111111111" width="12.6225" height="32.946888888888886" fill="#900122"><title>Round 7 · npm · 857 ms reported</title></rect>
+<rect x="332.7725" y="277.8919540555556" width="12.6225" height="38.10804594444444" fill="#c8bfba"><title>Round 7 · direct · 991 ms total</title></rect>
+<rect x="332.7725" y="282.1688888888889" width="12.6225" height="33.83111111111111" fill="#116663"><title>Round 7 · direct · 880 ms reported</title></rect>
+<text x="369.875" y="337" text-anchor="middle" fill="#605654">8</text>
+<rect x="356.105" y="274.2324050911111" width="12.6225" height="41.76759490888888" fill="#c8bfba"><title>Round 8 · npm · 1,086 ms total</title></rect>
+<rect x="356.105" y="282.6686666666667" width="12.6225" height="33.33133333333333" fill="#900122"><title>Round 8 · npm · 867 ms reported</title></rect>
+<rect x="371.0225" y="280.1397126844445" width="12.6225" height="35.86028731555555" fill="#c8bfba"><title>Round 8 · direct · 933 ms total</title></rect>
+<rect x="371.0225" y="284.0911111111111" width="12.6225" height="31.90888888888889" fill="#116663"><title>Round 8 · direct · 830 ms reported</title></rect>
+<text x="408.125" y="337" text-anchor="middle" fill="#605654">9</text>
+<rect x="394.355" y="274.96334431555556" width="12.6225" height="41.03665568444445" fill="#c8bfba"><title>Round 9 · npm · 1,067 ms total</title></rect>
+<rect x="394.355" y="283.0531111111111" width="12.6225" height="32.946888888888886" fill="#900122"><title>Round 9 · npm · 857 ms reported</title></rect>
+<rect x="409.2725" y="281.1237220755556" width="12.6225" height="34.876277924444445" fill="#c8bfba"><title>Round 9 · direct · 907 ms total</title></rect>
+<rect x="409.2725" y="284.9753333333333" width="12.6225" height="31.02466666666667" fill="#116663"><title>Round 9 · direct · 807 ms reported</title></rect>
+<text x="446.375" y="337" text-anchor="middle" fill="#605654">10</text>
+<rect x="432.605" y="275.33305646444444" width="12.6225" height="40.66694353555556" fill="#c8bfba"><title>Round 10 · npm · 1,058 ms total</title></rect>
+<rect x="432.605" y="283.476" width="12.6225" height="32.524" fill="#900122"><title>Round 10 · npm · 846 ms reported</title></rect>
+<rect x="447.5225" y="275.64536490666666" width="12.6225" height="40.354635093333336" fill="#c8bfba"><title>Round 10 · direct · 1,050 ms total</title></rect>
+<rect x="447.5225" y="279.5162222222222" width="12.6225" height="36.483777777777775" fill="#116663"><title>Round 10 · direct · 949 ms reported</title></rect>
+<text x="484.625" y="337" text-anchor="middle" fill="#605654">11</text>
+<rect x="470.855" y="275.1277554422222" width="12.6225" height="40.872244557777776" fill="#c8bfba"><title>Round 11 · npm · 1,063 ms total</title></rect>
+<rect x="470.855" y="283.2068888888889" width="12.6225" height="32.79311111111111" fill="#900122"><title>Round 11 · npm · 853 ms reported</title></rect>
+<rect x="485.7725" y="280.92255037111113" width="12.6225" height="35.07744962888889" fill="#c8bfba"><title>Round 11 · direct · 912 ms total</title></rect>
+<rect x="485.7725" y="284.82155555555556" width="12.6225" height="31.178444444444445" fill="#116663"><title>Round 11 · direct · 811 ms reported</title></rect>
+<text x="522.875" y="337" text-anchor="middle" fill="#605654">12</text>
+<rect x="509.105" y="188.02317772444445" width="12.6225" height="127.97682227555555" fill="#c8bfba"><title>Round 12 · npm · 3,329 ms total</title></rect>
+<rect x="509.105" y="198.014" width="12.6225" height="117.986" fill="#900122"><title>Round 12 · npm · 3,069 ms reported</title></rect>
+<rect x="524.0225" y="157.2358143888889" width="12.6225" height="158.7641856111111" fill="#c8bfba"><title>Round 12 · direct · 4,130 ms total</title></rect>
+<rect x="524.0225" y="161.03044444444444" width="12.6225" height="154.96955555555556" fill="#116663"><title>Round 12 · direct · 4,031 ms reported</title></rect>
+<text x="577" y="119" font-size="17" font-weight="610">Unchanged</text>
+<rect x="626" y="143" width="459" height="173" fill="white"/>
+<path d="M626 316h459" stroke="#e4dcd6"/><text x="616" y="320" text-anchor="end" fill="#605654">0</text>
+<path d="M626 229.5h459" stroke="#e4dcd6"/><text x="616" y="233.5" text-anchor="end" fill="#605654">2,250</text>
+<path d="M626 143h459" stroke="#e4dcd6"/><text x="616" y="147" text-anchor="end" fill="#605654">4,500</text>
+<text x="645.125" y="337" text-anchor="middle" fill="#605654">1</text>
+<rect x="631.355" y="274.44916601777777" width="12.6225" height="41.55083398222222" fill="#c8bfba"><title>Round 1 · npm · 1,081 ms total</title></rect>
+<rect x="631.355" y="285.35977777777777" width="12.6225" height="30.64022222222222" fill="#900122"><title>Round 1 · npm · 797 ms reported</title></rect>
+<rect x="646.2725" y="283.2485692022222" width="12.6225" height="32.75143079777778" fill="#c8bfba"><title>Round 1 · direct · 852 ms total</title></rect>
+<rect x="646.2725" y="287.47422222222224" width="12.6225" height="28.52577777777778" fill="#116663"><title>Round 1 · direct · 742 ms reported</title></rect>
+<text x="683.375" y="337" text-anchor="middle" fill="#605654">2</text>
+<rect x="669.605" y="281.21088870222223" width="12.6225" height="34.78911129777778" fill="#c8bfba"><title>Round 2 · npm · 905 ms total</title></rect>
+<rect x="669.605" y="289.704" width="12.6225" height="26.296" fill="#900122"><title>Round 2 · npm · 684 ms reported</title></rect>
+<rect x="684.5225" y="284.9716730377778" width="12.6225" height="31.02832696222222" fill="#c8bfba"><title>Round 2 · direct · 807 ms total</title></rect>
+<rect x="684.5225" y="289.24266666666665" width="12.6225" height="26.757333333333335" fill="#116663"><title>Round 2 · direct · 696 ms reported</title></rect>
+<text x="721.625" y="337" text-anchor="middle" fill="#605654">3</text>
+<rect x="707.855" y="279.3868824244444" width="12.6225" height="36.613117575555556" fill="#c8bfba"><title>Round 3 · npm · 952 ms total</title></rect>
+<rect x="707.855" y="288.08933333333334" width="12.6225" height="27.910666666666664" fill="#900122"><title>Round 3 · npm · 726 ms reported</title></rect>
+<rect x="722.7725" y="282.40095570222223" width="12.6225" height="33.59904429777778" fill="#c8bfba"><title>Round 3 · direct · 874 ms total</title></rect>
+<rect x="722.7725" y="286.8975555555555" width="12.6225" height="29.102444444444444" fill="#116663"><title>Round 3 · direct · 757 ms reported</title></rect>
+<text x="759.875" y="337" text-anchor="middle" fill="#605654">4</text>
+<rect x="746.105" y="279.0238546111111" width="12.6225" height="36.97614538888889" fill="#c8bfba"><title>Round 4 · npm · 962 ms total</title></rect>
+<rect x="746.105" y="287.7817777777778" width="12.6225" height="28.218222222222224" fill="#900122"><title>Round 4 · npm · 734 ms reported</title></rect>
+<rect x="761.0225" y="282.2174776688889" width="12.6225" height="33.78252233111111" fill="#c8bfba"><title>Round 4 · direct · 879 ms total</title></rect>
+<rect x="761.0225" y="286.7437777777778" width="12.6225" height="29.25622222222222" fill="#116663"><title>Round 4 · direct · 761 ms reported</title></rect>
+<text x="798.125" y="337" text-anchor="middle" fill="#605654">5</text>
+<rect x="784.355" y="277.5224275933333" width="12.6225" height="38.47757240666667" fill="#c8bfba"><title>Round 5 · npm · 1,001 ms total</title></rect>
+<rect x="784.355" y="286.3977777777778" width="12.6225" height="29.60222222222222" fill="#900122"><title>Round 5 · npm · 770 ms reported</title></rect>
+<rect x="799.2725" y="279.87059042444446" width="12.6225" height="36.129409575555556" fill="#c8bfba"><title>Round 5 · direct · 940 ms total</title></rect>
+<rect x="799.2725" y="284.39866666666666" width="12.6225" height="31.601333333333333" fill="#116663"><title>Round 5 · direct · 822 ms reported</title></rect>
+<text x="836.375" y="337" text-anchor="middle" fill="#605654">6</text>
+<rect x="822.605" y="267.06963457555554" width="12.6225" height="48.93036542444444" fill="#c8bfba"><title>Round 6 · npm · 1,273 ms total</title></rect>
+<rect x="822.605" y="282.39955555555554" width="12.6225" height="33.60044444444444" fill="#900122"><title>Round 6 · npm · 874 ms reported</title></rect>
+<rect x="837.5225" y="279.98921537111113" width="12.6225" height="36.01078462888889" fill="#c8bfba"><title>Round 6 · direct · 937 ms total</title></rect>
+<rect x="837.5225" y="284.74466666666666" width="12.6225" height="31.255333333333333" fill="#116663"><title>Round 6 · direct · 813 ms reported</title></rect>
+<text x="874.625" y="337" text-anchor="middle" fill="#605654">7</text>
+<rect x="860.855" y="275.18828122222226" width="12.6225" height="40.81171877777777" fill="#c8bfba"><title>Round 7 · npm · 1,062 ms total</title></rect>
+<rect x="860.855" y="285.70577777777777" width="12.6225" height="30.29422222222222" fill="#900122"><title>Round 7 · npm · 788 ms reported</title></rect>
+<rect x="875.7725" y="282.83652164666665" width="12.6225" height="33.16347835333333" fill="#c8bfba"><title>Round 7 · direct · 863 ms total</title></rect>
+<rect x="875.7725" y="287.3588888888889" width="12.6225" height="28.641111111111112" fill="#116663"><title>Round 7 · direct · 745 ms reported</title></rect>
+<text x="912.875" y="337" text-anchor="middle" fill="#605654">8</text>
+<rect x="899.105" y="274.95918116666667" width="12.6225" height="41.04081883333333" fill="#c8bfba"><title>Round 8 · npm · 1,068 ms total</title></rect>
+<rect x="899.105" y="283.8988888888889" width="12.6225" height="32.10111111111111" fill="#900122"><title>Round 8 · npm · 835 ms reported</title></rect>
+<rect x="914.0225" y="279.36440972444444" width="12.6225" height="36.63559027555556" fill="#c8bfba"><title>Round 8 · direct · 953 ms total</title></rect>
+<rect x="914.0225" y="283.78355555555555" width="12.6225" height="32.21644444444445" fill="#116663"><title>Round 8 · direct · 838 ms reported</title></rect>
+<text x="951.125" y="337" text-anchor="middle" fill="#605654">9</text>
+<rect x="937.355" y="279.63101233555557" width="12.6225" height="36.36898766444445" fill="#c8bfba"><title>Round 9 · npm · 946 ms total</title></rect>
+<rect x="937.355" y="288.28155555555554" width="12.6225" height="27.718444444444444" fill="#900122"><title>Round 9 · npm · 721 ms reported</title></rect>
+<rect x="952.2725" y="281.1569895911111" width="12.6225" height="34.843010408888894" fill="#c8bfba"><title>Round 9 · direct · 906 ms total</title></rect>
+<rect x="952.2725" y="285.8595555555556" width="12.6225" height="30.140444444444444" fill="#116663"><title>Round 9 · direct · 784 ms reported</title></rect>
+<text x="989.375" y="337" text-anchor="middle" fill="#605654">10</text>
+<rect x="975.605" y="279.0855306488889" width="12.6225" height="36.91446935111111" fill="#c8bfba"><title>Round 10 · npm · 960 ms total</title></rect>
+<rect x="975.605" y="287.66644444444444" width="12.6225" height="28.333555555555556" fill="#900122"><title>Round 10 · npm · 737 ms reported</title></rect>
+<rect x="990.5225" y="279.2785232977778" width="12.6225" height="36.72147670222222" fill="#c8bfba"><title>Round 10 · direct · 955 ms total</title></rect>
+<rect x="990.5225" y="285.24444444444447" width="12.6225" height="30.755555555555556" fill="#116663"><title>Round 10 · direct · 800 ms reported</title></rect>
+<text x="1027.625" y="337" text-anchor="middle" fill="#605654">11</text>
+<rect x="1013.855" y="278.85735479777776" width="12.6225" height="37.14264520222222" fill="#c8bfba"><title>Round 11 · npm · 966 ms total</title></rect>
+<rect x="1013.855" y="287.4357777777778" width="12.6225" height="28.56422222222222" fill="#900122"><title>Round 11 · npm · 743 ms reported</title></rect>
+<rect x="1028.7725" y="282.43562298" width="12.6225" height="33.564377019999995" fill="#c8bfba"><title>Round 11 · direct · 873 ms total</title></rect>
+<rect x="1028.7725" y="287.4357777777778" width="12.6225" height="28.56422222222222" fill="#116663"><title>Round 11 · direct · 743 ms reported</title></rect>
+<text x="1065.875" y="337" text-anchor="middle" fill="#605654">12</text>
+<rect x="1052.105" y="275.36471738666665" width="12.6225" height="40.63528261333333" fill="#c8bfba"><title>Round 12 · npm · 1,057 ms total</title></rect>
+<rect x="1052.105" y="284.4371111111111" width="12.6225" height="31.56288888888889" fill="#900122"><title>Round 12 · npm · 821 ms reported</title></rect>
+<rect x="1067.0225" y="282.9872972977778" width="12.6225" height="33.01270270222222" fill="#c8bfba"><title>Round 12 · direct · 859 ms total</title></rect>
+<rect x="1067.0225" y="287.282" width="12.6225" height="28.718" fill="#116663"><title>Round 12 · direct · 747 ms reported</title></rect>
+<text x="34" y="405" font-size="17" font-weight="610">After an edit</text>
+<rect x="83" y="429" width="459" height="173" fill="white"/>
+<path d="M83 602h459" stroke="#e4dcd6"/><text x="73" y="606" text-anchor="end" fill="#605654">0</text>
+<path d="M83 515.5h459" stroke="#e4dcd6"/><text x="73" y="519.5" text-anchor="end" fill="#605654">2,250</text>
+<path d="M83 429h459" stroke="#e4dcd6"/><text x="73" y="433" text-anchor="end" fill="#605654">4,500</text>
+<text x="102.125" y="623" text-anchor="middle" fill="#605654">1</text>
+<rect x="88.355" y="561.4807488711111" width="12.6225" height="40.51925112888889" fill="#c8bfba"><title>Round 1 · npm · 1,054 ms total</title></rect>
+<rect x="88.355" y="570.2064444444444" width="12.6225" height="31.793555555555557" fill="#900122"><title>Round 1 · npm · 827 ms reported</title></rect>
+<rect x="103.2725" y="567.5225209066666" width="12.6225" height="34.477479093333336" fill="#c8bfba"><title>Round 1 · direct · 897 ms total</title></rect>
+<rect x="103.2725" y="571.7057777777778" width="12.6225" height="30.29422222222222" fill="#116663"><title>Round 1 · direct · 788 ms reported</title></rect>
+<text x="140.375" y="623" text-anchor="middle" fill="#605654">2</text>
+<rect x="126.605" y="519.9742478688889" width="12.6225" height="82.0257521311111" fill="#c8bfba"><title>Round 2 · npm · 2,134 ms total</title></rect>
+<rect x="126.605" y="528.7633333333333" width="12.6225" height="73.23666666666666" fill="#900122"><title>Round 2 · npm · 1,905 ms reported</title></rect>
+<rect x="141.5225" y="563.7573070022222" width="12.6225" height="38.24269299777778" fill="#c8bfba"><title>Round 2 · direct · 995 ms total</title></rect>
+<rect x="141.5225" y="568.8224444444445" width="12.6225" height="33.17755555555556" fill="#116663"><title>Round 2 · direct · 863 ms reported</title></rect>
+<text x="178.625" y="623" text-anchor="middle" fill="#605654">3</text>
+<rect x="164.855" y="562.0626632044444" width="12.6225" height="39.93733679555556" fill="#c8bfba"><title>Round 3 · npm · 1,039 ms total</title></rect>
+<rect x="164.855" y="570.7062222222222" width="12.6225" height="31.293777777777777" fill="#900122"><title>Round 3 · npm · 814 ms reported</title></rect>
+<rect x="179.7725" y="558.5132079800001" width="12.6225" height="43.486792019999996" fill="#c8bfba"><title>Round 3 · direct · 1,131 ms total</title></rect>
+<rect x="179.7725" y="563.1326666666666" width="12.6225" height="38.86733333333333" fill="#116663"><title>Round 3 · direct · 1,011 ms reported</title></rect>
+<text x="216.875" y="623" text-anchor="middle" fill="#605654">4</text>
+<rect x="203.105" y="561.3270818133333" width="12.6225" height="40.672918186666664" fill="#c8bfba"><title>Round 4 · npm · 1,058 ms total</title></rect>
+<rect x="203.105" y="570.3217777777778" width="12.6225" height="31.67822222222222" fill="#900122"><title>Round 4 · npm · 824 ms reported</title></rect>
+<rect x="218.0225" y="565.0339512755555" width="12.6225" height="36.96604872444444" fill="#c8bfba"><title>Round 4 · direct · 962 ms total</title></rect>
+<rect x="218.0225" y="569.5528888888889" width="12.6225" height="32.44711111111111" fill="#116663"><title>Round 4 · direct · 844 ms reported</title></rect>
+<text x="255.125" y="623" text-anchor="middle" fill="#605654">5</text>
+<rect x="241.355" y="558.4358223888889" width="12.6225" height="43.56417761111111" fill="#c8bfba"><title>Round 5 · npm · 1,133 ms total</title></rect>
+<rect x="241.355" y="567.6306666666667" width="12.6225" height="34.36933333333333" fill="#900122"><title>Round 5 · npm · 894 ms reported</title></rect>
+<rect x="256.2725" y="563.8475649466667" width="12.6225" height="38.15243505333333" fill="#c8bfba"><title>Round 5 · direct · 992 ms total</title></rect>
+<rect x="256.2725" y="568.3995555555556" width="12.6225" height="33.60044444444444" fill="#116663"><title>Round 5 · direct · 874 ms reported</title></rect>
+<text x="293.375" y="623" text-anchor="middle" fill="#605654">6</text>
+<rect x="279.605" y="558.7940300377778" width="12.6225" height="43.20596996222223" fill="#c8bfba"><title>Round 6 · npm · 1,124 ms total</title></rect>
+<rect x="279.605" y="568.092" width="12.6225" height="33.908" fill="#900122"><title>Round 6 · npm · 882 ms reported</title></rect>
+<rect x="294.5225" y="564.6682338888888" width="12.6225" height="37.331766111111115" fill="#c8bfba"><title>Round 6 · direct · 971 ms total</title></rect>
+<rect x="294.5225" y="569.3606666666667" width="12.6225" height="32.63933333333333" fill="#116663"><title>Round 6 · direct · 849 ms reported</title></rect>
+<text x="331.625" y="623" text-anchor="middle" fill="#605654">7</text>
+<rect x="317.855" y="557.3448586311112" width="12.6225" height="44.65514136888889" fill="#c8bfba"><title>Round 7 · npm · 1,162 ms total</title></rect>
+<rect x="317.855" y="566.8617777777778" width="12.6225" height="35.13822222222222" fill="#900122"><title>Round 7 · npm · 914 ms reported</title></rect>
+<rect x="332.7725" y="561.9138978133333" width="12.6225" height="40.086102186666665" fill="#c8bfba"><title>Round 7 · direct · 1,043 ms total</title></rect>
+<rect x="332.7725" y="566.4773333333334" width="12.6225" height="35.522666666666666" fill="#116663"><title>Round 7 · direct · 924 ms reported</title></rect>
+<text x="369.875" y="623" text-anchor="middle" fill="#605654">8</text>
+<rect x="356.105" y="559.9266610377778" width="12.6225" height="42.07333896222222" fill="#c8bfba"><title>Round 8 · npm · 1,094 ms total</title></rect>
+<rect x="356.105" y="569.2837777777778" width="12.6225" height="32.71622222222222" fill="#900122"><title>Round 8 · npm · 851 ms reported</title></rect>
+<rect x="371.0225" y="566.3601131466667" width="12.6225" height="35.63988685333333" fill="#c8bfba"><title>Round 8 · direct · 927 ms total</title></rect>
+<rect x="371.0225" y="570.86" width="12.6225" height="31.14" fill="#116663"><title>Round 8 · direct · 810 ms reported</title></rect>
+<text x="408.125" y="623" text-anchor="middle" fill="#605654">9</text>
+<rect x="394.355" y="559.0861309266667" width="12.6225" height="42.91386907333334" fill="#c8bfba"><title>Round 9 · npm · 1,116 ms total</title></rect>
+<rect x="394.355" y="567.7844444444445" width="12.6225" height="34.215555555555554" fill="#900122"><title>Round 9 · npm · 890 ms reported</title></rect>
+<rect x="409.2725" y="563.5456480377778" width="12.6225" height="38.454351962222226" fill="#c8bfba"><title>Round 9 · direct · 1,000 ms total</title></rect>
+<rect x="409.2725" y="568.8608888888889" width="12.6225" height="33.13911111111111" fill="#116663"><title>Round 9 · direct · 862 ms reported</title></rect>
+<text x="446.375" y="623" text-anchor="middle" fill="#605654">10</text>
+<rect x="432.605" y="561.1525213533333" width="12.6225" height="40.847478646666666" fill="#c8bfba"><title>Round 10 · npm · 1,063 ms total</title></rect>
+<rect x="432.605" y="570.1295555555555" width="12.6225" height="31.870444444444445" fill="#900122"><title>Round 10 · npm · 829 ms reported</title></rect>
+<rect x="447.5225" y="545.6729411488889" width="12.6225" height="56.32705885111111" fill="#c8bfba"><title>Round 10 · direct · 1,465 ms total</title></rect>
+<rect x="447.5225" y="554.6748888888889" width="12.6225" height="47.32511111111111" fill="#116663"><title>Round 10 · direct · 1,231 ms reported</title></rect>
+<text x="484.625" y="623" text-anchor="middle" fill="#605654">11</text>
+<rect x="470.855" y="561.7320329088889" width="12.6225" height="40.2679670911111" fill="#c8bfba"><title>Round 11 · npm · 1,047 ms total</title></rect>
+<rect x="470.855" y="570.9753333333333" width="12.6225" height="31.02466666666667" fill="#900122"><title>Round 11 · npm · 807 ms reported</title></rect>
+<rect x="485.7725" y="566.9215588888889" width="12.6225" height="35.07844111111111" fill="#c8bfba"><title>Round 11 · direct · 912 ms total</title></rect>
+<rect x="485.7725" y="571.2828888888889" width="12.6225" height="30.71711111111111" fill="#116663"><title>Round 11 · direct · 799 ms reported</title></rect>
+<text x="522.875" y="623" text-anchor="middle" fill="#605654">12</text>
+<rect x="509.105" y="551.2369929066666" width="12.6225" height="50.763007093333336" fill="#c8bfba"><title>Round 12 · npm · 1,320 ms total</title></rect>
+<rect x="509.105" y="560.0186666666667" width="12.6225" height="41.98133333333333" fill="#900122"><title>Round 12 · npm · 1,092 ms reported</title></rect>
+<rect x="524.0225" y="566.35384478" width="12.6225" height="35.64615522" fill="#c8bfba"><title>Round 12 · direct · 927 ms total</title></rect>
+<rect x="524.0225" y="570.7446666666667" width="12.6225" height="31.255333333333333" fill="#116663"><title>Round 12 · direct · 813 ms reported</title></rect>
+<text x="577" y="405" font-size="17" font-weight="610">Edit reverted</text>
+<rect x="626" y="429" width="459" height="173" fill="white"/>
+<path d="M626 602h459" stroke="#e4dcd6"/><text x="616" y="606" text-anchor="end" fill="#605654">0</text>
+<path d="M626 515.5h459" stroke="#e4dcd6"/><text x="616" y="519.5" text-anchor="end" fill="#605654">2,250</text>
+<path d="M626 429h459" stroke="#e4dcd6"/><text x="616" y="433" text-anchor="end" fill="#605654">4,500</text>
+<text x="645.125" y="623" text-anchor="middle" fill="#605654">1</text>
+<rect x="631.355" y="561.9421110377777" width="12.6225" height="40.05788896222222" fill="#c8bfba"><title>Round 1 · npm · 1,042 ms total</title></rect>
+<rect x="631.355" y="570.7062222222222" width="12.6225" height="31.293777777777777" fill="#900122"><title>Round 1 · npm · 814 ms reported</title></rect>
+<rect x="646.2725" y="564.2907413533334" width="12.6225" height="37.70925864666667" fill="#c8bfba"><title>Round 1 · direct · 981 ms total</title></rect>
+<rect x="646.2725" y="568.7071111111111" width="12.6225" height="33.29288888888889" fill="#116663"><title>Round 1 · direct · 866 ms reported</title></rect>
+<text x="683.375" y="623" text-anchor="middle" fill="#605654">2</text>
+<rect x="669.605" y="561.1960519977778" width="12.6225" height="40.80394800222222" fill="#c8bfba"><title>Round 2 · npm · 1,061 ms total</title></rect>
+<rect x="669.605" y="570.2833333333333" width="12.6225" height="31.716666666666665" fill="#900122"><title>Round 2 · npm · 825 ms reported</title></rect>
+<rect x="684.5225" y="526.9048646866667" width="12.6225" height="75.09513531333333" fill="#c8bfba"><title>Round 2 · direct · 1,953 ms total</title></rect>
+<rect x="684.5225" y="531.6466666666666" width="12.6225" height="70.35333333333334" fill="#116663"><title>Round 2 · direct · 1,830 ms reported</title></rect>
+<text x="721.625" y="623" text-anchor="middle" fill="#605654">3</text>
+<rect x="707.855" y="558.5559966466667" width="12.6225" height="43.44400335333333" fill="#c8bfba"><title>Round 3 · npm · 1,130 ms total</title></rect>
+<rect x="707.855" y="567.746" width="12.6225" height="34.254000000000005" fill="#900122"><title>Round 3 · npm · 891 ms reported</title></rect>
+<rect x="722.7725" y="565.8887362022223" width="12.6225" height="36.111263797777774" fill="#c8bfba"><title>Round 3 · direct · 939 ms total</title></rect>
+<rect x="722.7725" y="570.5908888888889" width="12.6225" height="31.40911111111111" fill="#116663"><title>Round 3 · direct · 817 ms reported</title></rect>
+<text x="759.875" y="623" text-anchor="middle" fill="#605654">4</text>
+<rect x="746.105" y="561.9490391111111" width="12.6225" height="40.05096088888889" fill="#c8bfba"><title>Round 4 · npm · 1,042 ms total</title></rect>
+<rect x="746.105" y="570.5908888888889" width="12.6225" height="31.40911111111111" fill="#900122"><title>Round 4 · npm · 817 ms reported</title></rect>
+<rect x="761.0225" y="564.0325292422223" width="12.6225" height="37.967470757777775" fill="#c8bfba"><title>Round 4 · direct · 988 ms total</title></rect>
+<rect x="761.0225" y="568.6302222222222" width="12.6225" height="33.36977777777778" fill="#116663"><title>Round 4 · direct · 868 ms reported</title></rect>
+<text x="798.125" y="623" text-anchor="middle" fill="#605654">5</text>
+<rect x="784.355" y="560.9958909977778" width="12.6225" height="41.00410900222222" fill="#c8bfba"><title>Round 5 · npm · 1,067 ms total</title></rect>
+<rect x="784.355" y="570.2064444444444" width="12.6225" height="31.793555555555557" fill="#900122"><title>Round 5 · npm · 827 ms reported</title></rect>
+<rect x="799.2725" y="564.6664846666666" width="12.6225" height="37.33351533333333" fill="#c8bfba"><title>Round 5 · direct · 971 ms total</title></rect>
+<rect x="799.2725" y="569.2837777777778" width="12.6225" height="32.71622222222222" fill="#116663"><title>Round 5 · direct · 851 ms reported</title></rect>
+<text x="836.375" y="623" text-anchor="middle" fill="#605654">6</text>
+<rect x="822.605" y="561.7444266288888" width="12.6225" height="40.25557337111111" fill="#c8bfba"><title>Round 6 · npm · 1,047 ms total</title></rect>
+<rect x="822.605" y="570.7446666666667" width="12.6225" height="31.255333333333333" fill="#900122"><title>Round 6 · npm · 813 ms reported</title></rect>
+<rect x="837.5225" y="561.8186274822223" width="12.6225" height="40.181372517777774" fill="#c8bfba"><title>Round 6 · direct · 1,045 ms total</title></rect>
+<rect x="837.5225" y="566.4388888888889" width="12.6225" height="35.56111111111111" fill="#116663"><title>Round 6 · direct · 925 ms reported</title></rect>
+<text x="874.625" y="623" text-anchor="middle" fill="#605654">7</text>
+<rect x="860.855" y="560.1004091666666" width="12.6225" height="41.899590833333335" fill="#c8bfba"><title>Round 7 · npm · 1,090 ms total</title></rect>
+<rect x="860.855" y="569.6297777777778" width="12.6225" height="32.370222222222225" fill="#900122"><title>Round 7 · npm · 842 ms reported</title></rect>
+<rect x="875.7725" y="563.0666029644444" width="12.6225" height="38.93339703555556" fill="#c8bfba"><title>Round 7 · direct · 1,013 ms total</title></rect>
+<rect x="875.7725" y="568.6302222222222" width="12.6225" height="33.36977777777778" fill="#116663"><title>Round 7 · direct · 868 ms reported</title></rect>
+<text x="912.875" y="623" text-anchor="middle" fill="#605654">8</text>
+<rect x="899.105" y="560.3218926088889" width="12.6225" height="41.67810739111111" fill="#c8bfba"><title>Round 8 · npm · 1,084 ms total</title></rect>
+<rect x="899.105" y="569.5144444444444" width="12.6225" height="32.48555555555556" fill="#900122"><title>Round 8 · npm · 845 ms reported</title></rect>
+<rect x="914.0225" y="564.6720445022222" width="12.6225" height="37.32795549777778" fill="#c8bfba"><title>Round 8 · direct · 971 ms total</title></rect>
+<rect x="914.0225" y="570.9368888888889" width="12.6225" height="31.06311111111111" fill="#116663"><title>Round 8 · direct · 808 ms reported</title></rect>
+<text x="951.125" y="623" text-anchor="middle" fill="#605654">9</text>
+<rect x="937.355" y="560.886723" width="12.6225" height="41.113277" fill="#c8bfba"><title>Round 9 · npm · 1,069 ms total</title></rect>
+<rect x="937.355" y="569.7835555555555" width="12.6225" height="32.21644444444445" fill="#900122"><title>Round 9 · npm · 838 ms reported</title></rect>
+<rect x="952.2725" y="565.9840046111111" width="12.6225" height="36.01599538888889" fill="#c8bfba"><title>Round 9 · direct · 937 ms total</title></rect>
+<rect x="952.2725" y="570.3602222222222" width="12.6225" height="31.639777777777777" fill="#116663"><title>Round 9 · direct · 823 ms reported</title></rect>
+<text x="989.375" y="623" text-anchor="middle" fill="#605654">10</text>
+<rect x="975.605" y="561.2160573333333" width="12.6225" height="40.78394266666667" fill="#c8bfba"><title>Round 10 · npm · 1,061 ms total</title></rect>
+<rect x="975.605" y="570.3217777777778" width="12.6225" height="31.67822222222222" fill="#900122"><title>Round 10 · npm · 824 ms reported</title></rect>
+<rect x="990.5225" y="551.0766568911112" width="12.6225" height="50.92334310888889" fill="#c8bfba"><title>Round 10 · direct · 1,325 ms total</title></rect>
+<rect x="990.5225" y="555.7128888888889" width="12.6225" height="46.28711111111111" fill="#116663"><title>Round 10 · direct · 1,204 ms reported</title></rect>
+<text x="1027.625" y="623" text-anchor="middle" fill="#605654">11</text>
+<rect x="1013.855" y="554.7932128155555" width="12.6225" height="47.206787184444444" fill="#c8bfba"><title>Round 11 · npm · 1,228 ms total</title></rect>
+<rect x="1013.855" y="568.5917777777778" width="12.6225" height="33.40822222222222" fill="#900122"><title>Round 11 · npm · 869 ms reported</title></rect>
+<rect x="1028.7725" y="564.6697155377777" width="12.6225" height="37.33028446222222" fill="#c8bfba"><title>Round 11 · direct · 971 ms total</title></rect>
+<rect x="1028.7725" y="570.2064444444444" width="12.6225" height="31.793555555555557" fill="#116663"><title>Round 11 · direct · 827 ms reported</title></rect>
+<text x="1065.875" y="623" text-anchor="middle" fill="#605654">12</text>
+<rect x="1052.105" y="562.1445660177778" width="12.6225" height="39.855433982222216" fill="#c8bfba"><title>Round 12 · npm · 1,037 ms total</title></rect>
+<rect x="1052.105" y="570.86" width="12.6225" height="31.14" fill="#900122"><title>Round 12 · npm · 810 ms reported</title></rect>
+<rect x="1067.0225" y="566.5231848688888" width="12.6225" height="35.47681513111111" fill="#c8bfba"><title>Round 12 · direct · 923 ms total</title></rect>
+<rect x="1067.0225" y="570.8984444444444" width="12.6225" height="31.101555555555557" fill="#116663"><title>Round 12 · direct · 809 ms reported</title></rect>
+</g></svg>

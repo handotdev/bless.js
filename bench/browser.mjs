@@ -11,7 +11,7 @@ export async function openBrowser() {
   return chromium.launch({ channel: "chrome", headless: true, args: ["--disable-background-networking"] })
 }
 
-async function newPage(browser) {
+export async function newPage(browser) {
   const context = await browser.newContext({
     viewport: { width: 1024, height: 900 }, deviceScaleFactor: 1,
     extraHTTPHeaders: { "accept-encoding": "identity" }
@@ -124,14 +124,14 @@ function inlineScripts(html) {
   return { count: scripts.length, bytes: Buffer.byteLength(source), gzip: source ? gzip(source) : 0 }
 }
 
-export async function browserTrial(browser, server, { detail, screenshot } = {}) {
-  const tab = await newPage(browser)
+export async function browserTrial(browser, server, { detail, screenshot, start, prepared } = {}) {
+  const tab = prepared ?? await newPage(browser)
   try {
     const { page, responses } = tab
     const slug = detail ? "blue-hour" : "index"
     const path = detail ? "/records/blue-hour" : "/"
     const target = detail ? "index" : "blue-hour"
-    const first = await firstPage(tab, server, path, slug, performance.now())
+    const first = await firstPage(tab, server, path, slug, start ?? performance.now())
     if (screenshot) await page.screenshot({ path: screenshot })
     await search(page)
     await page.waitForLoadState("networkidle")
@@ -151,6 +151,7 @@ export async function browserTrial(browser, server, { detail, screenshot } = {})
     assert.deepEqual(tab.errors, [])
     return {
       slug, textAndStyle: first.textAndStyle,
+      ...(start == null ? {} : { button: first.button }),
       verifiedMs: first.verifiedMs, interactiveMs: first.interactiveMs, serial: first.serial,
       initial, inline: inlineScripts(first.html), navMs: round(nav.ms), navigation
     }

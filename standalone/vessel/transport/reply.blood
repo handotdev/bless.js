@@ -1,0 +1,10 @@
+    let n = Embedded.length()
+    let result = Embedded.write_reply(c.browser)
+    if result < 0 || result.to_u64() > n { return false }
+    if result.to_u64() < n {
+        // The queue entry must be released even when the browser stalls.
+        // Retain unsent bytes using the ordinary bounded fallback.
+        c.to_client.resize(n, 0)
+        if Embedded.take(mut c.to_client.slice_mut(0, n)) != 0 { return false }
+        c.sent = result.to_u64()
+    }

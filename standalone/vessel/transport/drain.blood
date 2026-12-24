@@ -1,0 +1,22 @@
+// The signal and a readable socket can wake the same poll. Take one
+// bounded snapshot of queued connections and complete headers before
+// sweeping idle sockets. Do not keep accepting new work during the drain.
+priv fn admit_pending(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Clock, Embedded } {
+    accept_ready(mut server, mut p, listener, now, CLIENT_LIMIT)
+    let keys: Vec<u64> = []
+    for key in server.clients.keys_view() {
+        if server.clients.get_view(key) is .Some(c) {
+            if c.phase == REQUEST && c.deadline > now { keys.push(key) }
+        }
+    }
+    for key in keys {
+        if server.clients.remove(key) is .Some(c) {
+            if read_pending(mut runtime, mut c) && (try arm(mut p, mut c)).is_ok() {
+                server.clients.insert(key, move c)
+            } else {
+                end_client(mut p, mut c)
+            }
+        }
+    }
+}

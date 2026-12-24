@@ -47,12 +47,11 @@ export default function Page({ data }: PageProps<typeof load>) {
 `
 }
 
-export function generate(engine, pageCount = 100) {
+export function generate(engine, pageCount = 100, dir = appPath(engine)) {
   if (!Number.isInteger(pageCount) || pageCount < 3 || pageCount > 10000) {
     throw new Error("Specify 3–10000 pages per fixture")
   }
   const next = engine === "next"
-  const dir = appPath(engine)
   const hash = createHash("sha256")
   const put = (file, content) => {
     const path = join(dir, file)

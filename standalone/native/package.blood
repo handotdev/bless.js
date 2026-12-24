@@ -1,0 +1,8 @@
+Package {
+    name: "bless"
+    ffi: .Some { value: Ffi {
+        symbols: ["bless_open", "bless_close", "bless_size", "bless_copy", "bless_print", "bless_start", "bless_stop", "bless_submit", "bless_cancel", "bless_drain", "bless_pick", "bless_kind", "bless_length", "bless_take", "bless_release"]
+        common: Link { lib_dirs: ["lib"], libs: ["bridge", "vm", "curl", "mbedtls", "mbedx509", "tfpsacrypto", "m", "pthread", "z"] }
+        macos: Link { frameworks: ["CoreFoundation", "SystemConfiguration"] }
+    } }
+}

@@ -78,9 +78,9 @@ export function provenance(engines) {
   return host
 }
 
-export function prepareMeter() {
+export function prepareMeter(output = meter) {
   if (platform() === "darwin") {
-    execFileSync("clang", ["-Wall", "-O2", "-o", meter, join(bench, "meter.c")])
+    execFileSync("clang", ["-Wall", "-O2", "-o", output, join(bench, "meter.c")])
     return "macOS proc_pidinfo, CPU in Mach ticks scaled to ms"
   }
   if (platform() !== "linux") throw new Error("Process-tree metrics require macOS or Linux")
@@ -107,9 +107,9 @@ function linuxSnapshot(pid) {
   return sample
 }
 
-export function snapshot(pid) {
+export function snapshot(pid, output = meter) {
   const processes = platform() === "darwin"
-    ? execFileSync(meter, [String(pid)], { encoding: "utf8" }).trim().split("\n").map(row => row.split(" ").map(Number))
+    ? execFileSync(output, [String(pid)], { encoding: "utf8" }).trim().split("\n").map(row => row.split(" ").map(Number))
     : linuxSnapshot(pid)
   const sum = index => processes.reduce((total, row) => total + row[index], 0)
   return { processes, cpuMs: round(sum(1)), rssMiB: round(sum(2) / 1048576),
@@ -118,8 +118,8 @@ export function snapshot(pid) {
 
 // Do process identification before warm-up. Keep only role -> PID in the
 // report. Process arguments and local checkout paths need not be recorded.
-export function identifyServer(server) {
-  const ids = snapshot(server.pid).processes.map(p=>p[0])
+export function identifyServer(server, output = meter) {
+  const ids = snapshot(server.pid, output).processes.map(p=>p[0])
   if (!ids.includes(server.pid)) throw Error('Meter omitted the server parent')
   const listener = platform()==='darwin'
     ? Number(execFileSync('lsof',['-nP','-tiTCP:'+server.port,'-sTCP:LISTEN'],{encoding:'utf8'}).trim())

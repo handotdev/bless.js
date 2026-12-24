@@ -18,7 +18,7 @@ export function privacyReason(headers) {
   return null
 }
 
-function pendingFor(promise, signal, release) {
+export function pendingFor(promise, signal, release) {
   if (signal.aborted) { release(); return Promise.reject(signal.reason) }
   return new Promise((resolve, reject) => {
     let done = false

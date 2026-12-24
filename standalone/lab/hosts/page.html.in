@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
+<title>Vessel · JavaScript engine lab</title>
+<style>
+@@STYLE@@
+.logo small{font-size:14px}
+#hostchart{padding-top:14px}
+.pair{display:grid;grid-template-columns:185px repeat(2,minmax(0,1fr));align-items:center;gap:10px 24px;padding:11px 0}
+.pair:first-child{padding-bottom:6px;color:var(--muted);font-size:13px}
+.pair+.pair{border-top:1px solid var(--line)}
+.pair:nth-child(4),.pair:nth-child(6){border-top:1px solid #9f9287}
+.pair h3{font:550 16px/1.3 DM,system-ui,sans-serif;letter-spacing:-.2px}
+.pair small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+.pair strong{font:500 15px var(--mono);text-align:right}
+.track{display:grid;align-items:center;gap:14px;grid-template-columns:1fr 72px}
+.track .scale{height:17px}
+.track .fill{background:#83796f}
+.reference .fill{background:#302a26}
+.reference h3{font-weight:650}
+.featured .fill{background:var(--red)}
+.featured h3{color:var(--red)}
+.intro p{max-width:68ch}
+.tone{border-bottom:1px solid var(--line);padding:0 0 18px;margin:0 0 24px;max-width:none;color:var(--muted)}
+#wide{font-size:14px}
+@media(max-width:820px){
+  .pair{grid-template-columns:145px repeat(2,minmax(0,1fr));gap:10px 12px}
+  .track{grid-template-columns:1fr 58px;gap:8px}
+  .pair strong,.pair h3{font-size:14px}
+  .intro{grid-template-columns:1fr}.meta{align-items:flex-start;text-align:left}
+}
+@media(max-width:640px){
+  .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 15px}
+  .pair h3{grid-column:1/-1}
+  .pair small{display:inline;margin-left:8px}
+  .pair:first-child span:first-child{display:none}
+  .track{grid-template-columns:1fr;gap:3px}
+  .track .scale{height:10px}
+  .track strong{text-align:left}
+  .choice{grid-template-columns:1fr}
+  .pair:first-child{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">@@LOGO@@</div>
+<div class="line"><a href="../../../bench/results.html">Release results ↗</a></div>
+</header>
+<main>
+<div class="intro">
+<div><h1>JavaScript engine lab</h1>
+<p>What happens when Blood runs the same React page with a different JavaScript engine? Compare requests per second with the CPU time spent on each response.</p></div>
+<div class="meta"><strong id="total"></strong><span>Apple M4 Pro · macOS arm64</span><span id="runs"></span></div>
+</div>
+<p class="tone"><b>Local experiment.</b> The compact Vessel build uses QuickJS. The JavaScriptCore and V8 hosts below are research builds. Only the V8 experiments embed V8 without Node. <span id="busy"></span></p>
+<div class="choice">
+<label for="work">Workload<select id="work"></select></label>
+<label for="candidate">Focus on<select id="candidate"></select></label>
+<label for="base">Compare with<select id="base"></select></label>
+</div>
+<div class="chartTitle"><h2 id="heading">Throughput and CPU cost</h2><p>Median across rounds</p></div>
+<p id="metric-note">Each process starts fresh, warms up and answers requests on loopback. All modes serve the same visible content.</p>
+<div id="hostchart" role="group" aria-labelledby="heading"></div>
+<div id="insight" role="status"></div>
+<section>
+<div class="chartTitle"><h3 id="details">Latency, memory and startup</h3><a href="summary.json" class="hint">All measurements ↗</a></div>
+<p id="wide" hidden>Scroll the table sideways for more columns →</p>
+<div id="detail" tabindex="0" role="region" aria-labelledby="details">
+<table>
+<thead><tr><th scope="col">Configuration</th><th scope="col">p50 ms</th><th scope="col">p95 ms</th><th scope="col">p99 ms</th>
+<th scope="col">Cores</th><th scope="col">RSS MiB</th><th scope="col">Cold click ms</th><th scope="col">App MiB</th></tr></thead>
+<tbody id="cost"></tbody>
+</table></div>
+<p class="hint">The selected workload determines completion times, cores and resident memory. Cold click always starts at process launch, visits the index in an open browser and verifies the first click. App size applies to single executables. Shared macOS framework code is outside that file.</p>
+</section>
+<section class="callout" aria-label="How to read the results">
+<div><h3>One app</h3><p>Every standalone build embeds the same routes, application script and browser content. Direct Node and Blood + Node use the existing renderer. Each server can use its own helper threads.</p></div>
+<div><h3>One change</h3><p>QuickJS ×8 changes only the worker count. V8 batched changes how often JavaScript wakes its deadline monitor. JavaScriptCore uses a system framework without equivalent execution limits.</p></div>
+<div><h3>Paired results</h3><p>Each ratio uses the same round. A reversal means the result changed direction with order, time or the removal of a single pair. Other applications shared the machine.</p><p><a href="../../../lab/hosts/README.md">Reproduce the study ↗</a></p></div>
+</section>
+<details><summary>Embedded typeface notices</summary><pre>@@LICENSE@@</pre></details>
+</main>
+<footer><span>Vessel Standalone · Local research build</span><a href="run.json">Raw trial ↗</a></footer>
+<script id="records" type="application/json">@@DATA@@</script>
+<script>
+'use strict'
+const el=id=>document.getElementById(id)
+const d=JSON.parse(el('records').textContent)
+const names={node:'Direct Node',blood:'Blood + Node',quickjs:'QuickJS',pool8:'QuickJS ×8',apple:'JavaScriptCore',v8:'V8','v8-batch':'V8 batched'}
+const kind={node:'Control',blood:'Control',quickjs:'Release · default',pool8:'Release · 8 workers',apple:'macOS lab',v8:'Embedded lab','v8-batch':'Embedded lab'}
+const fmt=(n,k=0)=>n.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k})
+const add=(parent,tag,text,css)=>{
+  const element=document.createElement(tag)
+  if(text!=null)element.textContent=text
+  if(css)element.className=css
+  parent.append(element)
+  return element
+}
+const menu=(id,list,value)=>{
+  el(id).replaceChildren(...list.map(([key,label])=>new Option(label,key)))
+  if(list.some(q=>q[0]===value))el(id).value=value
+}
+const arms=d.test.arms
+const lane=(name,c)=>name+'-'+c
+const choices=d.test.lanes.map(([name,c])=>[lane(name,c),(name==='ssr'?'Fresh React page':'JSON API')+' · '+c+(c===1?' client':' clients')])
+menu('work',choices,'ssr-32')
+menu('candidate',arms.filter(a=>a!=='node'&&a!=='blood').map(a=>[a,names[a]]),'v8-batch')
+el('total').textContent=fmt(d.requests)+' timed responses'
+el('runs').textContent=d.test.rounds+' rounds · '+fmt(d.test.arms.length*d.test.rounds*2)+' browser launches'
+el('busy').textContent='The host was '+fmt(d.busy.median,1)+'% busy during the median HTTP block, including the driver and server.'
+function resize(){el('wide').hidden=el('detail').scrollWidth<=el('detail').clientWidth}
+function draw(){
+  const a=el('candidate').value
+  const same=r=>lane(r.workload,r.clients)===el('work').value
+  const pairs=d.matches.filter(p=>same(p)&&p.arm===a)
+  const controls=pairs.map(p=>[p.control,names[p.control]])
+  menu('base',controls,el('base').value||'node')
+  const base=el('base').value
+  const chosen=pairs.find(p=>p.control===base)
+  const rows=arms.map(k=>d.rows.find(r=>same(r)&&r.arm===k))
+  const chart=el('hostchart'),tbody=el('cost')
+  chart.replaceChildren();tbody.replaceChildren()
+  const header=add(chart,'div',null,'pair')
+  for(const title of ['Configuration','Requests/s ↑','CPU µs/request ↓'])add(header,'span',title)
+  const one=(div,k,n)=>{
+    const cell=add(div,'div',null,'track')
+    const track=add(cell,'div',null,'scale')
+    track.setAttribute('aria-hidden','true')
+    const q=div.dataset.arm
+    const r=rows.find(x=>x.arm===q)[k]
+    const v=r.median,scale=Math.max(...rows.map(x=>x[k].median))
+    add(track,'div',null,'fill').style.width=(100*v/scale)+'%'
+    const num=add(cell,'strong',fmt(v,n))
+    num.title='Range '+fmt(r.min,n)+' to '+fmt(r.max,n)
+    add(cell,'span',k==='rate'?'requests per second':'microseconds of CPU time per request','sr')
+  }
+  for(const row of rows){
+    const q=row.arm,css=q===a?'featured':q===base?'reference':''
+    const div=add(chart,'div',null,'pair '+css)
+    div.dataset.arm=q
+    const tag=add(div,'h3',names[q]);add(tag,'small',kind[q])
+    one(div,'rate',0);one(div,'cpu',1)
+    const tr=add(tbody,'tr',null,css)
+    add(tr,'th',names[q]).scope='row'
+    const click=d.cold.find(t=>t.slug==='index'&&t.arm===q).click.median
+    const file=d.launches.find(t=>t.arm===q).executable
+    for(const v of [row.full.p50,row.full.p95,row.full.p99,row.cores])add(tr,'td',fmt(v.median,2))
+    for(const v of [fmt(row.rss.median,1),fmt(click,0),file?fmt(file.bytes/1048576,2):'—'])add(tr,'td',v)
+  }
+  const explain=(metric,split)=>split.flags.length?' The '+metric+' comparison was sensitive to '+split.flags.join(', ')+'.':''
+  el('insight').textContent=names[a]+' served '+fmt(chosen.speed.median,2)+'× as many requests per second as '+names[base]+
+    ' and used '+fmt(chosen.cpu.median,2)+'× as much CPU per request. It had higher throughput in '+chosen.wins+' of '+d.test.rounds+
+    ' paired rounds and used less CPU in '+chosen.fewerCPU+'.'+explain('throughput',chosen.split)+explain('CPU',chosen.cpuSplit)
+  resize()
+}
+for(const id of ['candidate','work','base'])el(id).addEventListener('change',draw)
+window.addEventListener('resize',resize)
+draw()
+document.fonts.ready.then(resize)
+</script>
+</body>
+</html>

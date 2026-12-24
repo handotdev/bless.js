@@ -7,7 +7,8 @@ import { mkdtempSync,realpathSync,rmSync,existsSync,mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { root, evidence, digest, json, execute } from '../tests/support.mjs'
 
-const inventory = json(join(root,'artifacts/manifest.json'))
+const standalone = process.argv.includes('--standalone')
+const inventory = json(join(root,standalone?'standalone/artifacts/packages/manifest.json':'artifacts/manifest.json'))
 const workspace = realpathSync(mkdtempSync('/tmp/bless-installed-'))
 const tree = join(workspace,'Installed workspace')
 const env = {
@@ -21,7 +22,7 @@ try {
     assert.ok(!existsSync(join(path,'node_modules')))
     if (path===dirname(path)) break
   }
-  execute(process.execPath,[join(root,'tools/create.mjs'),tree,'--offline'],workspace,env)
+  execute(process.execPath,[join(root,'tools/create.mjs'),...(standalone?['--standalone']:[]),tree,'--offline'],workspace,env)
   const runtime = join(tree,'node_modules/blessjs')
   assert.equal(digest(join(tree,'vendor/blessjs.tgz')),inventory.framework.sha256)
   assert.equal(realpathSync(runtime),runtime)

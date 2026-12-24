@@ -1,0 +1,56 @@
+* { box-sizing: border-box }
+:root { color: #152d26; background: #f6f3e9; font: 17px/1.45 system-ui, sans-serif }
+body, h1, figure, fieldset { margin: 0 }
+main { max-width: 1160px; margin: auto; padding: 0 4vw }
+header, header span, figcaption, button { display: flex; align-items: center; justify-content: space-between }
+header { padding: 28px 0 22px; border-bottom: 1px solid #243930; font-weight: 650; letter-spacing: -.035em }
+header i { width: 26px; aspect-ratio: 1; margin-right: 10px; border: 9px solid; border-radius: 50% }
+small, figcaption, legend, form > label { font: 600 12px/1.6 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .09em }
+.studio { display: grid; grid-template-columns: .76fr 1fr; gap: 10%; align-items: center; padding: 7vh 0 }
+h1 { font: 500 clamp(42px,5.2vw,72px)/1 Georgia, serif; letter-spacing: -.06em; margin: 0 0 32px }
+form { display: grid; gap: 18px }
+button, input, fieldset span { font: 500 17px/1.4 system-ui, sans-serif; color: inherit }
+input, fieldset span { display: block; padding: 11px 14px; border: 1px solid #8c978f; border-radius: 5px; background: #fcfaf5 }
+input { width: 100%; margin-top: 5px }
+input:focus-visible, fieldset input:focus-visible + span, button:focus-visible { outline: 3px solid #af3f1c; outline-offset: 3px }
+fieldset, legend { border: 0; padding: 0 }
+fieldset { display: flex; gap: 12px }
+legend { margin-bottom: 5px }
+fieldset label { position: relative; flex: 1; cursor: pointer; text-align: center }
+fieldset input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; margin: 0 }
+fieldset input:checked + span { background: #dde6dc; border: 2px solid #183d32; padding: 10px 13px; font-weight: 700 }
+button { border: none; padding: 13px 20px; color: white; background: #183d32; border-radius: 5px; cursor: pointer; margin-top: 10px }
+button:hover { background: #235244 }
+button:disabled { cursor: progress }
+button span { font-size: 21px }
+[role=alert] { min-height: 1.5em; color: #963716; font-size: 15px; margin: -6px 0 0 }
+figure { background: #dcd9cc; border-radius: 5px; padding: 6%; container-type: inline-size }
+.vinyl {
+  display: grid; place-items: center; aspect-ratio: 1; background:
+    repeating-radial-gradient(circle,transparent 0 2px,#fff1 2px 2.6px),
+    conic-gradient(from 25deg,#10130f,#454640 11%,#10130f 21%,#171916 39%,#0d100f,#494943 61%,#121410 71%,#10130f);
+  border: 7px double #20231e; border-radius: 50%;
+  box-shadow: 1px 7px 12px #1b241b48
+}
+output {
+  position: relative; width: 54%; aspect-ratio: 1; border-radius: 50%;
+  background: #ff794d; color: #281c12; text-align: center;
+  box-shadow: 0 0 0 5px #111,0 0 0 6px #5556
+}
+output::after { content: ""; position: absolute; top: 48%; left: 48%; width: 4%; aspect-ratio: 1; background: #ddd9cf; border-radius: 50%; box-shadow: inset 0 1px 2px #241b16 }
+output strong, output span, output small { position: absolute; display: block; width: 76%; left: 12%; line-height: 1.03; overflow-wrap: anywhere }
+output strong { font: 700 5cqi/.99 Georgia, serif; letter-spacing: -.05em; bottom: 58% }
+output strong.long { font-size: 3.25cqi; line-height: 1.06; word-break: break-all }
+output span.long { font-size: 2.9cqi; word-break: break-all }
+output span { font-size: 3.45cqi; font-weight: 650; top: 58% }
+output small { top: 78%; font-size: max(9px,2.5cqi) }
+figcaption { margin-top: 6%; font-size: 11px }
+@media (max-width: 760px) {
+  main { max-width: 490px; padding: 0 6vw }
+  header { padding: 18px 0 14px }
+  .studio { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 }
+  section { width: 100% }
+  figure { order: -1; width: min(100%, 360px) }
+  h1 { margin-bottom: 20px }
+  form { gap: 12px }
+}

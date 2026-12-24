@@ -1,0 +1,10 @@
+// Nonblocking reads only. Stop on EAGAIN or a partial header. advance
+// enforces HEAD_LIMIT, forwards one request and closes at its end.
+pub fn read_pending(mut runtime: Runtime, mut c: Connection)
+        -> bool needs { std.sys.Net, std.sys.Clock, Embedded } {
+    while c.phase == REQUEST {
+        if receive(c.browser, mut c.inbuf, SLAB) <= 0 { return false }
+        if !advance(mut runtime, mut c) { return false }
+    }
+    true
+}

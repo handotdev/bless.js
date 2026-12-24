@@ -1,0 +1,7 @@
+Package {
+    name: "proof"
+    ffi: .Some { value: Ffi {
+        symbols: ["bless_probe"]
+        common: Link { lib_dirs: ["lib"], libs: ["bridge", "vm", "m", "pthread"] }
+    } }
+}

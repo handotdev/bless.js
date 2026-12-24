@@ -1,0 +1,290 @@
+namespace bless
+
+// One outstanding dispatch per connection. Keys are never recycled during a run.
+pub const REQUEST: u8 = 0
+pub const UPLOAD: u8 = 1
+pub const WAIT: u8 = 2
+pub const STREAM: u8 = 3
+pub const COMPLETE: u8 = 4
+pub const CLOSING: u8 = 5
+pub const READABLE: u8 = 1
+pub const WRITABLE: u8 = 2
+pub const DEADLINE: u64 = 10000000000
+pub const SLAB: u64 = 32768
+pub const CLIENT_LIMIT: u64 = 256
+
+pub struct Connection {
+    key: u64,
+    browser: i32,
+    front_watch: u8 = 0,
+    phase: u8 = REQUEST,
+    deadline: u64,
+    scan: u64 = 0,
+    request: RequestHead = RequestHead {},
+    asset: u64 = 0,
+    offset: u64 = 0,
+    pending: bool = false,
+    committed: bool = false,
+    worker: u64 = 0,
+    chunks: ChunkReader = ChunkReader {},
+    inbuf: std.bytes.Bytes = std.bytes.Bytes.new(),
+    body: std.bytes.Bytes = std.bytes.Bytes.new(),
+    outbound: std.bytes.Bytes = std.bytes.Bytes.new(),
+    to_client: std.bytes.Bytes = std.bytes.Bytes.new(),
+    sent: u64 = 0,
+    route_ns: u64 = 0,
+}
+
+pub struct Runtime {
+    routes: Routes,
+    workers: u64,
+    next: u64 = 0,
+    draining: bool = false,
+}
+
+priv fn interest(flags: u8) -> std.sys.Interest {
+    if flags == READABLE { return std.sys.Interest.of(.Readable) }
+    if flags == WRITABLE { return std.sys.Interest.of(.Writable) }
+    std.sys.Interest.of(.Readable).with(.Writable)
+}
+
+priv fn change(mut p: std.sys.Poller, fd: i32, token: u64, mut previous: u8, next: u8)
+        needs { std.sys.Poll } fails { std.sys.IoError } {
+    if previous == next { return }
+    let id = std.sys.Token { raw: token }
+    if next == 0 {
+        std.sys.Poll.deregister(mut p, fd)?
+    } else if previous == 0 {
+        std.sys.Poll.register(mut p, fd, id, interest(next))?
+    } else {
+        std.sys.Poll.modify(mut p, fd, id, interest(next))?
+    }
+    previous = next
+}
+
+pub fn arm(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll } fails { std.sys.IoError } {
+    let blocked = c.phase != WAIT && c.to_client.len() > 0
+    let mask = if blocked { READABLE + WRITABLE } else { READABLE }
+    change(mut p, c.browser, c.key, mut c.front_watch, mask)?
+}
+
+pub fn release(fd: i32) needs { std.sys.Net } {
+    if fd >= 0 {
+        let sock = std.os.from_raw(fd)
+        std.sys.Net.close_quiet(move sock)
+    }
+}
+
+pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net, Embedded } {
+    if c.pending { Embedded.cancel(c.worker, c.key) }
+    if c.front_watch != 0 { std.sys.Poll.deregister(mut p, c.browser) ?? () }
+    release(c.browser)
+    c.browser = -1
+}
+
+priv fn transient(err: std.sys.IoError) -> bool {
+    err.kind is .WouldBlock || err.kind.is_interrupted()
+}
+
+// Negative means EOF or terminal failure, zero means EAGAIN.
+priv fn receive(fd: i32, mut dest: std.bytes.Bytes, limit: u64) -> i64 needs { std.sys.Net } {
+    let sock = std.os.from_raw(fd)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let n = std.sys.Net.recv_upto(sock, mut dest, limit)?
+        if n == 0 { -1 } else { n.to_i64() }
+    } catch { err => if transient(err) { 0 } else { -1 } }
+}
+
+priv fn send(fd: i32, mut src: std.bytes.Bytes, mut sent: u64) -> bool needs { std.sys.Net } {
+    let sock = std.os.from_raw(fd)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let n = std.sys.Net.send_from(sock, src, sent)?
+        if n == 0 { return false }
+        sent += n
+        if sent == src.len() {
+            src.clear()
+            sent = 0
+        }
+        true
+    } catch { err => transient(err) }
+}
+
+priv fn reason(status: u16) -> str {
+    if status == 404 { return "Not Found" }
+    if status == 405 { return "Method Not Allowed" }
+    if status == 408 { return "Request Timeout" }
+    if status == 413 { return "Content Too Large" }
+    if status == 417 { return "Expectation Failed" }
+    if status == 431 { return "Request Header Fields Too Large" }
+    if status == 502 { return "Bad Gateway" }
+    if status == 503 { return "Service Unavailable" }
+    if status == 504 { return "Gateway Timeout" }
+    "Bad Request"
+}
+
+pub fn refuse(mut c: Connection, status: u16) {
+    let title = "$status ${reason(status)}"
+    let html = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>$title</title><main><h1>$title</h1><a href=\"/\">Home</a></main>"
+    c.to_client.clear()
+    c.to_client.push_str("HTTP/1.1 $title\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Bless-Engine: standalone\r\nConnection: close\r\nContent-Length: ${html.len()}\r\n\r\n")
+    if !c.request.head_only && !std.bytes.starts_with(c.inbuf, "HEAD ") { c.to_client.push_str(html) }
+    c.phase = CLOSING
+    c.sent = 0
+}
+
+priv fn begin_request(mut runtime: Runtime, mut c: Connection)
+        needs { std.sys.Clock } fails { Refusal } {
+    let n = c.inbuf.len()
+    let end = header_end(c.inbuf, c.scan)
+    if end == 0 {
+        if n >= HEAD_LIMIT { fail Refusal { status: 431 } }
+        c.scan = if n > 3 { n - 3 } else { 0 }
+        return
+    }
+    let before = std.sys.Clock.now()
+    c.request = request_head(c.inbuf.view_range(0, end), runtime.routes, mut c.outbound)?
+    c.route_ns = std.sys.Clock.now() - before
+    c.inbuf.consume(end)
+    c.phase = UPLOAD
+    c.scan = 0
+    if c.request.expect && (c.request.chunked || c.request.body_len > c.inbuf.len()) {
+        c.to_client.push_str("HTTP/1.1 100 Continue\r\n\r\n")
+    }
+}
+
+priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
+    if c.request.chunked {
+        let n = chunks(mut c.chunks, c.inbuf, true, mut c.body)?
+        c.inbuf.consume(n)
+        if !c.chunks.done { return false }
+        c.outbound.push_str("Content-Length: ")
+        c.outbound.push_u64(c.body.len())
+        c.outbound.push_str("\r\n")
+        c.chunks = ChunkReader {}
+        return true
+    }
+    c.inbuf.len() >= c.request.body_len
+}
+
+priv fn dispatch(mut runtime: Runtime, mut c: Connection)
+        needs { std.sys.Clock, Embedded } fails { Refusal } {
+    if direct(runtime.routes, mut c) { return }
+    if c.request.id == "__assets" || c.request.id == "__public" { fail Refusal { status: 405 } }
+    // Each request has one owner until its last byte or disconnect. Public
+    // loader data can be shared without pinning rendering to one thread.
+    if runtime.workers > 1 {
+        c.worker = runtime.next
+        runtime.next = (runtime.next + 1) % runtime.workers
+    }
+    let result = if c.request.chunked {
+        Embedded.submit(c.worker, c.key, c.route_ns, c.outbound, c.body)
+    } else {
+        Embedded.submit(c.worker, c.key, c.route_ns, c.outbound, c.inbuf.view_range(0, c.request.body_len))
+    }
+    if result != 0 { fail Refusal { status: 503 } }
+    c.outbound.clear()
+    if c.request.chunked { c.body.clear() }
+    else if c.request.body_len > 0 { c.inbuf.consume(c.request.body_len) }
+    c.phase = WAIT
+    c.pending = true
+    c.deadline = std.sys.Clock.now() + DEADLINE
+}
+
+// Called with the current completion pinned by the dispatch queue. One ready
+// message belongs to one live key. Never reuse it after dropping a connection.
+pub fn accept_reply(mut c: Connection, now: u64) -> bool needs { Embedded } {
+    let kind = Embedded.kind()
+    if c.phase != WAIT || kind < 1 { return false }
+    let n = Embedded.length()
+    c.to_client.resize(n, 0)
+    if Embedded.take(mut c.to_client.slice_mut(0, n)) != 0 { return false }
+    c.deadline = now + DEADLINE
+    c.pending = kind == 2
+    c.phase = if c.pending { STREAM } else if kind == 3 { CLOSING } else { COMPLETE }
+    true
+}
+
+priv fn new_cycle(mut c: Connection, now: u64) {
+    c.phase = REQUEST
+    c.committed = false
+    c.deadline = now + DEADLINE
+    c.scan = 0
+    c.request = RequestHead {}
+    c.asset = 0
+    c.offset = 0
+    c.chunks = ChunkReader {}
+    // Do not retain MiB-sized upload buffers on idle keep-alive sockets.
+    if c.inbuf.cap() > SLAB * 2 && c.inbuf.len() == 0 { c.inbuf = std.bytes.Bytes.new() }
+    if c.to_client.cap() > SLAB * 2 { c.to_client = std.bytes.Bytes.new() }
+    if c.body.cap() > SLAB * 2 { c.body = std.bytes.Bytes.new() }
+    if c.outbound.cap() > SLAB * 2 { c.outbound = std.bytes.Bytes.new() }
+}
+
+// Drive to the next I/O boundary. Never read ahead of a blocked downstream.
+pub fn advance(mut runtime: Runtime, mut c: Connection)
+        -> bool needs { std.sys.Clock, std.sys.Net, Embedded } {
+    while true {
+        if c.phase == WAIT { return true }
+        if c.to_client.len() > 0 {
+            if !send(c.browser, mut c.to_client, mut c.sent) { return false }
+            if c.to_client.len() > 0 { return true }
+        }
+        if c.phase == CLOSING { return false }
+        if c.phase == STREAM {
+            c.committed = true
+            c.phase = WAIT
+            Embedded.drain(c.worker, c.key)
+            return true
+        }
+        if c.asset != 0 {
+            if !next_block(mut c) { return false }
+            c.deadline = std.sys.Clock.now() + DEADLINE
+            continue
+        }
+        if c.phase == COMPLETE {
+            if c.request.close || runtime.draining { return false }
+            new_cycle(mut c, std.sys.Clock.now())
+        }
+        if c.phase == REQUEST {
+            if c.inbuf.len() == 0 { return !runtime.draining }
+            try { begin_request(mut runtime, mut c)?; () } catch { err => refuse(mut c, err.status) }
+            if c.phase == REQUEST { return true }
+        }
+        if c.phase == UPLOAD && c.to_client.len() == 0 {
+            let waiting = try {
+                if body_ready(mut c)? {
+                    dispatch(mut runtime, mut c)?
+                    false
+                } else { true }
+            } catch { err => { refuse(mut c, err.status); false } }
+            if waiting { return true }
+        }
+    }
+    false
+}
+
+pub fn handle_event(mut runtime: Runtime, mut c: Connection, ev: std.sys.PollEvent, now: u64)
+        -> bool needs { std.sys.Net, std.sys.Clock, Embedded } {
+    if ev.token.raw == c.key {
+        if ev.readable || ev.hangup || ev.error {
+            let n = receive(c.browser, mut c.inbuf, SLAB)
+            if n < 0 || (n == 0 && (ev.hangup || ev.error)) { return false }
+            if c.phase == REQUEST && n > 0 && c.inbuf.len() == n.to_u64() { c.deadline = now + DEADLINE }
+            if c.phase >= WAIT && c.inbuf.len() > SLAB * 2 { return false }
+        }
+    }
+    advance(mut runtime, mut c)
+}
+
+pub fn timeout(mut c: Connection) needs { std.sys.Net } {
+    // WAIT also covers the gap between chunks. Once the client has a status
+    // line, close a stalled response without starting another one.
+    if c.committed || c.sent > 0 { return }
+    if c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
+        let status: u16 = if c.phase == WAIT { 504 } else { 408 }
+        refuse(mut c, status)
+        let _ = send(c.browser, mut c.to_client, mut c.sent)
+    }
+}

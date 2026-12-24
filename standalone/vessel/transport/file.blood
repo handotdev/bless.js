@@ -1,0 +1,23 @@
+// Send at most one slab per writable event. The same cursor works when
+// writev stops inside the header, exactly at its end, or inside the asset.
+pub fn send_file(mut c: Connection) -> bool needs { Embedded, std.sys.Clock } {
+    let total = Embedded.size(c.asset)
+    if c.offset > total || c.sent > c.to_client.len() { return false }
+    let prefix = c.to_client.len() - c.sent
+    let amount = std.num.min(total - c.offset, SLAB)
+    let result = Embedded.write_file(c.browser, c.asset, c.offset, amount,
+        c.to_client.view_range(c.sent, c.to_client.len()))
+    if result < 0 { return false }
+    let pushed = result.to_u64()
+    if pushed > 0 { c.deadline = std.sys.Clock.now() + DEADLINE }
+    if pushed < prefix {
+        c.sent += pushed
+        return true
+    }
+    if pushed > prefix + amount { return false }
+    c.to_client.clear()
+    c.sent = 0
+    c.offset += pushed - prefix
+    if c.offset == total { c.asset = 0 }
+    true
+}

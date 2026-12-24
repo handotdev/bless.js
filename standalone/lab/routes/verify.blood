@@ -1,0 +1,29 @@
+namespace bless
+
+// This verifier is linked only into the differential test, never a host.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read_text("routes.tsv") ?? ""
+        let checks = std.sys.Fs.read_text("paths.tsv") ?? ""
+        if raw.is_empty() || checks.is_empty() { return 2 }
+        let .Some(routes) = parse_routes(raw) else { return 3 }
+        let count: u64 = 0
+        for line in checks.lines() {
+            if !line.is_empty() {
+                let fields = line.split("\t")
+                if fields.len() != 2 { return 4 }
+                let path = pathname(fields[0])
+                let old = if path.is_empty() { "-" } else { ordered_choice(routes, path) }
+                let updated = if path.is_empty() { "-" } else { choose(routes, path) }
+                let actual = if updated.is_empty() { "-" } else { updated.clone() }
+                if old != updated || actual != fields[1] {
+                    std.sys.Stdio.eprintln("test $count on $path expected ${fields[1]}, got $actual (baseline $old)")
+                    return 5
+                }
+                count += 1
+            }
+        }
+        std.sys.Stdio.write_out("passed $count\n") ?? ()
+        if count > 0 { 0 } else { 6 }
+    }
+}

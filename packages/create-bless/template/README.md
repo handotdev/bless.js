@@ -12,6 +12,12 @@ Run `npm run dev`, open [localhost](http://127.0.0.1:3000) and add two stars. Ch
 
 Keep `vendor/blessjs.tgz` with the lockfile. This local alpha uses Node 22.18+ and includes experimental Blood 0.0.19 listeners for macOS arm64 and Linux arm64 with glibc. It never selects another engine automatically.
 
+## One-file deployment
+
+With the standalone distribution, run `npm run build -- --standalone`. The command prints the executable name and its target. Copy that file to a compatible machine and run it with `--host 127.0.0.1 --port 3000`. Use `--target linux-arm64` or `--target linux-x64` after `--standalone` to choose a Linux release host. Linux builds use glibc and zlib. The Mac build requires Apple silicon and local signing on macOS.
+
+The embedded engine runs React and bundled JavaScript. Node and npm are still used for development and builds. Most Node built-ins and native addons are unsupported in standalone. Keep secrets in runtime environment variables and keep writable data outside your executable. Use `npm run build` and `npm start` when a dependency needs Node.
+
 ## A second page
 
 Save this as `app/greetings/[name]/page.tsx` and visit `/greetings/Emi`.

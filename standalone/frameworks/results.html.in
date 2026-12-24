@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>Vessel · Framework benchmarks</title>
+<style>
+@font-face{font-family:Sora;src:url(data:font/woff2;base64,@@SORA@@) format("woff2");font-weight:100 800;font-display:swap}
+*{box-sizing:border-box}
+:root{--paper:#fbfaf8;--card:#fff;--ink:#241d1e;--muted:#645a5a;--deep:#890022;--red:#990020;--soft:#fff2f3;--line:#e7e1df;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 Sora,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--deep);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #1964a1;outline-offset:4px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.16;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.065em}
+h2{font-size:clamp(22px,3.4vw,32px);letter-spacing:-.046em}
+h3{font-size:17px;letter-spacing:-.025em}
+.wrap{margin:0 auto;width:min(1100px,91%)}
+header{border-bottom:1px solid var(--line)}
+header .wrap,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:75px}
+.brand{font-size:24px;font-weight:670;display:inline-flex;align-items:center;gap:8px;letter-spacing:-.06em;color:var(--ink);text-decoration:none}
+.brand svg{width:25px;height:27px;color:var(--red)}
+nav{display:flex;gap:25px;font-size:13px;font-weight:500}
+nav a,footer a{text-decoration:none;color:var(--muted)}
+.intro{padding:42px 0 31px}
+.kicker{display:flex;gap:9px;align-items:center;color:var(--deep);font:600 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;margin-bottom:12px}
+.kicker:before{content:"";display:block;width:21px;height:2px;background:var(--red)}
+.deck{margin:13px 0 0;font-size:15px;line-height:1.65;color:var(--muted);max-width:810px}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
+button,select{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{border:1px solid transparent;background:transparent;font-weight:520;color:var(--muted);padding:10px 15px;border-radius:99px;font-size:14px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:hover:not([aria-pressed=true]){border-color:#cfc6c4;background:#fff}
+.card{background:var(--card);border:1px solid #e2dddb;border-radius:21px;padding:28px 33px 25px;box-shadow:0 4px 12px #3c1b2404,0 1px 2px #3c1b2404}
+.filters [hidden]{display:none!important}
+.filters{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end;margin-bottom:27px}
+label{display:grid;min-width:0;max-width:100%;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
+select{min-width:0;padding:9px 30px 9px 12px;border-radius:8px;border:1px solid #cfc6c4;min-height:42px;font-size:14px;background-color:var(--card);color:var(--ink);text-overflow:ellipsis;max-width:100%}
+#direction{margin-left:auto;padding:11px 0;color:var(--muted);font-size:13px}
+.result{display:flex;gap:20px;align-items:end;justify-content:space-between}
+.title-number{max-width:100%;font-size:clamp(35px,4.3vw,48px);letter-spacing:-.07em;line-height:1.11;font-weight:600;text-align:right;color:var(--deep);white-space:nowrap;font-variant-numeric:tabular-nums}
+.title-number small{display:block;white-space:normal;margin-top:7px;color:var(--muted);font-size:12px;line-height:1.4;letter-spacing:0;font-weight:440}
+#sample{margin-top:7px;font-size:13px;color:var(--muted)}
+#ranking{margin-top:22px}
+.row{display:grid;grid-template-columns:205px 1fr minmax(102px,auto);gap:23px;align-items:center;border-top:1px solid #f0ebea;min-height:59px;padding:9px 0;position:relative}
+.name{display:grid;gap:1px;font-size:14px;font-weight:580;letter-spacing:-.025em}
+.name small{font-size:11px;font-weight:410;color:var(--muted);letter-spacing:0}
+.plot{position:relative;height:18px;background:#f6f3f2;border-radius:5px}
+.bar{height:100%;width:var(--fill);min-width:1px;background:#aaa1a0;border-radius:5px}
+.val{font:560 17px/1.25 var(--mono);letter-spacing:-.05em;text-align:right}
+.primary .bar{background:var(--red)}
+.primary .name,.primary .val{color:var(--deep)}
+.dist{display:block;margin-top:2px;white-space:nowrap;color:var(--muted);font:400 11px/1.4 var(--mono);letter-spacing:-.022em}
+.key{font-size:12px;color:var(--muted);margin-top:10px;text-align:right}
+.interpret{margin-top:21px;border-radius:12px;background:#f9f5f2;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+#take{max-width:705px;font-size:14px;line-height:1.65}
+#take strong{font-weight:610;color:var(--deep)}
+.interpret label{min-width:200px}
+.interpret select{height:39px;font-size:13px}
+#description{max-width:900px;color:var(--muted);font-size:13px;margin-top:18px;line-height:1.72}
+#deadlineBox{margin-top:22px;padding:19px 0 4px;border-top:1px solid var(--line)}
+.budget-head{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.budget-head label{display:flex;gap:9px;align-items:center}
+#budget{font:500 14px var(--mono);min-width:100px}
+#verdicts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.verdict{border:1px solid var(--line);padding:16px 18px;border-radius:11px}
+.verdict h4{font-weight:590;font-size:14px;margin:0}
+.verdict strong{font-size:25px;letter-spacing:-.045em;font-weight:580;display:block;margin:5px 0 0;font-variant-numeric:tabular-nums}
+.verdict:first-child strong{color:var(--deep)}
+#deadlineBox p{font-size:13px;line-height:1.65;color:var(--muted)}
+#deadlineBox .late{color:var(--ink)}
+#deadlineBox .tail{display:grid;gap:5px;margin-top:14px;font-size:12px}
+.breakdown{display:flex;height:10px;border-radius:3px;overflow:hidden;background:#f5f2f0}
+.breakdown i:first-child{background:#875038}
+.breakdown i:last-child{background:#42434a}
+#deadlineBox a{white-space:nowrap}
+@media(max-width:740px){#verdicts{grid-template-columns:1fr}.verdict{padding:13px}}
+#paired{margin-top:19px;padding:15px 0 0}
+#paired summary{color:var(--deep);line-height:1.5;min-height:26px}
+#paired .scroll{margin-top:16px}
+#paired th,#paired td{padding:10px 12px}
+#paired td:last-child,#paired th:last-child{text-align:left}
+#paired .ahead{color:var(--deep);font-weight:bold}
+.round-strip{display:grid;grid-template-columns:repeat(var(--size),minmax(0,1fr));gap:3px;margin:16px 0 12px}
+.round-strip span{font:500 12px/22px var(--mono);border-radius:4px;background:#f1efee;text-align:center}
+.round-strip .win{color:white;background:var(--deep)}
+.round-strip .loss{color:white;background:#5b5656}
+#paired p{max-width:920px;font-size:13px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}
+#paired p+p{margin-top:8px}
+#roundNote strong{font-weight:610;color:var(--ink)}
+@media(max-width:520px){.round-strip{gap:2px}.round-strip span{font-size:10px;border-radius:2px}}
+.warning{font-size:13px;line-height:1.68;color:#663c0a;background:#fff5e6;border-left:3px solid #bf7200;padding:12px 16px;border-radius:2px 8px 8px 2px;margin-top:17px}
+[hidden]{display:none!important}
+section.lower{margin-top:40px}
+.heading{display:flex;align-items:baseline;gap:12px;justify-content:space-between;margin-bottom:16px}
+.heading a{font-size:13px}
+.scroll{max-width:100%;overflow:auto;border-radius:12px;border:1px solid var(--line);background:white}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font:13px var(--mono)}
+th,td{padding:14px 15px}
+th{font:500 12px Sora,system-ui,sans-serif;color:var(--muted)}
+th:first-child{text-align:left;position:sticky;left:0;z-index:1;background:white}
+thead th,thead th:first-child{background:#f4f1ef}
+tbody tr{border-top:1px solid var(--line)}
+tbody .focus,tbody .focus th{color:var(--deep);background:var(--soft)}
+#fine,.muted{font-size:13px;color:var(--muted);line-height:1.65;margin-top:11px}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:23px 38px;margin:21px 0 32px}
+.method p{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.75}
+details{border-top:1px solid var(--line);padding:15px 0;font-size:13px}
+summary{cursor:pointer;font-weight:550}
+details ul{padding-left:20px}
+details li{margin:5px 0}
+pre,code{font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);margin-top:28px}
+footer .wrap{color:var(--muted);font-size:12px}
+@media(max-width:780px){
+.wrap{width:min(94%,700px)}
+header .wrap{min-height:65px}
+nav{gap:13px;font-size:12px}
+.intro{padding:30px 4px 22px}
+.filters{gap:12px;margin-bottom:21px}
+.filters label{flex:1 1 190px}
+#direction{flex-basis:100%;margin:0;padding:0}
+.row{grid-template-columns:165px 1fr auto;gap:12px}
+.interpret{align-items:stretch;flex-direction:column-reverse;gap:12px}
+.method{grid-template-columns:1fr;gap:20px}
+}
+@media(max-width:590px){
+header .wrap,footer .wrap{width:90%}
+header nav a:first-child{display:none}
+header nav{gap:11px}
+.brand{font-size:21px}
+.brand svg{width:22px;height:24px}
+.intro{padding:28px 7px 19px}
+.deck{font-size:14px}
+.tabs{gap:4px;margin:0 3px 11px}
+.tabs button{padding:9px 11px;font-size:13px}
+.card{padding:18px 15px;border-radius:15px}
+.filters label{display:flex;flex-direction:column;gap:4px;flex-basis:100%}
+select{width:100%;font-size:14px}
+.result{display:grid;gap:15px}
+.title-number{text-align:left;font-size:clamp(28px,8.3vw,36px)}
+#sample{font-size:12px}
+#ranking{margin-top:17px}
+.row{grid-template-columns:1fr auto;gap:9px 5px;padding:12px 0 14px}
+.plot{height:12px;grid-column:1/-1;grid-row:2}
+.val{font-size:16px}
+.name{font-size:14px}
+.name small,.dist{font-size:11px}
+.key{font-size:11px}
+.interpret{padding:15px}
+.interpret label{min-width:0}
+section.lower{margin:30px 6px 0}
+.heading{flex-wrap:wrap}
+footer .wrap{flex-wrap:wrap;padding:18px 0;gap:8px}
+th,td{padding:12px 10px}
+th:first-child{position:static}
+}
+@media(max-width:369px){
+.wrap{width:95%}.brand{font-size:19px}h1{font-size:33px}
+.card{padding:16px 12px}.tabs button{font-size:12px;padding:8px}
+.dist{white-space:normal;max-width:112px}
+}
+@media print{.card{padding:13px;box-shadow:none}body{background:white}.bar,.plot{print-color-adjust:exact}.scroll{overflow:visible}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap"><a class="brand" href="https://vesseljs.com" aria-label="Vessel homepage">@@MARK@@Vessel</a>
+<nav aria-label="Benchmarks"><a href="SCORECARD.md">Scorecard</a><a href="../lab/drivers/results.html#mac/json/rate/vessel/four">Load drivers</a><a href="#method">Method</a></nav>
+</div>
+</header>
+<main class="wrap">
+<div class="intro">
+<p class="kicker" id="stamp">Performance lab</p>
+<h1>Framework benchmarks</h1>
+<p class="deck" id="deck"></p>
+<p class="warning" id="warning" hidden></p>
+</div>
+<div class="tabs" id="switcher" role="group" aria-label="Test category"></div>
+<section aria-labelledby="title" class="card">
+<div class="filters">
+<label>Workload<select id="work"></select></label>
+<label>Metric<select id="metric"></select></label>
+<label id="setupLabel" hidden>Vessel setup<select id="setup"></select></label>
+<p id="direction"></p>
+</div>
+<div class="result">
+<div><h2 id="title"></h2><p id="sample"></p></div>
+<div class="title-number" id="number"></div>
+</div>
+<div id="ranking" role="list" aria-labelledby="title"></div>
+<p class="key" id="key"></p>
+<div class="interpret">
+<p id="take" aria-live="polite" aria-atomic="true"></p>
+<label><span id="compareLabel">Compare Vessel with</span><select id="peer"></select></label>
+</div>
+<p id="description"></p>
+<section id="deadlineBox" aria-labelledby="deadlineHeading" hidden>
+<div class="budget-head">
+<h3 id="deadlineHeading">How many pages arrived on time?</h3>
+<label>Deadline<select id="budget"></select></label>
+</div>
+<div id="verdicts" aria-live="polite" aria-atomic="true"></div>
+<p id="deadlineHelp"></p>
+</section>
+<details id="paired" hidden>
+<summary id="roundLabel">Explore each round</summary>
+<div class="round-strip" id="roundStrip" aria-hidden="true"></div>
+<p id="roundNote"></p>
+<p id="roundOrder"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Per-round results and run order, scroll horizontally for more">
+<table aria-labelledby="roundLabel"><thead id="byRoundHead"></thead><tbody id="byRoundBody"></tbody></table>
+</div>
+</details>
+</section>
+<section class="lower" aria-labelledby="values">
+<div class="heading"><h2 id="values">Measurements</h2><a id="raw" href="../evidence/bench/">View this run ↗</a></div>
+<div class="scroll" tabindex="0" role="region" aria-label="All metrics, scroll horizontally for more">
+<table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="fine"></p>
+</section>
+<section class="lower" id="method" aria-labelledby="reading">
+<h2 id="reading">How to read the results</h2>
+<div class="method">
+<article><h3>What we tested</h3><p id="fixture"></p></article>
+<article><h3>Where it ran</h3><p id="where"></p></article>
+<article><h3>What powers Vessel</h3><p>Blood accepts HTTP requests, matches routes and serves files. The standalone executable embeds V8 for React and application code. Direct Node runs Vessel’s app in Node. Blood + Node sends dynamic requests to a separate Node process. The <a href="../evidence/bench/release-hosts/index.html">engine study</a> and <a href="../bench/results.html">earlier QuickJS build</a> have separate results.</p></article>
+<article><h3>What the error count covers</h3><p>The total counts timed HTTP responses in this comparison. A separate <a href="../vessel/VERIFICATION.md#concurrent-saves">Linux test of concurrent writes</a> recorded a failed SQLite save with eight workers. Repeats passed and the cause is unresolved. Use the default single worker for the shop.</p></article>
+<article><h3>Cold and warm clocks</h3><p>Browser tests include process launch, an uncached visit and a successful interaction. HTTP tests warm each server before each block and use persistent connections. The browser and HTTP timings answer different questions.</p></article>
+<article><h3>Limits of the comparison</h3><p>Short runs and busy machines can change rankings. A load driver can also limit throughput. <a href="../lab/drivers/results.html#mac/json/rate/vessel/four">Compare one and four drivers</a> at the same connection count. An adapter, framework version, browser or workload change can produce a different result. These local tests cannot establish a universal winner.</p></article>
+</div>
+<details id="fileList"><summary>Runs and release files</summary><ul id="sources"></ul><pre id="identity"></pre></details>
+<details><summary>Embedded typeface notices</summary><pre>@@NOTICE@@</pre></details>
+</section>
+</main>
+<footer><div class="wrap"><span>Vessel · React framework, built with Blood</span><a href="../START-HERE.md">Get the local build ↗</a></div></footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const el=(tag,text,cls)=>{
+  const item=document.createElement(tag)
+  if(text!=null)item.textContent=text
+  if(cls)item.className=cls
+  return item
+}
+const d=JSON.parse($('data').textContent)
+const format=(x,places=2)=>x.toLocaleString('en-US',{maximumFractionDigits:places})
+const measures={
+  rate:['Throughput','req/s'],end50:['Median latency','ms'],end95:['p95 latency','ms'],end99:['p99 latency','ms'],
+  first50:['Median first byte','ms'],first95:['p95 first byte','ms'],first99:['p99 first byte','ms'],
+  sent95:['p95 after dispatch','ms'],lag95:['p95 driver delay','ms'],dispatch95:['p95 until dispatch','ms'],
+  cpu:['Server CPU per request','µs'],rss:['Server memory','MiB'],startupRSS:['Startup memory','MiB'],idleCPU:['Idle CPU','%'],
+  load:['Delayed loader','ms'],api:['Concurrent API','ms'],payload:['Navigation transfer, raw','B'],
+  click:['Launch to first click','ms'],html:['Launch to verified HTML','ms'],ready:['Server ready','ms'],
+  navigation:['Client navigation','ms'],jsGzip:['External JS, gzip','B'],inline:['Inline script','B'],gzip:['Initial resources, gzip','B'],
+  clean:['Clean build','ms'],repeat:['Unchanged rebuild','ms'],edit:['Build after edit','ms'],restore:['Build after restore','ms'],
+  paint:['Edit to paint','ms'],firstEdit:['First edit','ms'],later:['Subsequent edits','ms']
+}
+const defaultId='http-ssr-32'
+const groups=new Map(d.panels.map(p=>[p.group,p.groupName]))
+const tabs=new Map()
+const memory=new Map()
+const display=(id)=>d.names[id][0]+(id==='router'?' (serve)':id==='router-node'?' (Node)':'')
+const num=(key,n)=>format(n,key==='rate'||measures[key][1]==='B'?0:n<1?3:2)
+const summaries=tag=>'../evidence/bench/'+tag+'/summary.json'
+const options=(target,list,selected)=>{
+  const node=$(target)
+  node.replaceChildren(...list.map(([value,label])=>new Option(label,value)))
+  node.value=selected
+  node.disabled=list.length<2
+}
+$('stamp').textContent=(d.preview?'Preliminary results':d.names.vessel[1])+'  /  '+d.started.slice(0,10)+(d.started.slice(0,10)===d.ended.slice(0,10)?'':' – '+d.ended.slice(0,10))
+$('deck').textContent=format(d.requests)+' timed HTTP requests, '+format(d.errors)+' errors in these comparisons. Compare Vessel, Next.js, TanStack Start and React Router on the same '+d.cpu+'. '+(d.hasShop?'Explore the record catalog and SQLite shop'+(d.hasLinux?', including a separate Linux catalog test.':'.'):'Explore the '+d.css+'-page record catalog.')
+$('fixture').textContent='Each framework renders the same record collection, search and counter. React '+d.react+' is pinned in the projects. The Next.js App Router bundles React '+d.nextReact+'. The API returns fresh JSON. The static test reads an SVG.'+(d.hasStore?' The signed-in shop uses the same SQLite operations across six production configurations.':d.hasShop?' The SQLite shop runs on Vessel’s deployment options only.':'')
+$('where').textContent=d.cores+' cores, macOS '+d.macOS+', Node '+d.node+', Chrome '+d.chrome+'. The load generator shares the machine with the server over loopback. Test order rotates across rounds. The Node control uses Vessel’s own app code.'+(d.hasLinux?' Linux runs separately in an arm64 VM on the same machine.':'')
+for(const r of d.runs){
+  const line=el('li'),a=el('a',r.tag)
+  a.href=summaries(r.tag)
+  const counts=[r.requests?format(r.requests)+' requests':null,r.edits?format(r.edits)+' edits':null,r.chrome?format(r.chrome)+' visits':null]
+  line.append(a,' · '+(counts.filter(Boolean).join(' · ')||'build and browser checks'))
+  $('sources').append(line)
+}
+$('identity').textContent=['Production study','SDK     '+d.archive,'Starter '+d.generator,'Host    '+d.host,
+  'App     '+d.executable.sha256,'','Summary files · SHA-256',...d.runs.map(r=>r.digest+'  '+r.tag)].join('\n')
+for(const [group,label] of groups){
+  const button=el('button',label)
+  button.type='button'
+  button.dataset.group=group
+  button.onclick=()=>choose(...(memory.get(group)??[group==='http'?defaultId:d.panels.find(p=>p.group===group).id,undefined,$('peer').value]))
+  $('switcher').append(button)
+  tabs.set(group,button)
+}
+function choose(id,key,peer,base='vessel',save=true){
+  const p=d.panels.find(p=>p.id===id)??d.panels.find(p=>p.id===defaultId)
+  if(!p.metrics.includes(key))key=p.metrics[0]
+  const configs=['vessel','two','four','eight','vessel-group'].filter(id=>p.rows.some(r=>r.id===id))
+  if(!configs.includes(base))base='vessel'
+  const selected=display(base)
+  const others=p.rows.filter(r=>r.id!==base).map(r=>r.id)
+  if(!others.includes(peer))peer=['next','node-group','node','vessel'].find(id=>others.includes(id))??others[0]
+  memory.set(p.group,[p.id,key,peer,base])
+  if(save){
+    const next='#'+[p.id,key,peer,...(base==='vessel'?[]:[base])].join('/')
+    if(location.hash!==next)location.hash=next
+  }
+  for(const [group,button] of tabs)button.setAttribute('aria-pressed',String(p.group===group))
+  options('work',d.panels.filter(q=>q.group===p.group).map(q=>[q.id,q.name]),p.id)
+  options('metric',p.metrics.map(m=>[m,measures[m][0]]),key)
+  options('setup',configs.map(a=>[a,a==='vessel'?'1 worker · default':a==='vessel-group'?'4 servers · 1 worker each':d.names[a][1]]),base)
+  $('setupLabel').hidden=configs.length===1
+  $('compareLabel').textContent='Compare '+selected+' with'
+  options('peer',others.map(a=>[a,display(a)]),peer)
+  const [title,unit]=measures[key],high=key==='rate'
+  const compare=(a,b)=>(a[key].median-b[key].median)*(high?-1:1)
+  const rows=[...p.rows].sort(compare)
+  const max=Math.max(...rows.map(r=>r[key].median))
+  const v=rows.find(r=>r.id===base)[key],b=rows.find(r=>r.id===peer)[key]
+  const busy=p.busy?.median
+  const loadLabel=p.group==='linux'?'guest':'system'
+  const pressure=Number.isFinite(p.hostBusy)?' Host CPU averaged '+format(p.hostBusy,1)+'% over the Linux study.':''
+  $('warning').hidden=!(busy>=85||p.hostBusy>=85)
+  $('warning').textContent=(Number.isFinite(busy)?'This study recorded '+format(busy,1)+'% median '+loadLabel+' CPU use.':'')+pressure+' Other work can distort the results. Check the ranges before comparing close scores.'
+  $('direction').textContent=(high?'Higher':'Lower')+' is better · '+unit
+  $('title').textContent=p.name
+  $('sample').textContent=p.sample
+  $('number').replaceChildren(num(key,v.median),el('small',selected+' · '+title+' ('+unit+')'))
+  $('ranking').replaceChildren()
+  const header=el('tr'),left=el('th','Configuration')
+  left.scope='col'
+  header.append(left)
+  for(const col of p.metrics){
+    const th=el('th',measures[col][0]+' ('+measures[col][1]+')')
+    th.scope='col'
+    header.append(th)
+  }
+  $('head').replaceChildren(header)
+  $('rows').replaceChildren()
+  for(const r of rows){
+    const x=r[key],primary=r.id===base
+    const item=el('div',null,primary?'row primary':'row')
+    item.setAttribute('role','listitem')
+    const [name,sub]=d.names[r.id]
+    const label=el('div',name,'name')
+    const info=p.group==='dev'?{vessel:'Development · Blood + Node',start:'1.170.3 · Vite',router:'8.5.5 · Vite'}[r.id]:null
+    label.append(el('small',r.id==='vessel'&&configs.length>1?'Default · One V8 worker':info??sub))
+    const plot=el('div',null,'plot'),bar=el('div',null,'bar')
+    plot.setAttribute('aria-hidden','true')
+    bar.style.setProperty('--fill',(max?100*x.median/max:0)+'%')
+    if(x.median===0)bar.style.minWidth='0'
+    plot.append(bar)
+    const val=el('div',num(key,x.median),'val')
+    const low=num(key,x.min),top=num(key,x.max)
+    val.append(el('span',x.n===1?'1 sample':low===top?'× '+x.n:low+' – '+top,'dist'))
+    item.append(label,plot,val)
+    $('ranking').append(item)
+    const tr=el('tr',null,primary?'focus':'')
+    const nameCell=el('th',display(r.id))
+    nameCell.scope='row'
+    tr.append(nameCell)
+    for(const col of p.metrics)tr.append(el('td',num(col,r[col].median)))
+    $('rows').append(tr)
+  }
+  $('key').textContent=v.n===1?'One measurement per configuration.':'Median and observed range · '+v.n+' samples per configuration'
+  const note=el('strong')
+  const diff=v.median-b.median
+  if(num(key,v.median)===num(key,b.median))note.textContent=selected+' and '+display(peer)+' tie at this precision.'
+  else if(high&&b.median>0&&v.median>0){
+    const ratio=v.median/b.median
+    const lead=Math.max(ratio,1/ratio)
+    const parts=ratio>1?[selected,display(peer)]:[display(peer),selected]
+    const margin=100*(lead-1)
+    const amount=lead>=1.1?format(lead)+'× as many requests per second as ':
+      (margin<.01?'under 0.01':format(margin))+'% more requests per second than '
+    note.textContent=parts[0]+' served '+amount+parts[1]+'.'
+  }else{
+    note.textContent=selected+' measured '+num(key,Math.abs(diff))+' '+unit+(diff<0?' lower':' higher')+' than '+display(peer)+'.'
+  }
+  $('take').replaceChildren(note)
+  const rounds=roundView(p,key,peer,base)
+  if(rounds)$('take').append(' '+selected+' led in '+rounds.won+' of '+rounds.n+' paired rounds. The headline compares medians.')
+  else if(v.n>1)$('take').append(' This compares the two medians. The ranges show the lowest and highest observations.')
+  else $('take').append(' One sample cannot show run-to-run variation.')
+  $('description').textContent=p.description
+  deadlines(p,peer)
+  $('raw').href=summaries(p.tag)
+  $('fine').textContent=p.group==='arrival'?'Latency and first byte start at the scheduled arrival. Driver delay runs until the driver notices the arrival. Dispatch also includes any wait for a connection. The clock after dispatch ends when the full response arrives. Percentiles come from different requests and cannot be added.':
+    p.metrics.includes('end95')?'Each value is the median across blocks. Latency includes the whole response. Each block’s p95 is the time by which 95% of its requests finished. Server CPU counts processor time per request. Memory is resident size.':
+    p.id==='shop-timer'?'Each column shows the median response time across pairs. A shorter API time indicates that unrelated work can continue while a loader waits.':
+    p.metrics.includes('idleCPU')?'Each column summarizes a separate server measurement. Idle CPU counts all processes as a percentage of one core.':
+    p.group==='dev'?'The edit columns cover all saves, the first save in each round and later saves. Launch and click values cover fresh development servers.':
+    p.group==='visit'?'Initial resources include HTML and linked assets. Inline JavaScript is already included in the document. Gzip sizes are recomputed from captured responses.':
+    'Build times include the framework’s own checks and compiler work. They exclude downloading dependencies.'
+}
+function deadlines(p,peer){
+  $('deadlineBox').hidden=!p.deadlines
+  if(!p.deadlines)return
+  const a=p.deadlines.vessel,b=p.deadlines[peer]
+  const list=a.misses.map(m=>[String(m.ms),m.ms+' ms'])
+  const selected=$('budget').value||'1'
+  options('budget',list,selected)
+  function update(){
+    const ms=Number($('budget').value)
+    const max=Math.max(a.tail.end,b.tail.end)
+    $('verdicts').replaceChildren()
+    for(const [id,r] of [['vessel',a],[peer,b]]){
+      const m=r.misses.find(x=>x.ms===ms)
+      const box=el('div',null,'verdict')
+      const name=el('h4',display(id))
+      const percent=100*(r.count-m.late)/r.count
+      const amount=el('strong',format(percent,4)+'% on time')
+      const missed=el('p',format(m.late)+' of '+format(r.count)+' late','late')
+      const more=el('p',format(m.atSend)+' already late at dispatch. '+format(m.min)+'–'+format(m.max)+' late per round.')
+      const slow=el('div',null,'tail')
+      const bar=el('div',null,'breakdown')
+      bar.setAttribute('aria-hidden','true')
+      const [notice,dispatch,first,finish]=r.tail.phases
+      const before=notice+dispatch,after=first+finish
+      for(const x of [before,after]){
+        const part=el('i')
+        part.style.width=(x*100/max)+'%'
+        bar.append(part)
+      }
+      const parts=format(before,3)+' ms before dispatch · '+format(after,3)+' ms after'
+      slow.append(el('span','Slowest 1% averaged '+format(r.tail.end,3)+' ms'),bar,el('span',parts))
+      box.append(name,amount,missed,more,slow)
+      $('verdicts').append(box)
+    }
+    const help=el('a','All deadlines ↗')
+    help.href='ARRIVALS.md'
+    $('deadlineHelp').replaceChildren('A page counts as on time if the entire response arrives within '+ms+
+      ' ms of its scheduled start. The bars use the same scale for the slowest 1% from each round. Brown shows time waiting at the driver. Gray includes client, transport and server time after dispatch. Changing the deadline only changes which requests count as late. ',help)
+  }
+  $('budget').onchange=update
+  update()
+}
+// Every entry pairs the same metric, round and concurrency. Summarize
+// ratios separately from the ratio of medians above the disclosure.
+function roundView(p,key,peer,base){
+  const selected=display(base)
+  const toggle=$('paired')
+  toggle.hidden=!p.rounds
+  if(toggle.hidden){toggle.open=false;return}
+  const metric=p.metrics.indexOf(key)+1
+  const [title,unit]=measures[key]
+  const higher=key==='rate'
+  const name=display(peer)
+  const values=p.rounds[base].map((a,i)=>{
+    const b=p.rounds[peer][i]
+    const v=a[metric],other=b[metric]
+    const win=v===other?0:((v>other)===higher?1:-1)
+    return {v,other,win,first:a[0]<b[0],ratio:other>0?v/other:null}
+  })
+  const n=values.length
+  const won=values.filter(d=>d.win===1).length
+  const ties=values.filter(d=>d.win===0).length
+  const ratio=x=>format(x,3)+'×'
+  const median=rows=>{
+    const x=rows.map(t=>t.ratio).sort((a,b)=>a-b)
+    return (x[(x.length-1)>>1]+x[x.length>>1])/2
+  }
+  $('roundLabel').textContent='Explore '+n+' paired rounds · '+title+' ('+unit+')'
+  const strip=$('roundStrip')
+  strip.style.setProperty('--size',String(n))
+  strip.replaceChildren()
+  const head=el('tr')
+  for(const field of ['Round',selected,name,'Ratio','Leader','Ran first']){
+    const col=el('th',field)
+    col.scope='col'
+    head.append(col)
+  }
+  $('byRoundHead').replaceChildren(head)
+  const body=$('byRoundBody')
+  body.replaceChildren()
+  for(const [i,d] of values.entries()){
+    strip.append(el('span',String(i+1),d.win===1?'win':d.win===-1?'loss':'tie'))
+    const row=el('tr'),numCell=el('th',String(i+1))
+    numCell.scope='row'
+    const precise=key==='rate'?2:['cpu','rss'].includes(key)?3:5
+    row.append(numCell,el('td',format(d.v,precise)),el('td',format(d.other,precise)),
+      el('td',d.ratio===null?'—':ratio(d.ratio)),el('td',d.win===1?selected:d.win===-1?name:'Tie',d.win===1?'ahead':''),
+      el('td',d.first?selected:name))
+    body.append(row)
+  }
+  const note=$('roundNote')
+  note.replaceChildren(el('strong',selected+' led in '+won+' of '+n+' rounds. '))
+  note.append('Red marks rounds won by '+selected+' and gray marks wins by '+name+'.'+(ties?' Ties use pale gray.':''))
+  $('roundOrder').textContent=''
+  if(values.some(x=>x.ratio===null)||n<3)return {won,n}
+  const drops=values.map((_,i)=>median(values.filter((v,j)=>i!==j)))
+  const low=ratio(Math.min(...drops)),top=ratio(Math.max(...drops))
+  note.append(' The median of the round-by-round ratios was '+ratio(median(values))+'. Removing one round at a time gave '+
+    (low===top?low+' each time.':low+' to '+top+'.'))
+  const early=values.filter(x=>x.first),late=values.filter(x=>!x.first)
+  const parts=['Ratios divide '+selected+' by '+name+'. Values '+(higher?'above':'below')+' 1 favor '+selected+'.']
+  if(early.length&&late.length)parts.push(selected+' ran before '+name+' in '+early.length+' rounds (median '+ratio(median(early))+') and after it in '+
+    late.length+' (median '+ratio(median(late))+').')
+  parts.push('These checks describe variation in this run. They cannot predict the next machine.')
+  $('roundOrder').textContent=parts.join(' ')
+  return {won,n}
+}
+function fromURL(){
+  const [id,key,peer,base]=location.hash.slice(1).split('/')
+  if(id!=='method'||!$('title').textContent)choose(id,key,peer,base,false)
+}
+for(const filter of ['work','metric','peer','setup'])$(filter).onchange=()=>choose($('work').value,$('metric').value,$('peer').value,filter==='work'?'vessel':$('setup').value)
+window.addEventListener('hashchange',fromURL)
+fromURL()
+</script>
+</body>
+</html>

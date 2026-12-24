@@ -1,0 +1,99 @@
+namespace bless
+
+// Only the packager's exact paths are routable. The immutable file data
+// stays in the mapped image, including assets above the old 2 MiB limit.
+pub struct StaticFile {
+    media: str,
+    cache: str,
+    raw: u64,
+    zipped: u64,
+}
+
+pub fn load_routes() -> Routes needs { Embedded } fails { std.sys.IoError } {
+    let n = Embedded.size(0)
+    let raw = std.bytes.Bytes.zeroed(n)
+    if Embedded.copy(0, 0, mut raw.slice_mut(0, n)) != 0 { fail std.sys.io(.Invalid, "missing routes") }
+    let text = raw.to_str() ?? ""
+    let .Some(routes) = parse_routes(text) else { fail std.sys.io(.Invalid, "invalid routes") }
+    for line in text.lines() {
+        let fields = line.split("\t")
+        if fields.len() >= 6 && (fields[1] == "asset" || fields[1] == "public") {
+            let id = std.num.parse_u64(fields[3]) ?? 0
+            let zipped = if fields.len() == 7 { std.num.parse_u64(fields[6]) ?? 0 } else { 0 }
+            if id < 4 || (zipped > 0 && zipped < 4) || fields[4].contains("\r") || fields[5].contains("\r") {
+                fail std.sys.io(.Invalid, "invalid asset")
+            }
+            routes.files.insert_str_view(fields[2], StaticFile {
+                media: fields[4].clone(), cache: fields[5].clone(), raw: id, zipped: zipped,
+            })
+        }
+    }
+    routes
+}
+
+pub fn next_block(mut c: Connection) -> bool needs { Embedded } {
+    let total = Embedded.size(c.asset)
+    if c.offset > total { return false }
+    let amount = std.num.min(total - c.offset, SLAB)
+    let at = c.to_client.len()
+    c.to_client.resize(at + amount, 0)
+    if Embedded.copy(c.asset, c.offset, mut c.to_client.slice_mut(at, at + amount)) != 0 { return false }
+    c.offset += amount
+    if c.offset == total { c.asset = 0 }
+    true
+}
+
+// Match the renderer's explicit gzip negotiation, including q=0.
+pub fn accepts_gzip(raw: [u8]) -> bool {
+    let value = std.bytes.to_str(raw) ?? ""
+    for coding in value.split(",") {
+        let parts = std.text.ascii_lower_str(coding).split(";")
+        if parts[0].trim() == "gzip" {
+            let accept = true
+            for i in 1..parts.len() {
+                let pair = parts[i].split("=")
+                if pair.len() == 2 && pair[0].trim() == "q" {
+                    let q = pair[1].trim()
+                    if q == "0" || (q.starts_with("0.") && q.replace("0", "") == ".") {
+                        accept = false
+                    }
+                }
+            }
+            if accept { return true }
+        }
+    }
+    false
+}
+
+pub fn direct(routes: Routes, mut c: Connection) -> bool needs { Embedded } {
+    if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
+    let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
+    let compressed = file.zipped > 0 && c.request.gzip
+    c.to_client.push_str("HTTP/1.1 200 OK\r\nX-Bless-Engine: standalone\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ")
+    c.to_client.push_str(file.media)
+    c.to_client.push_str("\r\nCache-Control: ")
+    c.to_client.push_str(file.cache)
+    c.to_client.push_str("\r\n")
+    if file.zipped > 0 { c.to_client.push_str("Vary: Accept-Encoding\r\n") }
+    if compressed { c.to_client.push_str("Content-Encoding: gzip\r\n") }
+    if c.request.close { c.to_client.push_str("Connection: close\r\n") }
+    c.to_client.push_str("Content-Length: ")
+    let item = if compressed { file.zipped } else { file.raw }
+    c.to_client.push_u64(Embedded.size(item))
+    c.to_client.push_str("\r\n\r\n")
+    if !c.request.head_only {
+        c.asset = item
+        if !next_block(mut c) { return false }
+    }
+    c.outbound.clear()
+    c.phase = COMPLETE
+    true
+}
+
+test "gzip agreement" {
+    assert accepts_gzip("gzip, br")
+    assert accepts_gzip("deflate, GZip ; q = 0.01")
+    assert !accepts_gzip("identity")
+    assert !accepts_gzip("gzip;q=0")
+    assert !accepts_gzip("br, gzip; q = 0.000")
+}

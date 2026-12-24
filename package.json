@@ -1,9 +1,9 @@
 {
-  "name": "bless-workspace",
-  "version": "0.1.0-alpha.1",
+  "name": "vessel-workspace",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "type": "module",
-  "description": "Bless • React without the ceremony",
+  "description": "React framework, built with Blood",
   "workspaces": [
     "packages/*"
   ],
@@ -16,13 +16,27 @@
     "soak": "node tools/soak.mjs",
     "docker:smoke": "node tools/docker.mjs",
     "pack:local": "node tools/pack.mjs",
+    "pack:standalone": "node tools/pack.mjs --standalone",
+    "create:standalone": "node tools/create.mjs --standalone",
+    "test:standalone": "node --test --test-concurrency=1 standalone/tests/*.test.mjs standalone/tests/web.mjs",
+    "verify:standalone": "node standalone/verify.mjs",
+    "shop:standalone": "cd examples/shop && bless build --standalone",
     "smoke": "node tools/smoke.mjs",
     "bench": "node bench/run.mjs",
     "shop": "cd examples/shop && bless dev",
     "docs": "cd examples/docs && bless dev --port 3100",
-    "create": "node tools/create.mjs",
+    "create": "node standalone/vessel/create.mjs",
     "native": "native/build.sh && node tools/stage.mjs",
-    "inspect": "cd examples/shop && bless explain"
+    "inspect": "cd examples/shop && bless explain",
+    "create:library": "node standalone/examples/drizzle/create.mjs",
+    "create:shop": "node standalone/vessel/create-shop.mjs",
+    "create:vessel": "node standalone/vessel/create.mjs",
+    "create:legacy": "node tools/create.mjs",
+    "pack:vessel": "node standalone/vessel/repack.mjs",
+    "verify:vessel": "node standalone/vessel/verify.mjs",
+    "test:vessel": "node standalone/vessel/check.mjs",
+    "review:vessel": "node standalone/vessel/review.mjs",
+    "bench:vessel": "node standalone/frameworks/run.mjs"
   },
   "engines": {
     "node": ">=22.18.0"

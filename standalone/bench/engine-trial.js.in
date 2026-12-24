@@ -1,0 +1,65 @@
+// Identical program for both hosts. The only host-specific binding is the
+// clock. UUIDs come from the same pre-generated random input in each pair.
+'use strict'
+globalThis.__trial=(()=>{
+  const {ids,route,warmup}=@@INPUT@@
+  const inputs=ids.map(id=>Uint8Array.from(id.replaceAll('-','').match(/../g),x=>parseInt(x,16)))
+  let index=0,body,trace,draws=0,encodes=0,delivered=0
+  const now=globalThis.__clock
+  globalThis.__blessNative={
+    pid:1,workers:1,tracing:true,now,
+    env(){},timer(){return 1},cancelTimer(){},
+    random(n){
+      if(n!==16||draws!==index)throw Error('Unexpected random input')
+      draws++
+      return inputs[index]
+    },
+    encode(s) {
+      encodes++
+      return Uint8Array.from(unescape(encodeURIComponent(s)),c=>c.charCodeAt(0))
+    },
+    log(s){throw Error(s)},
+    trace(key,kind,status,modules,load,render,cache){
+      if(key!==index+1||kind!=='html'||cache!=='fresh'||status!==200||trace)throw Error('Unexpected trace')
+      trace=[Math.round(modules*1000),Math.round(load*1000),Math.round(render*1000)]
+    },
+    respond(key,status,headers,value){
+      if(key!==index+1 || status!==200 || body!==undefined || !trace)throw Error('Unexpected renderer response')
+      delivered++
+      body=value
+    }
+  }
+  return async()=>{
+    const clockCost=[]
+    for(let i=0;i<1000;i++){
+      const start=now()
+      clockCost.push(Math.round((now()-start)*1e6))
+    }
+    const rows=[]
+    let reference,warmEncodes
+    for(;index<ids.length;index++){
+      if(index===warmup)warmEncodes=encodes
+      body=trace=undefined
+      const start=now()
+      await globalThis.__blessDispatch(index+1,route,'GET','/records/blue-hour',[['host','localhost']],null)
+      const end=now()
+      const serial=ids[index]
+      if(delivered!==index+1||draws!==index+1||typeof body!=='string'||!body.includes('data-serial="'+serial+'"'))
+        throw Error('Missing or stale response '+index)
+      // The same 12 records, full HTML and hydration payload must agree.
+      // String inspection is outside the recorded renderer and dispatch times.
+      const normalized=body.replaceAll(serial,'@@UUID@@')
+      if(!index)reference=normalized
+      if(reference!==normalized)throw Error('Body changed outside the fresh UUID')
+      rows.push([...trace,Math.round((end-start)*1000)])
+    }
+    return {reference,rows,clockCost,delivered,draws,measuredEncodes:encodes-warmEncodes}
+  }
+})()
+;
+@@APPLICATION@@
+;
+globalThis.__trial().then(
+  report=>{globalThis.__result=JSON.stringify(report)},
+  error=>{globalThis.__result=JSON.stringify({error:String(error),stack:String(error.stack).slice(0,700)})}
+)

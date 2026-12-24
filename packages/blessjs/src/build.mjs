@@ -188,6 +188,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes,a.digest])]))
   compareBuilds(prior,routes,byURL)
   const build = { version: 1, footprint:1, id, dev, boot: url(boot), index:indexURL, sections, routes, assets }
+  if (!dev) Object.defineProperty(build, 'browserInputs', { value: Object.keys(browser.inputs) })
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
   if (memory) Object.defineProperty(build, 'memory', { value: memory })
   return build
@@ -270,7 +271,7 @@ export function compiler(root, dir, dev = false, prior) {
   }
 }
 
-export async function buildApp(root) {
+export async function buildApp(root, stageRelease) {
   const start = performance.now()
   const out = outputRoot(root, 'build')
   const stage = mkdtempSync(join(out, 'stage-'))
@@ -284,9 +285,15 @@ export async function buildApp(root) {
     const errors = results.filter(r => r.status === 'rejected').map(r => diagnostic(r.reason))
     if (errors.length) throw new Error(errors.join('\n'))
     const { manifest, bundleMs } = results[0].value
+    // Optional targets finish packaging inside the same private build
+    // stage. Publish the report and graph only after packaging succeeds.
+    const publish = await stageRelease?.(stage, manifest)
     const previous = stage + '.previous', dest = join(out, 'build')
     if (existsSync(dest)) renameSync(dest, previous)
-    try { renameSync(stage, dest) } catch (err) {
+    try {
+      renameSync(stage, dest)
+      try { publish?.() } catch (err) { renameSync(dest, stage); throw err }
+    } catch (err) {
       if (existsSync(previous)) renameSync(previous, dest)
       throw err
     }

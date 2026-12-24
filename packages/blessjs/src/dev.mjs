@@ -8,15 +8,38 @@ import { json } from './responses.mjs'
 // replacements and any file for which a direct watch isn't available.
 function scriptWatches(root, schedule) {
   const files = new Map()
+  const edited = new Set()
   function remove(file) {
     files.get(file)?.watcher.close()
     files.delete(file)
+    edited.delete(file)
   }
   function stat(file) {
     try { return lstatSync(join(root, file), { bigint: true }) } catch {}
   }
   function version(info) { return [info.ino, info.ctimeNs, info.mtimeNs, info.size].join(':') }
+  function duplicate(file, entry, info) {
+    const next = version(info)
+    if (entry.last === next) return true
+    entry.last = next
+    edited.add(file)
+    return false
+  }
   return {
+    ready(waitForWrite = true) {
+      // A file watch can see the truncation of an ordinary editor write.
+      // Capture the version about to be read, before the builder starts.
+      // An edit during compilation still schedules a follow-up build.
+      for (const file of edited) {
+        const entry = files.get(file)
+        const info = stat(file)
+        if (info?.ino !== entry.inode) continue
+        if (waitForWrite && info.size === 0n) return false
+        entry.last = version(info)
+      }
+      edited.clear()
+      return true
+    },
     sync(scripts) {
       for (const file of files.keys()) if (!scripts.has(file)) remove(file)
       for (const file of scripts) {
@@ -28,11 +51,11 @@ function scriptWatches(root, schedule) {
             const entry = files.get(file)
             if (entry?.watcher !== watcher) return
             const now = stat(file)
-            if (event !== 'change' || now?.ino !== initial.ino) return remove(file)
-            const next = version(now)
-            if (entry.last === next) return
-            entry.last = next
-            schedule(false)
+            // A rename notification can follow a change to the same
+            // inode. Keep its version so the later tree event coalesces.
+            // Actual replacements still need a new direct watcher.
+            if (now?.ino !== initial.ino) return remove(file)
+            if (!duplicate(file, entry, now)) schedule(event !== 'change')
           })
           watcher.on('error', () => { if (files.get(file)?.watcher === watcher) remove(file) })
           files.set(file, { watcher, inode: initial.ino })
@@ -44,7 +67,7 @@ function scriptWatches(root, schedule) {
       if (!entry) return false
       const info = stat(file)
       if (info?.ino !== entry.inode) { remove(file); return false }
-      return entry.last === version(info)
+      return duplicate(file, entry, info)
     },
     close() { for (const file of files.keys()) remove(file) }
   }
@@ -104,6 +127,17 @@ export async function development(root, directory, onBuild) {
     do {
       // Merge simultaneous cold visits. File saves use the watcher debounce.
       if (!dirty) await new Promise(resolve=>setImmediate(resolve))
+      if (!scripts.ready()) {
+        // A busy editor may pause between truncating and writing. Only
+        // defer while a changed script is empty. After 94 ms of scheduled
+        // delays, treat a persistently empty file as a deliberate edit.
+        for (const delay of [2, 4, 8, 16, 32, 32]) {
+          await new Promise(resolve=>setTimeout(resolve, delay))
+          if (closed) return
+          if (scripts.ready()) break
+        }
+        scripts.ready(false)
+      }
       if (closed) return
       const refresh = dirty || !!changes.error
       const inspect = scan || !!changes.error

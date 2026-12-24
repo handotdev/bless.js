@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>Vessel · One load driver or four?</title>
+<style>
+@font-face{font-family:Sora;src:url(data:font/woff2;base64,@@SORA@@) format("woff2");font-weight:100 800;font-display:swap}
+*{box-sizing:border-box}
+:root{--paper:#fbfaf8;--card:#fff;--ink:#241d1e;--muted:#655b5b;--red:#980020;--line:#e5dfdc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 Sora,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#890022;text-decoration-thickness:1px;text-underline-offset:3px}
+:focus-visible{outline:3px solid #1964a1;outline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:600;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.06em}
+h2{font-size:clamp(22px,3.1vw,30px);letter-spacing:-.045em}
+h3{font-size:17px;letter-spacing:-.025em}
+.wrap{margin:0 auto;width:min(1100px,91%)}
+header{border-bottom:1px solid var(--line)}
+header .wrap,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:75px}
+.brand{font-size:24px;font-weight:670;display:inline-flex;align-items:center;gap:8px;letter-spacing:-.06em;color:var(--ink);text-decoration:none}
+.brand svg{width:25px;height:27px;color:var(--red)}
+nav{display:flex;gap:24px;font-size:13px;font-weight:500}
+nav a,footer a{text-decoration:none;color:var(--muted)}
+a:hover{text-decoration:underline}
+.intro{padding:38px 0 26px}
+.kicker{display:flex;gap:9px;align-items:center;color:var(--red);font:600 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;margin-bottom:13px}
+.kicker:before{content:"";display:block;width:21px;height:2px;background:var(--red)}
+.deck{margin:13px 0 0;line-height:1.65;color:var(--muted);max-width:880px}
+.card{background:var(--card);border:1px solid #e2dddb;border-radius:21px;padding:24px 32px;box-shadow:0 4px 12px #3c1b2404,0 1px 2px #3c1b2404}
+.filters,.heading{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;justify-content:space-between}
+.filters{justify-content:start;margin-bottom:24px}
+label{display:grid;min-width:0;max-width:100%;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
+select,button{font:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+select{min-width:0;padding:9px 28px 9px 12px;border-radius:8px;border:1px solid #cfc6c4;min-height:42px;font-size:14px;background:#fff;color:var(--ink);max-width:100%}
+#order{margin-left:auto}
+#system{display:flex;padding:3px;background:#f2eeec;border-radius:9px;gap:3px}
+button{font-size:13px;font-weight:510;border:0;border-radius:7px;background:none;padding:8px 14px;min-height:36px;color:var(--muted)}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button:hover:not([aria-pressed=true]){background:#fff}
+.meta{color:var(--muted);font-size:13px;margin-top:6px}
+.legend{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend span:before{content:"";display:inline-block;width:22px;height:8px;border-radius:2px;border:1px solid #574e4f;background:#443c3d}
+.legend span:first-child:before{background:repeating-linear-gradient(130deg,transparent 0 3px,#71636366 3px 5px)}
+#chart{margin-top:20px}
+.grid{display:grid;grid-template-columns:165px minmax(0,1fr) 95px 95px 88px;gap:14px;align-items:center}
+.hdr,.row{border-bottom:1px solid var(--line)}
+.hdr{text-align:right;color:var(--muted);font-size:11px;padding-bottom:8px}
+.hdr span:first-child{text-align:left}
+.scale{display:flex;justify-content:space-between;font:11px var(--mono)}
+.row{padding:10px 0;--fill:#4b4041;--edge:#847779;--stripe:#877c7c52}
+.row.vessel{--fill:#990020;--edge:#b63249;--stripe:#be3a5049}
+.row.two{--fill:#97334e;--edge:#b5526e;--stripe:#bc6c7544}
+.name{font-size:13px;font-weight:550;letter-spacing:-.018em}
+.vessel .name,.two .name{color:var(--red)}
+.num{font:500 14px/1.35 var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.num b{font-weight:600}
+.bars{position:relative;display:flex;flex-direction:column;gap:4px;padding:1px 0;border-right:1px solid #eee9e6;border-left:1px solid #eee9e6;background:linear-gradient(90deg,transparent calc(50% - .5px),#eee9e6 0 calc(50% + .5px),transparent 0)}
+.bars span{min-width:1px;background:var(--fill);border-radius:0 2px 2px 0;height:10px}
+.bars span:first-child{border:1px solid var(--edge);background:repeating-linear-gradient(130deg,transparent 0 3px,var(--stripe) 3px 5px)}
+.caption{font-size:12px;line-height:1.65;color:var(--muted);margin-top:12px}
+#note{font-size:14px;line-height:1.65;margin-top:20px;padding:15px 20px;border-left:3px solid var(--red);background:#fff5f4}
+#note b{color:#7d001a}
+.part{margin:36px 0 20px}
+#pairs{margin-top:18px}
+#compare{font-size:14px;max-width:820px}
+#detail{margin-top:19px;display:flex;gap:6px}
+#detail i{flex:1;display:block;border-radius:4px;min-height:9px;background:#a4968e}
+#detail i.up{background:#990020}
+#detail i.same{background:#ded8d4}
+details{border-top:1px solid var(--line);padding:13px 0;color:var(--muted);font-size:13px}
+details+details{margin-top:1px}
+.card details{margin-top:17px;padding-bottom:0}
+summary{cursor:pointer;color:var(--ink);font-weight:550}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--mono)}
+.scroll{overflow-x:auto;border-radius:10px;border:1px solid var(--line);margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font:13px var(--mono);color:var(--ink)}
+th,td{padding:10px 15px;border-bottom:1px solid var(--line);text-align:right}
+th{background:var(--paper);font:520 12px Sora,system-ui,sans-serif}
+tr:last-child td{border:0}td:first-child,th:first-child{text-align:left}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:25px 38px;margin:22px 0}
+article p{font-size:13px;color:var(--muted);line-height:1.75;margin-top:10px}
+footer{border-top:1px solid var(--line);font-size:12px;color:var(--muted);margin-top:18px}
+.access{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:930px){
+.grid{grid-template-columns:144px minmax(0,1fr) 75px 75px 73px;gap:10px}
+.filters{gap:12px}
+#order{margin-left:0}
+.card{padding:23px}
+}
+@media(max-width:740px){
+.card{padding:18px 16px;border-radius:16px}
+header .wrap{min-height:66px}
+nav{font-size:12px;gap:15px}
+.intro{padding:30px 0 20px}
+.deck{font-size:14px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px 10px}
+#system,.filters label:nth-of-type(2){grid-column:1/-1}
+#system button{flex:1}
+.filters label:nth-of-type(2){grid-row:3}
+select{font-size:13px;padding:8px 24px 8px 9px}
+#chart{margin-top:14px}
+.grid{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"name name change" "chart first first" "chart second second";gap:0 15px;padding:11px 0}
+.hdr{display:none}
+.row .name{grid-area:name;padding-bottom:5px}
+.bars{grid-area:chart;gap:8px}
+.one{grid-area:first}.four{grid-area:second}
+.shift{grid-area:change;color:var(--muted);padding-bottom:5px}
+.num{font-size:13px;min-width:66px}
+#note{padding:12px 14px;font-size:13px}
+.heading{align-items:start;gap:12px;flex-direction:column}
+.method{grid-template-columns:1fr}
+.part{margin-top:27px}
+footer .wrap{padding:16px 0;flex-wrap:wrap;gap:8px}
+}
+@media(max-width:495px){
+.wrap{width:93%}.brand{font-size:20px}
+nav a:last-child{display:none}
+#system button{padding:8px 4px}
+#detail{gap:3px}
+}
+@media(max-width:375px){
+.card{padding:16px 12px}
+.filters{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.deck{font-size:13px}
+.brand svg{width:20px;height:22px}
+}
+@media print{.card{box-shadow:none}.bars span,#detail i{print-color-adjust:exact}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<a href="https://vesseljs.com" class="brand" aria-label="Vessel homepage">@@MARK@@Vessel</a>
+<nav aria-label="Benchmarks"><a href="../../frameworks/results.html">Framework results</a><a href="#method">Method</a></nav>
+</div>
+</header>
+<main class="wrap">
+<div class="intro">
+<p class="kicker" id="stamp">Load generation</p>
+<h1>One load driver or four?</h1>
+<p class="deck">We sent traffic over 32 connections to the same servers. One client thread handled all 32 connections in one test. Four threads handled eight each in the other. A faster client can change which server comes out ahead.</p>
+</div>
+<section class="card" aria-labelledby="title">
+<div class="filters">
+<div role="group" id="system" aria-label="Operating system">
+<button id="mac" type="button" aria-pressed="true">macOS</button>
+<button id="linux" type="button" aria-pressed="false">Linux VM</button>
+</div>
+<label>Workload<select id="work"></select></label>
+<label>Measure<select id="metric"></select></label>
+<label id="order">Order by<select id="sort"><option value="four">4 drivers</option><option value="one">1 driver</option></select></label>
+</div>
+<div class="heading"><div><h2 id="title"></h2><p id="sample" class="meta"></p></div>
+<div class="legend" aria-hidden="true"><span>1 driver</span><span>4 drivers</span></div></div>
+<div id="chart" role="list" aria-labelledby="title"></div>
+<p id="note" aria-live="polite" aria-atomic="true"></p>
+<p class="caption" id="caption"></p>
+</section>
+<section class="part" aria-labelledby="reading">
+<div class="heading"><div><h2 id="reading">Compare paired rounds</h2><p class="meta" id="guide"></p></div>
+<label>Server<select id="server"></select></label></div>
+<div class="card" id="pairs">
+<p id="compare" aria-live="polite" aria-atomic="true"></p>
+<div id="detail" aria-hidden="true"></div>
+<p id="sign" class="caption"></p>
+<details id="list"><summary>See every pair and test order</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Per-pair results, scroll horizontally for more">
+<table aria-labelledby="reading"><thead id="head"></thead><tbody id="body"></tbody></table>
+</div></details>
+</div>
+</section>
+<section id="method" class="part" aria-labelledby="how">
+<h2 id="how">What changed between runs?</h2>
+<div class="method">
+<article><h3>Only the load generator</h3><p>The same production builds served both tests on each platform. With one driver, a JavaScript event loop sends and checks all 32 requests in flight. Four independent Node threads split that job equally. The clock stops when the last driver finishes its share.</p></article>
+<article><h3>A shared machine</h3><p>The drivers and servers use the same Apple M4 Pro. The Linux arm64 VM runs on that Mac. Parallel clients can generate more traffic and also compete for CPU. These figures describe the complete test setup. A separate load machine may give different results.</p></article>
+<article><h3>How to read the changes</h3><p>The bars show medians across timed blocks. The last percentage compares the same server in adjacent rounds, dividing the four-driver value by the one-driver value before taking the median. The test order reverses halfway. For nearly tied servers, check the variation between rounds.</p></article>
+<article><h3>What stays fixed</h3><p id="scope"></p><p><a id="raw" href="../../evidence/bench/">Open the raw results ↗</a> &nbsp; <a href="README.md">Read the protocol ↗</a></p></article>
+</div>
+<details><summary>Build and study checksums</summary><pre id="ids"></pre></details>
+<details><summary>Typeface notices</summary><pre>@@NOTICE@@</pre></details>
+</section>
+</main>
+<footer><div class="wrap"><span>Vessel · React framework, built with Blood</span><a href="../../frameworks/results.html#method">All framework tests ↗</a></div></footer>
+<script>
+const d=@@DATA@@
+const $=id=>document.getElementById(id)
+const el=(name,value,cls)=>{
+  const node=document.createElement(name)
+  if(value!==undefined)node.textContent=value
+  if(cls)node.className=cls
+  return node
+}
+const format=(n,k=0)=>n.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k})
+const percentage=n=>Math.abs(n-1)<.0005?'0.0%':(n<1?'−':'+')+format(Math.abs(n-1)*100,1)+'%'
+const options=(id,items,choice)=>{
+  $(id).replaceChildren(...items.map(([k,label])=>new Option(label,k)))
+  $(id).value=choice
+}
+const value=(n,title,cls,bold=false)=>{
+  const wrap=el('span','','num '+cls)
+  wrap.append(el('span',title+' ','access'),el(bold?'b':'span',n))
+  return wrap
+}
+const titleCase=x=>x[0].toUpperCase()+x.slice(1)
+const sizes={ssr:'fresh React HTML',json:'fresh JSON',static:'283-byte SVG',wave:'10,121-byte SVG'}
+const select=(object,key,otherwise)=>Object.hasOwn(object,key)?key:otherwise
+let active
+function render(os,work,metric,server,sort,update=false){
+  os=os==='linux'?'linux':'mac'
+  sort=sort==='one'?'one':'four'
+  const r=d[os]
+  work=select(r.panels,work,work==='wave'?'static':'json')
+  const panel=r.panels[work]
+  metric=select(d.metrics,metric,'rate')
+  server=select(panel,server,'vessel')
+  active=os
+  for(const id of ['mac','linux'])$(id).setAttribute('aria-pressed',String(id===os))
+  options('work',Object.keys(r.panels).map(k=>[k,d.lanes[k]]),work)
+  options('metric',Object.entries(d.metrics).map(([k,label])=>[k,label[0]]),metric)
+  options('server',Object.keys(panel).map(k=>[k,d.names[k]]),server)
+  $('sort').value=sort
+  const [measure,unit,digits,direction,caption]=d.metrics[metric]
+  const fmt=n=>format(n,digits)
+  const entries=Object.entries(panel).map(([id,values])=>({id,...values[metric]}))
+  const ordered=which=>[...entries].sort((a,b)=>(direction<0?1:-1)*(a[which]-b[which]))
+  $('stamp').textContent=(d.pilot?'Pilot · ':'Performance lab · ')+r.start.slice(0,10)+' · Apple M4 Pro'
+  $('title').textContent=titleCase(sizes[work])+' · '+unit
+  $('sample').textContent=r.first.length+' pairs × '+format(r.samples)+' requests per setting · '+(direction===1?'Higher is better':direction===-1?'Lower is better':'CPU time ÷ elapsed time')
+  const limit=Math.max(...entries.flatMap(b=>[b.one,b.four]))
+  const chart=$('chart')
+  const head=el('div','','grid hdr')
+  head.setAttribute('aria-hidden','true')
+  const scale=el('span','','scale')
+  scale.append(el('span','0'),el('span',fmt(limit/2)),el('span',fmt(limit)))
+  head.append(el('span','Server'),scale,el('span','1 driver'),el('span','4 drivers'),el('span','Paired Δ'))
+  chart.replaceChildren(head)
+  for(const item of ordered(sort)){
+    const row=el('div','','grid row '+item.id)
+    row.setAttribute('role','listitem')
+    const bars=el('div','','bars')
+    bars.setAttribute('aria-hidden','true')
+    for(const k of ['one','four']){
+      const bar=el('span')
+      bar.style.width=100*item[k]/limit+'%'
+      bars.append(bar)
+    }
+    row.append(el('span',d.names[item.id],'name'),bars,value(fmt(item.one),'One driver','one',sort==='one'),
+      value(fmt(item.four),'Four drivers','four',sort==='four'),value(percentage(item.relative),'Paired change','shift'))
+    chart.append(row)
+  }
+  const before=ordered('one')[0],after=ordered('four')[0]
+  const lead=direction===1?'highest throughput':direction===-1?'lowest '+measure.toLowerCase():'highest '+measure.toLowerCase()
+  const same=before.id===after.id
+  const note=$('note')
+  note.replaceChildren()
+  const strong=(id)=>el('b',d.names[id])
+  if(same)note.append(strong(before.id),' recorded the '+lead+' with both settings, '+fmt(before.one)+' and '+fmt(after.four)+' '+unit+'.')
+  else note.append(strong(before.id),' had the '+lead+' with one driver ('+fmt(before.one)+' '+unit+'). With four drivers, ',
+    strong(after.id),' had the '+lead+' ('+fmt(after.four)+' '+unit+').')
+  if(metric==='rate'&&(!same||after.id!=='vessel')){
+    const v=panel.vessel[metric]
+    note.append(' Single-worker Vessel went from '+fmt(v.one)+' to '+fmt(v.four)+' '+unit+'.')
+  }
+  $('caption').textContent=caption+' Bars show the median for each setting. Paired Δ is the median percentage change within pairs.'
+  const current=panel[server][metric]
+  const n=r.first.length,more=current.higher,less=current.lower,ties=n-more-less
+  const sign=current.relative<1?'lower':'higher'
+  const shift=percentage(current.relative)
+  const result=shift==='0.0%'?'changed by less than 0.05%':('was '+format(100*Math.abs(current.relative-1),1)+'% '+sign)
+  $('guide').textContent=d.names[server]+' · '+d.lanes[work]+' · '+measure+' ('+unit+')'
+  $('compare').replaceChildren(strong(server),' went from '+fmt(current.one)+' to '+fmt(current.four)+' '+unit+'. The median paired value '+result+' with four drivers.')
+  const detail=$('detail')
+  detail.replaceChildren()
+  $('sign').textContent='With four drivers, '+more+' pairs had a higher value (red), '+less+' had a lower value (gray)'+(ties?' and '+ties+' tied':'')+'. Each mark represents one pair.'
+  const tr=el('tr')
+  for(const name of ['Pair','Tested first','1 driver','4 drivers','Change']){
+    const th=el('th',name)
+    th.scope='col'
+    tr.append(th)
+  }
+  $('head').replaceChildren(tr)
+  $('body').replaceChildren()
+  for(const [i,first] of r.first.entries()){
+    const a=current.values[0][i],b=current.values[1][i]
+    detail.append(el('i','',b>a?'up':b===a?'same':'down'))
+    const row=el('tr')
+    for(const str of [i+1,first===4?'4 drivers':'1 driver',fmt(a),fmt(b),percentage(b/a)])row.append(el('td',str))
+    $('body').append(row)
+  }
+  $('scope').textContent=format(r.requests)+' measured responses with zero errors. Each block measures '+format(r.samples)+' requests after warmup using HTTP/1.1 keep-alive and identity encoding. Vessel uses one V8 worker unless labeled × 2.'
+  $('raw').href='../../evidence/bench/'+r.tag+'/summary.json'
+  $('ids').textContent=['Study   '+r.tag,'App     '+r.binary,'Summary '+r.summary].join('\n')
+  if(update)history.replaceState(null,'','#'+[os,work,metric,server,sort].join('/'))
+}
+function change(os=active){
+  render(os,$('work').value,$('metric').value,$('server').value,$('sort').value,true)
+}
+for(const id of ['mac','linux'])$(id).onclick=()=>change(id)
+for(const id of ['work','metric','server','sort'])$(id).onchange=()=>change()
+const route=()=>{if(!active||location.hash!=='#method')render(...location.hash.slice(1).split('/').slice(0,5))}
+window.addEventListener('hashchange',route)
+route()
+</script>
+</body>
+</html>

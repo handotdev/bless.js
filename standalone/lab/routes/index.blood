@@ -1,0 +1,104 @@
+// Partition a manifest without changing its precedence. Each link is a
+// one-based index in the original dynamic-rule vector. Zero ends a list.
+priv const MIN_INDEX: u64 = 12
+priv struct Partition {
+    axis: u64,
+    exact: Map<str, u64> = Map.new(),
+    any: u64 = 0,
+}
+
+priv struct RouteIndex {
+    depth: Map<u64, Partition> = Map.new(),
+    links: Vec<u64> = [],
+}
+
+priv fn variable(part: str) -> bool {
+    part.starts_with("[") && part.ends_with("]")
+}
+
+// Choose the segment whose most populated literal bucket, including the
+// wildcard fallback, has the fewest rules. Mixed routes with a shared
+// prefix and dynamic parents can still split on a later fixed segment.
+priv fn discriminant(rules: Vec<Pattern>, links: Vec<u64>, last: u64, width: u64) -> u64 {
+    let axis: u64 = 0
+    let best = rules.len()
+    for i in 1..width {
+        let counts: Map<str, u64> = Map.new()
+        let pos = last
+        let wild: u64 = 0
+        let largest: u64 = 0
+        while pos != 0 {
+            let rule = pos - 1
+            if variable(rules[rule].parts[i]) {
+                wild += 1
+            } else {
+                let size = (counts.get(rules[rule].parts[i]) ?? 0) + 1
+                counts.insert_str_view(rules[rule].parts[i], size)
+                if size > largest { largest = size }
+            }
+            if largest + wild >= best { break }
+            pos = links[rule]
+        }
+        if largest + wild < best {
+            best = largest + wild
+            axis = i
+            if best == 1 { break }
+        }
+    }
+    axis
+}
+
+priv fn compile_index(rules: Vec<Pattern>) -> RouteIndex {
+    let index = RouteIndex {}
+    if rules.len() < MIN_INDEX { return index }
+
+    // First link rules in reverse manifest order, grouped only by depth.
+    let tails: Map<u64, u64> = Map.new()
+    for i in 0..rules.len() {
+        let width = rules[i].parts.len()
+        index.links.push(tails.get(width) ?? 0)
+        tails.insert(width, i + 1)
+    }
+    // Reuse the links for ascending lists. A rule occurs in exactly one
+    // list, even when several of its segments are parameters.
+    for width in tails.keys_view() {
+        let pos = tails.get(width) ?? 0
+        let axis = discriminant(rules, index.links, pos, width)
+        let group = Partition { axis: axis }
+        while pos != 0 {
+            let i = pos - 1
+            let previous = index.links[i]
+            if axis == 0 || variable(rules[i].parts[axis]) {
+                index.links[i] = group.any
+                group.any = pos
+            } else {
+                index.links[i] = group.exact.get(rules[i].parts[axis]) ?? 0
+                group.exact.insert_str_view(rules[i].parts[axis], pos)
+            }
+            pos = previous
+        }
+        index.depth.insert(width, move group)
+    }
+    index
+}
+
+priv fn indexed_choice(routes: Routes, parts: Vec<str>) -> str {
+    let .Some(group) = routes.index.depth.get_view(parts.len()) else { return "" }
+    let any = group.any
+    let exact = if group.axis == 0 { 0 } else { group.exact.get(parts[group.axis]) ?? 0 }
+    while any != 0 || exact != 0 {
+        // Keep the manifest's winner even if a wildcard precedes an exact
+        // segment. The other components must still match.
+        let i = if exact == 0 || (any != 0 && any < exact) {
+            let candidate = any - 1
+            any = routes.index.links[candidate]
+            candidate
+        } else {
+            let candidate = exact - 1
+            exact = routes.index.links[candidate]
+            candidate
+        }
+        if matches(routes.dynamic[i], parts) { return routes.dynamic[i].id.clone() }
+    }
+    ""
+}

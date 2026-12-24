@@ -1,0 +1,17 @@
+(version 1)
+(deny default)
+(import "dyld-support.sb")
+(allow process-exec (literal (param "APP")))
+(allow sysctl-read)
+(allow file-read-metadata)
+(allow file-read* file-map-executable
+    (literal (param "APP"))
+    (subpath "/System/Library")
+    (subpath "/usr/lib"))
+(allow file-read*
+    (literal "/dev/random")
+    (literal "/dev/urandom")
+    (subpath "/usr/share/zoneinfo")
+    (subpath "/private/var/db/timezone"))
+(allow file-read* file-write* (subpath (param "DATA")))
+(allow network-bind network-inbound (local tcp "localhost:*"))

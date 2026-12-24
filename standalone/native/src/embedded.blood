@@ -1,0 +1,22 @@
+namespace bless
+
+// Data is borrowed only during each call. submit copies the bounded buffers.
+// pick pins one immutable completion until release. Only the Blood event loop
+// consumes those completions. The JS worker exclusively owns the VM.
+pub extern service Embedded {
+    fn open() -> i32 = "bless_open"
+    fn close() = "bless_close"
+    fn size(index: u64) -> u64 = "bless_size"
+    fn copy(index: u64, offset: u64, mut dest: [u8]) -> i32 = "bless_copy"
+    fn print(index: u64) -> i32 = "bless_print"
+    fn start(workers: u64) -> i32 = "bless_start"
+    fn stop() = "bless_stop"
+    fn submit(worker: u64, key: u64, route_ns: u64, head: [u8], body: [u8]) -> i32 = "bless_submit"
+    fn cancel(worker: u64, key: u64) = "bless_cancel"
+    fn drain(worker: u64, key: u64) = "bless_drain"
+    fn pick() -> u64 = "bless_pick"
+    fn kind() -> i32 = "bless_kind"
+    fn length() -> u64 = "bless_length"
+    fn take(mut dest: [u8]) -> i32 = "bless_take"
+    fn release() = "bless_release"
+}

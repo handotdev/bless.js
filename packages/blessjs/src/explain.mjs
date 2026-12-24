@@ -5,6 +5,7 @@ import { readBuild } from './manifest.mjs'
 import { pathname, router } from './match.mjs'
 import { section } from './nav-index.mjs'
 import { inspectTrace } from './trace.mjs'
+import { packaged, lastObservation } from './standalone/inspect.mjs'
 
 const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B'
 const ms = n => n == null ? '—' : n.toFixed(3) + ' ms'
@@ -26,9 +27,11 @@ export function describe(root, target) {
   if (!path) throw new Error('Pass a local absolute path such as /records/blue-hour. No request was made.')
   const directory = selectedDirectory(root)
   const build = readBuild(directory)
+  const executable = packaged(directory,build)
   const files = new Map(build.assets.map(asset => [asset.path, asset]))
   const asset = files.get(path)
   if (asset) return { build: {
+    ...(executable && {executable}),
     id:build.id, mode:build.dev ? 'development' : 'production',
     kind:asset.kind, route:asset.path, file:asset.file, layouts:[],
     precedence:'Static file before dynamic routes', serverOnly:[], loader:false,
@@ -56,6 +59,7 @@ export function describe(root, target) {
       wireBytesWithGzip:entry.compressed ? entry.gzip : entry.bytes }
   })
   const fact = {
+    ...(executable && {executable}),
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
     precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
@@ -77,13 +81,24 @@ export function describe(root, target) {
       invalidation: route.seconds ? 'Expiry, invalidate(), rebuild or process restart.' : null
     }
   }
-  const trace = inspectTrace(directory, build.id, target)
+  const trace = lastObservation(directory,executable,route.id) ?? inspectTrace(directory, build.id, target)
   return { build: fact, observed: trace?.route === route.id ? trace : null }
 }
 
 export function formatExplanation({ build: b, observed: t }) {
   const lines = [`✦ Bless  ${b.route}     ${b.mode} · ${b.id.slice(0, 8)}`,
     '', 'BUILD', `  ${b.file}  ·  ${b.precedence}`]
+  if (b.executable) {
+    const f=b.executable, s=f.sizes
+    lines.push('',`STANDALONE  ·  ${f.output} · ${f.target} · ${bytes(f.bytes)}`,
+      `  Runtime  Blood ${f.blood} + ${f.js} + SQLite ${f.sqlite} · ${bytes(f.hostBytes)} native`,
+      ...(f.curl ? [`  Fetch    curl ${f.curl} + Mbed TLS ${f.mbedtls}`] : []),
+      `  Private  ${bytes(s.server)} bundled server JS · ${bytes(s.routes)} route table`,
+      `  Public   ${bytes(s.assets)} raw assets · ${bytes(s.compressed)} extra gzip copies`,
+      `  Largest  Estimated server contributions across all routes before packaging`,
+      ...f.largest.map(item=>`           ${bytes(item.bytes)}  ${item.path}`),
+      '  Report   .bless/build/standalone.json · full inventory and checksum','')
+  }
   if (b.asset) return [...lines,
     `  File     ${b.asset.type} · ${bytes(b.asset.bytes)} · ${bytes(b.asset.wireBytesWithGzip)} with gzip accepted`,
     `  Policy   ${b.cache.policy}`, '',
@@ -121,16 +136,19 @@ export function formatExplanation({ build: b, observed: t }) {
   lines.push(`  Policy   ${b.cache.seconds ? 'Public data for ' + b.cache.seconds + 's · full URL · change cache in ' + b.file : b.cache.policy}`)
   if (b.cache.seconds) lines.push('           Cookies, unusual headers and loader response headers bypass sharing.')
   lines.push('')
-  if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
+  if (!t && b.executable) lines.push('NO MATCHING TRACE  ·  No request was sent.',
+    `  Start with BLESS_TRACE_FILE=.bless/standalone.jsonl ./${b.executable.output} and visit the route.`)
+  else if (!t) lines.push('NO MATCHING TRACE  ·  No request was sent. Visit this path locally, then inspect it again.')
   else {
     const m = t.timings
     if (m.compilation != null) lines.push(`FIRST USE  ${ms(m.compilation)} compiling in dev · included in handler`)
-    lines.push(`LAST REQUEST  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}${t.interrupted?' · stream interrupted':''}`,
+    lines.push(`LAST REQUEST${t.scope ? ' FOR THIS ROUTE PATTERN' : ''}  ${t.at} · ${t.engine} · ${t.method ? t.method+' ' : ''}${t.kind} ${t.status}${t.stoppedAt ? ' during '+t.stoppedAt : ''}${t.interrupted?' · stream interrupted':''}`,
       `  Data     ${t.reuse.decision} · ${t.reuse.reason}${t.reuse.expiresIn ? ' · ' + t.reuse.expiresIn + 's TTL at response' : ''}`,
       ...(t.reply ? [`  Reply    ${bytes(t.reply.bodyBytes)} body (${t.reply.encoding}) · ${bytes(t.reply.decodedBytes)} decoded · ${bytes(t.reply.dataBytes)} public JSON`] : []),
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
       '  Handler includes setup, load or cache wait, and render. Do not add the rows.',
+      t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. — means unavailable.' :
       t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. — means unavailable.' :
         '  Routing is inside the Node handler. No private hop. — means unavailable.')
   }

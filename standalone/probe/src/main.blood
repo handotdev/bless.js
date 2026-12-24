@@ -1,0 +1,21 @@
+namespace proof
+pub extern service Engine {
+    fn run(script: [u8], input: [u8], mut output: [u8]) -> i32 = "bless_probe"
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, Engine } {
+        let argv = std.os.args()
+        if argv.len() != 1 { return 2 }
+        let script = std.sys.Fs.read_text(argv[0]) ?? ""
+        if script.is_empty() { return 2 }
+        let scratch = std.bytes.Bytes.zeroed(16384)
+        for name in ["λ & ☕", "second"] {
+            let size = Engine.run(script, name, mut scratch.slice_mut(0, 16384))
+            if size < 1 { return 1 }
+            let text = scratch.to_str_range(0, size.to_u64()) ?? ""
+            std.sys.Stdio.write_out("$text\n") ?? ()
+        }
+        0
+    }
+}

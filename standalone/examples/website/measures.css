@@ -1,0 +1,96 @@
+#table {
+  height: auto;
+}
+#table .measure-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+#table .measure-heading h2 {
+  margin: 0;
+}
+#table .measure-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--cell);
+  border: 1px solid var(--rule);
+  gap: 3px;
+}
+#table .measure-switch button {
+  font: 530 clamp(13px, 1.05vw, 17px)/1.3 Inter, Arial, sans-serif;
+  color: var(--body);
+  padding: 0.7em 1em;
+  border-radius: 6px;
+  min-height: 38px;
+}
+#table .measure-switch [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+#table .measure-switch [aria-pressed="false"]:hover {
+  color: var(--ink);
+}
+#table .matrix th a {
+  color: inherit;
+  text-decoration: underline 1px var(--underline);
+  text-underline-offset: 0.21em;
+}
+#table .matrix th a:hover {
+  text-decoration-color: var(--accent);
+}
+#table .measure-links {
+  display: flex;
+  gap: 1.25em;
+  flex-wrap: wrap;
+  margin-top: 0.85em;
+  line-height: 1.5;
+}
+#table .measure-links a {
+  color: var(--body);
+  text-decoration: underline 1px var(--underline);
+  text-underline-offset: 0.25em;
+}
+#table .measure-links a:hover {
+  color: var(--accent);
+}
+#table small.note > span {
+  max-width: 68%;
+}
+#table small.note a {
+  font-weight: 600;
+}
+#table .matrix table {
+  margin-top: 48em;
+}
+#table .metricLabel::before, #table thead th:not(:first-child) span::before {
+  content: "";
+  width: 0.58em;
+  height: 0.58em;
+  background: var(--edge);
+  border-radius: 100%;
+}
+#table thead th:nth-child(2) { --edge: var(--accent); }
+#table thead th:nth-child(3) { --edge: #e56a80; }
+#table thead th:nth-child(4) { --edge: #a7989f; }
+.night #table thead th:nth-child(3) { --edge: #ffacb7; }
+@media (max-width: 920px) {
+  #table .measure-heading, #table p.measure-summary, #table .measure-links {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+  #table .measure-heading { gap: 16px; }
+  #table .measure-heading h2 { width: auto; }
+  #table .matrix table { margin-top: 22px; }
+  #table small.note > span { max-width: none; }
+  #table .measure-links { gap: 8px 18px; }
+}
+@media (max-width: 580px) {
+  #table .measure-switch { width: 100%; }
+  #table .measure-switch button { flex: 1; min-height: 42px; }
+  #table p.measure-summary { margin-top: 18px; gap: 5px; }
+  #table .matrix table { margin-top: 10px; }
+}

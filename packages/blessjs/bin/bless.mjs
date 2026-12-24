@@ -2,10 +2,11 @@
 import { parseArgs } from 'node:util'
 import { readFileSync } from 'node:fs'
 
-const help = `✦ Bless · React without the ceremony
+const help = `✦ Bless · React framework, built with Blood
 
   bless dev                       Edit a local app with React refresh
   bless build                     Check types and build for production
+  bless build --standalone        Package an executable in dist/ (optional --target darwin-arm64|linux-arm64|linux-x64)
   bless start                     Serve a completed build
   bless explain /path [--json]    Inspect a build and its last local trace
 
@@ -15,11 +16,14 @@ const help = `✦ Bless · React without the ceremony
 async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
-    help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' }
+    help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
+    standalone: { type: 'boolean' }, target: { type: 'string' }
   } })
   if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
   if (values.help || !command || command === 'help') return console.log(help)
   const root = process.cwd()
+  if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
+    throw new Error('Use bless build --standalone [--target PLATFORM].')
   if (!['dev','build','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
   if (command === 'explain') {
     if (args.length !== 1) throw new Error('Provide a path. For example, bless explain /records/blue-hour')
@@ -29,6 +33,12 @@ async function main() {
   if (args.length || values.json) throw new Error(`Unexpected argument for bless ${command}. Run bless --help.`)
   process.env.NODE_ENV = command === 'dev' ? 'development' : 'production'
   if (command === 'build') {
+    if (values.standalone) {
+      if (values.engine || values.host || values.port)
+        throw new Error('A standalone build embeds its own server. Set --host and --port when running the executable. Use --target to select a platform.')
+      const { buildStandalone } = await import('../src/standalone/package.mjs')
+      return buildStandalone(root,values.target)
+    }
     const { buildApp } = await import('../src/build.mjs')
     const result = await buildApp(root)
     const count = result.manifest.routes.length

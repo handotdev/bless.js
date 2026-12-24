@@ -29,7 +29,7 @@ function main() {
   pkg.name = lock.name = lock.packages[''].name = name
   save('package.json', pkg)
   save('package-lock.json', lock)
-  writeFileSync(join(dest, '.gitignore'), 'node_modules/\n.bless/\n.data/\n*.tsbuildinfo\n.env*\n.DS_Store\n')
+  writeFileSync(join(dest, '.gitignore'), 'node_modules/\n.bless/\n.data/\ndist/\n*.tsbuildinfo\n.env*\n.DS_Store\n')
   if (!values['no-install']) {
     const flags = ['ci','--no-fund','--no-audit','--ignore-scripts','--userconfig=/dev/null','--loglevel=error',
       '--registry=https://registry.npmjs.org/', values.offline ? '--offline' : '--prefer-offline']
