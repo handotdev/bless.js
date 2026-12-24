@@ -29,7 +29,7 @@ const sources=[
   'standalone/production/store-benchmark.mjs'
 ].sort()
 
-function checkInputs(r,dir){
+function checkInputs(r,dir,archived){
   const release=json(releasePath)
   assert.equal(r.version,release.version)
   assert.equal(r.manifest,release.manifest)
@@ -39,7 +39,16 @@ function checkInputs(r,dir){
   assert.equal(r.inputs,app.source.sha256)
   assert.equal(r.binary,app.outputs[r.target].sha256)
   assert.deepEqual(Object.keys(r.source).sort(),sources)
-  replay(r.source)
+  // The workspace starter can evolve independently of the released SDK.
+  // For a retained study verify its exact installer wrapper from the run.
+  // Fresh local comparisons always require the caller's checked-out code.
+  const source={...r.source}
+  if(archived){
+    const wrapper='standalone/vessel/create.mjs'
+    source['standalone/production/evidence/history/create-release-02.mjs.txt']=source[wrapper]
+    delete source[wrapper]
+  }
+  replay(source)
   const {os,arch,sdk}=r.machine
   assert.equal(os+'-'+arch,r.target)
   assert.equal(sdk.version,'26.15.1')
@@ -122,13 +131,13 @@ function checkBlock(b,config){
   for(const p of ['min','p50','p95','p99','max'])assert(ttfb[p]<=completion[p]&&completion[p]<=b.ms)
 }
 
-export function auditStore(r,dir,{raw=false}={}){
+export function auditStore(r,dir,{raw=false,archived=false}={}){
   label(r.tag)
   assert.equal(r.passed,true)
   assert(['study','test'].includes(r.mode))
   const rounds=r.mode==='study'?14:1,samples=r.mode==='study'?10240:640
   assert.deepEqual(r.config,{arms,clients,rounds,samples,warmup:640})
-  checkInputs(r,dir)
+  checkInputs(r,dir,archived)
   assert.equal(r.servers.length,rounds*arms.length)
   assert.equal(r.blocks.length,clients.length*r.servers.length)
   assert(r.started<r.warmed&&r.warmed<r.ended)
