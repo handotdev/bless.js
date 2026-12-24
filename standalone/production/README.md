@@ -1,16 +1,69 @@
-# Vessel production readiness
+# Vessel standalone readiness
 
-This work targets the standalone server. Development still uses the Node toolchain. Tests run on loopback or in local containers. The public site, distribution channels and adoption work are separate.
+**0.2.0-alpha.2 is a local release candidate.** The application executable contains the Blood HTTP server, V8, React, server modules, assets and SQLite. Node and npm are build and test tools. Serving a standalone app requires the [target system libraries](evidence/abi.json), its configuration and any persistent data.
 
-## Release checks
-
-| Area | Test | Pass condition |
+| Target | What we ran | Remaining limit |
 | --- | --- | --- |
-| SQLite | Run many fresh starts with eight workers and simultaneous private saves, then restart with the existing file. Repeat with readers, writers and a competing SQLite connection. | Every acknowledged change survives, sessions stay isolated, the database passes integrity and foreign key checks, contention has a bounded and distinguishable outcome, and injected failures leave no partial mutation. |
-| HTTP | Exercise the compiled Blood listener with HTTP/1.1, keep-alive, partial reads, cancellation, slow peers, overload, timeouts and shutdown. Check SSR, API, stream, static and error replies. | Reject invalid input consistently before dispatch. Bound memory, request lifetime and work. Preserve valid framing, release resources on every exit, allow recovery and drain cleanly. |
-| Error handling | Inject application, rendering, database and timeout failures. Match responses to structured diagnostics and counters. | Safe public errors, stable correlation, no request bodies, session values, query strings, private paths, SQL or exception text in default runtime diagnostics. |
-| Package compatibility | Compare supported Node API calls with Node and run real pinned npm packages in an installed app with SSR and hydration. | Matching observed behavior on supported calls. Actionable diagnostics for incompatible imports. Server code stays out of browser bundles. |
-| Deployment | Build the current SDK, create new apps, copy executables to isolated runtime directories and run the suite on each target. Prepare a self-contained x64 verification kit. | No Node or application tree needed for serving. Test macOS ARM64, Linux ARM64 and translated Linux x64 separately. Require an independent native Linux x64 result before claiming native coverage. |
-| Regression | Re-run existing checkout and standalone tests, reproducibility checks, sustained load and matched latency runs. | Preserve functional and packaging guarantees. Record exact inputs, failures, latencies, resource trends and limits. Avoid cross-hardware comparisons. |
+| macOS ARM64 | Installed SDK, native server, Chrome, private SQLite state and shutdown tests | The Mac has developer tools installed. Use the Linux isolation runs to check runtime dependencies. |
+| Linux ARM64 | ARM64 Docker VM on the same Mac, offline builds and unprivileged containers with the app executable and OS libraries | Test your production machine, volume and ingress separately. |
+| Linux x64 | Local CPU translation, including an [offline test kit](native-x64/README.md) | **Native x86-64 validation is open.** Only a full run confirmed by the operator on real x86-64 hardware can close it. |
 
-Historical alpha.1 results retain their original binaries and inputs. An old failed run stays visible even if a newer candidate passes. A repeated successful run alone cannot identify a past error that lacked a SQLite result code.
+Use these builds with trusted applications and controlled ingress. Public Internet exposure has not been validated. The listener implements a bounded HTTP/1.1 subset. Terminate TLS upstream. The package compiler supports [specific built-ins and npm fixtures](../BUNDLING.md#built-in-imports-in-020-alpha2). The public site, registry publishing and any hosted adapters have separate release processes.
+
+[Operator guide](OPERATIONS.md) · [Supported features](../COMPATIBILITY.md) · [Installer](packages/create-vessel-0.2.0-alpha.2.tgz) · [Release inventory](release.json) · [Test records](evidence/)
+
+## Reproduce from a clean checkout
+
+Run from the repository root. Use Node 22.18+ and npm 10+. The commands below use a fresh checkout and need no compiler for Blood or V8. The first install and `--fetch` may read the public npm registry. For an already populated `.work/npm` cache, use `npm ci --offline --ignore-scripts` and omit `--fetch`.
+
+```sh
+npm ci --ignore-scripts
+npm run check:production
+npm run prepare:production -- --fetch
+npm run build:production -- local-apps
+npm run check:production:build -- local-apps
+npm run test:production -- --name local-tests --build local-apps
+```
+
+- `check:production` verifies the tracked installer, every nested SDK member and the retained test records. It replays assertions on the saved results without starting the applications.
+- `prepare:production` creates a temporary project, merges pinned fixture dependencies, checks integrity fields and installs with lifecycle scripts disabled. The project is removed on exit. The cache remains in the workspace.
+- `build:production` installs the generator in isolation and compiles the starter, record shop, HTTP stress app, package fixture, failure fixture and Drizzle reading list. macOS builds three targets. Linux builders produce the two Linux targets. `check:production:build` compares app inputs, binaries, byte counts, target libraries and host digests against the release.
+- `test:production` starts real executables and checks HTTP, load limits, application failures, portable packages, Drizzle, recovery, concurrent rollouts and empty databases. Omitting `--build` creates a new build for that run. Use a new lower-case name each time. Results go to `.work/p0/results/<name>/results.json`, with a JSON file per case. The exit code is nonzero if an assertion fails.
+- On a prepared Apple silicon Mac, `npm run restore` and `npm run test:checkout` also cover the workspace, historical compact adapter, CLI creation and docs export. See [repository setup](../../START-HERE.md#starting-from-a-fresh-checkout). To reproduce both npm archives, run `npm run pack:production -- local-repack`. It writes packages under `.work/standalone/vessel/packs/local-repack/packages` and a receipt under `standalone/evidence/vessel/packs`. It does not publish packages.
+
+## Run a larger local test
+
+```sh
+npm run test:production -- --name local-long --build local-apps \
+  --cold 500 --rollouts 300 --crashes 120 --browser
+```
+
+`--browser` adds desktop Chrome via Playwright on the build host. Remove it on a headless machine. Add `--upgrade` only if you have the [separate alpha.1 executable archive](../START-HERE.md). That check opens a disposable shop database with both versions and verifies existing edits and sessions, duplicate writes, expiry and restart. The ordinary checks need only the Git checkout and dependencies.
+
+Use `--target linux-arm64` or `--target linux-x64` with a matching build to run on that target. For a different architecture, [the driver](run.mjs) uses a pinned, locally available Docker image with `--pull=never` and networking disabled. Add `--docker` to request this isolation even for a matching Linux host. The Node client is separate from the tested executable. [The isolated regression suite](verification.test.mjs) also checks the Linux runtime without Node or an app tree.
+
+The defaults are 20 fresh stores, 20 two-listener rollouts and three forced process stops. Each [cold start](../vessel/db-client.mjs) uses eight workers and 32 concurrent visitors. Each [rollout](storage.mjs) starts two eight-worker servers on one new file. Each [recovery test](recovery.mjs) kills only its own child process during writes, restarts with another worker count, and checks acknowledged changes before retrying uncertain saves. Only the shop's idempotent save is retried. A process crash does not simulate loss of power or storage.
+
+## Verify the native Linux x64 target
+
+The [kit inventory](evidence/linux-x64-kit.json) identifies this release by the four executable hashes and the checksums of its operator files. With Python 3 and tar on the build machine, use the local build above to recreate it.
+
+```sh
+node standalone/production/kit.mjs local-apps current local-kit
+```
+
+The archive and its `.sha256` file are in `.work/p0/kits/local-kit/`. Compare them with the recorded inventory. For an optional disconnected Docker rehearsal with the [pinned Python image](rehearse.mjs), run `node standalone/production/rehearse.mjs local-kit`. Add `--extended` to exercise the full workload locally. Both modes keep `nativeVerified` false.
+
+On the real machine, follow the [operator instructions](native-x64/README.md). Allow 65–90 minutes. Keep the machine awake and reserve a local temporary directory for disposable data. The machine needs Python with SQLite, the compatible Linux libraries and basic shell tools. No registry, repository, account credentials or network access are required. In this checkout, validate the unchanged returned file with
+
+```sh
+npm run test:production:x64 -- /path/to/native-result.json
+```
+
+The [verifier](native-result.mjs) requires this release's inventory, operator confirmation, no known translation markers, all 100 rollouts and two 30.5-minute endurance runs. A guest cannot prove the hardware it runs on. Confirm the host independently.
+
+## Investigate a failure
+
+Start with the first failed case in `results.json` and its sibling report. The [operator guide](OPERATIONS.md) explains how to correlate a response ID with redacted error records, worker counters and optional traces. Check actual private reads and writes after a restart. A successful `READY` line does not open the shop database.
+
+Historical results keep their original inputs. `npm run test:vessel` checks alpha.1 against its pinned source revision and requires the separate archive and Git history. The [original Linux failure](../evidence/vessel/verify/arm-final-01/regression.json) lacked a SQLite error code. The [controlled comparison](checks.test.mjs) identifies a reproducible lock failure during shared startup. The cause of the original individual request is still unknown.
