@@ -25,7 +25,7 @@ The [driver](store-benchmark.mjs) built the shop with the packaged alpha.2 SDK. 
 - Chrome checked actual hydration, style, navigation, saved records and reload in two separate browser contexts before timing. The driver also checked the results on disk. These checks were outside the clock.
 - The [ten-request cycle](../frameworks/store-traffic.mjs) included search, two detail views, two private list reads, a save, two saved-page renders, a catalog render and a removal. This is **60% full HTML, 20% JSON reads and 20% writes**. All clients had distinct signed-in state. The driver checked each response and verified the final private lists, session count, SQLite integrity and foreign keys after each server exited.
 - Each of 14 rounds ran all seven configurations serially, each with a fresh process and database. The [order](../../bench/options.mjs) rotated and then reversed. Each configuration occupied each position twice. One and 32 concurrent clients took turns going first. Each block had 640 warmup requests followed by 10,240 timed requests. Each study verified 2,007,040 timed responses including 401,408 writes.
-- The client ran on the same 14-core Apple M4 Pro as the server, over HTTP/1.1 loopback with reused connections and uncompressed bodies. Node 22.18.0 drove the traffic. All Node servers used the pinned 26.15.1 runtime. Each client waited for its complete response before issuing another request. Throughput includes the client's response checks. Latency measures the completed response. Timing excludes builds, enrollment, warmup and final database checks.
+- The Mac client ran on the same 14-core Apple M4 Pro as the server, over HTTP/1.1 loopback with reused connections and uncompressed bodies. Node 22.18.0 drove the Mac traffic. All Node servers used the pinned 26.15.1 runtime. Each client waited for its complete response before issuing another request. Throughput includes the client's response checks. Latency measures the completed response. Timing excludes builds, enrollment, warmup and final database checks.
 
 This measures one store on one machine. A different mix of rendering, writes, caching, network latency or workers can change the result. There is no timed browser navigation, CDN, TLS, remote database, autoscaling, cold start or deployment comparison here. The other frameworks ran one production process each. The eight-worker row illustrates the effect of additional Vessel workers within one process. A comparison of complete applications cannot isolate the effect of Blood as a language.
 
@@ -42,3 +42,18 @@ node standalone/production/store-check.mjs shop-local
 Choose a new name for each run. Replace `study` with `test` for a one-round functional check. The study writes build logs, a run record and one compressed response file per block to `.work/p0/stores/shop-local/`. The [independent checker](store-check.mjs) replays every request, including the expected record and visible list, and recomputes the timing and resource summaries.
 
 The repository retains the [complete short run](evidence/store/smoke/) with all 8,960 response rows and the build logs, block records, sample digests and summaries for full studies. The large per-request files for full studies stay in the local work directory. [Checkout tests](store.test.mjs) replay the short run and recalculate the full-study tables from the retained blocks. They also reject a wrong private list even when its timing and updated file digest appear valid.
+
+### Linux ARM64
+
+The [Linux driver](store-linux.mjs) requires an ARM64 Docker engine, the [pinned Node image and build inputs](../frameworks/linux-inputs.mjs) and room for a 4 GiB temporary filesystem. Start with the prepared checkout. Use fresh names for the repack and run.
+
+```sh
+npm run pack:production -- bench-repack
+node standalone/frameworks/linux-inputs.mjs bench-repack --fetch
+node standalone/production/store-linux.mjs shop-linux study bench-repack
+node standalone/production/store-check.mjs shop-linux
+```
+
+Only preparation may download public dependencies or build the pinned support library. Omit `--fetch` with a warm cache. The measurement itself disables pulls and networking. The [client](store-linux-client.mjs) rebuilds and runs the servers under an unprivileged UID, using only the staged read-only inputs and disposable memory-backed storage. A guest with a measured process other than the expected production server fails verification.
+
+The Linux run uses Node 26.15.1 for both the driver and Node servers. Each configuration gets a two-session HTTP check before timing. The [complete pilot](evidence/store/arm-smoke/) retains every measurement. Its application inputs, dependency pins and generated files match the Mac version. Chrome runs on the Mac only. The different filesystems, load generators and CPU accounting make cross-OS ratios unsuitable for ranking servers.

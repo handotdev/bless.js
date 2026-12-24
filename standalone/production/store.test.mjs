@@ -14,7 +14,7 @@ function record(name,expected){
   assert.equal(hash(bytes),expected)
   const r=JSON.parse(gunzipSync(bytes))
   const logs=Object.keys(r.controls).map(id=>id+'.txt')
-  const data=name==='smoke'?r.blocks.map(b=>b.file):['summary.json']
+  const data=name.endsWith('smoke')?r.blocks.map(b=>b.file):['summary.json']
   assert.deepEqual(files(dir),['run.json.gz',...logs,...data].sort())
   return {dir,r,logs}
 }
@@ -61,6 +61,42 @@ test('the comparison requires complete input, browser, process, session and work
   }
 })
 
+const linux=record('arm-smoke','3910a676a12dde1445df358c6f4f6ea1c4540813794a99c9a26119a3d33750f4')
+function sameApplications(r){
+  assert.equal(r.inputs,smoke.r.inputs)
+  assert.equal(r.manifest,smoke.r.manifest)
+  for(const [id,control] of Object.entries(smoke.r.controls)){
+    for(const k of ['inputs','transfer','versions','originalFiles']){
+      assert.deepEqual(r.controls[id][k],control[k],id+' '+k)
+    }
+  }
+}
+
+test('the Linux store used the Mac app inputs and reproduced each private response offline',()=>{
+  const {r,dir}=linux
+  assert.equal(r.mode,'test')
+  assert.equal(r.target,'linux-arm64')
+  sameApplications(r)
+  const data=auditStore(r,dir,{raw:true,archived:true})
+  assert.equal(data.timed,8960)
+  assert.equal(data.writes,1792)
+  assert.deepEqual(data,auditStore(r,dir,{archived:true}))
+})
+
+test('the Linux check rejects unexpected network access, toolchain, inputs and process measurements',()=>{
+  for(const change of [
+    r=>r.blocks[1].after.processes[0][2]++,r=>r.blocks[0].before.processes[0][5]='node',
+    r=>r.machine.uid=0,r=>r.command.push('--publish'),r=>r.identity.blobs--,
+    r=>r.machine.network.push('eth0'),r=>r.checks.node.steps--,
+    r=>delete r.identity.included['bench/http.mjs'],r=>r.toolchain.version='22',
+    r=>r.docker='linux/amd64 14 8321150976',r=>r.request='changed'
+  ]){
+    const r=structuredClone(linux.r)
+    change(r)
+    assert.throws(()=>auditStore(r,linux.dir,{archived:true}),assert.AssertionError,String(change))
+  }
+})
+
 const studies={
   overlap:['p0-store-overlap-01','e067a5ad08f11c3c0de5eb195df446af4f9ff23a04d717ac40ff152b9d375063']
 }
@@ -69,6 +105,7 @@ for(const [name,[tag,sum]] of Object.entries(studies)){
     const {dir,r}=record(name,sum)
     assert.equal(r.tag,tag)
     assert.equal(r.mode,'study')
+    sameApplications(r)
     const result=auditStore(r,dir,{archived:true})
     assert.equal(result.blocks,196)
     assert.equal(result.timed,2007040)
