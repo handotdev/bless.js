@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
-import {readFileSync,chmodSync,existsSync,mkdtempSync,rmSync} from 'node:fs'
-import {root,area,work,here,artifacts,evidence,files,copy,save,label,json,print,stamp,digest,hash,text} from './shared.mjs'
+import {readFileSync,chmodSync,existsSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs'
+import {root,current,work,here,artifacts,evidence,files,copy,save,label,json,print,stamp,digest,hash,text} from './shared.mjs'
 import {bundles,inspectPack} from './pack.mjs'
 import {published,proof,location} from './release.mjs'
 
@@ -14,11 +14,22 @@ const targets=['linux-arm64','linux-x64']
 const tests=[import.meta.filename,join(here,'linux-client.mjs'),join(root,'tests/support.mjs'),join(root,'standalone/tests/service.mjs')]
 const source=()=>Object.fromEntries(tests.map(f=>[f.slice(root.length+1),digest(f)]))
 const record=tag=>join(evidence,'development',label(tag)+'.json')
-function inputs(run,target){
-  assert(targets.includes(target))
+// Both the archived release and the current installer provide an inventory
+// against which an independently compiled output can be checked.
+function inventory(run){
+  if(run==='current'){
+    const ref=join(here,'../production/release.json')
+    const release=json(ref)
+    const appFile=join(here,'../production/evidence/apps.json')
+    const manifest=join(current,'manifest.json')
+    assert.equal(digest(appFile),release.builds)
+    assert.equal(digest(manifest),release.manifest)
+    const {apps}=json(appFile)
+    const pack=json(manifest)
+    return {ref:digest(ref),dir:current,pack,app:name=>apps[name].source,
+      build:(name,target)=>({...apps[name].outputs[target],host:pack.hosts[target].sha256})}
+  }
   const local=run==='local'
-  const arch=target.split('-')[1]
-  const platform=arch==='x64'?'linux/amd64':'linux/arm64'
   const tag=local?published().tag:label(run)
   const ref=join(proof(tag),'release.json')
   const release=json(ref)
@@ -26,7 +37,23 @@ function inputs(run,target){
   const dir=local?join(artifacts,'packages'):bundles(release.pack)
   const pack=inspectPack(release.pack,dir)
   assert.equal(pack.generator.sha256,release.generator)
+  assert.equal(pack.framework.sha256,release.framework)
+  const bin=local?artifacts:location(run)
+  return {ref:digest(ref),dir,pack,app:name=>json(join(proof(tag),name+'-inputs.json')),
+    build(name,target){
+      const item=release.builds.find(e=>e.target===target && e.name===name)
+      assert.equal(item.sha256,digest(join(bin,target,name)))
+      return {...item,host:json(join(proof(tag),target+'-'+name+'.json')).hostSha256}
+    }}
+}
+function inputs(run,target){
+  assert(targets.includes(target))
+  const arch=target.split('-')[1]
+  const platform=arch==='x64'?'linux/amd64':'linux/arm64'
+  const inventoryForRun=inventory(run)
+  const {dir,pack}=inventoryForRun
   const archive=join(dir,pack.generator.name)
+  assert.equal(digest(archive),pack.generator.sha256)
   const lock=JSON.parse(execFileSync('tar',['-xOzf',archive,'package/runtime/starter-lock.json'],{encoding:'utf8'}))
   const selected=Object.entries(lock.packages).filter(([f,v])=>f&&f!=='node_modules/vesseljs'&&
     (!v.os||v.os.includes('linux'))&&(!v.cpu||v.cpu.includes(arch)))
@@ -35,9 +62,9 @@ function inputs(run,target){
     assert.match(integrity,/^sha512-[a-zA-Z0-9+/]{86}==$/)
     return {name,version,integrity,resolved}
   })
-  const app=json(join(proof(tag),'record-shop-inputs.json'))
+  const app=inventoryForRun.app('record-shop')
   const shop=Object.fromEntries(Object.entries(app.rows).filter(([f])=>/^(app\/|lib\/|public\/|tsconfig[.]json$)/.test(f)))
-  return {ref:digest(ref),dir,archive,platform,release,blobs,shop,bin:local?artifacts:location(run)}
+  return {...inventoryForRun,archive,platform,blobs,shop}
 }
 async function prepare(base,{shop,archive,blobs},fetch){
   for(const f of tests.slice(1))copy(f,join(base,f.split('/').at(-1)))
@@ -77,7 +104,7 @@ async function prepare(base,{shop,archive,blobs},fetch){
 const command=(platform,input)=>['run','--init','--rm','--pull=never','--platform',platform,'--network','none',
   '--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit','192','--user','65532:65532',
   '--mount','type=bind,source='+input+',target=/input,readonly',image,'node','/input/linux-client.mjs']
-function review(d,{release,ref,platform,blobs,shop,bin}){
+function review(d,{pack,app,build,ref,platform,blobs,shop}){
   assert.deepEqual(d.source,source())
   assert.equal(d.image,image)
   assert.equal(d.ref,ref)
@@ -88,21 +115,19 @@ function review(d,{release,ref,platform,blobs,shop,bin}){
   assert.deepEqual(d.shop,shop)
   const r=d.result
   assert.equal(r.target,d.target)
-  assert.equal(r.generator,release.generator)
+  assert.equal(r.generator,pack.generator.sha256)
   assert.equal(r.uid,65532)
   assert(!r.compilerInPath&&r.node==='v22.18.0')
   const unique=new Set()
   for(const row of r.builds){
-    const b=release.builds.find(e=>e.target===row.target&&e.name===row.name)
-    assert(b&&targets.includes(b.target)&&['record-shop','starter'].includes(b.name))
+    assert(targets.includes(row.target)&&['record-shop','starter'].includes(row.name))
+    const b=build(row.name,row.target)
     assert.equal(row.ranInspector,row.target===d.target)
-    const lock=json(join(proof(release.tag),row.name+'-inputs.json')).rows['package-lock.json']
-    assert.equal(row.lock,lock)
-    assert.equal(row.sdk,release.framework)
-    assert.equal(row.host,json(join(proof(release.tag),row.target+'-'+row.name+'.json')).hostSha256)
+    assert.equal(row.lock,app(row.name).rows['package-lock.json'])
+    assert.equal(row.sdk,pack.framework.sha256)
+    assert.equal(row.host,b.host)
     assert.equal(row.bytes,b.bytes)
     assert.equal(row.sha256,b.sha256)
-    assert.equal(row.sha256,digest(join(bin,row.target,row.name)))
     assert.deepEqual(row.command,['npm','run','build','--','--standalone',...row.ranInspector?[]:['--target',row.target]])
     unique.add(row.target+'/'+row.name)
   }
@@ -117,6 +142,7 @@ async function exercise(tag,run,target,fetch){
   assert(!existsSync(out))
   const data=inputs(run,target)
   const {ref,platform,blobs,shop}=data
+  mkdirSync(work,{recursive:true})
   const base=mkdtempSync(join(work,'developer-'))
   const d={tag,run,target,started:stamp(),source:source(),ref,platform,blobs,shop,image,
     command:['docker',...command(platform,'<inputs>')],passed:false}
