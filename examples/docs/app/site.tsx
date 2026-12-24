@@ -160,7 +160,7 @@ export function CopyAction({ label, value, id }: { label: string; value: string;
 
 const modes = ["Agent", "Terminal"]
 const prompts = [
-  "Create and run a new Bless app using https://blessjs.com/docs",
+  "Start a Bless app using https://blessjs.com/docs",
   "npx --yes https://blessjs.com/create-bless-0.1.0-alpha.1.tgz my-app",
 ]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
@@ -192,18 +192,14 @@ export function Starter({ id, mode, select }: { id: string; mode: number; select
         ))}
       </div>
       <div className="prompt" id={id + "-panel"} role="tabpanel" aria-labelledby={id + "-" + modes[mode]}>
-        <div className="payload">
-          {prompts.map((text, i) => (
-            <code key={text} title={text} aria-hidden={i !== mode}>
-              {text}
-            </code>
-          ))}
-        </div>
-        <CopyAction
-          key={mode}
-          value={prompts[mode]}
-          label={mode ? "Copy terminal command" : "Copy agent prompt"}
-        />
+        {prompts.map((text, i) => (
+          <div className="payload" key={text} aria-hidden={i !== mode}>
+            <code>{text}</code>
+            {i === mode && (
+              <CopyAction value={text} label={mode ? "Copy terminal command" : "Copy agent prompt"} />
+            )}
+          </div>
+        ))}
       </div>
     </div>
   )

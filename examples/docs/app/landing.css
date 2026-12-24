@@ -1819,16 +1819,6 @@ output,
 #heroStart .modes {
   justify-content: flex-start;
 }
-#heroStart .payload {
-  flex: 1;
-}
-#heroStart code {
-  display: block;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .modes button {
   display: flex;
   align-items: center;
@@ -1855,42 +1845,45 @@ output,
   height: auto;
 }
 .prompt {
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: space-between;
-  background: #fff;
   min-height: 64em;
-  color: var(--accent);
-  padding: 8em 9em 8em 19em;
-  gap: 8em;
+  color: #b40028;
+  background: #f9dfe6;
+  padding: max(12px, 12em) 9em max(12px, 12em) 19em;
   text-align: left;
 }
 .night .prompt {
   background: #36232b;
-}
-#heroStart .prompt {
-  background: #f9dfe6;
+  color: #ffa4b6;
 }
 .night #heroStart .prompt {
   background: #37222c;
 }
+/* Stack both prompts so switching tabs keeps the panel height stable. */
 .payload {
-  align-items: center;
+  grid-area: 1 / 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) max(44px, 44em);
+  align-items: start;
+  gap: max(4px, 8em);
+  line-height: max(20px, 22em);
 }
 .payload code {
-  font: 460 max(13px, 14em)/1.56 monospace;
+  font: 460 max(13px, 14em) monospace;
+  line-height: inherit;
   letter-spacing: -0.025em;
-  grid-area: 1/1;
   overflow-wrap: anywhere;
   user-select: all;
 }
-.payload code[aria-hidden="true"] {
+.payload[aria-hidden="true"] {
   visibility: hidden;
   user-select: none;
-  pointer-events: none;
+}
+.payload .copyPrompt {
+  /* Center the touch target on the first line even when the text wraps. */
+  margin-block: calc((1lh - max(44px, 44em)) / 2);
 }
 .copyPrompt {
   flex: none;
@@ -1936,12 +1929,12 @@ output,
 #resources {
   top: 771em;
 }
-:root:not(.night) #command .prompt {
-  background: #f9dfe6;
-}
 #command .prompt {
   min-height: 72em;
   padding-inline: 24em 12em;
+}
+#command .payload {
+  line-height: max(20px, 26em);
 }
 #command .payload code {
   font-size: max(13px, 17em);
@@ -1958,7 +1951,7 @@ output,
     margin-top: 16em;
   }
   #heroStart .prompt {
-    padding: 9px 5px 9px 14px;
+    padding: 12px 5px 12px 14px;
     min-height: 66px;
   }
   #intro .readDocs {
@@ -2033,11 +2026,14 @@ output,
   #heroStart .prompt {
     min-height: 79px;
     padding: 12px 4px 12px 15px;
-    gap: 4px;
   }
   #heroStart .prompt {
-    min-height: 56px;
-    padding-block: 6px;
+    min-height: 64px;
+  }
+  #command .payload,
+  .payload {
+    gap: 4px;
+    line-height: 20px;
   }
   #command .payload code,
   .payload code {
