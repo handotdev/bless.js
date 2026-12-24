@@ -5,10 +5,35 @@ import { parse } from '@babel/parser'
 import traverseModule from '@babel/traverse'
 
 const traverse = traverseModule.default
-export const shims = new Map([
-  ['crypto',['randomBytes','randomUUID']], ['fs',['mkdirSync']], ['fs/promises',['readFile']],
-  ['path',['dirname']], ['sqlite',['DatabaseSync']], ['timers/promises',['setTimeout']]
+const assertions = ['AssertionError','deepEqual','deepStrictEqual','doesNotReject','doesNotThrow','equal',
+  'fail','ifError','notDeepEqual','notDeepStrictEqual','notEqual','notStrictEqual','ok','rejects','strict','strictEqual','throws']
+const paths = ['basename','delimiter','dirname','extname','format','isAbsolute','join','normalize','parse','posix','relative','resolve','sep']
+const bufferStatics = new Set(['alloc','allocUnsafe','allocUnsafeSlow','byteLength','compare','concat','from',
+  'isBuffer','isEncoding','poolSize','prototype','of','name','length'])
+// CommonJS receives the module's actual default value, including callable
+// assert and constructible EventEmitter. File and database access remains
+// on the named-import path with separate validation.
+export const common = new Map([
+  ['assert',assertions], ['assert/strict',assertions],
+  ['buffer',['Buffer','SlowBuffer','INSPECT_MAX_BYTES','kMaxLength','atob','btoa']],
+  ['events',['EventEmitter','once','listenerCount']],
+  ['path',paths], ['path/posix',paths],
+  ['process',['env','pid','platform','arch','cwd','nextTick','hrtime','emitWarning',
+    'noDeprecation','throwDeprecation','traceDeprecation']],
+  ['string_decoder',['StringDecoder']],
+  ['url',['URL','URLSearchParams']],
+  ['util',['callbackify','deprecate','format','inherits','inspect','isBuffer','isDate','isError',
+    'isObject','isRegExp','promisify','types','TextEncoder','TextDecoder']]
 ])
+export const shims = new Map([
+  ...common,
+  ['crypto',['randomBytes','randomUUID','webcrypto','getRandomValues']], ['fs',['mkdirSync']], ['fs/promises',['readFile']],
+  ['sqlite',['DatabaseSync']], ['timers/promises',['setTimeout']]
+])
+export function shimFile(name) {
+  return (name === 'path/posix' ? 'path' : name.replace('/','-')) + '.mjs'
+}
+
 const textPath = /^(?:app|lib|public|content|data)\/.+\.(?:json|txt|csv|md|css|[jt]sx?|svg)$/
 const maxText = 4 * 1024 * 1024
 
@@ -38,6 +63,28 @@ function literal(node) {
   if (node?.type === 'TemplateLiteral' && !node.expressions.length) return node.quasis[0].value.cooked
 }
 
+function checkAccess(name, path) {
+  const allowed = common.get(name)
+  if (!allowed) return
+  const check = key => {
+    if (key != null && !allowed.includes(key))
+      throw Error(`Unsupported ${key} import from "${name}". Supported APIs: ${allowed.join(', ')}.`)
+  }
+  const parent = path.parentPath
+  if (path.key === 'object' && member(parent)) check(property(parent.node))
+  if (parent.isVariableDeclarator() && path.key === 'init') {
+    const id = parent.node.id
+    if (id.type === 'ObjectPattern')
+      for (const item of id.properties) if (item.type === 'ObjectProperty')
+        check(item.computed ? literal(item.key) : item.key.name ?? item.key.value)
+    if (id.type === 'Identifier') {
+      for (const reference of parent.scope.getBinding(id.name)?.referencePaths ?? []) {
+        if (reference.key === 'object' && member(reference.parentPath)) check(property(reference.parentPath.node))
+      }
+    }
+  }
+}
+
 function inspectImport(path, root, file, files) {
   const {source,specifiers,importKind,exportKind} = path.node
   if (!source || importKind === 'type' || exportKind === 'type') return
@@ -52,6 +99,10 @@ function inspectImport(path, root, file, files) {
     if (item.importKind === 'type' || item.exportKind === 'type') continue
     const imported = item.imported ?? (item.type === 'ExportSpecifier' ? item.local : null)
     const key = imported?.name ?? imported?.value
+    if (common.has(name) && (item.type === 'ImportDefaultSpecifier' || item.type === 'ImportNamespaceSpecifier' || key === 'default')) {
+      for (const reference of path.scope.getBinding(item.local?.name)?.referencePaths ?? []) checkAccess(name,reference)
+      continue
+    }
     if (!allowed.includes(key))
       throw Error(`Unsupported ${key ?? 'default or namespace'} import from "${specifier}". Use named imports for ${allowed.join(', ')}.`)
     if (name !== 'fs/promises') continue
@@ -86,8 +137,16 @@ function checkGlobal(path, name, source) {
     if (key === 'process' || key === 'Buffer') checkGlobal(parent,key,source)
     return
   }
-  if (name === 'process' && (key === 'env' || key === 'pid')) return
-  if (name === 'Buffer' && key === 'byteLength') return
+  if (name === 'process' && common.get('process').includes(key)) return
+  if (name === 'Buffer' && bufferStatics.has(key)) return
+  // Assertion formatters check for terminal capabilities before coloring
+  // diagnostics. A guarded lookup is safe, direct stream operations aren't.
+  if (name === 'process' && (key === 'stdout' || key === 'stderr')) {
+    const next = parent.parentPath
+    if (next.isLogicalExpression({operator:'&&'}) && parent.key === 'left') return
+    if (member(next) && ['isTTY','columns','getColorDepth'].includes(property(next.node)) &&
+        parent.findParent(p=>p.isLogicalExpression({operator:'&&'}) || p.isConditionalExpression() || p.isIfStatement())) return
+  }
   // Portable packages often feature-test optional Node APIs before use.
   if (parent.parentPath.isUnaryExpression({operator:'typeof'})) return
   const guard = path.findParent(p=>p.isIfStatement() || p.isConditionalExpression())?.node.test
@@ -102,11 +161,11 @@ function checkGlobal(path, name, source) {
 // Require a closed module graph before resolution. Let common static imports
 // go straight to esbuild instead of parsing every application module twice.
 const dynamic = /\b(?:import|require)\s*(?:\/[*/]|\((?!\s*(?:"[^"\\]*"|'[^'\\]*')\s*\)))/
-const nodeImports = /["'](?:node:|(?:fs(?:\/promises)?|crypto|path|timers\/promises)["'])|\bfrom\s*["'][^'"\n]*\\/
+const nodeImports = /["'](?:node:|(?:fs(?:\/promises)?|crypto|path(?:\/posix)?|assert(?:\/strict)?|buffer|events|process|string_decoder|url|util|timers\/promises)["'])|\bfrom\s*["'][^'"\n]*\\/
 const nodeGlobals = /\b(?:__dirname|__filename|Buffer)\b|\b(?:process|require|module)\s*(?:\??\.(?!env\b|pid\b|exports\b)|\[)/
 export function inspectSource(root, path, source, files) {
   if (!dynamic.test(source) && !nodeGlobals.test(source) &&
-      !(/\b(?:import|export)\b/.test(source) && nodeImports.test(source))) return
+      !(nodeImports.test(source) && /\b(?:import|export|require)\b/.test(source))) return
   const plugins = []
   if (/\.[cm]?tsx?$/.test(path)) plugins.push('typescript')
   if (/\.[cm]?[jt]sx$/.test(path)) plugins.push('jsx')
@@ -117,7 +176,9 @@ export function inspectSource(root, path, source, files) {
       const callee = p.node.callee
       if (callee.type !== 'Import' &&
           !(callee.type === 'Identifier' && callee.name === 'require' && !p.scope.getBinding('require'))) return
-      if (literal(p.node.arguments[0]) == null)
+      const id = literal(p.node.arguments[0])
+      if (id && callee.type === 'Identifier') checkAccess(id.replace(/^node:/,''),p)
+      if (id == null)
         throw Error(`Line ${p.node.loc.start.line} uses a dynamic module path. Replace it with a map of literal import() calls.`)
     },
     ReferencedIdentifier(p) {

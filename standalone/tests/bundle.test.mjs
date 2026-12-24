@@ -32,7 +32,7 @@ function runtime(source, manifest) {
   const events = [], responses = new Map()
   const sandbox = {
     __blessNative:{
-      pid:1, now:()=>performance.now(), log:value=>events.push(value),
+      pid:1, platform:'linux', arch:'arm64', cwd:()=>'/app', now:()=>performance.now(), log:value=>events.push(value),
       env:key=>key === 'BLESS_COMPILE_CHECK' ? 'arrival' : undefined,
       encode:value=>new TextEncoder().encode(value), decode:value=>new TextDecoder().decode(value),
       timer:()=>0, cancelTimer(){},
@@ -198,8 +198,8 @@ test('transitive incompatibilities name the page and dependency, then accept a r
     ['exports.read = id => import("./format/" + id + ".js")',/dynamic module path/],
     ['exports.read = () => require.resolve("jsesc")',/require\.resolve/],
     ['exports.read = () => module.require("anything")',/module\.require/],
-    ['exports.read = () => process.cwd()',/Unsupported process\.cwd/],
-    ['exports.read = () => Buffer.from("x")',/Unsupported Buffer\.from/],
+    ['exports.read = () => process.chdir("x")',/Unsupported process\.chdir/],
+    ['exports.read = () => Buffer.transcode("x")',/Unsupported Buffer\.transcode/],
     ['try { require("missing-optional-package") } catch {}',/Could not resolve "missing-optional-package"/],
     ['import { createHash } from "node:crypto"; export const read = createHash',/Unsupported createHash.*node:crypto.*randomBytes/],
     ['import * as fs from "node:fs"; export const read = fs["readFileSync"]',/namespace import.*node:fs/],
@@ -246,4 +246,71 @@ test('only explicit regular UTF-8 data is eligible for literal reads',t=>{
   assert.equal(inputs.size,0)
   run('"lib/source.txt", "utf8"')
   assert.deepEqual([...inputs],[['lib/source.txt','safe']])
+})
+
+
+test('CommonJS defaults and named ESM imports agree inside an isolated app',async t=>{
+  const {root,write} = project(t)
+  write('app/page.tsx',`export default function Page() { return <main>portable</main> }`)
+  write('app/data/route.ts',`
+    import path, { join, posix, format } from 'node:path'
+    import { Buffer as Bytes } from 'node:buffer'
+    import { strictEqual } from 'node:assert/strict'
+    import { StringDecoder } from 'node:string_decoder'
+    import { EventEmitter, once } from 'node:events'
+    import { promisify, types } from 'node:util'
+    import { URL } from 'node:url'
+    import { nextTick } from 'node:process'
+    import bridge from 'portable-test'
+    export async function GET() {
+      const emitter = new EventEmitter()
+      const pending = once(emitter,'message')
+      nextTick(()=>emitter.emit('message','done'))
+      const value = Bytes.from('café 雪 🎧')
+      const decoder = new StringDecoder('utf8')
+      const text = decoder.write(value.subarray(0,4)) + decoder.end(value.subarray(4))
+      const result = await promisify((cb:(err:null,value:number)=>void)=>cb(null,7))()
+      strictEqual(Bytes.from(value.toString('base64url'),'base64url').toString(),text)
+      return Response.json({
+        text, event:(await pending)[0], result, bytes:types.isUint8Array(value),
+        url:new URL('/data','https://test.invalid').pathname, os:process.platform,
+        paths:[join('a','../b'),path.resolve('x'),posix.basename('/x/b.txt','.txt'),format({name:'z',ext:'tsx'})],
+        other:bridge()
+      })
+    }`)
+  write('node_modules/portable-test/package.json',JSON.stringify({name:'portable-test',version:'1.0.0',main:'index.cjs',types:'index.d.ts'}))
+  write('node_modules/portable-test/index.d.ts','declare function bridge():string; export default bridge')
+  write('node_modules/portable-test/index.cjs',`
+    const assert=require('node:assert/strict')
+    const Events=require('events')
+    const path=require('path/posix')
+    const utils=require('util')
+    const {Buffer}=require('buffer')
+    const {StringDecoder}=require('string_decoder')
+    module.exports=()=>{
+      const e=new Events()
+      assert(e instanceof Events.EventEmitter)
+      assert.deepStrictEqual([1,2],[1,2])
+      assert.throws(()=>assert.equal(1,'1'))
+      const bytes=Buffer.from('Å')
+      return utils.format('%s-%d-%s',path.extname('x.txt'),bytes.length,new StringDecoder().end(bytes))
+    }`)
+  const {manifest}=await buildApp(root)
+  const {source,notices}=await bundle(root,manifest)
+  for(const name of ['buffer','path-browserify','string_decoder','util','events','assert'])
+    assert.ok(notices.find(n=>n.name===name && n.version && n.text),name)
+  const {request}=runtime(source,manifest)
+  assert.deepEqual(JSON.parse((await request('/data')).body),{
+    text:'café 雪 🎧', event:'done',result:7,bytes:true,url:'/data',os:'linux',paths:['b','/app/x','b','z.tsx'],other:'.txt-2-Å'
+  })
+})
+
+test('unsupported builtin members are diagnosed for each static syntax',()=>{
+  for(const source of [
+    'import path from "path"; path.win32.join("a")',
+    'import * as path from "node:path"; path.win32',
+    'const {win32}=require("path")',
+    'const path=require("node:path"); path.win32',
+    'require("node:path").win32'
+  ])assert.throws(()=>inspectSource('/root','/root/module.js',source,new Map()),/Unsupported win32 import/)
 })

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
 import {readFileSync,statSync} from 'node:fs'
-import {area,here,root,work,evidence,targets,version,stamp,make,label,json,text,hash,digest,file,files,
+import {area,here,root,work,evidence,targets,sdkVersion as version,stamp,make,label,json,text,hash,digest,file,files,
   print,copy,save,recording,replay} from './shared.mjs'
 import {framework,generator} from './product.mjs'
 import {verifyHost,runtime,receipt} from './native.mjs'

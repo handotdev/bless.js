@@ -3,7 +3,7 @@ import {spawnSync,execFileSync} from 'node:child_process'
 import {copyFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
-import {artifacts,root,json,digest,version} from './shared.mjs'
+import {current,root,json,digest,sdkVersion as version} from './shared.mjs'
 
 // Only the checkout's interactive starter uses Afterglow. The archived
 // generator and reproducibility runs keep their tested template and SDK.
@@ -44,7 +44,7 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
 }
 if(import.meta.filename===process.argv[1]){
   const workspace=process.argv[2]==='--afterglow'
-  try{process.exitCode=create(join(artifacts,'packages'),process.argv.slice(workspace?3:2),{workspace})}
+  try{process.exitCode=create(current,process.argv.slice(workspace?3:2),{workspace})}
   catch(error){
     console.error('Vessel · '+(error.code==='ENOENT'?'Missing local starter. See standalone/START-HERE.md for the archive or build instructions.':error.message))
     process.exitCode=1

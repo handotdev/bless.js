@@ -1,14 +1,13 @@
 // Build the Vessel SDK from the same compiler, router, HMR and renderer as
 // the compact SDK. Never mutate the archived release or replace app text.
 import assert from 'node:assert/strict'
-import {join,basename} from 'node:path'
-import {here,root,text,json,files,save,copy,version,print,replace} from './shared.mjs'
+import {join} from 'node:path'
+import {here,root,text,json,files,save,copy,sdkVersion as version,print,replace} from './shared.mjs'
 import {optimizeLinker} from './compiler.mjs'
 import {pipeline} from './pipeline.mjs'
 import {update as renderRequest} from './request-path.mjs'
 const sdk=join(root,'packages/blessjs')
 const scaffolder=join(root,'packages/create-bless')
-const brand=join(root,'standalone/brand')
 
 export const publicNames=s=>s
   .replaceAll('create-bless','create-vessel').replaceAll('blessjs','vesseljs')
@@ -101,16 +100,11 @@ export function generator(dest,record,core,integrity){
     .replaceAll(/\.bless\\n/g,'.vessel\\n')
   save(join(dest,'bin/create-vessel.mjs'),main,0o755)
   const base=join(dest,'template')
-  for(const f of ['package.json','tsconfig.json','app/page.tsx','public/print.svg']){
-    const source=publicNames(text(from('template/'+f)))
-    const content=f==='app/page.tsx'?source.replaceAll('/star.svg','/vessel.svg'):
-      f==='public/print.svg'?source.replaceAll('#bf2b1f','#990020'):source
-    save(join(base,f),content)
+  for(const f of files(join(scaffolder,'template'))){
+    const src=from('template/'+f)
+    if(['package.json','README.md','tsconfig.json'].includes(f))save(join(base,f),publicNames(text(src)))
+    else copy(src,join(base,f))
   }
-  for(const f of ['app/style.css','README.md'])copy(record(join(here,'starter',basename(f))),join(base,f))
-  const logo=text(record(join(brand,'mark.svg'))).replace('currentColor','#990020')
-  save(join(base,'public/vessel.svg'),logo)
-  for(const file of ['sora.woff2','sora-LICENSE.txt'])copy(record(join(brand,file)),join(base,'public/type',file))
   const locked=JSON.parse(publicNames(text(from('locked-deps.json'))))
   const pin=locked.packages['node_modules/vesseljs']
   pin.version=version

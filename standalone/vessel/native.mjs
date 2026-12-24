@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {area,here,root,work,evidence,targets,version,engine,stamp,make,label,text,json,
+import {area,here,root,work,evidence,targets,sdkVersion as version,engine,stamp,make,label,text,json,
   path,file,digest,hash,print,copy,save,recording,replace,replay} from './shared.mjs'
 import {setHostId} from './host-id.mjs'
 import {transports,transport} from './transport.mjs'
@@ -172,7 +172,7 @@ function specialize(bridge,variant,record){
       '    JSValue pairs=request_headers(ctx,fields+2,r);\n'+
       '    if (JS_IsException(pairs)) {\n'+
       '        if (JS_HasException(ctx)) JS_FreeValue(ctx,JS_GetException(ctx));\n'+
-      '        free(r); reply(m->key,DROP,NULL); return;\n    }')
+      '        free(r); reply(m->key,DROP,NULL,0); return;\n    }')
   }
   if(variant==='values'||variant==='fast'){
     let s=bridge['chromium.cc']

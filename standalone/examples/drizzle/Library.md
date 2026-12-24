@@ -8,7 +8,7 @@ Start with `npm run dev`. Add a book, mark it finished and try the filters. Relo
 
 ## Run one file
 
-Use Node 22.18 or later and npm to build. When starting from a copy of this directory, run `npm ci` first. Keep both local archives in `vendor` while building.
+Use Node 22.18 or later and npm to build. When starting from a copy of this directory, run `npm ci` first. Keep the local SDK archive in `vendor` while building.
 
 ```sh
 npm run build -- --standalone
@@ -19,6 +19,6 @@ The executable only needs a compatible operating system and a place for the data
 
 For the regular Node renderer, use `npm run build` followed by `npm start -- --engine node`. Stop the other server first.
 
-The server-only adapter bundles selected Drizzle SQLite exports and a portable JavaScript implementation of Buffer. The local callback handles writes and one ordered read projection. If you change the selected columns, update their order in the callback too. The executable includes the dependency notices. See `./dist/reading-list --licenses`.
+The server imports Drizzle’s SQLite table builder and proxy directly. Vessel supplies the Buffer operations for JSON BLOBs. The local callback handles writes and one ordered read projection. If you change the selected columns, update their order in the callback too. The executable includes the dependency notices. See `./dist/reading-list --licenses`.
 
 This demo has no accounts or access controls. Use it on loopback.

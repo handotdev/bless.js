@@ -4,7 +4,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
 import { styles } from '../compile-plugins.mjs'
 import { discover } from '../routes.mjs'
-import { inspectSource, shims } from './compiler-inputs.mjs'
+import { inspectSource, shims, common, shimFile } from './compiler-inputs.mjs'
 import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
@@ -48,16 +48,21 @@ function runtimePlugin(root, manifest, files, parents) {
   return { name:'bless-standalone', setup(build) {
     build.onResolve({filter:/.*/},async args=>{
       if (args.pluginData === resolving) return
-      const specifier = args.path
+      // The portable util package depends on inherits. Its Node entry
+      // requires util again while it is still being initialized. Select
+      // the package's browser entry on this edge only.
+      const specifier = args.path === 'inherits' && args.importer.endsWith('/node_modules/util/util.js')
+        ? 'inherits/inherits_browser.js' : args.path
       if (args.kind === 'require-resolve')
         return reject('require.resolve needs a filesystem. Use a literal import instead.')
       if (isBuiltin(specifier) || specifier.startsWith('node:')) {
         const name = specifier.replace(/^node:/,'')
         if (!shims.has(name))
           return reject(`Unsupported Node import "${specifier}". Use a Web API or a portable package.`)
-        if (args.kind !== 'import-statement')
+        if (common.has(name) && args.kind === 'require-call') return {path:name, namespace:'bless-common'}
+        if (args.kind !== 'import-statement' && !(common.has(name) && args.kind === 'dynamic-import'))
           return reject(`Use a named ESM import from "${specifier}" to select a supported standalone API.`)
-        return { path:join(here,'shims',name.replace('/','-')+'.mjs') }
+        return { path:join(here,'shims',shimFile(name)) }
       }
       if (/\.node(?:[?#]|$)/i.test(specifier))
         return reject(`Native addon "${specifier}" requires Node. Choose a pure JavaScript replacement.`)
@@ -77,6 +82,10 @@ function runtimePlugin(root, manifest, files, parents) {
         parents.set(result.path,args.importer)
       return { path:result.path, sideEffects:result.sideEffects, suffix:result.suffix }
     })
+    build.onLoad({filter:/.*/,namespace:'bless-common'},({path})=>({
+      contents:'module.exports = require(' + JSON.stringify('./shims/'+shimFile(path)) + ').default',
+      loader:'js', resolveDir:here
+    }))
     build.onLoad({ filter:/\.[cm]?[jt]sx?$/, namespace:'file' }, ({path})=>{
       const contents = readFileSync(path,'utf8')
       try { inspectSource(root,path,contents,files) }

@@ -11,6 +11,10 @@ export const area=join(work,'vessel')
 export const artifacts=join(root,'standalone/artifacts/vessel')
 export const evidence=join(root,'standalone/evidence/vessel')
 export const version='0.2.0-alpha.1'
+// Keep archived release readers pinned. Newly built hosts and SDKs carry
+// their own version and never overwrite the measured alpha.1 distribution.
+export const sdkVersion='0.2.0-alpha.2'
+export const current=join(root,'standalone/production/packages')
 export const engine='V8 15.8.62.23-rusty'
 export const targets=['darwin-arm64','linux-arm64','linux-x64']
 export const label=s=>{

@@ -42,7 +42,9 @@ export function install(packages,parent,name,env,log=x=>x){
   if(name==='crate'){
     copy(log(join(here,'starter/crate.tsx')),join(app,'app/crate/page.tsx'))
   }else if(name!=='starter'){
-    for(const dir of ['app','public','tsconfig.json'])renameSync(join(app,dir),join(fresh,dir))
+    for(const dir of ['app','lib','public','tsconfig.json']){
+      if(existsSync(join(app,dir)))renameSync(join(app,dir),join(fresh,dir))
+    }
     if(name==='landing'){
       landing(app,packages,log)
     }else{

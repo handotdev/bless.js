@@ -7,22 +7,19 @@ import {existsSync,lstatSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {basename,dirname,join,resolve} from 'node:path'
 import {parseArgs} from 'node:util'
-import {artifacts,copy,digest,evidence,files,json,print,root,save,text} from '../../vessel/shared.mjs'
+import {create} from '../../vessel/create.mjs'
+import {current,copy,digest,files,json,print,root,save,text} from '../../vessel/shared.mjs'
 
 const here=import.meta.dirname,reader=join(here,'../reading-list')
 export const parts=['public/drizzle-license.txt',...files(join(reader,'app')).map(f=>'app/'+f)]
 const help='Usage  npm run create:library -- [directory] [--offline] [--no-install]'
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'"
-export function scaffold(cwd,project,offline=false,noInstall=false){
+export function scaffold(cwd,project,offline=false,noInstall=false,packages=current){
   if(!project?.trim())throw Error(help)
   const target=resolve(cwd,project)
   if(lstatSync(target,{throwIfNoEntry:false}))throw Error('Choose a new directory. '+target+' already exists.')
-  const bundle=json(join(evidence,'examples/drizzle-pack.json'))
-  assert(bundle.passed&&bundle.name==='vessel-drizzle-sqlite'&&bundle.builds===2)
-  const {name,version,result}=bundle
-  assert.equal(result.filename,name+'-'+version+'.tgz')
-  const pkg=join(artifacts,'../drizzle',result.filename)
-  assert.equal(digest(pkg),result.sha256)
+  const metadata=json(join(packages,'manifest.json'))
+  const {framework}=metadata
   const home=mkdtempSync(join(tmpdir(),'vessel-library-'))
   const env={HOME:home,PATH:process.env.PATH,LANG:'en_US.UTF-8',npm_config_cache:join(root,'.work/npm'),
     npm_config_userconfig:'/dev/null',npm_config_globalconfig:join(home,'empty'),npm_config_workspaces:'false',
@@ -30,33 +27,31 @@ export function scaffold(cwd,project,offline=false,noInstall=false){
   try{
     const work=join(home,'stage'),app=basename(target),seed=join(work,app)
     mkdirSync(work)
-    execFileSync(process.execPath,[join(here,'../../vessel/create.mjs'),'--no-install','--',app],{cwd:work,env})
-    const p=json(join(seed,'package.json')),lock=json(join(here,'app-lock.json'))
+    assert.equal(create(packages,['--no-install','--',app],{cwd:work}),0)
+    const p=json(join(seed,'package.json')),lock=json(join(seed,'package-lock.json'))
     const pins=json(join(reader,'dependencies.json')),source=json(join(reader,'lock.json'))
-    assert.equal(digest(join(seed,'vendor/vesseljs.tgz')),json(join(artifacts,'packages/manifest.json')).framework.sha256)
-    for(const [k,entry] of Object.entries(pins))p.dependencies[k]=entry.version
-    const vendor='vendor/'+result.filename
-    p.dependencies[name]='file:'+vendor
-    lock.name=lock.packages[''].name=p.name
-    for(const f of ['version','dependencies','devDependencies'])assert.deepEqual(p[f],lock.packages[''][f])
-    const key='node_modules/'+name
-    assert.deepEqual(Object.keys(lock.packages).sort(),[...Object.keys(source.packages),key].sort())
-    for(const [k,pin] of Object.entries(source.packages)){
-      if(!k)continue
-      for(const field of ['integrity','version','resolved'])assert.equal(lock.packages[k][field],pin[field],k)
+    assert.equal(digest(join(seed,'vendor/vesseljs.tgz')),framework.sha256)
+    assert.equal(lock.packages['node_modules/vesseljs'].integrity,framework.integrity)
+    // Keep the generator's SDK and compiler lock unchanged. Only add the
+    // three tested direct dependencies, each pinned by registry integrity.
+    for(const [k,entry] of Object.entries(pins)){
+      const key='node_modules/'+k
+      const pin=source.packages[key]
+      assert.equal(pin.version,entry.version)
+      assert.equal(pin.integrity,entry.integrity)
+      assert.equal(pin.license,entry.license)
+      assert.equal(pin.resolved,'https://registry.npmjs.org/'+k+'/-/'+k+'-'+entry.version+'.tgz')
+      assert.equal(Object.keys(pin.dependencies??{}).length,0)
+      if(lock.packages[key])assert.equal(lock.packages[key].integrity,pin.integrity)
+      else lock.packages[key]=pin
+      lock.packages[''].dependencies[k]=p.dependencies[k]=pin.version
     }
-    assert.equal(lock.packages[key].version,version)
-    assert.equal(lock.packages[key].integrity,result.integrity)
-    assert.equal(lock.packages[key].resolved,'file:'+vendor)
     mkdirSync(dirname(target),{recursive:true})
     mkdirSync(target)
-    for(const f of files(seed)){
-      if(['package.json','package-lock.json','README.md'].includes(f)||parts.includes(f))continue
+    for(const f of ['.gitignore','tsconfig.json','vendor/vesseljs.tgz'])
       copy(join(seed,f),join(target,f))
-    }
     for(const f of parts)copy(join(reader,f),join(target,f))
     copy(join(here,'books.server.ts'),join(target,'books.server.ts'))
-    copy(pkg,join(target,vendor))
     save(join(target,'package.json'),print(p))
     save(join(target,'package-lock.json'),print(lock))
     save(join(target,'README.md'),text(join(here,'Library.md')).replaceAll('dist/reading-list','dist/'+p.name))
@@ -66,7 +61,7 @@ export function scaffold(cwd,project,offline=false,noInstall=false){
       }catch{
         throw Error('Source is ready in '+target+'. Run npm ci there to finish installation.')
       }
-      for(const [file,d] of Object.entries(result.members))assert.equal(digest(join(target,key,file)),d.sha256)
+      for(const [key,d] of Object.entries(pins))assert.equal(json(join(target,'node_modules',key,'package.json')).version,d.version)
     }
     assert(!existsSync(join(target,'library.sqlite')))
     return target

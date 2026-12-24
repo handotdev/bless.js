@@ -1,5 +1,7 @@
 import { DatabaseSync } from "node:sqlite"
-import { blob, drizzle, eq, integer, sqliteTable } from "vessel-drizzle-sqlite"
+import { drizzle } from "drizzle-orm/sqlite-proxy"
+import { blob, integer, sqliteTable } from "drizzle-orm/sqlite-core"
+import { eq } from "drizzle-orm"
 import * as v from "valibot"
 
 const details = v.strictObject({ title: v.string() })
