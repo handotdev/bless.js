@@ -44,6 +44,17 @@ Use `--target linux-arm64` or `--target linux-x64` with a matching build to run 
 
 The defaults are 20 fresh stores, 20 two-listener rollouts and three forced process stops. Each [cold start](../vessel/db-client.mjs) uses eight workers and 32 concurrent visitors. Each [rollout](storage.mjs) starts two eight-worker servers on one new file. Each [recovery test](recovery.mjs) kills only its own child process during writes, restarts with another worker count, and checks acknowledged changes before retrying uncertain saves. Only the shop's idempotent save is retried. A process crash does not simulate loss of power or storage.
 
+## Check diagnostics under concurrent writes
+
+On the host that will run the executable, use the local build above and run
+
+```sh
+target=$(node -p 'process.platform + "-" + process.arch')
+node standalone/production/log-load.mjs ".work/p0/local-apps/$target/record-shop"
+```
+
+The [driver](log-load.mjs) creates disposable databases and forces four rejected writes per visitor. With 32 visitors and one or eight workers, it matches every response ID to its delivery record and timing span. All failed writes must have a matching SQLite event from the worker in the span. It also checks for dropped events and session tokens in the output. The [saved results](evidence/log-load/) omit raw IDs, cookies and traces.
+
 ## Check recovery when storage fills up
 
 Use the same local Docker image as above. The [storage test](volume.mjs) mounts only the executable and three driver files, all read-only. A separate 2 MiB memory volume simulates the full database or log directory. The client checks its mount and limit before allocating space. Each command prints a JSON report.
