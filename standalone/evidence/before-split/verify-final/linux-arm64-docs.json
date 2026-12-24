@@ -1,0 +1,164 @@
+{
+  "started": "2026-12-24T00:02:11.531Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "docs",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "7c37684b6962ce9105297d64245adbaf773a7ab1df74de024323fdf3a5d000be",
+  "bytes": 4682147,
+  "driverSha256": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:c541e2b44e88997a95abd4032ebdf044d15fada80a7f54b6db6e693915bfad85",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "linux-arm64-docs.browser.json",
+  "processes": [
+    "8915                8892                renamed-app         /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "7556 kB",
+      "Threads": "2",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10811911]",
+      "pipe:[10811911]",
+      "pipe:[10811912]",
+      "pipe:[10811912]",
+      "pipe:[10818717]",
+      "pipe:[10818718]",
+      "socket:[10811910]",
+      "socket:[10817741]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "tcp": [
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10811910"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10818801"
+      },
+      {
+        "local": "0100007F:E5E8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5A4",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E59E",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10818804"
+      },
+      {
+        "local": "0100007F:E5C8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5BC",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5C0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5B4",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:E59E",
+        "state": "01",
+        "inode": "10817741"
+      },
+      {
+        "local": "0100007F:E5D6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5E6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:E5D8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-24T00:02:15.854Z"
+}

@@ -1,0 +1,224 @@
+{
+  "name": "greetings-full",
+  "framework": "Vessel",
+  "version": "0.2.0-alpha.1",
+  "target": "darwin-arm64",
+  "shared": [
+    "/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.63.0)",
+    "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)",
+    "/usr/lib/libz.1.dylib (compatibility version 1.0.0, current version 1.2.12)",
+    "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4040.1.255)",
+    "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.0.7)",
+    "/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.0.87)"
+  ],
+  "components": {
+    "staticEngine": "rusty_v8 158.1.0",
+    "temporal": "0.2.3",
+    "rust": "1.99.0"
+  },
+  "engine": "standalone",
+  "blood": "0.0.19",
+  "js": "V8 15.8.62.23-rusty",
+  "sqlite": "3.55.0",
+  "curl": "8.24.0",
+  "mbedtls": "4.1.2",
+  "format": 1,
+  "build": "0e92d1e3813976e2",
+  "routes": 7,
+  "files": 18,
+  "packages": [
+    {
+      "name": "jsesc",
+      "version": "3.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "ms",
+      "version": "2.1.3",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT"
+    }
+  ],
+  "sizes": {
+    "routes": 2295,
+    "server": 269639,
+    "licenses": 1940474,
+    "assets": 2332204,
+    "compressed": 72682
+  },
+  "bytes": 50504032,
+  "hostBytes": 45768216,
+  "sha256": "d98d185231561fb4a08c82e4838c2aea5444c89717339f4858c05b22930c3d3e",
+  "payload": 1921418724,
+  "output": "dist/greetings-full",
+  "hostSha256": "a0c14a7ba94e6f54f9968ccb9e87a1f4bf42616e20112db1a84fecaaebab6288",
+  "inputs": [
+    {
+      "path": "node_modules/react-dom/cjs/react-dom-server.edge.production.js",
+      "bytes": 109519
+    },
+    {
+      "path": "node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js",
+      "bytes": 99796
+    },
+    {
+      "path": "node_modules/react/cjs/react.production.js",
+      "bytes": 8203
+    },
+    {
+      "path": "vesseljs/src/standalone/renderer.mjs",
+      "bytes": 6601
+    },
+    {
+      "path": "vesseljs/src/standalone/web-http.mjs",
+      "bytes": 5740
+    },
+    {
+      "path": "vesseljs/src/standalone/web-url.mjs",
+      "bytes": 4976
+    },
+    {
+      "path": "node_modules/react-dom/cjs/react-dom.production.js",
+      "bytes": 3904
+    },
+    {
+      "path": "(bootstrap)",
+      "bytes": 3639
+    },
+    {
+      "path": "vesseljs/src/standalone/web-base.mjs",
+      "bytes": 3471
+    },
+    {
+      "path": "node_modules/jsesc/jsesc.js",
+      "bytes": 3330
+    },
+    {
+      "path": "vesseljs/src/cache.mjs",
+      "bytes": 2969
+    },
+    {
+      "path": "vesseljs/src/standalone/web-streams.mjs",
+      "bytes": 2727
+    },
+    {
+      "path": "vesseljs/src/document.mjs",
+      "bytes": 1871
+    },
+    {
+      "path": "node_modules/ms/index.js",
+      "bytes": 1409
+    },
+    {
+      "path": "vesseljs/src/serialize.mjs",
+      "bytes": 1234
+    },
+    {
+      "path": "vesseljs/src/standalone/shared-cache.mjs",
+      "bytes": 1192
+    },
+    {
+      "path": "vesseljs/src/standalone/globals.mjs",
+      "bytes": 1039
+    },
+    {
+      "path": "app/probe/[name]/page.tsx",
+      "bytes": 924
+    },
+    {
+      "path": "vesseljs/src/match.mjs",
+      "bytes": 631
+    },
+    {
+      "path": "app/api/message/[key]/route.ts",
+      "bytes": 613
+    },
+    {
+      "path": "node_modules/react/cjs/react-jsx-runtime.production.js",
+      "bytes": 610
+    },
+    {
+      "path": "app/hello/[name]/page.tsx",
+      "bytes": 522
+    },
+    {
+      "path": "app/failure/[stage]/page.tsx",
+      "bytes": 478
+    },
+    {
+      "path": "app/layout.tsx",
+      "bytes": 459
+    },
+    {
+      "path": "app/page.tsx",
+      "bytes": 374
+    },
+    {
+      "path": "lib/oracle.server.ts",
+      "bytes": 370
+    },
+    {
+      "path": "app/probe/layout.tsx",
+      "bytes": 351
+    },
+    {
+      "path": "app/api/stream/route.ts",
+      "bytes": 338
+    },
+    {
+      "path": "vesseljs/src/origin.mjs",
+      "bytes": 293
+    },
+    {
+      "path": "node_modules/react-dom/index.js",
+      "bytes": 253
+    },
+    {
+      "path": "app/probe/summary/page.tsx",
+      "bytes": 246
+    },
+    {
+      "path": "node_modules/react-dom/server.edge.js",
+      "bytes": 234
+    },
+    {
+      "path": "vesseljs/src/tree.mjs",
+      "bytes": 172
+    },
+    {
+      "path": "lib/format.server.ts",
+      "bytes": 127
+    },
+    {
+      "path": "vesseljs/src/index.mjs",
+      "bytes": 122
+    },
+    {
+      "path": "app/probe/[name]/probe.module.css",
+      "bytes": 59
+    },
+    {
+      "path": "node_modules/react/index.js",
+      "bytes": 51
+    },
+    {
+      "path": "node_modules/react/jsx-runtime.js",
+      "bytes": 51
+    }
+  ],
+  "totalMs": 777
+}

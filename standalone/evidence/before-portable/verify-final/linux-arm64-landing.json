@@ -1,0 +1,170 @@
+{
+  "started": "2026-12-24T00:08:41.900Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "landing",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "0df6b96e01811631c9050db219bb8416fccad20a76a77c26b8746e9b90b91456",
+  "bytes": 5894153,
+  "driverSha256": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:49f32c0fe7eda67f437c8b29084a7e7029030d538410b4a87acd8669760823de",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "linux-arm64-landing.browser.json",
+  "processes": [
+    "20200               20177               renamed-app         /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "8636 kB",
+      "Threads": "2",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10871843]",
+      "pipe:[10871844]",
+      "pipe:[10871866]",
+      "pipe:[10871866]",
+      "pipe:[10871867]",
+      "pipe:[10871867]",
+      "socket:[10871865]",
+      "socket:[10871880]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "tcp": [
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10871865"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10870931"
+      },
+      {
+        "local": "0100007F:BAA0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BAA8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BADE",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BAB4",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BA9C",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BA98",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10870932"
+      },
+      {
+        "local": "0100007F:BAAA",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BAD6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BAC8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:BAC2",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:BA98",
+        "state": "01",
+        "inode": "10871880"
+      },
+      {
+        "local": "0100007F:BADC",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-24T00:08:45.012Z"
+}

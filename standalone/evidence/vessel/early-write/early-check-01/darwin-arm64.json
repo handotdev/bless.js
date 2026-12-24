@@ -1,0 +1,1731 @@
+{
+  "tag": "early-check-01",
+  "job": "early-host-01",
+  "target": "darwin-arm64",
+  "started": "2026-12-24T14:57:08.239Z",
+  "passed": true,
+  "origin": {
+    "source": {
+      "standalone/lab/early-write/check.mjs": "bcf883fbf1da152148ade314ed2e246ddcd49dd9582a3cfe9d04212203cc1426",
+      "standalone/evidence/vessel/verify/darwin-final-01/cases.json": "363a836b26744159501e8bdc67652148bd66cb5fce34e11e4afc4ac2b61dc7c2",
+      "standalone/artifacts/vessel/darwin-arm64/stress": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "standalone/evidence/vessel/hosts/early-host-01/darwin-arm64.json": "cdbb5ab52af31ab194ddf57c121546888e518dd00012a4d8018a6dfb5057a98a",
+      "standalone/lab/early-write/build.mjs": "55ab8f31a3785f74c2f570a59803c5c769331feda9edf2f8d0f73e2b01728ce2",
+      "standalone/vessel/executable.mjs": "031ef0e40c758a6c16fef9d3fbb8ae9801d30893324437344bb9fb30888ea4fb",
+      "standalone/frameworks/io.mjs": "d2147e883149fbaf8ec47f0d6ae9b614b2a71b44523853a262588a5fb1af3fe1",
+      "standalone/lab/early-write/guest.mjs": "aa6d5f7f305e7570cd561686bf5124b96c6db1f4850fd26a9fb841efd0ca1f2d",
+      "standalone/lab/early-write/flow.mjs": "c527381f573782e9702aac40442580629a7097ee1401352d90c035794915f672",
+      "standalone/vessel/shutdown-client.mjs": "f020429b43817e46491aef56357037ef04c52bd52b74bb0f0f6d29e6a28e22e5",
+      "standalone/evidence/vessel/verify/darwin-final-01/lifecycle.json": "70cb6aa892baa5006ca0fa2744c5a7142ce9e69e62204e00c2cdc37995387fb7",
+      "standalone/evidence/vessel/verify/darwin-final-01/cache.json": "9ec2fb1769236b7a5724ac7d091cc63a095e24b1bcf69f2a5f468c87c1dd6814",
+      "standalone/evidence/vessel/verify/darwin-final-01/transport.json": "1907f0bfdeda7647711ece650da5cc6f199602c3c7757572dbb388ede9b3fd3f"
+    },
+    "driver": {
+      "sources": {
+        "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+        "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+        "standalone/tests/helpers.mjs": "7e3086e7eede03efdffdec47b2a20a02e0ddc3e62d94d37240093fa2e4aba2df",
+        "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+        "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+        "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+        "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+        "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+        "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+        "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+        "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+        "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+        "standalone/bench/soak.mjs": "8e079ecc62a67e41765b5baf4684e02b7a6b3aa8f0e7a10de506bdb2b6d13e16",
+        "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+        "standalone/container/isolate.mjs": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+        "standalone/container/Dockerfile": "b629f2e19fb2b539deec2b0417add956df301774f03f7dc1152129b3cd6e9567",
+        "standalone/container/loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+        "standalone/container/trust.mjs": "06f130bb06b233863d81c9119d18a2ebeabcb84cdf95cdd9e83bc52f7d70608d",
+        "standalone/container/inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+        "standalone/container/measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+        "standalone/container/controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+        "standalone/container/mac.mjs": "98d59cdbfa2ba4e6dd661a9d14257fbd322812510d2c4f72aa94d0190af4d8f3",
+        "standalone/container/mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+        "standalone/container/regression.mjs": "8a96b392da83d71a2fdaa927e979f9bc594586aecf39caadb93da7a0e2ccc2bc",
+        "standalone/vessel/drivers.mjs": "6e167f059c060b0249dd6681f56d9c8c9b76fc1d6e2655153b9d358dc7933545",
+        "standalone/vessel/ui.mjs": "2f2d36ce9d00dc2c717149dc0b78236282026731743b58100349c3a17d106e9f",
+        "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+        "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+        "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+        "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+        "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+        "standalone/examples/label-maker/http.mjs": "cc7e34087428bd80f1540d548e991e72cfdc95e40ff75552b22ddf69b5fe485c",
+        "standalone/examples/label-maker/browser.mjs": "a8de5efd9abca5b4027ce892b531ec64bfd8445ffdfde7511d85131eebffa6e5"
+      },
+      "materialized": {
+        "browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+        "shop.mjs": "2139133c8ba0eca4c02991ce8d6520adb33ca8475eb05945b0f631e774aafc6b",
+        "helpers.mjs": "c618c1b56427dbca3170234710e5a58c92aef87b4ae26719a638270520bb2c5a",
+        "service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+        "stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+        "integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+        "parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+        "budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+        "lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+        "cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+        "transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+        "https.mjs": "2e35127efd1807a2d11a8356013b1a01d91ff3268a971c48894d68e659fb2c19",
+        "soak.mjs": "9c53d9b18be7222253d79e975c76cd5e7693ae7e57e571aec59f54feb4bec908",
+        "shop-traffic.mjs": "63760af4a6cfac636a88d3375c98c6faadea040f13783cc3188a4112e764c310",
+        "isolate.mjs": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+        "Dockerfile": "4c76afd772ae80c51125409b32afc1fdf86ccba0cae0baa3aaad07a749c81444",
+        "loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+        "trust.mjs": "70111ce822bf6afe1f1705b36fb2c020477276b5e453156a564eb1a7446b32af",
+        "inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+        "measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+        "controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+        "mac.mjs": "58394f00a8632e2f26a8f71db38900e3c034916a5fa7b1969111f879f579258a",
+        "mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+        "regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df"
+      }
+    },
+    "template": "22609f8d9f46d0a629dc603b20ab71d1fd10a6e1fef44f4aae5c49ff6552c13f",
+    "command": [
+      "node",
+      "<input>/run/tests/guest.mjs",
+      "<input>"
+    ]
+  },
+  "payload": "5871f3afd941fd6f0af05fb231aa30bc869b7ab4c3d7097ef18be585562d0d03",
+  "sha": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+  "results": {
+    "flow": {
+      "release": {
+        "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+        "target": "darwin-arm64",
+        "version": "release",
+        "rounds": [
+          {
+            "workers": 1,
+            "pipes": 1024,
+            "replies": 8192,
+            "disconnects": 1024,
+            "sizes": [
+              1,
+              32768,
+              65536,
+              262144,
+              1048576
+            ],
+            "checks": 33,
+            "unique": 8225
+          },
+          {
+            "workers": 8,
+            "pipes": 1024,
+            "replies": 8192,
+            "disconnects": 1024,
+            "sizes": [
+              1,
+              32768,
+              65536,
+              262144,
+              1048576
+            ],
+            "checks": 33,
+            "unique": 8225
+          }
+        ],
+        "node": "v22.18.0"
+      },
+      "early": {
+        "sha256": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+        "target": "darwin-arm64",
+        "version": "early",
+        "rounds": [
+          {
+            "workers": 1,
+            "pipes": 1024,
+            "replies": 8192,
+            "disconnects": 1024,
+            "sizes": [
+              1,
+              32768,
+              65536,
+              262144,
+              1048576
+            ],
+            "checks": 33,
+            "unique": 8225,
+            "counts": [
+              9254,
+              0,
+              8227,
+              0,
+              0,
+              0,
+              9254,
+              0
+            ]
+          },
+          {
+            "workers": 8,
+            "pipes": 1024,
+            "replies": 8192,
+            "disconnects": 1024,
+            "sizes": [
+              1,
+              32768,
+              65536,
+              262144,
+              1048576
+            ],
+            "checks": 33,
+            "unique": 8225,
+            "counts": [
+              9254,
+              0,
+              8227,
+              0,
+              0,
+              0,
+              9254,
+              0
+            ]
+          }
+        ],
+        "node": "v22.18.0"
+      }
+    },
+    "checks": {
+      "lifecycle": {
+        "at": "2026-12-24T14:57:12.021Z",
+        "sha256": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+        "cases": [
+          "CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness",
+          "Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM",
+          "Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards",
+          "CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived",
+          "An unresolved API was aborted at the application deadline while later API requests succeeded",
+          "1 workers drained 12 in-flight responses before shutdown",
+          "8 workers drained 12 in-flight responses before shutdown",
+          "Long-running request did not prevent the two-second shutdown cutoff"
+        ]
+      },
+      "cache": {
+        "at": "2026-12-24T14:57:27.527Z",
+        "sha256": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+        "cases": [
+          "1 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "1 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "1 workers prevented an older in-flight result from undoing a later invalidation",
+          "1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "1 workers expired data and evicted old entries after the cache reached capacity",
+          "8 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "8 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "8 workers prevented an older in-flight result from undoing a later invalidation",
+          "8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "8 workers expired data and evicted old entries after the cache reached capacity"
+        ]
+      },
+      "transport": {
+        "at": "2026-12-24T14:57:32.700Z",
+        "sha256": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+        "cases": [
+          "100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip",
+          "Over-limit headers and bodies, invalid length and unknown expectation refused with recovery",
+          "GET and HEAD agree on gzip and identity lengths for static and dynamic content",
+          "Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream",
+          "An exception after the first chunk truncated only that stream, with successful subsequent requests",
+          "Incomplete request timed out without blocking other clients",
+          "An expired stream closed without another status line or a false end-of-stream marker",
+          "At 256 live clients Blood rejected excess load with 503 and recovered as slots opened"
+        ]
+      }
+    },
+    "stop": {
+      "target": "darwin-arm64",
+      "mode": "all",
+      "node": "v22.18.0",
+      "sha256": "81a8a9cd0c603d98242b46599c5a0ffa61547f8871242b2d8955b71a2719e674",
+      "trials": [
+        {
+          "type": "ready",
+          "workers": 1,
+          "round": 0,
+          "startup": 16.1,
+          "before": null,
+          "accepted": null,
+          "written": 408.19,
+          "term": 445.12,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 1052.56,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 949.42,
+              "done": 950.23,
+              "bytes": 339,
+              "id": "463a6dab-8fe3-4648-80f4-574276131c15"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 949.73,
+              "done": 950.6,
+              "bytes": 339,
+              "id": "d58c6f4a-98b6-4360-9b4b-722bd3ca35d1"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 949.75,
+              "done": 950.59,
+              "bytes": 334,
+              "id": "9ac1eb2e-f249-44e9-9c72-548f3f823e77"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 949.76,
+              "done": 950.59,
+              "bytes": 339,
+              "id": "d5618cbb-31c9-42c7-878e-1a481773d7bc"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 949.89,
+              "done": 950.58,
+              "bytes": 338,
+              "id": "0ad15c19-22a6-48c1-b0f9-5d0c6f67c8b7"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 949.9,
+              "done": 950.58,
+              "bytes": 339,
+              "id": "0899b91f-d08b-48c6-87b9-ab801e36b7c3"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 949.91,
+              "done": 950.57,
+              "bytes": 339,
+              "id": "c9d269eb-95ba-4a2c-abef-1f56bfd3a55d"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 950.38,
+              "done": 950.97,
+              "bytes": 339,
+              "id": "8d4ab4df-2aac-4649-aa9b-97ffbbed18bc"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 950.4300000000001,
+              "done": 950.97,
+              "bytes": 339,
+              "id": "47da18be-829f-4bb1-8475-8e2736718c15"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 950.44,
+              "done": 950.96,
+              "bytes": 339,
+              "id": "84e9a106-f2d8-44d1-897d-0aa0698e19b6"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 950.45,
+              "done": 950.96,
+              "bytes": 339,
+              "id": "33a3ed87-da5d-4116-98c0-aaf91e0c44df"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 950.45,
+              "done": 950.95,
+              "bytes": 339,
+              "id": "70c5b042-778f-47be-9548-5d85fcea3744"
+            }
+          ],
+          "completed": 12,
+          "duration": 607.4399999999999,
+          "passed": true
+        },
+        {
+          "type": "ready",
+          "workers": 8,
+          "round": 0,
+          "startup": 19.24000000000001,
+          "before": null,
+          "accepted": null,
+          "written": 407.98,
+          "term": 445.05999999999995,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 1054.44,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 949.9099999999999,
+              "done": 950.0799999999999,
+              "bytes": 339,
+              "id": "2640df50-2344-4fa5-a1c1-54326fa144f6"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 949.9699999999998,
+              "done": 950.1999999999998,
+              "bytes": 338,
+              "id": "fa5be589-bc48-4a1b-9fb8-d700abfb4cad"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 949.98,
+              "done": 950.1999999999998,
+              "bytes": 339,
+              "id": "57c46394-c9fd-4822-a481-c1ce1dfb855d"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 949.9899999999998,
+              "done": 950.1999999999998,
+              "bytes": 339,
+              "id": "760bc066-acb6-4c82-819e-18fd8a8654fc"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 949.9200000000001,
+              "done": 950.0700000000002,
+              "bytes": 339,
+              "id": "37f01b7c-293c-4cd6-bef0-aea0997a91ec"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 949.8200000000002,
+              "done": 950.0799999999999,
+              "bytes": 339,
+              "id": "7237b689-56ea-467e-b28e-3fcad528d88d"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 950,
+              "done": 950.19,
+              "bytes": 336,
+              "id": "ce8a707d-761b-442f-81ac-253e41935437"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 949.9000000000001,
+              "done": 950.0799999999999,
+              "bytes": 339,
+              "id": "ddfb2575-f3d9-4b6d-9b5b-4106c01a053c"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 949.98,
+              "done": 950.1999999999998,
+              "bytes": 339,
+              "id": "4d937f64-d475-4112-82a7-d78575c5c530"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 949.98,
+              "done": 950.1999999999998,
+              "bytes": 339,
+              "id": "82a43927-7b47-4bfe-a121-b761274d1d1e"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 949.9899999999998,
+              "done": 950.1999999999998,
+              "bytes": 338,
+              "id": "632e0f59-ff7f-492b-9bd4-1823d3afa169"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 950,
+              "done": 950.19,
+              "bytes": 339,
+              "id": "f021cfa5-3f6f-4fa8-8b9e-dbe3ac63b0fa"
+            }
+          ],
+          "completed": 12,
+          "duration": 609.3800000000001,
+          "passed": true
+        },
+        {
+          "type": "pending",
+          "workers": 1,
+          "round": 0,
+          "startup": 14.980000000000018,
+          "before": null,
+          "written": 225.59000000000015,
+          "term": 262.6500000000001,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 870.6500000000001,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 767.8600000000001,
+              "done": 768.0100000000002,
+              "bytes": 339,
+              "id": "68ddc44b-6ac6-41f7-bff4-862c5efd61cf"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 767.94,
+              "done": 768.0900000000001,
+              "bytes": 339,
+              "id": "73a61ffb-71d4-4323-8589-d0a1b005dbb1"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 767.9499999999998,
+              "done": 768.0900000000001,
+              "bytes": 338,
+              "id": "f567b5a5-93ab-415d-99c0-6df0ce3581fa"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 767.96,
+              "done": 768.0900000000001,
+              "bytes": 339,
+              "id": "c6ddd205-c4bb-4ff6-a57c-58d8658db939"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 768.04,
+              "done": 768.1199999999999,
+              "bytes": 339,
+              "id": "17d26b31-3de9-4e45-b69c-dedaa47c8f1c"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 768.0999999999999,
+              "done": 768.1799999999998,
+              "bytes": 339,
+              "id": "d78627aa-f72c-476f-856d-da5a1565bbd2"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 768.1100000000001,
+              "done": 768.1700000000001,
+              "bytes": 339,
+              "id": "01992f74-13f8-4829-91d2-d3fd8909f93e"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 768.1500000000001,
+              "done": 768.1999999999998,
+              "bytes": 339,
+              "id": "000c8d65-a070-4af6-8c94-5f2f9701aac9"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 768.19,
+              "done": 768.2199999999998,
+              "bytes": 339,
+              "id": "fe6d7137-145b-4aed-ab50-41c77e27eaee"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 768.21,
+              "done": 768.2399999999998,
+              "bytes": 339,
+              "id": "81c9e943-9e95-48a6-9a0b-40c4603e9661"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 768.25,
+              "done": 768.2600000000002,
+              "bytes": 339,
+              "id": "cecec0a9-f231-4d20-85b0-46ebb67bc1fc"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 768.27,
+              "done": 768.29,
+              "bytes": 339,
+              "id": "10df7419-f478-4a64-b047-4b7056a6156a"
+            }
+          ],
+          "completed": 12,
+          "duration": 608,
+          "passed": true
+        },
+        {
+          "type": "pending",
+          "workers": 8,
+          "round": 0,
+          "startup": 20.179999999999836,
+          "before": null,
+          "written": 224.47000000000025,
+          "term": 261.5500000000002,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 870.3600000000001,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 766.25,
+              "done": 766.2900000000004,
+              "bytes": 339,
+              "id": "44881bd8-03cb-4270-be15-07667da78197"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 765.8900000000003,
+              "done": 765.9300000000003,
+              "bytes": 338,
+              "id": "f93ca339-62d2-494b-a54c-977f0b9acf3b"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 766.2700000000004,
+              "done": 766.3300000000004,
+              "bytes": 339,
+              "id": "4ee29f85-3c0a-49b7-831a-f4961e96c4c6"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 765.7600000000002,
+              "done": 765.8300000000004,
+              "bytes": 338,
+              "id": "8e2ecb21-1b60-4f5a-8d39-182f145e8b77"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 766.3700000000003,
+              "done": 766.4000000000001,
+              "bytes": 339,
+              "id": "1a69cc9d-de1d-4f78-8486-9ceea49cb1c3"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 765.1800000000003,
+              "done": 765.2600000000002,
+              "bytes": 339,
+              "id": "c5a9ad8a-76f8-4322-927c-3feb9232b7e7"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 764.5400000000004,
+              "done": 764.7400000000002,
+              "bytes": 334,
+              "id": "3356625b-ad67-4712-8d31-fc20617d7382"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 765.23,
+              "done": 765.2800000000002,
+              "bytes": 339,
+              "id": "927b5fda-280e-46ff-86e9-564613dd8621"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 766.3100000000004,
+              "done": 766.3600000000001,
+              "bytes": 339,
+              "id": "8e6e1738-fe32-4a6b-ad00-31d3674756d9"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 765.96,
+              "done": 766.0200000000004,
+              "bytes": 338,
+              "id": "8d2d8b85-95ae-475b-a524-373ba34f2732"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 766.3400000000001,
+              "done": 766.3900000000003,
+              "bytes": 339,
+              "id": "9057512d-4a10-4594-8c45-0be55877ccb6"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 765.8300000000004,
+              "done": 765.8700000000003,
+              "bytes": 339,
+              "id": "39e6301a-8921-4007-b550-90043acb224e"
+            }
+          ],
+          "completed": 12,
+          "duration": 608.81,
+          "passed": true
+        },
+        {
+          "type": "normal",
+          "workers": 8,
+          "round": 0,
+          "startup": 20.8100000000004,
+          "before": null,
+          "written": 1.2299999999995634,
+          "term": 183.39999999999964,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 609.1999999999998,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 505.02999999999975,
+              "done": 505.4399999999996,
+              "bytes": 339,
+              "id": "0e28bd72-7844-4136-82ee-5267a76b46d1"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 505.3199999999997,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "cc7680bc-24ba-42cd-b673-3aa0aa477fcd"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 505.3299999999999,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "070b66e0-e385-4040-98a9-e1c21609123d"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 505.0599999999995,
+              "done": 505.4399999999996,
+              "bytes": 339,
+              "id": "2c743c39-0fa5-4bab-b613-46c7997d098a"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 505.0699999999997,
+              "done": 505.4299999999994,
+              "bytes": 338,
+              "id": "d9618534-be1b-4c26-8bc4-f0bda823355f"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 505.25,
+              "done": 505.4299999999994,
+              "bytes": 339,
+              "id": "02bfbe6f-45ed-4ad4-b8f9-2e21e1ab5ad4"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 505.09000000000015,
+              "done": 505.4299999999994,
+              "bytes": 337,
+              "id": "83e620c5-2026-4fbc-a320-eef651791ac9"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 505.3099999999995,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "4d846841-59f8-42ae-8d1a-c1969c328cb9"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 505.3199999999997,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "6db386f7-a7ea-4596-86bb-4aeaabbbead4"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 505.3299999999999,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "c2460af9-3544-4189-805d-67237a730004"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 505.34000000000015,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "265de872-62ca-4f5d-840e-7c59ad0b7fd1"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 505.3099999999995,
+              "done": 505.5500000000002,
+              "bytes": 339,
+              "id": "737a698d-0553-4d29-ba63-8651e6581bb3"
+            }
+          ],
+          "completed": 12,
+          "duration": 425.8000000000002,
+          "passed": true
+        },
+        {
+          "type": "idle",
+          "workers": 8,
+          "round": 0,
+          "startup": 16.090000000000146,
+          "before": null,
+          "accepted": null,
+          "term": 182.98999999999978,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 206.84000000000015,
+          "responses": [
+            {
+              "i": 0,
+              "ok": false,
+              "code": "",
+              "done": 205.17000000000007,
+              "bytes": 0
+            },
+            {
+              "i": 1,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 2,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 3,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 4,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 5,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 6,
+              "ok": false,
+              "code": "",
+              "done": 205.39999999999964,
+              "bytes": 0
+            },
+            {
+              "i": 7,
+              "ok": false,
+              "code": "",
+              "done": 205.39000000000033,
+              "bytes": 0
+            },
+            {
+              "i": 8,
+              "ok": false,
+              "code": "",
+              "done": 205.39000000000033,
+              "bytes": 0
+            },
+            {
+              "i": 9,
+              "ok": false,
+              "code": "",
+              "done": 205.39000000000033,
+              "bytes": 0
+            },
+            {
+              "i": 10,
+              "ok": false,
+              "code": "",
+              "done": 205.39000000000033,
+              "bytes": 0
+            },
+            {
+              "i": 11,
+              "ok": false,
+              "code": "",
+              "done": 205.39000000000033,
+              "bytes": 0
+            }
+          ],
+          "completed": 0,
+          "duration": 23.850000000000364,
+          "passed": true
+        },
+        {
+          "type": "ready",
+          "workers": 1,
+          "round": 1,
+          "startup": 19.420000000000073,
+          "before": null,
+          "accepted": null,
+          "written": 407.39999999999964,
+          "term": 442.7399999999998,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 1050.67,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 947.6099999999997,
+              "done": 947.75,
+              "bytes": 339,
+              "id": "b23fd372-2e7b-43ba-bf7c-a33e3e42d5da"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 947.6799999999994,
+              "done": 947.8099999999995,
+              "bytes": 339,
+              "id": "bbf02588-6bdd-4ad4-a2e4-aa22103918ef"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 947.6899999999996,
+              "done": 947.8099999999995,
+              "bytes": 339,
+              "id": "7c7bf05f-a487-4f72-a5d3-f662f182080e"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 947.7699999999995,
+              "done": 947.8800000000001,
+              "bytes": 339,
+              "id": "574cfb4b-939b-4f8f-a584-baae15b9a8a7"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 947.7799999999997,
+              "done": 947.8800000000001,
+              "bytes": 339,
+              "id": "2880b91b-7d19-44d3-901f-85f1b54c8f94"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 947.7799999999997,
+              "done": 947.8800000000001,
+              "bytes": 339,
+              "id": "455e58e5-3c56-4123-ad95-1de74d04936f"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 947.8400000000001,
+              "done": 947.9399999999996,
+              "bytes": 339,
+              "id": "02639b43-5bd2-4055-8248-b149b6f40b72"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 947.8400000000001,
+              "done": 947.9399999999996,
+              "bytes": 339,
+              "id": "6c900a9f-b608-4e70-bd5c-58af0f6d52b8"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 947.8499999999995,
+              "done": 947.9399999999996,
+              "bytes": 338,
+              "id": "1c4709fb-b495-46a7-aa06-2611115fc3ca"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 947.9099999999999,
+              "done": 947.9799999999996,
+              "bytes": 338,
+              "id": "d4e263ee-fb95-41bb-9492-14980baf0918"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 947.9099999999999,
+              "done": 947.9799999999996,
+              "bytes": 338,
+              "id": "8f5dd01d-af98-40df-afeb-6132c523647e"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 947.96,
+              "done": 947.9899999999998,
+              "bytes": 339,
+              "id": "b46a2fcc-b545-4ca3-9e0c-2c3a852883e4"
+            }
+          ],
+          "completed": 12,
+          "duration": 607.9300000000003,
+          "passed": true
+        },
+        {
+          "type": "ready",
+          "workers": 8,
+          "round": 1,
+          "startup": 18.079999999999927,
+          "before": null,
+          "accepted": null,
+          "written": 404.84999999999945,
+          "term": 441.9299999999994,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 1050.1099999999997,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 944.5500000000002,
+              "done": 944.6700000000001,
+              "bytes": 338,
+              "id": "e1b41ba5-850f-48e8-aa0c-bbb2c9f7161b"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 946.1899999999996,
+              "done": 946.3199999999997,
+              "bytes": 339,
+              "id": "870d0197-cd79-4c7d-ac7d-4a211684d570"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 945.0500000000002,
+              "done": 945.1099999999997,
+              "bytes": 339,
+              "id": "e8366c46-f043-41f1-b6b6-d8bdc382a3ad"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 946.1499999999996,
+              "done": 946.2399999999998,
+              "bytes": 339,
+              "id": "5a9cc89c-5bb2-405c-9580-a010aa46e844"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 946.1999999999998,
+              "done": 946.3099999999995,
+              "bytes": 339,
+              "id": "8890855d-5d51-447f-bc97-702cd859f0b9"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 946.2799999999997,
+              "done": 946.3800000000001,
+              "bytes": 339,
+              "id": "04402849-42b4-4434-be57-137d6ea4189f"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 944.6899999999996,
+              "done": 944.8999999999996,
+              "bytes": 338,
+              "id": "9565d75a-7ca7-40f8-8ff3-49bd6e0b2f1d"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 946.2799999999997,
+              "done": 946.3800000000001,
+              "bytes": 339,
+              "id": "9e0b11cd-1a9e-4b69-9fe2-6e792803dcd7"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 944.6199999999999,
+              "done": 944.71,
+              "bytes": 339,
+              "id": "14e56398-554a-49ef-a4fd-93b5549156dd"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 946.2699999999995,
+              "done": 946.3800000000001,
+              "bytes": 338,
+              "id": "216dbed2-a09e-452f-b870-8918ffd092fa"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 945.1199999999999,
+              "done": 945.1499999999996,
+              "bytes": 339,
+              "id": "86eeb369-2157-4b67-b8c6-476fc253550d"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 946.2699999999995,
+              "done": 946.3899999999994,
+              "bytes": 339,
+              "id": "663cfeb4-e4fc-40c6-a52a-d50a5de399ea"
+            }
+          ],
+          "completed": 12,
+          "duration": 608.1800000000003,
+          "passed": true
+        },
+        {
+          "type": "pending",
+          "workers": 1,
+          "round": 1,
+          "startup": 19.910000000000764,
+          "before": null,
+          "written": 223.07000000000062,
+          "term": 260.1300000000001,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 866.2600000000002,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 763.9400000000005,
+              "done": 764.0500000000002,
+              "bytes": 339,
+              "id": "f3f73d2a-880c-485d-a0b8-aba34bf3f88e"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 763.9900000000007,
+              "done": 764.0799999999999,
+              "bytes": 337,
+              "id": "cf6cb8fd-5c5d-4a0e-a063-060eee0fee0d"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 764.0600000000004,
+              "done": 764.1000000000004,
+              "bytes": 338,
+              "id": "53052fb8-8e93-48bc-81d0-4589cb0114ec"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 764.1000000000004,
+              "done": 764.1300000000001,
+              "bytes": 339,
+              "id": "92c382a5-636f-4a4a-8ad4-023364a81bd1"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 764.1300000000001,
+              "done": 764.2300000000005,
+              "bytes": 339,
+              "id": "22df6091-d343-44a6-9276-ec9b5d8bb4a3"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 764.2400000000007,
+              "done": 764.3700000000008,
+              "bytes": 339,
+              "id": "dd32fb48-0f72-4e5b-8c90-8f12ff4f521d"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 764.2600000000002,
+              "done": 764.3700000000008,
+              "bytes": 339,
+              "id": "b5081e0c-d5d8-43cd-8e64-f8094fc10016"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 764.2600000000002,
+              "done": 764.3700000000008,
+              "bytes": 339,
+              "id": "f9e6ddb7-0c25-43d9-918a-d39e45da48b6"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 764.2700000000004,
+              "done": 764.3700000000008,
+              "bytes": 339,
+              "id": "31672efd-95d8-443a-9df9-b08946171517"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 764.3100000000004,
+              "done": 764.4200000000001,
+              "bytes": 338,
+              "id": "b5490f19-997f-4529-850a-3ee9825a41f2"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 764.3200000000006,
+              "done": 764.4200000000001,
+              "bytes": 339,
+              "id": "7311fc43-27f0-4598-8698-2402453a4458"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 764.3900000000003,
+              "done": 764.4400000000005,
+              "bytes": 339,
+              "id": "b11cc1d2-80fb-459f-9b2e-bbcb138eb376"
+            }
+          ],
+          "completed": 12,
+          "duration": 606.1300000000001,
+          "passed": true
+        },
+        {
+          "type": "pending",
+          "workers": 8,
+          "round": 1,
+          "startup": 17,
+          "before": null,
+          "written": 220.5600000000004,
+          "term": 256.21000000000004,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 861.7300000000005,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 759.5700000000006,
+              "done": 759.7200000000003,
+              "bytes": 339,
+              "id": "7f8787b0-5e15-4752-a924-3a2a482eedcc"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 759.1799999999994,
+              "done": 759.2599999999993,
+              "bytes": 339,
+              "id": "04b3bd89-45b8-4bec-a2a1-2a73cb295589"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 759.5600000000004,
+              "done": 759.7300000000005,
+              "bytes": 338,
+              "id": "dbe5c080-6dde-46b6-a16e-7de7b3be595e"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 759.4499999999998,
+              "done": 759.5999999999995,
+              "bytes": 339,
+              "id": "c54868b0-f394-447c-8f60-bfa0edead5a1"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 758.8300000000008,
+              "done": 758.9800000000005,
+              "bytes": 339,
+              "id": "29bb77e3-4898-46ab-a293-271844990f92"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 759.670000000001,
+              "done": 759.7799999999997,
+              "bytes": 338,
+              "id": "1ee27c68-5353-4008-94f5-ca46b371b224"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 759.5500000000002,
+              "done": 759.7300000000005,
+              "bytes": 339,
+              "id": "115ff30d-5793-41f2-9323-45cec36798cf"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 759.54,
+              "done": 759.7300000000005,
+              "bytes": 338,
+              "id": "4e0a6d94-b7c3-4b8f-842a-cda5bef06f97"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 759.6500000000005,
+              "done": 759.7799999999997,
+              "bytes": 339,
+              "id": "ad4aa6a8-46e2-4e1a-9bdd-ea10afc82e80"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 759.2699999999995,
+              "done": 759.3000000000002,
+              "bytes": 339,
+              "id": "ce4e2f20-0909-439a-ad7d-bf11a1428b52"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 759.6600000000008,
+              "done": 759.7799999999997,
+              "bytes": 339,
+              "id": "a782af4f-cf7c-4099-8c1b-02c5b5679ab0"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 759.5700000000006,
+              "done": 759.7300000000005,
+              "bytes": 339,
+              "id": "a240a1f0-c4dd-41fb-87fc-52e3197bdffd"
+            }
+          ],
+          "completed": 12,
+          "duration": 605.5200000000004,
+          "passed": true
+        },
+        {
+          "type": "normal",
+          "workers": 8,
+          "round": 1,
+          "startup": 19.890000000001237,
+          "before": null,
+          "written": 0.8599999999987631,
+          "term": 182.59999999999854,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 608.6800000000003,
+          "responses": [
+            {
+              "i": 0,
+              "ok": true,
+              "code": "",
+              "first": 504.5699999999997,
+              "done": 504.6299999999992,
+              "bytes": 339,
+              "id": "8f7d0a57-1ed9-45e1-95b3-a89556aae505"
+            },
+            {
+              "i": 1,
+              "ok": true,
+              "code": "",
+              "first": 504.02999999999884,
+              "done": 504.0799999999999,
+              "bytes": 339,
+              "id": "0fc888cb-ca85-4dd6-81ad-832a1fd9ca50"
+            },
+            {
+              "i": 2,
+              "ok": true,
+              "code": "",
+              "first": 503.8199999999997,
+              "done": 503.8899999999994,
+              "bytes": 339,
+              "id": "17ca4d27-9ce3-46bf-bb32-557384f07333"
+            },
+            {
+              "i": 3,
+              "ok": true,
+              "code": "",
+              "first": 503.3899999999994,
+              "done": 503.5199999999986,
+              "bytes": 339,
+              "id": "18fec3e7-5aab-46a7-9daa-ee338a5a8395"
+            },
+            {
+              "i": 4,
+              "ok": true,
+              "code": "",
+              "first": 503.77999999999884,
+              "done": 503.85999999999876,
+              "bytes": 339,
+              "id": "f5bed47c-eccb-4757-9570-7561948e93ec"
+            },
+            {
+              "i": 5,
+              "ok": true,
+              "code": "",
+              "first": 502.96999999999935,
+              "done": 503.10999999999876,
+              "bytes": 339,
+              "id": "a4a68cb5-c09e-4195-a009-d5f5101aa5d3"
+            },
+            {
+              "i": 6,
+              "ok": true,
+              "code": "",
+              "first": 504.35999999999876,
+              "done": 504.4200000000001,
+              "bytes": 338,
+              "id": "1123a398-eaac-457d-be27-47a2986cb832"
+            },
+            {
+              "i": 7,
+              "ok": true,
+              "code": "",
+              "first": 504.3199999999997,
+              "done": 504.3899999999994,
+              "bytes": 339,
+              "id": "d4e0ef98-a3d5-44e4-ae2c-632666991458"
+            },
+            {
+              "i": 8,
+              "ok": true,
+              "code": "",
+              "first": 504.65999999999985,
+              "done": 504.6999999999989,
+              "bytes": 339,
+              "id": "0574103f-052b-4866-8883-e312dc9c0a20"
+            },
+            {
+              "i": 9,
+              "ok": true,
+              "code": "",
+              "first": 504.09000000000015,
+              "done": 504.14999999999964,
+              "bytes": 339,
+              "id": "2b1a283d-13dc-47cc-bbf0-431b597fcc86"
+            },
+            {
+              "i": 10,
+              "ok": true,
+              "code": "",
+              "first": 503.89999999999964,
+              "done": 503.9300000000003,
+              "bytes": 339,
+              "id": "7cbd65da-e51f-49d4-817f-e7b08995c240"
+            },
+            {
+              "i": 11,
+              "ok": true,
+              "code": "",
+              "first": 503.53999999999905,
+              "done": 503.5799999999999,
+              "bytes": 339,
+              "id": "3460208e-b05f-4990-b6b1-96c79e2b687a"
+            }
+          ],
+          "completed": 12,
+          "duration": 426.08000000000175,
+          "passed": true
+        },
+        {
+          "type": "idle",
+          "workers": 8,
+          "round": 1,
+          "startup": 18.599999999998545,
+          "before": null,
+          "accepted": null,
+          "term": 186.61000000000058,
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "elapsed": 211.07999999999993,
+          "responses": [
+            {
+              "i": 0,
+              "ok": false,
+              "code": "",
+              "done": 208.88000000000102,
+              "bytes": 0
+            },
+            {
+              "i": 1,
+              "ok": false,
+              "code": "",
+              "done": 209.23000000000138,
+              "bytes": 0
+            },
+            {
+              "i": 2,
+              "ok": false,
+              "code": "",
+              "done": 209.23000000000138,
+              "bytes": 0
+            },
+            {
+              "i": 3,
+              "ok": false,
+              "code": "",
+              "done": 209.23000000000138,
+              "bytes": 0
+            },
+            {
+              "i": 4,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 5,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 6,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 7,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 8,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 9,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 10,
+              "ok": false,
+              "code": "",
+              "done": 209.22000000000116,
+              "bytes": 0
+            },
+            {
+              "i": 11,
+              "ok": false,
+              "code": "",
+              "done": 209.21000000000095,
+              "bytes": 0
+            }
+          ],
+          "completed": 0,
+          "duration": 24.469999999999345,
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  },
+  "ended": "2026-12-24T14:57:52.833Z"
+}

@@ -1,0 +1,374 @@
+{
+  "tag": "darwin-final-01",
+  "build": "candidate-02",
+  "run": "local",
+  "target": "darwin-arm64",
+  "mode": "all",
+  "seconds": 1830,
+  "workers": 1,
+  "hosts": "release-01",
+  "source": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb",
+  "started": "2026-12-24T10:04:32.418Z",
+  "node": "v22.18.0",
+  "driver": "36e20977d3cc34123d794fa39ddf5598eeee7197992ebbbc114cd5b510159ff7",
+  "sources": {
+    "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+    "standalone/tests/helpers.mjs": "7e3086e7eede03efdffdec47b2a20a02e0ddc3e62d94d37240093fa2e4aba2df",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+    "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+    "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+    "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+    "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+    "standalone/bench/soak.mjs": "8e079ecc62a67e41765b5baf4684e02b7a6b3aa8f0e7a10de506bdb2b6d13e16",
+    "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+    "standalone/container/isolate.mjs": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+    "standalone/container/Dockerfile": "b629f2e19fb2b539deec2b0417add956df301774f03f7dc1152129b3cd6e9567",
+    "standalone/container/loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+    "standalone/container/trust.mjs": "06f130bb06b233863d81c9119d18a2ebeabcb84cdf95cdd9e83bc52f7d70608d",
+    "standalone/container/inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+    "standalone/container/measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+    "standalone/container/controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+    "standalone/container/mac.mjs": "98d59cdbfa2ba4e6dd661a9d14257fbd322812510d2c4f72aa94d0190af4d8f3",
+    "standalone/container/mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+    "standalone/container/regression.mjs": "8a96b392da83d71a2fdaa927e979f9bc594586aecf39caadb93da7a0e2ccc2bc",
+    "standalone/vessel/drivers.mjs": "6e167f059c060b0249dd6681f56d9c8c9b76fc1d6e2655153b9d358dc7933545",
+    "standalone/vessel/ui.mjs": "2f2d36ce9d00dc2c717149dc0b78236282026731743b58100349c3a17d106e9f",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "standalone/examples/label-maker/http.mjs": "cc7e34087428bd80f1540d548e991e72cfdc95e40ff75552b22ddf69b5fe485c",
+    "standalone/examples/label-maker/browser.mjs": "a8de5efd9abca5b4027ce892b531ec64bfd8445ffdfde7511d85131eebffa6e5"
+  },
+  "materialized": {
+    "browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "shop.mjs": "2139133c8ba0eca4c02991ce8d6520adb33ca8475eb05945b0f631e774aafc6b",
+    "helpers.mjs": "c618c1b56427dbca3170234710e5a58c92aef87b4ae26719a638270520bb2c5a",
+    "service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+    "parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+    "budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+    "cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+    "transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "https.mjs": "2e35127efd1807a2d11a8356013b1a01d91ff3268a971c48894d68e659fb2c19",
+    "soak.mjs": "9c53d9b18be7222253d79e975c76cd5e7693ae7e57e571aec59f54feb4bec908",
+    "shop-traffic.mjs": "63760af4a6cfac636a88d3375c98c6faadea040f13783cc3188a4112e764c310",
+    "isolate.mjs": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+    "Dockerfile": "4c76afd772ae80c51125409b32afc1fdf86ccba0cae0baa3aaad07a749c81444",
+    "loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+    "trust.mjs": "70111ce822bf6afe1f1705b36fb2c020477276b5e453156a564eb1a7446b32af",
+    "inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+    "measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+    "controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+    "mac.mjs": "58394f00a8632e2f26a8f71db38900e3c034916a5fa7b1969111f879f579258a",
+    "mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+    "regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df"
+  },
+  "tests": [
+    "hello",
+    "greetings",
+    "shop",
+    "parallel",
+    "starter",
+    "landing",
+    "crate",
+    "label-maker",
+    "integrity",
+    "cache",
+    "https",
+    "transport",
+    "lifecycle",
+    "budget",
+    "sandbox",
+    "pool"
+  ],
+  "commands": [
+    {
+      "id": "hello",
+      "name": "dynamic-hello",
+      "sha256": "519a44d2f64ce056b352c2f8a65f2455fed14372f36008b382ac7fcd7a857418",
+      "started": "2026-12-24T10:04:32.621Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/browser.mjs",
+        "--hello",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/dynamic-hello",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/hello.json"
+      ],
+      "output": "20cb093651f771089c5e9206a4c7866339662d5ea129718162202b23f3ee4627",
+      "ended": "2026-12-24T10:04:34.701Z"
+    },
+    {
+      "id": "greetings",
+      "name": "greetings-full",
+      "sha256": "d98d185231561fb4a08c82e4838c2aea5444c89717339f4858c05b22930c3d3e",
+      "started": "2026-12-24T10:04:34.701Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/browser.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/greetings-full",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/greetings.json"
+      ],
+      "output": "224e6818efb8a1565e92ea24e1581e997fd163d54cc1b17693976f19265d7790",
+      "ended": "2026-12-24T10:04:36.903Z"
+    },
+    {
+      "id": "shop",
+      "name": "record-shop",
+      "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "started": "2026-12-24T10:04:36.903Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/shop.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/record-shop",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/shop.json"
+      ],
+      "output": "cbad5e9ba4903628c01371d3eb526b226114ffc0e0350d9f9be9bf26aeb8c3ee",
+      "ended": "2026-12-24T10:04:41.136Z"
+    },
+    {
+      "id": "parallel",
+      "name": "record-shop",
+      "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "started": "2026-12-24T10:04:41.137Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/parallel.mjs",
+        "standalone/artifacts/vessel/darwin-arm64/record-shop",
+        "standalone/evidence/vessel/verify/darwin-final-01/parallel.json"
+      ],
+      "output": "31499469a11a8974aff3023125e8eeee4e5cefa6ae6ea058a42d175b1c78fdd6",
+      "ended": "2026-12-24T10:04:45.112Z"
+    },
+    {
+      "id": "starter",
+      "name": "starter",
+      "sha256": "80aabf373f2be160b97f97b2f72909b45ebca165e0924df23265c32db2c61994",
+      "started": "2026-12-24T10:04:45.112Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=starter",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/starter",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/starter.json"
+      ],
+      "output": "b5e127aafd556c780bf5741098f1389297ddbe6e493eec7fa701e8260df7a149",
+      "ended": "2026-12-24T10:04:46.987Z"
+    },
+    {
+      "id": "landing",
+      "name": "landing",
+      "sha256": "6ed2e3813136e82b03e2b8efeac4a823879e83beae43aaa7e4ca1f044f6c4e10",
+      "started": "2026-12-24T10:04:46.987Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=landing",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/landing",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/landing.json"
+      ],
+      "output": "68578f6382f2793be7ed690fc077dc077044cf771d9c28c97adf4034a60d23f6",
+      "ended": "2026-12-24T10:04:49.486Z"
+    },
+    {
+      "id": "crate",
+      "name": "crate",
+      "sha256": "8623d380fbaa92a71d0e96eec6d7985ba1ac77d5e2baf527b33c1ed6777ce973",
+      "started": "2026-12-24T10:04:49.486Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=crate",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/crate",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/crate.json"
+      ],
+      "output": "7ab57806c79bb0addc01823edc6ea47d5f8a7f0c480088336007f6f2cbd95d9c",
+      "ended": "2026-12-24T10:04:51.314Z"
+    },
+    {
+      "id": "label-maker",
+      "name": "label-maker",
+      "sha256": "c1bfdd76f4565c784a808af3ee8eba65697ca3aab368af700e3efd63b4580f6b",
+      "started": "2026-12-24T10:04:51.314Z",
+      "passed": true,
+      "command": [
+        "node",
+        "standalone/vessel/ui.mjs",
+        "--app=label-maker",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/label-maker",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/label-maker.json"
+      ],
+      "output": "ca9d273daa51b1e31cac17dba9b1876cd49fcae46e3030f18c7d0de4143b1587",
+      "ended": "2026-12-24T10:04:54.735Z"
+    },
+    {
+      "id": "integrity",
+      "name": "record-shop",
+      "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "started": "2026-12-24T10:04:54.736Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/integrity.mjs",
+        "standalone/artifacts/vessel/darwin-arm64/record-shop",
+        "standalone/evidence/vessel/verify/darwin-final-01/integrity.json"
+      ],
+      "output": "3176054073357a12f667ebf621066afbdc23bfc0e65c8f7af5f97cbdf21fbca2",
+      "ended": "2026-12-24T10:05:02.692Z"
+    },
+    {
+      "id": "cache",
+      "name": "stress",
+      "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "started": "2026-12-24T10:05:02.693Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/cache.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/stress",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/cache.json"
+      ],
+      "output": "9ec2fb1769236b7a5724ac7d091cc63a095e24b1bcf69f2a5f468c87c1dd6814",
+      "ended": "2026-12-24T10:05:08.575Z"
+    },
+    {
+      "id": "https",
+      "name": "stress",
+      "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "started": "2026-12-24T10:05:08.575Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/https.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/stress",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/https.json"
+      ],
+      "output": "900395520b3280f8ecf55beea0d53e82f28d9b1c14f04f87d76533f463609db7",
+      "ended": "2026-12-24T10:05:09.558Z"
+    },
+    {
+      "id": "transport",
+      "name": "stress",
+      "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "started": "2026-12-24T10:05:09.559Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/transport.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/stress",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/transport.json"
+      ],
+      "output": "1907f0bfdeda7647711ece650da5cc6f199602c3c7757572dbb388ede9b3fd3f",
+      "ended": "2026-12-24T10:05:20.368Z"
+    },
+    {
+      "id": "lifecycle",
+      "name": "stress",
+      "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "started": "2026-12-24T10:05:20.368Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/lifecycle.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/stress",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/lifecycle.json"
+      ],
+      "output": "70cb6aa892baa5006ca0fa2744c5a7142ce9e69e62204e00c2cdc37995387fb7",
+      "ended": "2026-12-24T10:05:36.184Z"
+    },
+    {
+      "id": "budget",
+      "name": "stress",
+      "sha256": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+      "started": "2026-12-24T10:05:36.185Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/budget.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/stress",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/budget.json"
+      ],
+      "output": "e5f2b05c7b7ef0d82e4ae408a432ac25e52de687b46bfd4e26bdf35305c3a586",
+      "ended": "2026-12-24T10:05:41.454Z"
+    },
+    {
+      "id": "sandbox",
+      "name": "record-shop",
+      "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "started": "2026-12-24T10:05:41.455Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/mac.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/record-shop",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/sandbox.json",
+        "--workers=1"
+      ],
+      "output": "da1a6e3fb78a0b32f029b0227f9bd895081f77fd95d8863a3f9fcafb139b0f11",
+      "ended": "2026-12-24T10:05:49.994Z"
+    },
+    {
+      "id": "pool",
+      "name": "record-shop",
+      "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "started": "2026-12-24T10:05:49.994Z",
+      "passed": true,
+      "command": [
+        "node",
+        ".work/vessel-darwin-final-01/mac.mjs",
+        "--binary=standalone/artifacts/vessel/darwin-arm64/record-shop",
+        "--out=standalone/evidence/vessel/verify/darwin-final-01/pool.json",
+        "--workers=8",
+        "--quick"
+      ],
+      "output": "d5044d7fe3d06ef1aefa458515d5576085d9632ef81b1c2ab7acbecac925cdd8",
+      "ended": "2026-12-24T10:05:55.703Z"
+    }
+  ],
+  "files": {
+    "starter": "80aabf373f2be160b97f97b2f72909b45ebca165e0924df23265c32db2c61994",
+    "dynamic-hello": "519a44d2f64ce056b352c2f8a65f2455fed14372f36008b382ac7fcd7a857418",
+    "greetings-full": "d98d185231561fb4a08c82e4838c2aea5444c89717339f4858c05b22930c3d3e",
+    "record-shop": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+    "stress": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+    "landing": "6ed2e3813136e82b03e2b8efeac4a823879e83beae43aaa7e4ca1f044f6c4e10",
+    "label-maker": "c1bfdd76f4565c784a808af3ee8eba65697ca3aab368af700e3efd63b4580f6b",
+    "crate": "8623d380fbaa92a71d0e96eec6d7985ba1ac77d5e2baf527b33c1ed6777ce973"
+  },
+  "passed": true,
+  "artifacts": {
+    "budget.json": "e5f2b05c7b7ef0d82e4ae408a432ac25e52de687b46bfd4e26bdf35305c3a586",
+    "cache.json": "9ec2fb1769236b7a5724ac7d091cc63a095e24b1bcf69f2a5f468c87c1dd6814",
+    "crate.json": "7ab57806c79bb0addc01823edc6ea47d5f8a7f0c480088336007f6f2cbd95d9c",
+    "greetings.json": "224e6818efb8a1565e92ea24e1581e997fd163d54cc1b17693976f19265d7790",
+    "hello.json": "20cb093651f771089c5e9206a4c7866339662d5ea129718162202b23f3ee4627",
+    "https.json": "900395520b3280f8ecf55beea0d53e82f28d9b1c14f04f87d76533f463609db7",
+    "integrity.json": "3176054073357a12f667ebf621066afbdc23bfc0e65c8f7af5f97cbdf21fbca2",
+    "label-maker.json": "ca9d273daa51b1e31cac17dba9b1876cd49fcae46e3030f18c7d0de4143b1587",
+    "landing.json": "68578f6382f2793be7ed690fc077dc077044cf771d9c28c97adf4034a60d23f6",
+    "lifecycle.json": "70cb6aa892baa5006ca0fa2744c5a7142ce9e69e62204e00c2cdc37995387fb7",
+    "parallel.json": "31499469a11a8974aff3023125e8eeee4e5cefa6ae6ea058a42d175b1c78fdd6",
+    "pool.json": "d5044d7fe3d06ef1aefa458515d5576085d9632ef81b1c2ab7acbecac925cdd8",
+    "sandbox.browser.json": "04626d6e4138b4a3a5b7dd630735d18555691d0e367486203bab6894a45f2e01",
+    "sandbox.json": "da1a6e3fb78a0b32f029b0227f9bd895081f77fd95d8863a3f9fcafb139b0f11",
+    "shop.json": "cbad5e9ba4903628c01371d3eb526b226114ffc0e0350d9f9be9bf26aeb8c3ee",
+    "starter.json": "b5e127aafd556c780bf5741098f1389297ddbe6e493eec7fa701e8260df7a149",
+    "transport.json": "1907f0bfdeda7647711ece650da5cc6f199602c3c7757572dbb388ede9b3fd3f"
+  },
+  "ended": "2026-12-24T10:05:55.707Z"
+}

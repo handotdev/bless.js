@@ -1,0 +1,1021 @@
+{
+  "tag": "vessel-builds-01",
+  "run": "1c82d1105a0a2e5214ff3f54f9ea7ae4aa13523c13f3d339890c7870995e7c34",
+  "started": "2026-12-24T11:14:24.808Z",
+  "ended": "2026-12-24T11:20:23.843Z",
+  "test": {
+    "mode": "builds",
+    "pages": 100,
+    "arms": [
+      "vessel",
+      "next",
+      "router",
+      "start",
+      "router-node",
+      "node"
+    ],
+    "rounds": 0,
+    "samples": 0,
+    "warmup": 0,
+    "idleMs": 0,
+    "coldRounds": 8,
+    "lanes": [
+      [
+        "ssr",
+        1
+      ],
+      [
+        "ssr",
+        32
+      ],
+      [
+        "json",
+        32
+      ],
+      [
+        "static",
+        32
+      ]
+    ]
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    }
+  },
+  "commands": [
+    "node",
+    "standalone/frameworks/collect.mjs",
+    "vessel-builds-01",
+    "local",
+    "builds"
+  ],
+  "pack": "local",
+  "archive": "5394705c642034f2a1e1b9447c43e55fa77f6c999d13a29222a9bdc110feff29",
+  "generator": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed",
+  "host": "a0c14a7ba94e6f54f9968ccb9e87a1f4bf42616e20112db1a84fecaaebab6288",
+  "executable": {
+    "bytes": 48526528,
+    "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+    "gzip": 17565245,
+    "server": "1174772302e5c79b3cb265e177e87c8a07bc9e3a4890e3c45b206eb721825c1d",
+    "routes": 101,
+    "routeHash": "c6a15963dfd43421cb0258c11795aa3ab35dee9d569d929f28bb3710bf6dc147",
+    "browser": "783708940ead0e28ce03b4daadf05bc4467deb6830e9ac16935731261016f54c",
+    "assets": 112
+  },
+  "builds": [
+    {
+      "id": "vessel",
+      "clean": {
+        "n": 8,
+        "min": 834.881166999985,
+        "max": 2145.6553330000006,
+        "median": 1335.05388
+      },
+      "repeat": {
+        "n": 8,
+        "min": 758.5582080000022,
+        "max": 1667.5354999999981,
+        "median": 809.68271
+      },
+      "edit": {
+        "n": 8,
+        "min": 873.1403749999881,
+        "max": 1688.1995829999796,
+        "median": 911.89342
+      },
+      "restore": {
+        "n": 8,
+        "min": 843.6692500000063,
+        "max": 1083.590041000003,
+        "median": 897.72637
+      }
+    },
+    {
+      "id": "next",
+      "clean": {
+        "n": 8,
+        "min": 2605.2663750000065,
+        "max": 4632.148874999999,
+        "median": 3188.34106
+      },
+      "repeat": {
+        "n": 8,
+        "min": 2393.3564590000024,
+        "max": 2923.0212500000016,
+        "median": 2716.06946
+      },
+      "edit": {
+        "n": 8,
+        "min": 1925.9098330000124,
+        "max": 2986.576624999987,
+        "median": 2851.7774
+      },
+      "restore": {
+        "n": 8,
+        "min": 1854.5800419999869,
+        "max": 2853.964917000005,
+        "median": 2201.01946
+      }
+    },
+    {
+      "id": "router",
+      "clean": {
+        "n": 8,
+        "min": 1507.5960829999822,
+        "max": 2886.7320419999996,
+        "median": 1848.52694
+      },
+      "repeat": {
+        "n": 8,
+        "min": 1316.012875000015,
+        "max": 1810.990208000003,
+        "median": 1434.88815
+      },
+      "edit": {
+        "n": 8,
+        "min": 1510.3911249999946,
+        "max": 1812.8340409999946,
+        "median": 1574.7861
+      },
+      "restore": {
+        "n": 8,
+        "min": 1393.5930830000143,
+        "max": 3038.614082999993,
+        "median": 1443.48492
+      }
+    },
+    {
+      "id": "start",
+      "clean": {
+        "n": 8,
+        "min": 1914.8393750000105,
+        "max": 3540.049625000007,
+        "median": 2185.58671
+      },
+      "repeat": {
+        "n": 8,
+        "min": 1731.3137909999932,
+        "max": 2373.485707999993,
+        "median": 2084.93877
+      },
+      "edit": {
+        "n": 8,
+        "min": 1914.3074999999953,
+        "max": 2670.313875000007,
+        "median": 2437.51642
+      },
+      "restore": {
+        "n": 8,
+        "min": 1842.0906669999968,
+        "max": 2248.8407499999958,
+        "median": 2120.66371
+      }
+    }
+  ],
+  "chrome": "159.0.8154.113",
+  "versions": {
+    "vessel": {
+      "vesseljs": "0.2.0-alpha.1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "esbuild": "0.28.2"
+    },
+    "next": {
+      "next": "16.5.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "typescript": "6.0.3"
+    },
+    "router": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "react-router": "8.5.5",
+      "@react-router/node": "8.5.5",
+      "@react-router/serve": "8.5.5",
+      "isbot": "5.2.6",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "typescript": "6.0.3",
+      "vite": "8.4.6",
+      "@react-router/dev": "8.5.5"
+    },
+    "start": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "@tanstack/react-start": "1.170.3",
+      "@tanstack/react-router": "1.172.1",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "typescript": "6.0.3",
+      "vite": "8.4.6",
+      "@vitejs/plugin-react": "6.4.0",
+      "nitro": "3.0.26122300"
+    }
+  },
+  "nextReact": "19.3.0-canary-89d7b2b4-20261123",
+  "power": [],
+  "requests": 0,
+  "blocks": 0,
+  "errors": 0,
+  "timeouts": 0,
+  "disconnects": 0,
+  "busy": null,
+  "load": null,
+  "verifiedFresh": 102,
+  "coldLoads": 96,
+  "rows": [],
+  "matches": [],
+  "cold": [
+    {
+      "id": "vessel",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 8.052375000028405,
+        "max": 12.87766699999338,
+        "median": 9.29654
+      },
+      "html": {
+        "n": 8,
+        "min": 24.41304,
+        "max": 36.63554,
+        "median": 25.663
+      },
+      "click": {
+        "n": 8,
+        "min": 59.91296,
+        "max": 73.42917,
+        "median": 62.95659
+      },
+      "navigation": {
+        "n": 8,
+        "min": 29.6,
+        "max": 44.9,
+        "median": 36.95
+      },
+      "js": {
+        "n": 8,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 73567,
+        "max": 73567,
+        "median": 73567
+      },
+      "inline": {
+        "n": 8,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 8,
+        "min": 233850,
+        "max": 233850,
+        "median": 233850
+      },
+      "gzip": {
+        "n": 8,
+        "min": 75078,
+        "max": 75081,
+        "median": 75080
+      },
+      "payload": {
+        "n": 8,
+        "min": 988,
+        "max": 988,
+        "median": 988
+      }
+    },
+    {
+      "id": "vessel",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 7.719624999968801,
+        "max": 10.601292000035755,
+        "median": 9.71542
+      },
+      "html": {
+        "n": 8,
+        "min": 24.62675,
+        "max": 27.41029,
+        "median": 25.80138
+      },
+      "click": {
+        "n": 8,
+        "min": 60.33492,
+        "max": 73.02488,
+        "median": 68.9924
+      },
+      "navigation": {
+        "n": 8,
+        "min": 30.2,
+        "max": 38.6,
+        "median": 33.9
+      },
+      "js": {
+        "n": 8,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 73570,
+        "max": 73570,
+        "median": 73570
+      },
+      "inline": {
+        "n": 8,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 8,
+        "min": 233855,
+        "max": 233855,
+        "median": 233855
+      },
+      "gzip": {
+        "n": 8,
+        "min": 75086,
+        "max": 75089,
+        "median": 75088
+      },
+      "payload": {
+        "n": 8,
+        "min": 970,
+        "max": 970,
+        "median": 970
+      }
+    },
+    {
+      "id": "next",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 123.3238339999807,
+        "max": 139.27237500000047,
+        "median": 127.72631
+      },
+      "html": {
+        "n": 8,
+        "min": 252.00454,
+        "max": 273.57529,
+        "median": 260.01492
+      },
+      "click": {
+        "n": 8,
+        "min": 290.25125,
+        "max": 316.16392,
+        "median": 298.58167
+      },
+      "navigation": {
+        "n": 8,
+        "min": 37.1,
+        "max": 46.1,
+        "median": 41.75
+      },
+      "js": {
+        "n": 8,
+        "min": 467548,
+        "max": 467548,
+        "median": 467548
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 140865,
+        "max": 140865,
+        "median": 140865
+      },
+      "inline": {
+        "n": 8,
+        "min": 4796,
+        "max": 4796,
+        "median": 4796
+      },
+      "initial": {
+        "n": 8,
+        "min": 474556,
+        "max": 474556,
+        "median": 474556
+      },
+      "gzip": {
+        "n": 8,
+        "min": 143417,
+        "max": 143419,
+        "median": 143418
+      },
+      "payload": {
+        "n": 8,
+        "min": 2571,
+        "max": 2571,
+        "median": 2571
+      }
+    },
+    {
+      "id": "next",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 121.75424999999814,
+        "max": 157.87424999999348,
+        "median": 130.44165
+      },
+      "html": {
+        "n": 8,
+        "min": 250.917,
+        "max": 341.99696,
+        "median": 259.55065
+      },
+      "click": {
+        "n": 8,
+        "min": 282.83229,
+        "max": 385.77871,
+        "median": 298.24933
+      },
+      "navigation": {
+        "n": 8,
+        "min": 31.3,
+        "max": 46.3,
+        "median": 39
+      },
+      "js": {
+        "n": 8,
+        "min": 467548,
+        "max": 467548,
+        "median": 467548
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 140865,
+        "max": 140865,
+        "median": 140865
+      },
+      "inline": {
+        "n": 8,
+        "min": 5837,
+        "max": 5837,
+        "median": 5837
+      },
+      "initial": {
+        "n": 8,
+        "min": 475584,
+        "max": 475584,
+        "median": 475584
+      },
+      "gzip": {
+        "n": 8,
+        "min": 143496,
+        "max": 143500,
+        "median": 143497.5
+      },
+      "payload": {
+        "n": 8,
+        "min": 1655,
+        "max": 1655,
+        "median": 1655
+      }
+    },
+    {
+      "id": "router",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 96.16345799999544,
+        "max": 113.98641599999974,
+        "median": 101.96779
+      },
+      "html": {
+        "n": 8,
+        "min": 118.81688,
+        "max": 140.60633,
+        "median": 125.67652
+      },
+      "click": {
+        "n": 8,
+        "min": 157.65687,
+        "max": 179.43212,
+        "median": 166.91504
+      },
+      "navigation": {
+        "n": 8,
+        "min": 26.2,
+        "max": 49.2,
+        "median": 40.25
+      },
+      "js": {
+        "n": 8,
+        "min": 355058,
+        "max": 355058,
+        "median": 355058
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 112790,
+        "max": 112790,
+        "median": 112790
+      },
+      "inline": {
+        "n": 8,
+        "min": 2833,
+        "max": 2833,
+        "median": 2833
+      },
+      "initial": {
+        "n": 8,
+        "min": 360316,
+        "max": 360316,
+        "median": 360316
+      },
+      "gzip": {
+        "n": 8,
+        "min": 114848,
+        "max": 114850,
+        "median": 114849
+      },
+      "payload": {
+        "n": 8,
+        "min": 1490,
+        "max": 1490,
+        "median": 1490
+      }
+    },
+    {
+      "id": "router",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 97.91787499998463,
+        "max": 108.77787499997066,
+        "median": 100.94181
+      },
+      "html": {
+        "n": 8,
+        "min": 121.552,
+        "max": 134.34733,
+        "median": 124.30254
+      },
+      "click": {
+        "n": 8,
+        "min": 159.42404,
+        "max": 184.31921,
+        "median": 166.56914
+      },
+      "navigation": {
+        "n": 8,
+        "min": 35.1,
+        "max": 45.9,
+        "median": 41.5
+      },
+      "js": {
+        "n": 8,
+        "min": 355058,
+        "max": 355058,
+        "median": 355058
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 112790,
+        "max": 112790,
+        "median": 112790
+      },
+      "inline": {
+        "n": 8,
+        "min": 3340,
+        "max": 3340,
+        "median": 3340
+      },
+      "initial": {
+        "n": 8,
+        "min": 360798,
+        "max": 360798,
+        "median": 360798
+      },
+      "gzip": {
+        "n": 8,
+        "min": 114870,
+        "max": 114871,
+        "median": 114870.5
+      },
+      "payload": {
+        "n": 8,
+        "min": 1498,
+        "max": 1498,
+        "median": 1498
+      }
+    },
+    {
+      "id": "start",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 47.441416000016034,
+        "max": 51.72616600000765,
+        "median": 49.27192
+      },
+      "html": {
+        "n": 8,
+        "min": 83.33317,
+        "max": 92.20979,
+        "median": 86.49719
+      },
+      "click": {
+        "n": 8,
+        "min": 124.54813,
+        "max": 147.35854,
+        "median": 134.16163
+      },
+      "navigation": {
+        "n": 8,
+        "min": 25.6,
+        "max": 54.2,
+        "median": 34.2
+      },
+      "js": {
+        "n": 8,
+        "min": 376565,
+        "max": 376565,
+        "median": 376565
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 118583,
+        "max": 118583,
+        "median": 118583
+      },
+      "inline": {
+        "n": 8,
+        "min": 1345,
+        "max": 1345,
+        "median": 1345
+      },
+      "initial": {
+        "n": 8,
+        "min": 379607,
+        "max": 379607,
+        "median": 379607
+      },
+      "gzip": {
+        "n": 8,
+        "min": 120070,
+        "max": 120075,
+        "median": 120072
+      },
+      "payload": {
+        "n": 8,
+        "min": 1523,
+        "max": 1523,
+        "median": 1523
+      }
+    },
+    {
+      "id": "start",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 45.2803750000312,
+        "max": 53.71004199999152,
+        "median": 51.05452
+      },
+      "html": {
+        "n": 8,
+        "min": 80.40058,
+        "max": 92.02392,
+        "median": 87.40698
+      },
+      "click": {
+        "n": 8,
+        "min": 123.84679,
+        "max": 140.14108,
+        "median": 133.52591
+      },
+      "navigation": {
+        "n": 8,
+        "min": 28.8,
+        "max": 45.3,
+        "median": 36.3
+      },
+      "js": {
+        "n": 8,
+        "min": 376565,
+        "max": 376565,
+        "median": 376565
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 118583,
+        "max": 118583,
+        "median": 118583
+      },
+      "inline": {
+        "n": 8,
+        "min": 1399,
+        "max": 1399,
+        "median": 1399
+      },
+      "initial": {
+        "n": 8,
+        "min": 379655,
+        "max": 379655,
+        "median": 379655
+      },
+      "gzip": {
+        "n": 8,
+        "min": 120084,
+        "max": 120089,
+        "median": 120084.5
+      },
+      "payload": {
+        "n": 8,
+        "min": 1519,
+        "max": 1519,
+        "median": 1519
+      }
+    },
+    {
+      "id": "router-node",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 72.1045419999864,
+        "max": 78.94291699997848,
+        "median": 74.87677
+      },
+      "html": {
+        "n": 8,
+        "min": 94.35917,
+        "max": 101.68413,
+        "median": 97.88783
+      },
+      "click": {
+        "n": 8,
+        "min": 130.03221,
+        "max": 148.43717,
+        "median": 136.09454
+      },
+      "navigation": {
+        "n": 8,
+        "min": 31.7,
+        "max": 46.1,
+        "median": 38.35
+      },
+      "js": {
+        "n": 8,
+        "min": 355058,
+        "max": 355058,
+        "median": 355058
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 112790,
+        "max": 112790,
+        "median": 112790
+      },
+      "inline": {
+        "n": 8,
+        "min": 2833,
+        "max": 2833,
+        "median": 2833
+      },
+      "initial": {
+        "n": 8,
+        "min": 360316,
+        "max": 360316,
+        "median": 360316
+      },
+      "gzip": {
+        "n": 8,
+        "min": 114846,
+        "max": 114849,
+        "median": 114847.5
+      },
+      "payload": {
+        "n": 8,
+        "min": 1490,
+        "max": 1490,
+        "median": 1490
+      }
+    },
+    {
+      "id": "router-node",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 72.93162499996834,
+        "max": 83.01899999997113,
+        "median": 77.82408
+      },
+      "html": {
+        "n": 8,
+        "min": 94.60358,
+        "max": 105.96375,
+        "median": 100.0215
+      },
+      "click": {
+        "n": 8,
+        "min": 135.47562,
+        "max": 152.3415,
+        "median": 142.40188
+      },
+      "navigation": {
+        "n": 8,
+        "min": 29,
+        "max": 46.8,
+        "median": 42.55
+      },
+      "js": {
+        "n": 8,
+        "min": 355058,
+        "max": 355058,
+        "median": 355058
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 112790,
+        "max": 112790,
+        "median": 112790
+      },
+      "inline": {
+        "n": 8,
+        "min": 3340,
+        "max": 3340,
+        "median": 3340
+      },
+      "initial": {
+        "n": 8,
+        "min": 360798,
+        "max": 360798,
+        "median": 360798
+      },
+      "gzip": {
+        "n": 8,
+        "min": 114869,
+        "max": 114871,
+        "median": 114870
+      },
+      "payload": {
+        "n": 8,
+        "min": 1498,
+        "max": 1498,
+        "median": 1498
+      }
+    },
+    {
+      "id": "node",
+      "slug": "index",
+      "ready": {
+        "n": 8,
+        "min": 145.43825000000652,
+        "max": 167.0437910000328,
+        "median": 151.6255
+      },
+      "html": {
+        "n": 8,
+        "min": 159.35592,
+        "max": 181.22325,
+        "median": 166.51298
+      },
+      "click": {
+        "n": 8,
+        "min": 196.67804,
+        "max": 220.33113,
+        "median": 209.78665
+      },
+      "navigation": {
+        "n": 8,
+        "min": 27.3,
+        "max": 41.2,
+        "median": 32.95
+      },
+      "js": {
+        "n": 8,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 73567,
+        "max": 73567,
+        "median": 73567
+      },
+      "inline": {
+        "n": 8,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 8,
+        "min": 233850,
+        "max": 233850,
+        "median": 233850
+      },
+      "gzip": {
+        "n": 8,
+        "min": 75079,
+        "max": 75080,
+        "median": 75079.5
+      },
+      "payload": {
+        "n": 8,
+        "min": 988,
+        "max": 988,
+        "median": 988
+      }
+    },
+    {
+      "id": "node",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 8,
+        "min": 146.89362500002608,
+        "max": 158.04404199996497,
+        "median": 150.09456
+      },
+      "html": {
+        "n": 8,
+        "min": 161.39967,
+        "max": 172.6465,
+        "median": 165.34352
+      },
+      "click": {
+        "n": 8,
+        "min": 199.10367,
+        "max": 218.94696,
+        "median": 210.47623
+      },
+      "navigation": {
+        "n": 8,
+        "min": 28.2,
+        "max": 39.2,
+        "median": 35.2
+      },
+      "js": {
+        "n": 8,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 8,
+        "min": 73570,
+        "max": 73570,
+        "median": 73570
+      },
+      "inline": {
+        "n": 8,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 8,
+        "min": 233855,
+        "max": 233855,
+        "median": 233855
+      },
+      "gzip": {
+        "n": 8,
+        "min": 75087,
+        "max": 75088,
+        "median": 75088
+      },
+      "payload": {
+        "n": 8,
+        "min": 970,
+        "max": 970,
+        "median": 970
+      }
+    }
+  ],
+  "launches": []
+}

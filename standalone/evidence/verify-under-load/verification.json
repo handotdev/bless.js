@@ -1,0 +1,253 @@
+{
+  "started": "2026-12-24T00:53:39.935Z",
+  "local": "darwin-arm64",
+  "node": "v22.18.0",
+  "release": "final",
+  "command": [
+    "--label=final",
+    "--linux"
+  ],
+  "sections": [
+    "source",
+    "local",
+    "linux-arm64",
+    "linux-x64"
+  ],
+  "sources": {
+    "standalone/evidence/release-final/release.json": "de7611a7b202a51032d7425ff9d607aad7ae127a06b53d8252c9f5ae1e4d447c",
+    "tools/packed.mjs": "176a83a291191507dc5ad2c127fbd6466e2c70670d9c293dd10e7e8e348c68bd",
+    "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+    "standalone/tests/extras.mjs": "ead87caada25e847e4d153683946e8410014c7de19da9bd40fa42f7988ce912b",
+    "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+    "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+    "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4"
+  },
+  "executables": {
+    "darwin-arm64/starter": "d51edd1117bd72791e917b0f9a317dbea2466f18bb1bfb6d08cd3f39516229a1",
+    "darwin-arm64/dynamic-hello": "6ca8d7b46176d6ef010664527b9bb4b5a4a231020dc014fb0c4f94d878629607",
+    "darwin-arm64/greetings-full": "61887b1645dfa0788b562cdaa75c4b7c4c8e1ed40b9cc3ee9fe39f30723accf3",
+    "darwin-arm64/record-shop": "62cc61add13553c3a06e8bfd5f0a51bfabefb83c6b123082e92a8de80b7a8658",
+    "darwin-arm64/docs": "8d1e3b520334baa59b89cd679c25e67e4a55fce1a63ee543faac74ef4df69176",
+    "darwin-arm64/stress": "94ff8569039d69325ea4cd2fe97837ae2dceffd81f221794331a10a11c26c8cd",
+    "darwin-arm64/landing": "95868fde8f110c2e02754390215a9d45ea63da086619d81361c11d2a1396b85d",
+    "linux-arm64/starter": "e2c32be9ac21abbf44be3a39f427c0a2ea776fee8376486945857ad95e80781a",
+    "linux-arm64/dynamic-hello": "a01dc69d02e769805f2c90b7bc1e91750aaf0c4afec30adb68802a4e9852c648",
+    "linux-arm64/greetings-full": "34b950c153858c8de3fe76711f6966085c2498e3d5ae322bd94a673a5b027d41",
+    "linux-arm64/record-shop": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+    "linux-arm64/docs": "38043f4a80f67babc16d2d56b7de8b3de13d3880601b42c8b946b940679b8764",
+    "linux-arm64/stress": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+    "linux-arm64/landing": "c830c1a6bebaba9fa50f51b660d65333f736c57d7872d8b978dd57591789b40d",
+    "linux-x64/starter": "3584e3bfbeac08b8f74abead15c711800896502d62202e7047f5753659dda293",
+    "linux-x64/dynamic-hello": "5b83b0965af2d3edc88613dd5f62fe11d0580d8cae8271e34413f05987dafdd0",
+    "linux-x64/greetings-full": "7d21cc22b91d6a4c8c625d93bac3301157ebe40292c5bf0af3c72bd9d345b8b9",
+    "linux-x64/record-shop": "5ab0aaccc6275ce7ac187ad689903e4861fc0b660a70c4b7bc0681af4ab53483",
+    "linux-x64/docs": "bec434df51d67e00961e48a0825a7c22254a2bff35982a4c0ed37f3373cc813a",
+    "linux-x64/stress": "d5ed27e603afb5b8e93b52b5b426cb253db95d345bc7f06c3068bea6dc46ac6c",
+    "linux-x64/landing": "32494c69232de94f45cdf38d971cfd12f2f724e2c0e68bf1fabbe829e9f0072d"
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "started": "2026-12-24T00:53:40.112Z",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "log": "unit.txt",
+      "ms": 3072,
+      "code": 0,
+      "signal": null,
+      "logSha256": "4e49026e0bb495c571bb524b80893c278b300ade786f1bfedac5f1467dfbebaf",
+      "tests": 34
+    },
+    {
+      "id": "harness",
+      "started": "2026-12-24T00:53:43.185Z",
+      "command": [
+        "node",
+        "--test",
+        "bench/harness.test.mjs"
+      ],
+      "log": "harness.txt",
+      "ms": 107,
+      "code": 0,
+      "signal": null,
+      "logSha256": "68ea4278db079a9af253423c3796c5328ef61fa958a9d16530800aa2c6fb3cb1",
+      "tests": 8
+    },
+    {
+      "id": "standalone",
+      "started": "2026-12-24T00:53:43.292Z",
+      "command": [
+        "npm",
+        "run",
+        "test:standalone"
+      ],
+      "log": "standalone.txt",
+      "ms": 14657,
+      "code": 0,
+      "signal": null,
+      "logSha256": "65663cbdb9b5947aa620e626cdde3b3edf99681e8c6aeb5a6bfe2bc262464a85",
+      "tests": 24
+    },
+    {
+      "id": "packed",
+      "started": "2026-12-24T00:53:57.949Z",
+      "command": [
+        "node",
+        "tools/packed.mjs",
+        "--standalone"
+      ],
+      "log": "packed.txt",
+      "ms": 79598,
+      "code": 0,
+      "signal": null,
+      "logSha256": "ba7037f2397cc27d110ccfb9037961b45abfda1cdcac9e8243494090e88020da"
+    },
+    {
+      "id": "hello",
+      "started": "2026-12-24T00:55:17.550Z",
+      "command": [
+        "node",
+        "standalone/tests/browser.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/dynamic-hello",
+        "--out=standalone/evidence/verify-final/hello.json",
+        "--hello"
+      ],
+      "log": "hello.txt",
+      "ms": 9991,
+      "code": 0,
+      "signal": null,
+      "logSha256": "277231e24a616f237a7fe32a2c3c7152e6ce9e2340e717f2c7326baba9fb48b8"
+    },
+    {
+      "id": "greetings",
+      "started": "2026-12-24T00:55:27.541Z",
+      "command": [
+        "node",
+        "standalone/tests/browser.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/greetings-full",
+        "--out=standalone/evidence/verify-final/greetings.json"
+      ],
+      "log": "greetings.txt",
+      "ms": 29511,
+      "code": 0,
+      "signal": null,
+      "logSha256": "c96a888e1ea82b286f0c88a149daa844281ccded9a57b5b6171ee8b816ad8d93"
+    },
+    {
+      "id": "shop",
+      "started": "2026-12-24T00:55:57.053Z",
+      "command": [
+        "node",
+        "standalone/tests/shop.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/record-shop",
+        "--out=standalone/evidence/verify-final/shop.json"
+      ],
+      "log": "shop.txt",
+      "ms": 19513,
+      "code": 0,
+      "signal": null,
+      "logSha256": "7e0fc080b9e5a9bd12cbc128c30b15991a09be3b563655bce5ab15b8095d043a"
+    },
+    {
+      "id": "starter",
+      "started": "2026-12-24T00:56:16.568Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/starter",
+        "--out=standalone/evidence/verify-final/starter.json",
+        "--app=starter"
+      ],
+      "log": "starter.txt",
+      "ms": 4683,
+      "code": 0,
+      "signal": null,
+      "logSha256": "44af4605556ba7a8ed46f11bcbc4efe524eea29bdcbd7ad82db8ee2b76e8f29c"
+    },
+    {
+      "id": "docs",
+      "started": "2026-12-24T00:56:21.252Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/docs",
+        "--out=standalone/evidence/verify-final/docs.json",
+        "--app=docs"
+      ],
+      "log": "docs.txt",
+      "ms": 6002,
+      "code": 0,
+      "signal": null,
+      "logSha256": "09df33f5e6e75135dd6c46a2d51dc9419edf85a343be7e45ab5bf97c50b64065"
+    },
+    {
+      "id": "landing",
+      "started": "2026-12-24T00:56:27.254Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/landing",
+        "--out=standalone/evidence/verify-final/landing.json",
+        "--app=landing"
+      ],
+      "log": "landing.txt",
+      "ms": 6119,
+      "code": 0,
+      "signal": null,
+      "logSha256": "9fcfc09bd7ffe91a88911b64f02bf69a69c5d56173626d045330f0fb54f5de81"
+    },
+    {
+      "id": "https",
+      "started": "2026-12-24T00:56:33.373Z",
+      "command": [
+        "node",
+        "standalone/tests/https.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/https.json"
+      ],
+      "log": "https.txt",
+      "ms": 970,
+      "code": 0,
+      "signal": null,
+      "logSha256": "d0654487418a6d13a0eb2f3636932362c0b3aed74bfaffbe870482aaa9ea2d9b"
+    },
+    {
+      "id": "cache",
+      "started": "2026-12-24T00:56:34.344Z",
+      "command": [
+        "node",
+        "standalone/tests/cache.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/cache.json"
+      ],
+      "log": "cache.txt",
+      "ms": 5338,
+      "code": 0,
+      "signal": null,
+      "logSha256": "87e0eaf56ddb41f87957624261d4aea3d8fc12e98e591e0d4bd77185c5495611"
+    },
+    {
+      "id": "lifecycle",
+      "started": "2026-12-24T00:56:39.683Z",
+      "command": [
+        "node",
+        "standalone/tests/lifecycle.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/lifecycle.json"
+      ],
+      "log": "lifecycle.txt",
+      "ms": 5077,
+      "code": 1,
+      "signal": null,
+      "logSha256": "4ba0669f94059470130299e6e5c2057fcf529dda534a9a64a654a51feb159148"
+    }
+  ],
+  "passed": false,
+  "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "generator": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+  "failure": "Failed lifecycle\n\n1 !== 0\n",
+  "finished": "2026-12-24T00:56:44.763Z"
+}

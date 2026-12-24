@@ -1,0 +1,152 @@
+{
+  "started": "2026-12-23T23:49:08.613Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "starter",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "7f4116401ce242e53f382c60477c752cf9aa98f27a51f884ff70e89e8d7436ce",
+  "bytes": 4447939,
+  "driverSha256": "a1356ef4daba1a9bf478b974adccb57538052fe09463cb8f8347ed30b633890a",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:fa9bea717aaa070d20627a588a6115b1ff9b9580f2891d6e2645bd3ef21cf44f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "linux-arm64-starter.browser.json",
+  "processes": [
+    "85223               85200               renamed-app         /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "6540 kB",
+      "Threads": "2",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10713045]",
+      "pipe:[10713046]",
+      "pipe:[10719607]",
+      "pipe:[10719607]",
+      "pipe:[10719608]",
+      "pipe:[10719608]",
+      "socket:[10715780]",
+      "socket:[10719606]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "tcp": [
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10719606"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10713058"
+      },
+      {
+        "local": "0100007F:DB00",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DAEE",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10713059"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:DAEE",
+        "state": "01",
+        "inode": "10715780"
+      },
+      {
+        "local": "0100007F:DAF0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DB24",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DB38",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DB28",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DB0A",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:DB1A",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-23T23:49:13.084Z"
+}

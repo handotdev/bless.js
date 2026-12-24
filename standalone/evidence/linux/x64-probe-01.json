@@ -1,0 +1,114 @@
+{
+  "started": "2026-12-23T22:13:29.571Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "record-shop",
+  "observe": false,
+  "quick": true,
+  "binarySha256": "51e95d2c67ed34b73310b26ff81fd93faf3269fa9b38383eb7fd80429a3b7f48",
+  "bytes": 3914160,
+  "driverSha256": "cc7b80c976a482f13ae160f7c5b7c9ec9b02101a791e33f1e4ad63b1ebc29d55",
+  "passed": false,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:514733c4b604997f5f897b7161ad6c561b6ae29c3300b2686eaa1b8d4341ade2",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "freshRequest": true,
+  "processes": [
+    "6451                6428                renamed-app         /run/rosetta/rosetta /bin/renamed-app /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/run/rosetta/rosetta",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "17084 kB",
+      "Threads": "2",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/bin/renamed-app",
+      "/bin/renamed-app",
+      "/dev/null",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/run/rosetta/rosetta",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10385360]",
+      "pipe:[10385361]",
+      "pipe:[10395159]",
+      "pipe:[10395159]",
+      "pipe:[10395160]",
+      "pipe:[10395160]",
+      "socket:[10395158]",
+      "socket:[10395163]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/data/new/catalog.sqlite-shm",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/lib/x86_64-linux-gnu/libz.so.1",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/run/rosetta/rosetta"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10394218"
+      },
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10395158"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:DCE4",
+        "state": "01",
+        "inode": "10395163"
+      },
+      {
+        "local": "0100007F:DCE4",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10394219"
+      }
+    ]
+  },
+  "failure": "Expected values to be strictly equal:\n\n2 !== 1\n",
+  "finished": "2026-12-23T22:13:31.289Z"
+}

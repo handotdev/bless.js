@@ -1,0 +1,172 @@
+{
+  "quick": true,
+  "label": "engine-smoke-01",
+  "info": {
+    "trial": "verify-quick",
+    "run": "81c90f36c04744be4e90f0515791bb122575c8456a6d7be986dba695b955f161",
+    "executable": "31910336afde4bdb400654c7ba1f38bd346e8846d545cbe3614b392f18915e71",
+    "application": "f2e1b0d86740bb91e8e75698a4f732627410fe7a0dcd4a1bcebc36176268087d",
+    "bytes": 262436,
+    "route": "r9698c3fad4ada143",
+    "js": "QuickJS-NG 0.18.0",
+    "react": "19.3.1",
+    "reactDOM": "19.3.1"
+  },
+  "command": [
+    "node",
+    "standalone/bench/engine-study.mjs",
+    "engine-smoke-01",
+    "verify-quick",
+    "--quick"
+  ],
+  "plan": {
+    "rounds": 1,
+    "warmup": 32,
+    "samples": 50
+  },
+  "sources": {
+    "engine-study.mjs": "541d86ed840b9e10e86fef1dbdff0ed63a592b079213324b8f25d58caaa3d4ba",
+    "engine.c": "dc222a1b893bc6be2f0ce30a9146615711875e1a35588b87be485c3dc2d2ec45",
+    "engine-trial.js.in": "51a8c6057bfe4dfe431e1bf5137505100805c3ccf37597753655c09f0940f7ea"
+  },
+  "host": {
+    "node": "v22.18.0",
+    "v8": "12.4.254.21-node.27",
+    "nodeDigest": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "os": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "instrument": "92a90b8f43deb0b15882474711e2e902cf5f570c0d3372c996f6a96f988d62e0"
+  },
+  "flags": [
+    "-mmacosx-version-min=15.0",
+    "-std=c11",
+    "-O3",
+    "-I.work/standalone/download/quickjs-0.18.0",
+    "standalone/bench/engine.c",
+    ".work/standalone/lib/libvm.a",
+    "-lm"
+  ],
+  "vm": "f7e5807efe9f09e1a38866494fc6f8857e13a67d4f030a39010ec18093d7ffc1",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+  "groups": [
+    {
+      "round": 0,
+      "order": [
+        "quickjs",
+        "v8",
+        "jitless"
+      ],
+      "input": "57ef1cc19b882a53954805c404043bfc863efe994cf6396046f67014d0155405",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T01:30:03.369Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062128420,
+              "nice": 0,
+              "sys": 1768898390,
+              "idle": 21463516200,
+              "irq": 0
+            }
+          },
+          "after": {
+            "at": "2026-12-24T01:30:03.767Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062131670,
+              "nice": 0,
+              "sys": 1768899410,
+              "idle": 21463517480,
+              "irq": 0
+            }
+          }
+        },
+        {
+          "engine": "v8",
+          "before": {
+            "at": "2026-12-24T01:30:03.768Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062131690,
+              "nice": 0,
+              "sys": 1768899410,
+              "idle": 21463517480,
+              "irq": 0
+            }
+          },
+          "after": {
+            "at": "2026-12-24T01:30:03.840Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062132370,
+              "nice": 0,
+              "sys": 1768899550,
+              "idle": 21463517620,
+              "irq": 0
+            }
+          }
+        },
+        {
+          "engine": "jitless",
+          "before": {
+            "at": "2026-12-24T01:30:03.840Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062132370,
+              "nice": 0,
+              "sys": 1768899550,
+              "idle": 21463517620,
+              "irq": 0
+            }
+          },
+          "after": {
+            "at": "2026-12-24T01:30:03.918Z",
+            "load": [
+              67.255859375,
+              67.56103515625,
+              64.71484375
+            ],
+            "cpu": {
+              "user": 4062133110,
+              "nice": 0,
+              "sys": 1768899700,
+              "idle": 21463517790,
+              "irq": 0
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "file": "round-0.json.gz",
+      "digest": "d1c3e917b782441fc244b8c641dd89268266d1037ddcbb3c8b96d499ad2bf048"
+    }
+  ],
+  "started": "2026-12-24T01:30:02.404Z",
+  "passed": true,
+  "finished": "2026-12-24T01:30:03.920Z"
+}

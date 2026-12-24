@@ -1,0 +1,1324 @@
+{
+  "tag": "pages-try-02",
+  "run": "7f76cacff1cc26b51974f403782f2b763d560db79b580b741ab1659e9e9e8398",
+  "test": {
+    "mode": "smoke",
+    "rounds": 1,
+    "samples": 128,
+    "warmup": 64,
+    "coldRounds": 1,
+    "idleMs": 200,
+    "pages": 100,
+    "arms": [
+      "vessel",
+      "next"
+    ],
+    "lanes": [
+      [
+        "ssr",
+        1
+      ],
+      [
+        "ssr",
+        32
+      ],
+      [
+        "json",
+        32
+      ],
+      [
+        "static",
+        32
+      ]
+    ]
+  },
+  "router": "Pages Router",
+  "versions": {
+    "next": {
+      "next": "16.5.3",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "typescript": "6.0.3"
+    },
+    "vessel": {
+      "vesseljs": "0.2.0-alpha.1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "esbuild": "0.28.2"
+    }
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    },
+    "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms"
+  },
+  "started": "2026-12-24T09:39:56.941Z",
+  "ended": "2026-12-24T09:40:18.505Z",
+  "pack": "universal-02",
+  "archive": "03ec956bea48e7bf2246fa46b67b6c9b9cfe7cdb83677940b24bed25dd78e3cd",
+  "executable": {
+    "bytes": 48526032,
+    "sha256": "41e4d11bbbb08563cefed62f4a55c03d6f14ff5a7aff4bc8b480b68ccb2f837c",
+    "gzip": 17565042,
+    "server": "9f4a767108a8f34a419af2a42acc500f91b370587a144aa108fb9e8ce2ae34fa",
+    "routes": 101,
+    "routeHash": "c6a15963dfd43421cb0258c11795aa3ab35dee9d569d929f28bb3710bf6dc147",
+    "browser": "783708940ead0e28ce03b4daadf05bc4467deb6830e9ac16935731261016f54c",
+    "assets": 112
+  },
+  "next": {
+    "bytes": 10159031,
+    "files": 1366,
+    "sha256": "35e11f7444a889eeeb36fcae5693dc9149d4a9ce87e163cf8346663e8f9f1a95"
+  },
+  "chrome": "159.0.8154.113",
+  "power": [
+    "AC Power"
+  ],
+  "requests": 1024,
+  "blocks": 8,
+  "errors": 0,
+  "timeouts": 0,
+  "disconnects": 0,
+  "busy": {
+    "n": 8,
+    "min": 50,
+    "max": 68,
+    "median": 56.21622
+  },
+  "load": {
+    "n": 8,
+    "min": 22.8408203125,
+    "max": 22.8408203125,
+    "median": 22.84082
+  },
+  "verifiedFresh": 774,
+  "coldLoads": 4,
+  "rows": [
+    {
+      "job": "comparisons",
+      "arm": "next",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 9190.99828,
+        "max": 9190.99828,
+        "median": 9190.99828
+      },
+      "rss": {
+        "n": 1,
+        "min": 171.10938,
+        "max": 171.10938,
+        "median": 171.10938
+      },
+      "cpu": {
+        "n": 1,
+        "min": 210.975546875,
+        "max": 210.975546875,
+        "median": 210.97555
+      },
+      "cores": {
+        "n": 1,
+        "min": 1.9390759,
+        "max": 1.9390759,
+        "median": 1.93908
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 3.06908,
+          "max": 3.06908,
+          "median": 3.06908
+        },
+        "p95": {
+          "n": 1,
+          "min": 3.91075,
+          "max": 3.91075,
+          "median": 3.91075
+        },
+        "p99": {
+          "n": 1,
+          "min": 6.19513,
+          "max": 6.19513,
+          "median": 6.19513
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 3.07858,
+          "max": 3.07858,
+          "median": 3.07858
+        },
+        "p95": {
+          "n": 1,
+          "min": 3.91833,
+          "max": 3.91833,
+          "median": 3.91833
+        },
+        "p99": {
+          "n": 1,
+          "min": 6.203,
+          "max": 6.203,
+          "median": 6.203
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "vessel",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 24133.68553,
+        "max": 24133.68553,
+        "median": 24133.68553
+      },
+      "rss": {
+        "n": 1,
+        "min": 38.90625,
+        "max": 38.90625,
+        "median": 38.90625
+      },
+      "cpu": {
+        "n": 1,
+        "min": 70.30828125,
+        "max": 70.30828125,
+        "median": 70.30828
+      },
+      "cores": {
+        "n": 1,
+        "min": 1.696798,
+        "max": 1.696798,
+        "median": 1.6968
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 0.91754,
+          "max": 0.91754,
+          "median": 0.91754
+        },
+        "p95": {
+          "n": 1,
+          "min": 1.84183,
+          "max": 1.84183,
+          "median": 1.84183
+        },
+        "p99": {
+          "n": 1,
+          "min": 1.846,
+          "max": 1.846,
+          "median": 1.846
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 0.92913,
+          "max": 0.92913,
+          "median": 0.92913
+        },
+        "p95": {
+          "n": 1,
+          "min": 1.84992,
+          "max": 1.84992,
+          "median": 1.84992
+        },
+        "p99": {
+          "n": 1,
+          "min": 1.85587,
+          "max": 1.85587,
+          "median": 1.85587
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "next",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 2112.98703,
+        "max": 2112.98703,
+        "median": 2112.98703
+      },
+      "rss": {
+        "n": 1,
+        "min": 144.95313,
+        "max": 144.95313,
+        "median": 144.95313
+      },
+      "cpu": {
+        "n": 1,
+        "min": 632.7668749999999,
+        "max": 632.7668749999999,
+        "median": 632.76687
+      },
+      "cores": {
+        "n": 1,
+        "min": 1.3370282,
+        "max": 1.3370282,
+        "median": 1.33703
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 0.39542,
+          "max": 0.39542,
+          "median": 0.39542
+        },
+        "p95": {
+          "n": 1,
+          "min": 0.70279,
+          "max": 0.70279,
+          "median": 0.70279
+        },
+        "p99": {
+          "n": 1,
+          "min": 0.94975,
+          "max": 0.94975,
+          "median": 0.94975
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 0.41896,
+          "max": 0.41896,
+          "median": 0.41896
+        },
+        "p95": {
+          "n": 1,
+          "min": 0.73438,
+          "max": 0.73438,
+          "median": 0.73438
+        },
+        "p99": {
+          "n": 1,
+          "min": 0.98767,
+          "max": 0.98767,
+          "median": 0.98767
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "vessel",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 5403.9791,
+        "max": 5403.9791,
+        "median": 5403.9791
+      },
+      "rss": {
+        "n": 1,
+        "min": 32.29688,
+        "max": 32.29688,
+        "median": 32.29688
+      },
+      "cpu": {
+        "n": 1,
+        "min": 85.138046875,
+        "max": 85.138046875,
+        "median": 85.13805
+      },
+      "cores": {
+        "n": 1,
+        "min": 0.4600842,
+        "max": 0.4600842,
+        "median": 0.46008
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 0.13379,
+          "max": 0.13379,
+          "median": 0.13379
+        },
+        "p95": {
+          "n": 1,
+          "min": 0.20008,
+          "max": 0.20008,
+          "median": 0.20008
+        },
+        "p99": {
+          "n": 1,
+          "min": 0.28471,
+          "max": 0.28471,
+          "median": 0.28471
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 0.15642,
+          "max": 0.15642,
+          "median": 0.15642
+        },
+        "p95": {
+          "n": 1,
+          "min": 0.23154,
+          "max": 0.23154,
+          "median": 0.23154
+        },
+        "p99": {
+          "n": 1,
+          "min": 0.30875,
+          "max": 0.30875,
+          "median": 0.30875
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "next",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 3664.28822,
+        "max": 3664.28822,
+        "median": 3664.28822
+      },
+      "rss": {
+        "n": 1,
+        "min": 160.51563,
+        "max": 160.51563,
+        "median": 160.51563
+      },
+      "cpu": {
+        "n": 1,
+        "min": 373.362578125,
+        "max": 373.362578125,
+        "median": 373.36258
+      },
+      "cores": {
+        "n": 1,
+        "min": 1.3681081,
+        "max": 1.3681081,
+        "median": 1.36811
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 7.98879,
+          "max": 7.98879,
+          "median": 7.98879
+        },
+        "p95": {
+          "n": 1,
+          "min": 9.08721,
+          "max": 9.08721,
+          "median": 9.08721
+        },
+        "p99": {
+          "n": 1,
+          "min": 15.93679,
+          "max": 15.93679,
+          "median": 15.93679
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 8.00021,
+          "max": 8.00021,
+          "median": 8.00021
+        },
+        "p95": {
+          "n": 1,
+          "min": 9.09592,
+          "max": 9.09592,
+          "median": 9.09592
+        },
+        "p99": {
+          "n": 1,
+          "min": 15.94917,
+          "max": 15.94917,
+          "median": 15.94917
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "vessel",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 19935.49,
+        "max": 19935.49,
+        "median": 19935.49
+      },
+      "rss": {
+        "n": 1,
+        "min": 36.95313,
+        "max": 36.95313,
+        "median": 36.95313
+      },
+      "cpu": {
+        "n": 1,
+        "min": 83.25984375,
+        "max": 83.25984375,
+        "median": 83.25984
+      },
+      "cores": {
+        "n": 1,
+        "min": 1.6598258000000001,
+        "max": 1.6598258000000001,
+        "median": 1.65983
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 1.25704,
+          "max": 1.25704,
+          "median": 1.25704
+        },
+        "p95": {
+          "n": 1,
+          "min": 2.52254,
+          "max": 2.52254,
+          "median": 2.52254
+        },
+        "p99": {
+          "n": 1,
+          "min": 2.55442,
+          "max": 2.55442,
+          "median": 2.55442
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 1.26592,
+          "max": 1.26592,
+          "median": 1.26592
+        },
+        "p95": {
+          "n": 1,
+          "min": 2.53217,
+          "max": 2.53217,
+          "median": 2.53217
+        },
+        "p99": {
+          "n": 1,
+          "min": 2.56429,
+          "max": 2.56429,
+          "median": 2.56429
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "next",
+      "workload": "static",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 12405.15628,
+        "max": 12405.15628,
+        "median": 12405.15628
+      },
+      "rss": {
+        "n": 1,
+        "min": 183.17188,
+        "max": 183.17188,
+        "median": 183.17188
+      },
+      "cpu": {
+        "n": 1,
+        "min": 165.40234375,
+        "max": 165.40234375,
+        "median": 165.40234
+      },
+      "cores": {
+        "n": 1,
+        "min": 2.0518419,
+        "max": 2.0518419,
+        "median": 2.05184
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 2.12463,
+          "max": 2.12463,
+          "median": 2.12463
+        },
+        "p95": {
+          "n": 1,
+          "min": 2.99992,
+          "max": 2.99992,
+          "median": 2.99992
+        },
+        "p99": {
+          "n": 1,
+          "min": 3.07296,
+          "max": 3.07296,
+          "median": 3.07296
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 2.13271,
+          "max": 2.13271,
+          "median": 2.13271
+        },
+        "p95": {
+          "n": 1,
+          "min": 3.01171,
+          "max": 3.01171,
+          "median": 3.01171
+        },
+        "p99": {
+          "n": 1,
+          "min": 3.08037,
+          "max": 3.08037,
+          "median": 3.08037
+        }
+      }
+    },
+    {
+      "job": "comparisons",
+      "arm": "vessel",
+      "workload": "static",
+      "clients": 32,
+      "rounds": 1,
+      "requests": 128,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 1,
+        "min": 25870.13596,
+        "max": 25870.13596,
+        "median": 25870.13596
+      },
+      "rss": {
+        "n": 1,
+        "min": 38.92188,
+        "max": 38.92188,
+        "median": 38.92188
+      },
+      "cpu": {
+        "n": 1,
+        "min": 6.945625000000001,
+        "max": 6.945625000000001,
+        "median": 6.94563
+      },
+      "cores": {
+        "n": 1,
+        "min": 0.17968430000000002,
+        "max": 0.17968430000000002,
+        "median": 0.17968
+      },
+      "processes": {
+        "n": 1,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 1,
+          "min": 0.99113,
+          "max": 0.99113,
+          "median": 0.99113
+        },
+        "p95": {
+          "n": 1,
+          "min": 1.85008,
+          "max": 1.85008,
+          "median": 1.85008
+        },
+        "p99": {
+          "n": 1,
+          "min": 2.57829,
+          "max": 2.57829,
+          "median": 2.57829
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 1,
+          "min": 0.99846,
+          "max": 0.99846,
+          "median": 0.99846
+        },
+        "p95": {
+          "n": 1,
+          "min": 1.87037,
+          "max": 1.87037,
+          "median": 1.87037
+        },
+        "p99": {
+          "n": 1,
+          "min": 2.58567,
+          "max": 2.58567,
+          "median": 2.58567
+        }
+      }
+    }
+  ],
+  "matches": [
+    {
+      "workload": "ssr",
+      "clients": 1,
+      "candidate": "vessel",
+      "control": "next",
+      "rounds": 1,
+      "wins": 1,
+      "fasterTail": 1,
+      "cheaper": 1,
+      "lessRSS": 1,
+      "double": 1,
+      "speed": {
+        "n": 1,
+        "min": 2.55750699047121,
+        "max": 2.55750699047121,
+        "median": 2.55751
+      },
+      "cpu": {
+        "n": 1,
+        "min": 0.13454883660747888,
+        "max": 0.13454883660747888,
+        "median": 0.13455
+      },
+      "rss": {
+        "n": 1,
+        "min": 0.2228091245770271,
+        "max": 0.2228091245770271,
+        "median": 0.22281
+      },
+      "p95": {
+        "n": 1,
+        "min": 0.3152863640077344,
+        "max": 0.3152863640077344,
+        "median": 0.31529
+      },
+      "p99": {
+        "n": 1,
+        "min": 0.31260441240495307,
+        "max": 0.31260441240495307,
+        "median": 0.3126
+      },
+      "ttfb": {
+        "n": 1,
+        "min": 0.2846938630316311,
+        "max": 0.2846938630316311,
+        "median": 0.28469
+      },
+      "first": {
+        "n": 1,
+        "min": 2.55750699047121,
+        "max": 2.55750699047121,
+        "median": 2.55751
+      },
+      "last": null,
+      "before": {
+        "n": 1,
+        "min": 2.55750699047121,
+        "max": 2.55750699047121,
+        "median": 2.55751
+      },
+      "after": null,
+      "leaveOneOut": null
+    },
+    {
+      "workload": "ssr",
+      "clients": 32,
+      "candidate": "vessel",
+      "control": "next",
+      "rounds": 1,
+      "wins": 1,
+      "fasterTail": 1,
+      "cheaper": 1,
+      "lessRSS": 1,
+      "double": 1,
+      "speed": {
+        "n": 1,
+        "min": 5.440480880076623,
+        "max": 5.440480880076623,
+        "median": 5.44048
+      },
+      "cpu": {
+        "n": 1,
+        "min": 0.22299997007767874,
+        "max": 0.22299997007767874,
+        "median": 0.223
+      },
+      "rss": {
+        "n": 1,
+        "min": 0.23021515101052778,
+        "max": 0.23021515101052778,
+        "median": 0.23022
+      },
+      "p95": {
+        "n": 1,
+        "min": 0.27838525404796877,
+        "max": 0.27838525404796877,
+        "median": 0.27839
+      },
+      "p99": {
+        "n": 1,
+        "min": 0.16077889946624183,
+        "max": 0.16077889946624183,
+        "median": 0.16078
+      },
+      "ttfb": {
+        "n": 1,
+        "min": 0.27759235232816226,
+        "max": 0.27759235232816226,
+        "median": 0.27759
+      },
+      "first": {
+        "n": 1,
+        "min": 5.440480880076623,
+        "max": 5.440480880076623,
+        "median": 5.44048
+      },
+      "last": null,
+      "before": {
+        "n": 1,
+        "min": 5.440480880076623,
+        "max": 5.440480880076623,
+        "median": 5.44048
+      },
+      "after": null,
+      "leaveOneOut": null
+    },
+    {
+      "workload": "json",
+      "clients": 32,
+      "candidate": "vessel",
+      "control": "next",
+      "rounds": 1,
+      "wins": 1,
+      "fasterTail": 1,
+      "cheaper": 1,
+      "lessRSS": 1,
+      "double": 1,
+      "speed": {
+        "n": 1,
+        "min": 2.6257958923260727,
+        "max": 2.6257958923260727,
+        "median": 2.6258
+      },
+      "cpu": {
+        "n": 1,
+        "min": 0.33325322432583454,
+        "max": 0.33325322432583454,
+        "median": 0.33325
+      },
+      "rss": {
+        "n": 1,
+        "min": 0.22737648865304755,
+        "max": 0.22737648865304755,
+        "median": 0.22738
+      },
+      "p95": {
+        "n": 1,
+        "min": 0.47211949988898333,
+        "max": 0.47211949988898333,
+        "median": 0.47212
+      },
+      "p99": {
+        "n": 1,
+        "min": 0.2991891020473964,
+        "max": 0.2991891020473964,
+        "median": 0.29919
+      },
+      "ttfb": {
+        "n": 1,
+        "min": 0.4709659272518059,
+        "max": 0.4709659272518059,
+        "median": 0.47097
+      },
+      "first": {
+        "n": 1,
+        "min": 2.6257958923260727,
+        "max": 2.6257958923260727,
+        "median": 2.6258
+      },
+      "last": null,
+      "before": {
+        "n": 1,
+        "min": 2.6257958923260727,
+        "max": 2.6257958923260727,
+        "median": 2.6258
+      },
+      "after": null,
+      "leaveOneOut": null
+    },
+    {
+      "workload": "static",
+      "clients": 32,
+      "candidate": "vessel",
+      "control": "next",
+      "rounds": 1,
+      "wins": 1,
+      "fasterTail": 1,
+      "cheaper": 1,
+      "lessRSS": 1,
+      "double": 1,
+      "speed": {
+        "n": 1,
+        "min": 2.085434103051864,
+        "max": 2.085434103051864,
+        "median": 2.08543
+      },
+      "cpu": {
+        "n": 1,
+        "min": 0.041992300970644506,
+        "max": 0.041992300970644506,
+        "median": 0.04199
+      },
+      "rss": {
+        "n": 1,
+        "min": 0.2124882924169365,
+        "max": 0.2124882924169365,
+        "median": 0.21249
+      },
+      "p95": {
+        "n": 1,
+        "min": 0.6210325695369077,
+        "max": 0.6210325695369077,
+        "median": 0.62103
+      },
+      "p99": {
+        "n": 1,
+        "min": 0.8394024094508128,
+        "max": 0.8394024094508128,
+        "median": 0.8394
+      },
+      "ttfb": {
+        "n": 1,
+        "min": 0.6167097789274381,
+        "max": 0.6167097789274381,
+        "median": 0.61671
+      },
+      "first": {
+        "n": 1,
+        "min": 2.085434103051864,
+        "max": 2.085434103051864,
+        "median": 2.08543
+      },
+      "last": null,
+      "before": {
+        "n": 1,
+        "min": 2.085434103051864,
+        "max": 2.085434103051864,
+        "median": 2.08543
+      },
+      "after": null,
+      "leaveOneOut": null
+    }
+  ],
+  "cold": [
+    {
+      "id": "vessel",
+      "slug": "index",
+      "ready": {
+        "n": 1,
+        "min": 22.737499999999272,
+        "max": 22.737499999999272,
+        "median": 22.7375
+      },
+      "html": {
+        "n": 1,
+        "min": 52.112,
+        "max": 52.112,
+        "median": 52.112
+      },
+      "click": {
+        "n": 1,
+        "min": 90.23104,
+        "max": 90.23104,
+        "median": 90.23104
+      },
+      "navigation": {
+        "n": 1,
+        "min": 32.8,
+        "max": 32.8,
+        "median": 32.8
+      },
+      "js": {
+        "n": 1,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 1,
+        "min": 73567,
+        "max": 73567,
+        "median": 73567
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 1,
+        "min": 233850,
+        "max": 233850,
+        "median": 233850
+      },
+      "gzip": {
+        "n": 1,
+        "min": 75078,
+        "max": 75078,
+        "median": 75078
+      },
+      "payload": {
+        "n": 1,
+        "min": 988,
+        "max": 988,
+        "median": 988
+      }
+    },
+    {
+      "id": "vessel",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 1,
+        "min": 9.567917000000307,
+        "max": 9.567917000000307,
+        "median": 9.56792
+      },
+      "html": {
+        "n": 1,
+        "min": 26.73754,
+        "max": 26.73754,
+        "median": 26.73754
+      },
+      "click": {
+        "n": 1,
+        "min": 69.56217,
+        "max": 69.56217,
+        "median": 69.56217
+      },
+      "navigation": {
+        "n": 1,
+        "min": 35.3,
+        "max": 35.3,
+        "median": 35.3
+      },
+      "js": {
+        "n": 1,
+        "min": 230646,
+        "max": 230646,
+        "median": 230646
+      },
+      "jsGzip": {
+        "n": 1,
+        "min": 73570,
+        "max": 73570,
+        "median": 73570
+      },
+      "inline": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "initial": {
+        "n": 1,
+        "min": 233855,
+        "max": 233855,
+        "median": 233855
+      },
+      "gzip": {
+        "n": 1,
+        "min": 75087,
+        "max": 75087,
+        "median": 75087
+      },
+      "payload": {
+        "n": 1,
+        "min": 970,
+        "max": 970,
+        "median": 970
+      }
+    },
+    {
+      "id": "next",
+      "slug": "index",
+      "ready": {
+        "n": 1,
+        "min": 141.24870799999917,
+        "max": 141.24870799999917,
+        "median": 141.24871
+      },
+      "html": {
+        "n": 1,
+        "min": 223.05092,
+        "max": 223.05092,
+        "median": 223.05092
+      },
+      "click": {
+        "n": 1,
+        "min": 285.68879,
+        "max": 285.68879,
+        "median": 285.68879
+      },
+      "navigation": {
+        "n": 1,
+        "min": 35.5,
+        "max": 35.5,
+        "median": 35.5
+      },
+      "js": {
+        "n": 1,
+        "min": 407949,
+        "max": 407949,
+        "median": 407949
+      },
+      "jsGzip": {
+        "n": 1,
+        "min": 125516,
+        "max": 125516,
+        "median": 125516
+      },
+      "inline": {
+        "n": 1,
+        "min": 467,
+        "max": 467,
+        "median": 467
+      },
+      "initial": {
+        "n": 1,
+        "min": 411426,
+        "max": 411426,
+        "median": 411426
+      },
+      "gzip": {
+        "n": 1,
+        "min": 126967,
+        "max": 126967,
+        "median": 126967
+      },
+      "payload": {
+        "n": 1,
+        "min": 21233,
+        "max": 21233,
+        "median": 21233
+      }
+    },
+    {
+      "id": "next",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 1,
+        "min": 137.31883300000118,
+        "max": 137.31883300000118,
+        "median": 137.31883
+      },
+      "html": {
+        "n": 1,
+        "min": 215.50612,
+        "max": 215.50612,
+        "median": 215.50612
+      },
+      "click": {
+        "n": 1,
+        "min": 276.66988,
+        "max": 276.66988,
+        "median": 276.66988
+      },
+      "navigation": {
+        "n": 1,
+        "min": 35.6,
+        "max": 35.6,
+        "median": 35.6
+      },
+      "js": {
+        "n": 1,
+        "min": 407969,
+        "max": 407969,
+        "median": 407969
+      },
+      "jsGzip": {
+        "n": 1,
+        "min": 125526,
+        "max": 125526,
+        "median": 125526
+      },
+      "inline": {
+        "n": 1,
+        "min": 467,
+        "max": 467,
+        "median": 467
+      },
+      "initial": {
+        "n": 1,
+        "min": 411469,
+        "max": 411469,
+        "median": 411469
+      },
+      "gzip": {
+        "n": 1,
+        "min": 126976,
+        "max": 126976,
+        "median": 126976
+      },
+      "payload": {
+        "n": 1,
+        "min": 21195,
+        "max": 21195,
+        "median": 21195
+      }
+    }
+  ],
+  "launches": [
+    {
+      "id": "vessel",
+      "ready": {
+        "n": 1,
+        "min": 9.650166999999783,
+        "max": 9.650166999999783,
+        "median": 9.65017
+      },
+      "startupRSS": {
+        "n": 1,
+        "min": 23.40625,
+        "max": 23.40625,
+        "median": 23.40625
+      },
+      "idleCPU": {
+        "n": 1,
+        "min": 0.01024,
+        "max": 0.01024,
+        "median": 0.01024
+      },
+      "logBytes": 0
+    },
+    {
+      "id": "next",
+      "ready": {
+        "n": 1,
+        "min": 140.77895799999897,
+        "max": 140.77895799999897,
+        "median": 140.77896
+      },
+      "startupRSS": {
+        "n": 1,
+        "min": 99.90625,
+        "max": 99.90625,
+        "median": 99.90625
+      },
+      "idleCPU": {
+        "n": 1,
+        "min": 0.00928,
+        "max": 0.00928,
+        "median": 0.00928
+      },
+      "logBytes": 0
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "label": "compiler-probe-01",
+  "started": "2026-12-24T06:52:22.497Z",
+  "input": "1d5b6d3ea5db520376c322eccd4ef42f2a04a4861f9c91cb2d380204db1794ba",
+  "files": {
+    "package.mjs": {
+      "original": "bd7885c8a6703b64355d7bb93beb6f2c41cb8cbf4b1afa1b1b092047eec9515b",
+      "instrumented": "436a9a4beeb1754381bea4375ba1abd3b6d398bbd66950fdbcdaec6a88835f49"
+    },
+    "bundle.mjs": {
+      "original": "441d84b946d46cfeb157dc3fa723532a3fa53c9ad962712ade6a406e74a8dfb8",
+      "instrumented": "62845cf7d193ffffa50897c2b675dcbcf469931e43def477aeb87ea69b8403e8"
+    }
+  },
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v22.18.0",
+  "applications": [
+    {
+      "pages": 100,
+      "reference": {
+        "label": "release-primary",
+        "archive": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+        "app": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+        "fixture": {
+          "pages": 100,
+          "api": 1,
+          "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e",
+          "additions": [],
+          "app": {
+            "bytes": 30965,
+            "files": 105,
+            "sha256": "aba9a8ff93936de54256ee804535bb8b8038f766d16500cd38f35cd1b88f72d4"
+          },
+          "public": {
+            "bytes": 10404,
+            "files": 2,
+            "sha256": "26a87ad4613b2baa017f8c56aebf8d039e44ba4b0cdf2bb20d5a0b20bd49e6b7"
+          }
+        },
+        "browser": {
+          "bytes": 338933,
+          "files": 112,
+          "sha256": "6c99ed40e8369d5d43df8a17364c37c37c8280df0c7166d4033b6faecb33a527"
+        }
+      },
+      "builds": [
+        {
+          "phase": "clean",
+          "elapsed": 1913.2343340000002,
+          "profile": {
+            "marks": {
+              "start": 178.129209,
+              "ordinary": 1199.1125,
+              "linkStart": 1199.192959,
+              "linkEnd": 1541.746709,
+              "notices": 1542.4935,
+              "linked": 1544.216084,
+              "payload": 1548.249167,
+              "signed": 1635.366209,
+              "report": 1635.82875,
+              "done": 1636.561417
+            },
+            "localImport": 227,
+            "externalImport": 112,
+            "bootstrapImport": 104,
+            "calls": 888,
+            "recursive": 443,
+            "native": 443,
+            "inflight": 0,
+            "peak": 104,
+            "load": 128,
+            "readMs": 9.471459999999297,
+            "inspectMs": 23.448373000000174,
+            "resolveWaitMs": 9988.566116999998
+          },
+          "executable": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+          "command": [
+            "node",
+            ".work/profile-compiler-SUfceN/release/node_modules/blessjs/bin/bless.mjs",
+            "build",
+            "--standalone"
+          ]
+        },
+        {
+          "phase": "repeat",
+          "elapsed": 2343.390625,
+          "profile": {
+            "marks": {
+              "start": 236.297583,
+              "ordinary": 1481.294708,
+              "linkStart": 1481.475583,
+              "linkEnd": 1893.798458,
+              "notices": 1894.518458,
+              "linked": 1895.539041,
+              "payload": 1900.820625,
+              "signed": 2011.541291,
+              "report": 2012.3785,
+              "done": 2033.247208
+            },
+            "localImport": 227,
+            "externalImport": 112,
+            "bootstrapImport": 104,
+            "calls": 888,
+            "recursive": 443,
+            "native": 443,
+            "inflight": 0,
+            "peak": 104,
+            "load": 128,
+            "readMs": 6.189295000000811,
+            "inspectMs": 30.62191900000039,
+            "resolveWaitMs": 9055.878126999993
+          },
+          "executable": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+          "command": [
+            "node",
+            ".work/profile-compiler-SUfceN/release/node_modules/blessjs/bin/bless.mjs",
+            "build",
+            "--standalone"
+          ]
+        }
+      ]
+    },
+    {
+      "pages": 1000,
+      "reference": {
+        "label": "release-scale",
+        "archive": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+        "app": "d5ddfd053ffe5066fa83cacec8dbf99717eb1b6bc4ffcb6f18e5170b56c1f7ed",
+        "fixture": {
+          "pages": 1000,
+          "api": 1,
+          "sha256": "8bc2cd057b166c27fe6095b2df89e5bb619f48924247a995149c2631b1bcfac8",
+          "additions": [],
+          "app": {
+            "bytes": 284765,
+            "files": 1005,
+            "sha256": "edb02f2cd231d2f87d27cd21a315dcc5c7b59a62c47cfc3588076b584b798171"
+          },
+          "public": {
+            "bytes": 10404,
+            "files": 2,
+            "sha256": "26a87ad4613b2baa017f8c56aebf8d039e44ba4b0cdf2bb20d5a0b20bd49e6b7"
+          }
+        },
+        "browser": {
+          "bytes": 660408,
+          "files": 1012,
+          "sha256": "9e814f4182e0d4d4644f77a1b45e3f492c3527ff015e8a755db940bee20ca41d"
+        }
+      },
+      "builds": [
+        {
+          "phase": "clean",
+          "elapsed": 8224.446459,
+          "profile": {
+            "marks": {
+              "start": 147.713083,
+              "ordinary": 2864.578833,
+              "linkStart": 2864.922083,
+              "linkEnd": 7880.380875,
+              "notices": 7887.362208,
+              "linked": 7894.209625,
+              "payload": 8022.286917,
+              "signed": 8116.466,
+              "report": 8117.571375,
+              "done": 8118.6075
+            },
+            "localImport": 2027,
+            "externalImport": 1012,
+            "bootstrapImport": 1004,
+            "calls": 8088,
+            "recursive": 4043,
+            "native": 4043,
+            "inflight": 0,
+            "peak": 1004,
+            "load": 1028,
+            "readMs": 107.65388800000619,
+            "inspectMs": 39.402229999990595,
+            "resolveWaitMs": 2507440.3165239943
+          },
+          "executable": "d5ddfd053ffe5066fa83cacec8dbf99717eb1b6bc4ffcb6f18e5170b56c1f7ed",
+          "command": [
+            "node",
+            ".work/profile-compiler-10ox9G/release/node_modules/blessjs/bin/bless.mjs",
+            "build",
+            "--standalone"
+          ]
+        },
+        {
+          "phase": "repeat",
+          "elapsed": 7412.396291999999,
+          "profile": {
+            "marks": {
+              "start": 148.772667,
+              "ordinary": 1618.698834,
+              "linkStart": 1619.045334,
+              "linkEnd": 6809.735959,
+              "notices": 6813.194709,
+              "linked": 6818.140042,
+              "payload": 7016.961792,
+              "signed": 7116.787209,
+              "report": 7117.634375,
+              "done": 7367.752
+            },
+            "localImport": 2027,
+            "externalImport": 1012,
+            "bootstrapImport": 1004,
+            "calls": 8088,
+            "recursive": 4043,
+            "native": 4043,
+            "inflight": 0,
+            "peak": 1004,
+            "load": 1028,
+            "readMs": 107.23599100000365,
+            "inspectMs": 25.67050499999732,
+            "resolveWaitMs": 2684319.4399610003
+          },
+          "executable": "d5ddfd053ffe5066fa83cacec8dbf99717eb1b6bc4ffcb6f18e5170b56c1f7ed",
+          "command": [
+            "node",
+            ".work/profile-compiler-10ox9G/release/node_modules/blessjs/bin/bless.mjs",
+            "build",
+            "--standalone"
+          ]
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-24T06:52:44.587Z"
+}

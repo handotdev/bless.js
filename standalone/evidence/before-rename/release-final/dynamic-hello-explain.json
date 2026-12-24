@@ -1,0 +1,172 @@
+{
+  "build": {
+    "executable": {
+      "target": "darwin-arm64",
+      "js": "QuickJS-NG 0.18.0",
+      "blood": "0.0.19",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2",
+      "output": "dist/dynamic-hello",
+      "bytes": 4164976,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "sha256": "6ca8d7b46176d6ef010664527b9bb4b5a4a231020dc014fb0c4f94d878629607",
+      "payload": 2126352442,
+      "packages": [
+        {
+          "name": "react-dom",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "react",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "scheduler",
+          "version": "0.28.0",
+          "license": "MIT"
+        }
+      ],
+      "largest": [
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server.edge.production.js",
+          "bytes": 109519
+        },
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js",
+          "bytes": 99796
+        },
+        {
+          "path": "node_modules/react/cjs/react.production.js",
+          "bytes": 8203
+        },
+        {
+          "path": "blessjs/src/standalone/renderer.mjs",
+          "bytes": 6159
+        },
+        {
+          "path": "blessjs/src/standalone/web-http.mjs",
+          "bytes": 5699
+        },
+        {
+          "path": "blessjs/src/standalone/web-url.mjs",
+          "bytes": 4976
+        }
+      ]
+    },
+    "id": "4ce73afbdbd68034",
+    "mode": "production",
+    "route": "/hello/[name]",
+    "kind": "page",
+    "file": "app/hello/[name]/page.tsx",
+    "layouts": [
+      "app/layout.tsx"
+    ],
+    "precedence": "First match, literals before parameters at each segment",
+    "serverOnly": [],
+    "loader": true,
+    "browser": {
+      "chunks": [
+        {
+          "url": "/_bless/app-3LCD4XXI.js",
+          "bytes": 220272,
+          "gzip": 68955,
+          "wireWithGzip": 68955,
+          "pages": 2
+        },
+        {
+          "url": "/_bless/leca96d2c09f31517-SCY2BT66.js",
+          "bytes": 545,
+          "gzip": 336,
+          "wireWithGzip": 545,
+          "pages": 2
+        },
+        {
+          "url": "/_bless/r01e1d5fb91d9667a-NMUCKEEN.js",
+          "bytes": 425,
+          "gzip": 279,
+          "wireWithGzip": 425,
+          "pages": 1
+        },
+        {
+          "url": "/_bless/c-TZSMGTMI.js",
+          "bytes": 171,
+          "gzip": 164,
+          "wireWithGzip": 171,
+          "pages": 2
+        },
+        {
+          "url": "/_bless/c-H5VI5H6P.js",
+          "bytes": 7923,
+          "gzip": 3032,
+          "wireWithGzip": 3032,
+          "pages": 2
+        },
+        {
+          "url": "/_bless/c-427Z5ASM.js",
+          "bytes": 577,
+          "gzip": 361,
+          "wireWithGzip": 577,
+          "pages": 2
+        },
+        {
+          "url": "/_bless/c-QZ74OAXH.js",
+          "bytes": 448,
+          "gzip": 312,
+          "wireWithGzip": 448,
+          "pages": 2
+        }
+      ],
+      "css": [
+        "/_bless/leca96d2c09f31517-O5MEAKX3.css"
+      ],
+      "gzipBytes": 73439,
+      "wireBytesWithGzip": 74153,
+      "pageOnlyGzipBytes": 279,
+      "contributors": [
+        {
+          "file": "app/layout.tsx",
+          "bytes": 379,
+          "chain": [
+            "app/layout.tsx"
+          ]
+        },
+        {
+          "file": "app/hello/[name]/page.tsx",
+          "bytes": 295,
+          "chain": [
+            "app/hello/[name]/page.tsx"
+          ]
+        }
+      ],
+      "change": null,
+      "index": {
+        "url": "/_bless/routes-ecf04b91bbf2b414.json",
+        "bytes": 253,
+        "gzip": 170,
+        "wireBytesWithGzip": 253,
+        "deferred": {
+          "count": 0,
+          "wireBytesWithGzip": 0,
+          "forPath": null
+        }
+      }
+    },
+    "cache": {
+      "seconds": null,
+      "source": "app/hello/[name]/page.tsx",
+      "policy": "Fresh loader on every request by default.",
+      "invalidation": null
+    }
+  },
+  "observed": null
+}

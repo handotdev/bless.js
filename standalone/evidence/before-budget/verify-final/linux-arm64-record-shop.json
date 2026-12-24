@@ -1,0 +1,353 @@
+{
+  "started": "2026-12-23T23:49:20.598Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "d7713d64f1e5e1dc325a8ce3ff5e4fcafca40f80cb16ca9073d8f1d8d09cb1fb",
+  "bytes": 4757789,
+  "driverSha256": "a1356ef4daba1a9bf478b974adccb57538052fe09463cb8f8347ed30b633890a",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:29c6c4d398840d286d99727cec460b155a8fb51afaff5731e47026d6da519b8f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "linux-arm64-record-shop.browser.json",
+  "processes": [
+    "86079               86057               renamed-app         /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "9236 kB",
+      "Threads": "2",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10725818]",
+      "pipe:[10725818]",
+      "pipe:[10725819]",
+      "pipe:[10725819]",
+      "pipe:[10728615]",
+      "pipe:[10728616]",
+      "socket:[10725817]",
+      "socket:[10726656]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1",
+      "/data/new/catalog.sqlite-shm"
+    ],
+    "tcp": [
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10725817"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10722871"
+      },
+      {
+        "local": "0100007F:9AD4",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A4E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A5C",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A6C",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B62",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B48",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AFE",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B32",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:9A38",
+        "state": "01",
+        "inode": "10726656"
+      },
+      {
+        "local": "0100007F:9AF0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B26",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B22",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AAC",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A38",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10722874"
+      },
+      {
+        "local": "0100007F:9AB8",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B56",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B6C",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B16",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A40",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AA6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A78",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B1E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AC6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B2C",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A88",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9ACA",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B0E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AAA",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AE2",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A9E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B64",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9AA2",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9A90",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B58",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:9B40",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restartContainer": {
+    "image": "sha256:29c6c4d398840d286d99727cec460b155a8fb51afaff5731e47026d6da519b8f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "restartExit": {
+    "code": 0,
+    "oom": false
+  },
+  "restartFiles": [
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restart": true,
+  "finished": "2026-12-23T23:49:27.209Z"
+}

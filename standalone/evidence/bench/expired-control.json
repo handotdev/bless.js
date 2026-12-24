@@ -1,0 +1,86 @@
+{
+  "driver": "5f9927414d8443129109b85b8cd2b210008f210510d6f63feaca02028e06df29",
+  "attempts": [
+    {
+      "label": "attempt-control-01",
+      "started": "2026-12-24T05:00:40.296Z",
+      "ended": "2026-12-24T05:30:12.020Z",
+      "status": "failed samples",
+      "command": [
+        "node",
+        "standalone/bench/run.mjs",
+        "--label=release-control",
+        "--engines=node,blood,standalone,next",
+        "--only=browser,http",
+        "--rounds=5",
+        "--warmup=384",
+        "--samples=10000",
+        "--pages=100"
+      ],
+      "raw": "3c60d5c3832372e84d3d1397e8d3521e80a43b99e80bb046d8ff229e80278e38",
+      "file": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+      "blocks": 240,
+      "requests": 2400000,
+      "rejected": 8465,
+      "errors": [
+        {
+          "engine": "next",
+          "workload": "hit",
+          "clients": 1,
+          "round": 1,
+          "totalMs": 72571.33583,
+          "hostBusy": 98.49502,
+          "count": 10000,
+          "errors": 1849,
+          "all200": true,
+          "changedIDs": 1849,
+          "firstRejectedMs": 58897.26071,
+          "allLaterRejected": true,
+          "reasons": [
+            "expected data-cache hit"
+          ],
+          "samples": "samples/1-next-hit-1.json.gz",
+          "sha256": "2c4f46f1b1ad7ff69b0fd8cf4738e5ef9915d0c1a3972a8a1a9d97135dfd3783"
+        },
+        {
+          "engine": "next",
+          "workload": "hit",
+          "clients": 1,
+          "round": 2,
+          "totalMs": 83942.08229,
+          "hostBusy": 99.86918,
+          "count": 10000,
+          "errors": 3790,
+          "all200": true,
+          "changedIDs": 3790,
+          "firstRejectedMs": 56663.85412,
+          "allLaterRejected": true,
+          "reasons": [
+            "expected data-cache hit"
+          ],
+          "samples": "samples/2-next-hit-1.json.gz",
+          "sha256": "cb44ac290c1192fb0dd1a3bbfff26d954eb6675bfc8a4a291145934a252aa836"
+        },
+        {
+          "engine": "next",
+          "workload": "hit",
+          "clients": 1,
+          "round": 4,
+          "totalMs": 77453.72196,
+          "hostBusy": 98.97404,
+          "count": 10000,
+          "errors": 2826,
+          "all200": true,
+          "changedIDs": 2826,
+          "firstRejectedMs": 58854.12287,
+          "allLaterRejected": true,
+          "reasons": [
+            "expected data-cache hit"
+          ],
+          "samples": "samples/4-next-hit-1.json.gz",
+          "sha256": "c865c41d8712ce384e842d8b4c4d41afaa64a051cc092d52ef0ee2e6b49a4584"
+        }
+      ]
+    }
+  ]
+}

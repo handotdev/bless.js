@@ -1,0 +1,42 @@
+{
+  "tag": "early-native-01",
+  "host": "early-host-01",
+  "source": {
+    "standalone/lab/early-write/native-test.mjs": "a4e5ca94c5a99dc7d26de8858308b42b56e207b528c39f8595c9333dd3499d86",
+    "standalone/lab/early-write/permit.test.c": "4d6fa7ad81b3a14d72a203d42efcc7d50a91e5bb064d2c8649c3b573dd41a07e",
+    "standalone/evidence/vessel/hosts/early-host-01/darwin-arm64.json": "cdbb5ab52af31ab194ddf57c121546888e518dd00012a4d8018a6dfb5057a98a"
+  },
+  "generated": {
+    "queue.c": "c0e15c08290bf4d25994969d870ad158c4a044a6299626c1e45e80053f1ca20b",
+    "engine.h": "1938b231d4d5e7e5aeb6b4f26adf1190ffee3a24c748e9dcaa40a74ba64403ce",
+    "adapter.h": "99e17a36e913bc16e9fc0683b74d326f285914a9f44823e0d39f233f1aa3bc8e",
+    "payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49"
+  },
+  "started": "2026-12-24T14:55:30.116Z",
+  "target": "darwin-arm64",
+  "passed": false,
+  "runs": [
+    {
+      "mode": "address,undefined",
+      "args": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-pthread",
+        "permit.test.c",
+        "-o",
+        "probe"
+      ]
+    }
+  ],
+  "clang": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+  "failure": "spawnSync /bin/sh ETIMEDOUT\n",
+  "ended": "2026-12-24T14:56:31.510Z"
+}

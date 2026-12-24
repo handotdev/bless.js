@@ -1,0 +1,156 @@
+{
+  "started": "2026-12-24T10:13:50.312Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "starter",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "2a09eebcab556c9da650423b2372b16d6f4f48050e0804f7b4e9cb362f61636b",
+  "bytes": 53976690,
+  "driverSha256": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:9a3372254b35ec4328b03ac6e022742d6094f7f1569994c1b63b9489758f3841",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "starter.browser.json",
+  "processes": [
+    "77876               77853               renamed-app         /bin/renamed-app --host 127.0.0.1"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "24072 kB",
+      "Threads": "5",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[11971437]",
+      "pipe:[11971438]",
+      "pipe:[11975470]",
+      "pipe:[11975470]",
+      "pipe:[11975471]",
+      "pipe:[11975471]",
+      "socket:[11975469]",
+      "socket:[11984469]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "/lib/aarch64-linux-gnu/libstdc++.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11975469"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11980701"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:8020",
+        "state": "01",
+        "inode": "11984469"
+      },
+      {
+        "local": "0100007F:802E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:803A",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:8062",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:8020",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "11980709"
+      },
+      {
+        "local": "0100007F:805A",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:804E",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:8066",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:804A",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-24T10:13:55.250Z"
+}

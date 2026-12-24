@@ -1,0 +1,460 @@
+{
+  "format": 4,
+  "status": "checked",
+  "started": "2026-12-24T01:34:13.411Z",
+  "command": "node standalone/bench/run.mjs --only=check --pages=100 --rounds=1",
+  "config": {
+    "label": "pack-graph-01",
+    "quick": false,
+    "keep": false,
+    "engines": [
+      "node",
+      "blood",
+      "standalone"
+    ],
+    "only": [
+      "check"
+    ],
+    "workloads": [
+      "ssr",
+      "json",
+      "static",
+      "wave",
+      "hit",
+      "miss"
+    ],
+    "concurrency": [
+      1,
+      32
+    ],
+    "targets": [
+      "bless",
+      "standalone"
+    ],
+    "timeout": 10000,
+    "pages": 100,
+    "rounds": 1,
+    "samples": 10000,
+    "warmup": 192,
+    "idleMs": 1000,
+    "delayMs": 10
+  },
+  "installed": {
+    "archive": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+    "native": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+    "inputs": {
+      "dev.mjs": "540d1828492c211a3655e2a019189bc8f8be3140637e02f434b168760c229e00",
+      "dev-deps.mjs": "ed726432eb9bd1e0ffd4452b46a90028b38768ee9809c4c8a52972b54aee1f2b",
+      "dev-entry.mjs": "01d7ee91b4264a453d997c144acb99aebc838853c40e71e2505d415ed74659c3",
+      "dev-outputs.mjs": "26e276d34c541a722f7dad643c3b3d05723c13b918d7ed70a9e0f100b0e8a23d",
+      "build.mjs": "939527bc95b0f3ffd83e069f11a117405c601f16214dcc8c94615b3439109911"
+    }
+  },
+  "workspace": ".work/paired-80okWg/release/bench",
+  "fixtures": {
+    "bless": {
+      "pages": 100,
+      "api": 1,
+      "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e",
+      "additions": [],
+      "app": {
+        "bytes": 30965,
+        "files": 105,
+        "sha256": "aba9a8ff93936de54256ee804535bb8b8038f766d16500cd38f35cd1b88f72d4"
+      },
+      "public": {
+        "bytes": 10404,
+        "files": 2,
+        "sha256": "26a87ad4613b2baa017f8c56aebf8d039e44ba4b0cdf2bb20d5a0b20bd49e6b7"
+      }
+    },
+    "standalone": {
+      "pages": 100,
+      "api": 1,
+      "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e",
+      "additions": [],
+      "app": {
+        "bytes": 30965,
+        "files": 105,
+        "sha256": "aba9a8ff93936de54256ee804535bb8b8038f766d16500cd38f35cd1b88f72d4"
+      },
+      "public": {
+        "bytes": 10404,
+        "files": 2,
+        "sha256": "26a87ad4613b2baa017f8c56aebf8d039e44ba4b0cdf2bb20d5a0b20bd49e6b7"
+      }
+    }
+  },
+  "artifacts": {
+    "bless": {
+      "buildId": "f9b05f454cd331e0",
+      "browser": {
+        "bytes": 338933,
+        "files": 112,
+        "sha256": "6c99ed40e8369d5d43df8a17364c37c37c8280df0c7166d4033b6faecb33a527"
+      },
+      "server": {
+        "bytes": 31914,
+        "files": 103,
+        "sha256": "0a8897ab9e150e1db10da9d7200017b26d26ee8f27dcada25195b960428b24bb"
+      }
+    },
+    "standalone": {
+      "buildId": "f9b05f454cd331e0",
+      "browser": {
+        "bytes": 338933,
+        "files": 112,
+        "sha256": "6c99ed40e8369d5d43df8a17364c37c37c8280df0c7166d4033b6faecb33a527"
+      },
+      "server": {
+        "bytes": 31914,
+        "files": 103,
+        "sha256": "0a8897ab9e150e1db10da9d7200017b26d26ee8f27dcada25195b960428b24bb"
+      },
+      "executable": {
+        "name": "bless-bench-local",
+        "version": "0.1.0-alpha.1",
+        "target": "darwin-arm64",
+        "engine": "standalone",
+        "blood": "0.0.19",
+        "js": "QuickJS-NG 0.18.0",
+        "sqlite": "3.55.0",
+        "curl": "8.24.0",
+        "mbedtls": "4.1.2",
+        "format": 1,
+        "build": "f9b05f454cd331e0",
+        "routes": 101,
+        "files": 111,
+        "packages": [
+          {
+            "name": "react-dom",
+            "version": "19.3.1",
+            "license": "MIT"
+          },
+          {
+            "name": "react",
+            "version": "19.3.1",
+            "license": "MIT"
+          },
+          {
+            "name": "scheduler",
+            "version": "0.28.0",
+            "license": "MIT"
+          }
+        ],
+        "sizes": {
+          "routes": 17037,
+          "server": 335714,
+          "licenses": 93796,
+          "assets": 275151,
+          "compressed": 76425
+        },
+        "bytes": 4307040,
+        "hostBytes": 3480976,
+        "sha256": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+        "payload": 3897080102,
+        "output": "dist/bless-bench-local",
+        "hostSha256": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+        "totalMs": 2434,
+        "gzip6": 2063382
+      }
+    }
+  },
+  "builds": [
+    {
+      "engine": "bless",
+      "phase": "clean",
+      "index": 0,
+      "argv": [
+        "node",
+        ".work/paired-80okWg/release/node_modules/blessjs/bin/bless.mjs",
+        "build"
+      ],
+      "cwd": ".work/paired-80okWg/release/bench/bless",
+      "code": 0,
+      "log": "✦ Bless · 101 routes · 2406 ms\n  Bundle 418 ms and type check 2395 ms ran in parallel.\n  Ready in .bless/build · bless start\n",
+      "viewSha256": "f4a006ff2f637d7d4efdedd89225947ee53ff6620460c17cdeed81150a865762",
+      "ms": 2685.99142
+    },
+    {
+      "engine": "standalone",
+      "phase": "clean",
+      "index": 0,
+      "argv": [
+        "node",
+        ".work/paired-80okWg/release/node_modules/blessjs/bin/bless.mjs",
+        "build",
+        "--standalone"
+      ],
+      "cwd": ".work/paired-80okWg/release/bench/standalone",
+      "code": 0,
+      "log": "✦ Bless · 101 routes · 2434 ms\n  Blood 0.0.19 + QuickJS-NG 0.18.0 · darwin-arm64 · 4307040 bytes\n  Run ./dist/bless-bench-local --host 127.0.0.1 --port 3000\n  Report .bless/build/standalone.json\n",
+      "viewSha256": "f4a006ff2f637d7d4efdedd89225947ee53ff6620460c17cdeed81150a865762",
+      "sha256": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+      "bytes": 4307040,
+      "ms": 2618.83
+    }
+  ],
+  "checks": [
+    {
+      "engine": "node",
+      "pages": 100,
+      "requests": 107,
+      "verified": true,
+      "port": 59940,
+      "argv": [
+        "node",
+        ".work/paired-80okWg/release/node_modules/blessjs/bin/bless.mjs",
+        "start",
+        "--engine",
+        "node",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ]
+    },
+    {
+      "engine": "blood",
+      "pages": 100,
+      "requests": 107,
+      "verified": true,
+      "port": 59942,
+      "argv": [
+        "node",
+        ".work/paired-80okWg/release/node_modules/blessjs/bin/bless.mjs",
+        "start",
+        "--engine",
+        "blood",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "59942"
+      ]
+    },
+    {
+      "engine": "standalone",
+      "pages": 100,
+      "requests": 107,
+      "verified": true,
+      "port": 59945,
+      "argv": [
+        ".work/paired-80okWg/release/bench/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ]
+    }
+  ],
+  "servers": [],
+  "browser": [],
+  "http": [],
+  "host": {
+    "os": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "memory": 51539607552,
+    "node": "v22.18.0",
+    "loadAverage": [
+      58.26318359375,
+      59.2275390625,
+      61.5732421875
+    ],
+    "power": "AC Power",
+    "versions": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1",
+      "bloodCompilerPin": "0.0.19"
+    },
+    "hashes": {
+      "package-lock.json": "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+      "packages/blessjs/package.json": "b14b252edf365cffc359d7c2556b1ebdced271c61bd7803c8f220f51aeb6d05b",
+      "bench/next/package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+      "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+      "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+      "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+      "artifacts/manifest.json": "e78a5c58015b5aa05ccc9d61583c622b52f06e2bd0b61024deec95197f49bf92",
+      "artifacts/blessjs-0.1.0-alpha.1.tgz": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+      "artifacts/create-bless-0.1.0-alpha.1.tgz": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce",
+      "native/bin/bless-darwin-arm64": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "native/setup.sh": "e59e6c70b65ae38c4f949076a86f77d216ef563d7045f44553a482d3ad70a184",
+      "native/build.sh": "410075da1f1c1d5d97fcc595f4475806b5f85aec703b94c17ae17b1763c73cb7",
+      "packages/blessjs/bin/bless-darwin-arm64": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "packages/blessjs/bin/bless-linux-arm64": "b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c",
+      "packages/blessjs/bin/bless.mjs": "686e76d2ce052966bf0613479d9001f177ebfe57c48a2f41ee5cf082f43e3843",
+      "packages/blessjs/src/assets.mjs": "fae845d49a6c533489caff06fdac98e066a9e4e612416667dc994f5efba6143e",
+      "packages/blessjs/src/build.mjs": "939527bc95b0f3ffd83e069f11a117405c601f16214dcc8c94615b3439109911",
+      "packages/blessjs/src/cache.mjs": "9a103e1e8198f784f2381880228d26559fec9706f523d89dc2692e4bba6fbf93",
+      "packages/blessjs/src/client.mjs": "835c561f5fe5daf1d00db80030eb2f3db213b6221283f32def9342087b1661c4",
+      "packages/blessjs/src/compile-plugins.mjs": "d7cf1619ec8625ee418cafab62f9f79c8bda191002730c2614089fd2aa71898b",
+      "packages/blessjs/src/css.d.ts": "67f96812e30ba8a7efe1a63950583f1c938ab8dd83ae3c99fc1588c31431a36c",
+      "packages/blessjs/src/dev-deps.mjs": "ed726432eb9bd1e0ffd4452b46a90028b38768ee9809c4c8a52972b54aee1f2b",
+      "packages/blessjs/src/dev-entry.mjs": "01d7ee91b4264a453d997c144acb99aebc838853c40e71e2505d415ed74659c3",
+      "packages/blessjs/src/dev-outputs.mjs": "26e276d34c541a722f7dad643c3b3d05723c13b918d7ed70a9e0f100b0e8a23d",
+      "packages/blessjs/src/dev.mjs": "540d1828492c211a3655e2a019189bc8f8be3140637e02f434b168760c229e00",
+      "packages/blessjs/src/document.mjs": "beebf1ff7e40ef61c9a8990217a67a85be5e88c41e249a27687eadf74428cc7d",
+      "packages/blessjs/src/explain.mjs": "85d952f3555e300b2523e1b4aaf714e213887cd486f68513b01b04f93925dd4e",
+      "packages/blessjs/src/footprint.mjs": "9b31e8272e83e850f5ef150a7f3b71e1c1897f4e7517003a180fa9c603ac20d9",
+      "packages/blessjs/src/index.d.ts": "e2a2864a7b961e1845f91755473f49b93a1b85fad6a9ac4913715ba24f0d22a9",
+      "packages/blessjs/src/index.mjs": "4bb4a480c7318e7062ad47d77b5293e8c166a0e2c6d53ebe4ff2066701fb8451",
+      "packages/blessjs/src/manifest.mjs": "660e3e11437e0aed46f7a2b0b722fba0a4e3cfc5013798d24ef047ee694d4b63",
+      "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f",
+      "packages/blessjs/src/nav-index.mjs": "b91b8f412390c34d58913b2ecdd9b1f16359c52a55f4ca2ee6963222067828a1",
+      "packages/blessjs/src/origin.mjs": "c06113dd0e892b4de07b1905af8f21c329d2934bc25cdb06ad8a929b1aca8e08",
+      "packages/blessjs/src/refresh.mjs": "c70c0c91635791e5a29f791e44a81d5d6ff5972e5f0e1f7b9cfabd527476e66e",
+      "packages/blessjs/src/renderer.mjs": "f214afc4244db65d55b84c0c21229153d21624fac80bb19016e72d32fd9b33b9",
+      "packages/blessjs/src/responses.mjs": "9a31519b01dc48c392e4e54f5778a7106df0c0a0f1ab46ae0254d012fbb3b754",
+      "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+      "packages/blessjs/src/runtime.mjs": "fbf8043449620660788c80df4b0453a054168ac794a02c18109d7f09c54501b8",
+      "packages/blessjs/src/serialize.mjs": "d26261a0ded6cf523e549bc40afc20788e258e7432cd7647dd757ee23d5d6d5d",
+      "packages/blessjs/src/serve.mjs": "849a8f6355f823140e73e35f42e25c1d4e88658bde6eda46ce19461a4489fd30",
+      "packages/blessjs/src/server.d.ts": "46fa6842a207bebad71d33969bfb5edc2f14f06fd3f5b8b58fc9769e464d71ba",
+      "packages/blessjs/src/server.mjs": "20dae810359122a68a409081e3094ab8a5e19c6c6f94d50d00de517b6072153d",
+      "packages/blessjs/src/split.mjs": "a1b0dad0be8996200d1eee3ad46f48fb357de295bfa1682a72ae480933ab559f",
+      "packages/blessjs/src/trace.mjs": "9309140442995e0538f83d4f56c107d032a198a120aec64dfeac2050650913fd",
+      "packages/blessjs/src/tree.mjs": "f2a34e8a4b8449cdf24d7be2970c36345aee4feb4e4b263e9c3aabbcbceedb6d",
+      "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+      "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+      "bench/compare.mjs": "ceb21456b0263de6cb4dbc8574215dea9c55f41eebfd01912d0c30f0f93e057a",
+      "bench/edit-pairs.mjs": "0a6fe9a8f6a410245270d7fc620893c03997d6d53b924776bf16aec915f4d96d",
+      "bench/edit-profile.mjs": "7e9bd9483dfd0a7c41f3093662aee486301555b07bc707c10303af277096682e",
+      "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+      "bench/harness.test.mjs": "017b94d6f320a67dc95986c05a9028bac69afd8b5dac26d023d196951c3379e3",
+      "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+      "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+      "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+      "bench/power.mjs": "acf46f9600f7448cc65a01be2ba61b7c6fdc86f7be84ae84a322e2e98e964f97",
+      "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+      "bench/response-pairs.mjs": "3d31bbb9a96cb9c6c97592128ae5f9e823b975cf1b95225b1f725c4224065a95",
+      "bench/run.mjs": "784f6e0a880954c70cdd5929c5d4eee8c67ebb740953cf6f72f0edd87148d12d",
+      "bench/score.mjs": "6c5bd27ec70832b11f677286a49a8b8b892df9558594cdd44e4146f049805f63",
+      "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+      "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+      "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+      "Node executable": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+      "standalone/bench/apps.mjs": "26b503cb6c5b217be8ef4e497365d863c543e201a36e16c6dd0c53a1a8bbc423",
+      "standalone/bench/attribution.mjs": "450d147d8154738e4fa682a898937a51101278b92addd1a0a8791ca63f7d0bf9",
+      "standalone/bench/audit.mjs": "a38ae26adb6ed47674a815863eed6930c3380649b14c06156b52c48ea08f7cf6",
+      "standalone/bench/check-soak.mjs": "e5e13613bc3592ebefc4a0fa3a1e5cf4c8ad145b587c5bd7a5a81b8361aba60f",
+      "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+      "standalone/bench/compare.test.mjs": "af5876677c377b0036431df0a049c832b2674adad4ec66c1fcaa0addee812557",
+      "standalone/bench/config.mjs": "ef272a7d3b9f14c2ba682f3f459164f9de4c6c45ad86f4bff690fcf664613346",
+      "standalone/bench/dashboard.mjs": "c85dc0ddf11c3a7ac302531043b9c2bf6980370cea8866a1362ea4e77268665e",
+      "standalone/bench/endurance.sh": "08a835ba7c63db2f3453d36282fbc96d86ce007d59fff7d35d130ccf63546746",
+      "standalone/bench/engine-study.mjs": "541d86ed840b9e10e86fef1dbdff0ed63a592b079213324b8f25d58caaa3d4ba",
+      "standalone/bench/engine.c": "dc222a1b893bc6be2f0ce30a9146615711875e1a35588b87be485c3dc2d2ec45",
+      "standalone/bench/plan.mjs": "64e8f588e742a91114b84d1d1bc5b8100b689e72f16fee4ad28537b51fc87c41",
+      "standalone/bench/processes.mjs": "40192ef1e7627b6bea0e8aacb662c91cb88884279545c53e4c13c16fd14502a5",
+      "standalone/bench/profile.mjs": "7b3c6ab029cfc4795b9faffdd926d88cff46a636207a89e4ba9a05b09d286d62",
+      "standalone/bench/refresh-input.mjs": "280aa7e59b646c14ec14f95d7bce60c32e6dd38ebe4929eb50f10c1ad3896ae2",
+      "standalone/bench/refresh.mjs": "0a8b8f9a1434065abdf8f68245d4244624d1a96c2b204569ba2e82cc8e3004f9",
+      "standalone/bench/report.mjs": "c288a6f2283653d4d13f6a7297d0195540eca4aba197b3a1ec84c38f2c53df63",
+      "standalone/bench/retention.mjs": "de6667ba9515c6181117016dbbdb034ddc502d9bb51d930388e6e2619bf82d15",
+      "standalone/bench/run.mjs": "f58d7ae2d8efc8eb430fdbcd082943f3d42c3914092e91a6410dfe3f9a1a65d5",
+      "standalone/bench/score.mjs": "ee20b5f6cde71b1bd537321063a11a2043b1d0b74281f123aaa47947114f1242",
+      "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+      "standalone/bench/shop.mjs": "cd97dcfd96a7b901faedab2c447b35536d093d6144460885e1077f9fd661afc1",
+      "standalone/bench/soak.mjs": "8e079ecc62a67e41765b5baf4684e02b7a6b3aa8f0e7a10de506bdb2b6d13e16",
+      "standalone/bench/suite.mjs": "c1114a610f6fdac9020016b620580495854412118520d7f0ff0eee68aeb2e3f3",
+      "standalone/bench/tables.mjs": "829f43651c2172c6f13d57e3b8251a59b1eee199075c209863306b71fbc5749a",
+      "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+      "standalone/bench/variants.mjs": "372c434e5a7b9b9ab06f8373a42285d7b2918c0b381d384da19fabe1019c8e5e",
+      "packages/blessjs/src/standalone/bundle.mjs": "441d84b946d46cfeb157dc3fa723532a3fa53c9ad962712ade6a406e74a8dfb8",
+      "packages/blessjs/src/standalone/compiler-inputs.mjs": "5b83f53fc31cd4947fd8520b1055112171e9f7e75db743d7d1f57785de482221",
+      "packages/blessjs/src/standalone/compiler-notices.mjs": "ff3b5beb47cfe63e63577b1dd0ef32da37b84e0ec319ff31c391a3ef95c299f4",
+      "packages/blessjs/src/standalone/globals.mjs": "26fed70b1b59c7c2d743619b1d7bd6e1e917ee3c44498e06596212cd6d22e6b2",
+      "packages/blessjs/src/standalone/inspect.mjs": "e450113c5950d04a50c73f021b860594525c2ed4ab93de8112e24c5532938fe6",
+      "packages/blessjs/src/standalone/package.mjs": "bd7885c8a6703b64355d7bb93beb6f2c41cb8cbf4b1afa1b1b092047eec9515b",
+      "packages/blessjs/src/standalone/renderer.mjs": "cac036c06935b1167fb81e89b4cfa1859b381a3fde408bb81e3725e70d1ddc1c",
+      "packages/blessjs/src/standalone/shared-cache.mjs": "31d5b712738891709f8de74de36013dfe886bf4a8fb9d60609e2c8e209b12e64",
+      "packages/blessjs/src/standalone/shims/crypto.mjs": "d48c4115e7d03bc336651e686279dfc6e9022a77f203367ff72bd7fcd1c540a6",
+      "packages/blessjs/src/standalone/shims/fs-promises.mjs": "ed5ed9f76234d420755f7f98ff32d9ee596688d8ab761c8a662621aa4d95541f",
+      "packages/blessjs/src/standalone/shims/fs.mjs": "b797ec4c4f4171c2b48394c09bd793b2954c3d9abdfc737e9560fe70ddf3b5e8",
+      "packages/blessjs/src/standalone/shims/path.mjs": "0494bf7260f67b9babaccfdb7f24ef13f7c5b7b501723d555de75e31f14729f0",
+      "packages/blessjs/src/standalone/shims/sqlite.mjs": "6f0ba2c9915c44ad3f20a64025e87c9a0a1797ff60f2b95454350055860d6bc2",
+      "packages/blessjs/src/standalone/shims/timers-promises.mjs": "5adc712b71e6f6a14303f01f9953c85379bb20f8d90912a29fc56cee834b2419",
+      "packages/blessjs/src/standalone/web-base.mjs": "6118c368e807eb44e61ff9c127dbb44536d91319dfe4cce1a6ad1fdfd3c4e462",
+      "packages/blessjs/src/standalone/web-http.mjs": "5de103f3aa789cc88001ebc0dcb2805f9ea7d48c0c835f3987acfa5704dd9111",
+      "packages/blessjs/src/standalone/web-streams.mjs": "91f5d9b5abb93dbf5d63ab24ca260eb56c685ccb617fae8f88677e863cdccfcc",
+      "packages/blessjs/src/standalone/web-url.mjs": "e7c5221fb401a87441ff89194fc316871c6d43f4ed5c657ef1b051bae8e421be",
+      "standalone/native/build.sh": "a576dadcaab23af6cfb24c27f3d29cba8a0594e9ec79c367d3d3d80714268c1c",
+      "standalone/native/check.sh": "fe642653fa990489ec6cee475fc68cd748c398d89caee95fa6146223bcd3b298",
+      "standalone/native/cycles.c": "ff13e5331cddcb5326d116f38e023d0828eea0e70303d9634dd729f37d415e2c",
+      "standalone/native/cycles.mjs": "2ada52817899b5cc897aee92801172252b4c3bd23fb2881b8fa8e6407ec225ab",
+      "standalone/native/linux.sh": "0b91de284da310d0e18425a923f84667b0f4d16b18d941410fd55a5d46941a5c",
+      "standalone/native/package.blood": "97950a1834e2a1d379e89eb6359aa16d3e6ec76645bd51039d07b6ecc4af5717",
+      "standalone/native/src/embedded.blood": "0b5757f736e9273d8503b5a518e7c11f39fa7cb0990e013ccdb2af51523e41a5",
+      "standalone/native/src/server.blood": "250fa461d5fc9ef9287e086083123a7e0b5e94cd7bd76177c36d9a8bd184a8f1",
+      "standalone/native/src/static.blood": "153b311852238a1858b486798276a863be4affeecea00c09c6868f5b316be246",
+      "standalone/native/src/transport.blood": "e878b893bb745d203f586c79b2a90cb8cd5ce8af7eef163653c5ae2b8ce9d87f",
+      "standalone/engine/database.c": "8ef66ed126652269a009ca5ebc11cae40dbce0fc66599303ded399b5340b5f9e",
+      "standalone/engine/deps.sh": "63db498d9d9d788445dfdb61463d4d80b4855985c6fa9bc7413e82dd96f0bcb9",
+      "standalone/engine/engine.h": "17e3e5452c3f0ccf8371cd11ac53ff02f796e04962a367d13c7f46eeed343167",
+      "standalone/engine/fetch.c": "ead8f585adfb2a6b8835a2f5c7af35b930c72e56724ec6ea102fe78d86ed37ba",
+      "standalone/engine/http.c": "24b8db7811c7b9551803c106396d278ecd28f3dc2ca22d04eda2af0c7f4db5ca",
+      "standalone/engine/network.sh": "a43938b8cee067b2b955d61c14dae40a11ee811e75ab214334ccbcc5793a9d05",
+      "standalone/engine/payload.c": "52256a18ad87c539333c0b21d348bfdc99a69e9fe0f29794aab7bab9dc678830",
+      "standalone/engine/payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49",
+      "standalone/engine/queue.c": "f594d77fa557468a7f7d6576c86b1d0d436de254fbbbdf9e9ba3a89b715a86ed",
+      "standalone/engine/requests.c": "a50ec78912a329b8c2aa552440aa150efc654d486f3665914a885a4a948c13d1",
+      "standalone/engine/shared.c": "5d96f2ea0e9ddddab25d58dc247b913deecf11db7b85e1540367c57db8e5a3e1",
+      "standalone/engine/worker.c": "754bf1b645175690f5085f2e9837d303f8c9e9fdd89b8a831aee64c8eb0d07e6",
+      "native/src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+      "native/src/clock.blood": "bb61d1412100ea8139b00585dadb0446fe5be93fd2fa264d2885a4cbc38a8af5",
+      "native/src/http.blood": "f2c87dd4eef7baed064e4636c14d78b187c2350e37af6ac1a9f03f169ad5bf3e",
+      "native/src/probe.blood": "24d90bf0bbfaa1c4c93ed0a8ba8cfd934f22a3c54d8097bf5349aadf7a1407a3",
+      "native/src/reply.blood": "6080b4a23e55037819bde41586f5f38e30b788686f9361cf1323d071f816eac1",
+      "native/src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+      "native/src/server.blood": "91318bb3a8e3621bbcd33ab25f3116e15deacde2847d3019c89dea5dd1470788",
+      "native/src/static.blood": "b5b5724b775b789233c4ea092cce7224b3106a6da7610c75f238d783d07f150e",
+      "native/src/transport.blood": "928b573208f5c9ddb67b48a8f0162afe0046b189701cdd345927ba7c0e135357",
+      "standalone/artifacts/packages/SHA256SUMS": "e04ad1ce2328fa7ef024d4868688e317f8f6c08ef3e8679c3a0595ca4e376596",
+      "standalone/artifacts/packages/blessjs-0.1.0-alpha.1.tgz": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+      "standalone/artifacts/packages/create-bless-0.1.0-alpha.1.tgz": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+      "standalone/artifacts/packages/manifest.json": "9a987c7e89be8c4e57c54d6b17f72e4af8bacb7640aada2c46ab2b03c4eed825",
+      "packages/blessjs/bin/standalone/darwin-arm64/bless": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "packages/blessjs/bin/standalone/darwin-arm64/host.json": "ba0ffde6eab1b764afe75946e2b7fab71932f81e0b4b3c78a826d4f18bcf6218",
+      "packages/blessjs/bin/standalone/darwin-arm64/licenses.txt": "235d4f2861a6320f6bd3f6a7e3b43efad5b3d5442f961acb20526113d1c221de"
+    },
+    "macOS": "26.6.2",
+    "charging": "20%; charging",
+    "standalone": {
+      "target": "darwin-arm64",
+      "sha256": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "blood": "0.0.19",
+      "js": "QuickJS-NG 0.18.0",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2"
+    }
+  },
+  "savedExecutable": "standalone/artifacts/bench/pack-graph-01/listening-room",
+  "audit": {
+    "requests": 0,
+    "errors": 0,
+    "timeouts": 0,
+    "disconnects": 0,
+    "blocks": 0,
+    "browserLoads": 0,
+    "freshUUIDs": 0
+  },
+  "finished": "2026-12-24T01:34:21.588Z",
+  "finalLoadAverage": [
+    68.068359375,
+    61.26806640625,
+    62.26806640625
+  ]
+}

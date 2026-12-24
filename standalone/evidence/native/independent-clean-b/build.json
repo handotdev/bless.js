@@ -1,0 +1,159 @@
+{
+  "started": "2026-12-23T23:21:22.316Z",
+  "local": "darwin-arm64",
+  "os": "25.6.0",
+  "cpu": "Apple M4 Pro",
+  "command": [
+    "--label=independent-clean-b",
+    "--targets=darwin-arm64,linux-arm64,linux-x64",
+    "--compare=clean-a"
+  ],
+  "archive": {
+    ".work/blood/blood-0.0.19-linux-arm64.tar.gz": "248d179c4d42c238a05ab8508b5de2c9ee32782290532274e8056393e46d1e90",
+    ".work/blood/blood-0.0.19-linux-x86_64.tar.gz": "1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8",
+    ".work/blood/blood-0.0.19-macos-arm64.tar.gz": "7cbb55dae59d7224e2d1fb1c6a204a4d360105c258f7a8a0e463637ced922128",
+    ".work/standalone/download/cmake-3.31.10.whl": "ad697643a00d9ba85179590a383c4f7401169b55ebf4b8b2938daf28c6bdeb6d",
+    ".work/standalone/download/curl-8.24.0.tar.gz": "879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4",
+    ".work/standalone/download/mbedtls-4.1.2.tar.bz2": "392215e5e4846df04e2f4c4516079303bd73edde837d8f3e68fb4d4d7ddf0126",
+    ".work/standalone/download/qjs-0.18.0.tar.gz": "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd",
+    ".work/standalone/download/sqlite-3550000.zip": "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
+  },
+  "source": {
+    "native/notices/LICENSE": "b1fe69afe2f6fe0884efc8936dab69bbdf3a319b3828a965ee1304fbd6a60021",
+    "native/notices/THIRD-PARTY-NOTICES.md": "879be6e3306ad996a0fb1e5c43d378a7d25d888d73c5d2c88b7030b75a5deb0f",
+    "native/notices/UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+    "native/setup.sh": "e59e6c70b65ae38c4f949076a86f77d216ef563d7045f44553a482d3ad70a184",
+    "native/src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+    "native/src/clock.blood": "bb61d1412100ea8139b00585dadb0446fe5be93fd2fa264d2885a4cbc38a8af5",
+    "native/src/http.blood": "f2c87dd4eef7baed064e4636c14d78b187c2350e37af6ac1a9f03f169ad5bf3e",
+    "native/src/probe.blood": "24d90bf0bbfaa1c4c93ed0a8ba8cfd934f22a3c54d8097bf5349aadf7a1407a3",
+    "native/src/reply.blood": "6080b4a23e55037819bde41586f5f38e30b788686f9361cf1323d071f816eac1",
+    "native/src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+    "native/src/server.blood": "91318bb3a8e3621bbcd33ab25f3116e15deacde2847d3019c89dea5dd1470788",
+    "native/src/static.blood": "b5b5724b775b789233c4ea092cce7224b3106a6da7610c75f238d783d07f150e",
+    "native/src/transport.blood": "928b573208f5c9ddb67b48a8f0162afe0046b189701cdd345927ba7c0e135357",
+    "standalone/engine/database.c": "8ef66ed126652269a009ca5ebc11cae40dbce0fc66599303ded399b5340b5f9e",
+    "standalone/engine/deps.sh": "63db498d9d9d788445dfdb61463d4d80b4855985c6fa9bc7413e82dd96f0bcb9",
+    "standalone/engine/engine.h": "aa2d68ff43b4efceac46caafd06e94d12851232d9bb81239ebdcabfbaf5c90ae",
+    "standalone/engine/fetch.c": "ead8f585adfb2a6b8835a2f5c7af35b930c72e56724ec6ea102fe78d86ed37ba",
+    "standalone/engine/http.c": "24b8db7811c7b9551803c106396d278ecd28f3dc2ca22d04eda2af0c7f4db5ca",
+    "standalone/engine/network.sh": "a43938b8cee067b2b955d61c14dae40a11ee811e75ab214334ccbcc5793a9d05",
+    "standalone/engine/payload.c": "52256a18ad87c539333c0b21d348bfdc99a69e9fe0f29794aab7bab9dc678830",
+    "standalone/engine/payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49",
+    "standalone/engine/queue.c": "f594d77fa557468a7f7d6576c86b1d0d436de254fbbbdf9e9ba3a89b715a86ed",
+    "standalone/engine/requests.c": "a50ec78912a329b8c2aa552440aa150efc654d486f3665914a885a4a948c13d1",
+    "standalone/engine/shared.c": "5d96f2ea0e9ddddab25d58dc247b913deecf11db7b85e1540367c57db8e5a3e1",
+    "standalone/engine/worker.c": "4d0dc059b90bccf0f88ec79f868319025ce98d0691bc11d300c4ecd75b0b5c30",
+    "standalone/native/Dockerfile": "c1df34b35a43ba4f6f593ea28da003f79c2e38c5fc5549d8f11c4f0a9e7915ba",
+    "standalone/native/Dockerfile.dockerignore": "07149da328d7a48d87748906428058d623eb24ab103d0b93c15f9b188b0d3059",
+    "standalone/native/build.sh": "a576dadcaab23af6cfb24c27f3d29cba8a0594e9ec79c367d3d3d80714268c1c",
+    "standalone/native/check.sh": "fe642653fa990489ec6cee475fc68cd748c398d89caee95fa6146223bcd3b298",
+    "standalone/native/cycles.c": "ff13e5331cddcb5326d116f38e023d0828eea0e70303d9634dd729f37d415e2c",
+    "standalone/native/cycles.mjs": "2ada52817899b5cc897aee92801172252b4c3bd23fb2881b8fa8e6407ec225ab",
+    "standalone/native/linux.sh": "0b91de284da310d0e18425a923f84667b0f4d16b18d941410fd55a5d46941a5c",
+    "standalone/native/package.blood": "97950a1834e2a1d379e89eb6359aa16d3e6ec76645bd51039d07b6ecc4af5717",
+    "standalone/native/src/embedded.blood": "0b5757f736e9273d8503b5a518e7c11f39fa7cb0990e013ccdb2af51523e41a5",
+    "standalone/native/src/server.blood": "250fa461d5fc9ef9287e086083123a7e0b5e94cd7bd76177c36d9a8bd184a8f1",
+    "standalone/native/src/static.blood": "153b311852238a1858b486798276a863be4affeecea00c09c6868f5b316be246",
+    "standalone/native/src/transport.blood": "e878b893bb745d203f586c79b2a90cb8cd5ce8af7eef163653c5ae2b8ce9d87f"
+  },
+  "builds": {
+    "darwin-arm64": {
+      "args": [
+        "standalone/native/build.sh"
+      ],
+      "seconds": 71.62,
+      "exit": 0,
+      "logSha256": "20e20746bca91d92a88401163e3f6387446db50e12b47f94774c4cf1d627674b",
+      "host": {
+        "target": "darwin-arm64",
+        "sha256": "79c621e9e251b015e720c703c615ddf561f9f8f905288d3fa50d67ddb4e72785",
+        "blood": "0.0.19",
+        "js": "QuickJS-NG 0.18.0",
+        "sqlite": "3.55.0",
+        "curl": "8.24.0",
+        "mbedtls": "4.1.2"
+      },
+      "bytes": 3508290,
+      "licenses": "235d4f2861a6320f6bd3f6a7e3b43efad5b3d5442f961acb20526113d1c221de",
+      "matches": {
+        "binary": true,
+        "licenses": true,
+        "runtime": true
+      }
+    },
+    "darwin-arm64-tests": {
+      "args": [
+        "standalone/native/build.sh",
+        "--check"
+      ],
+      "seconds": 2.55,
+      "exit": 0,
+      "logSha256": "c444d9b90441ce0a66be9f7ead881566c6a8ef55218ecbc94c0a0aa087a66aa5"
+    },
+    "linux-arm64": {
+      "args": [
+        "standalone/native/linux.sh",
+        "arm64"
+      ],
+      "seconds": 39.73,
+      "exit": 0,
+      "logSha256": "2e682240aa06044f4fe1ba05f38da6e1a0c0f2f7ded8e1383c736a64877e3400",
+      "host": {
+        "target": "linux-arm64",
+        "sha256": "96daee21bd4367728e106bcc2413770aaa985fe90ab2da0ab212b594f48bdd33",
+        "blood": "0.0.19",
+        "js": "QuickJS-NG 0.18.0",
+        "sqlite": "3.55.0",
+        "curl": "8.24.0",
+        "mbedtls": "4.1.2"
+      },
+      "bytes": 3789552,
+      "licenses": "235d4f2861a6320f6bd3f6a7e3b43efad5b3d5442f961acb20526113d1c221de",
+      "runtime": {
+        "lib/aarch64-linux-gnu/libc.so.6": "1494cb5807f310eca95510e10c5fc6d7e16a63545e8180f270180dd0cf967633",
+        "lib/aarch64-linux-gnu/libm.so.6": "3c4cb3be0b974edf05f023f85ab15107fb5afc2687163593d0d4cf8e80c17b39",
+        "lib/aarch64-linux-gnu/libz.so.1": "ffb1ab496e6eced03ab679075f9f2c415c7728a145cc7f63d614497102d73822",
+        "lib/ld-linux-aarch64.so.1": "312027017287ea3fe0b8ca1dd169cd78936938e3ea59e12f65b4843bd49ec529"
+      },
+      "matches": {
+        "binary": true,
+        "licenses": true,
+        "runtime": true
+      }
+    },
+    "linux-x64": {
+      "args": [
+        "standalone/native/linux.sh",
+        "x64"
+      ],
+      "seconds": 227.43,
+      "exit": 0,
+      "logSha256": "55ccd7465519c3d1c5b7febbb2808fde6642484df66ff92ddb78c07be94f3595",
+      "host": {
+        "target": "linux-x64",
+        "sha256": "78af8070bc048b3e5b470ebf3fe814e22cd39c089f4da72cc9c5475fa942a8bf",
+        "blood": "0.0.19",
+        "js": "QuickJS-NG 0.18.0",
+        "sqlite": "3.55.0",
+        "curl": "8.24.0",
+        "mbedtls": "4.1.2"
+      },
+      "bytes": 4010056,
+      "licenses": "235d4f2861a6320f6bd3f6a7e3b43efad5b3d5442f961acb20526113d1c221de",
+      "runtime": {
+        "lib/x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+        "lib/x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+        "lib/x86_64-linux-gnu/libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+        "lib64/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd"
+      },
+      "matches": {
+        "binary": true,
+        "licenses": true,
+        "runtime": true
+      }
+    }
+  },
+  "passed": true,
+  "ended": "2026-12-23T23:27:07.442Z"
+}

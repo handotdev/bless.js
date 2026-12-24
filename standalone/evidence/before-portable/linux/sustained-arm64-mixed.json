@@ -1,0 +1,179 @@
+{
+  "started": "2026-12-24T00:09:47.530Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "workers": 8,
+  "observe": false,
+  "quick": true,
+  "binarySha256": "c5efb1abd993cf0a7e61edf83d5a4796c1cca3b8961522a26b0e860209b3713f",
+  "bytes": 4758141,
+  "driverSha256": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:e5f537de0334b699f4e98b70041f887a2833182393680e45269bf1f19c4983f8",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "processes": [
+    "26046               25990               renamed-app         /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "28104 kB",
+      "Threads": "9",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/dev/null",
+      "/data/metrics.jsonl",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10890916]",
+      "pipe:[10890916]",
+      "pipe:[10890917]",
+      "pipe:[10890917]",
+      "pipe:[10890918]",
+      "pipe:[10890918]",
+      "pipe:[10890919]",
+      "pipe:[10890919]",
+      "pipe:[10890920]",
+      "pipe:[10890920]",
+      "pipe:[10890921]",
+      "pipe:[10890921]",
+      "pipe:[10890922]",
+      "pipe:[10890922]",
+      "pipe:[10890923]",
+      "pipe:[10890923]",
+      "pipe:[10890924]",
+      "pipe:[10890924]",
+      "pipe:[10891912]",
+      "pipe:[10891913]",
+      "socket:[10890915]",
+      "socket:[10894887]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1",
+      "/data/new/catalog.sqlite-shm"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10890975"
+      },
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10890915"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:B86A",
+        "state": "01",
+        "inode": "10894887"
+      },
+      {
+        "local": "0100007F:B86A",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10892909"
+      }
+    ]
+  },
+  "soak": "sustained-arm64-mixed.soak.json",
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restartContainer": {
+    "image": "sha256:e5f537de0334b699f4e98b70041f887a2833182393680e45269bf1f19c4983f8",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "restartExit": {
+    "code": 0,
+    "oom": false
+  },
+  "restartFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restart": true,
+  "finished": "2026-12-24T00:40:24.665Z"
+}

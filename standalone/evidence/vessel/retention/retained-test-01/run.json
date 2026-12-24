@@ -1,0 +1,310 @@
+{
+  "tag": "retained-test-01",
+  "target": "darwin-arm64",
+  "policy": {
+    "mode": "check",
+    "workers": 8,
+    "clients": 32,
+    "blocks": 2,
+    "count": 640,
+    "idle": 1000
+  },
+  "node": "v22.18.0",
+  "started": "2026-12-24T10:52:21.609Z",
+  "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+  "source": {
+    "standalone/vessel/retention.mjs": "a5c0d988b4f2daeae0966f53eb44b2324c0a2d52841cb207564a939c3edfc9ed",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+    "standalone/artifacts/vessel/darwin-arm64/record-shop": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8"
+  },
+  "columns": [
+    "startMs",
+    "kind",
+    "status",
+    "ttfbMs",
+    "headersMs",
+    "completionMs",
+    "bytes",
+    "cache",
+    "reused"
+  ],
+  "files": {
+    "sources": {
+      "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+      "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+      "standalone/tests/helpers.mjs": "7e3086e7eede03efdffdec47b2a20a02e0ddc3e62d94d37240093fa2e4aba2df",
+      "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+      "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+      "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+      "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+      "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+      "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+      "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+      "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+      "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+      "standalone/bench/soak.mjs": "8e079ecc62a67e41765b5baf4684e02b7a6b3aa8f0e7a10de506bdb2b6d13e16",
+      "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+      "standalone/container/isolate.mjs": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+      "standalone/container/Dockerfile": "b629f2e19fb2b539deec2b0417add956df301774f03f7dc1152129b3cd6e9567",
+      "standalone/container/loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+      "standalone/container/trust.mjs": "06f130bb06b233863d81c9119d18a2ebeabcb84cdf95cdd9e83bc52f7d70608d",
+      "standalone/container/inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+      "standalone/container/measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+      "standalone/container/controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+      "standalone/container/mac.mjs": "98d59cdbfa2ba4e6dd661a9d14257fbd322812510d2c4f72aa94d0190af4d8f3",
+      "standalone/container/mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+      "standalone/container/regression.mjs": "8a96b392da83d71a2fdaa927e979f9bc594586aecf39caadb93da7a0e2ccc2bc",
+      "standalone/vessel/drivers.mjs": "6e167f059c060b0249dd6681f56d9c8c9b76fc1d6e2655153b9d358dc7933545",
+      "standalone/vessel/ui.mjs": "2f2d36ce9d00dc2c717149dc0b78236282026731743b58100349c3a17d106e9f",
+      "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+      "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+      "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+      "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+      "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+      "standalone/examples/label-maker/http.mjs": "cc7e34087428bd80f1540d548e991e72cfdc95e40ff75552b22ddf69b5fe485c",
+      "standalone/examples/label-maker/browser.mjs": "a8de5efd9abca5b4027ce892b531ec64bfd8445ffdfde7511d85131eebffa6e5"
+    },
+    "materialized": {
+      "browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+      "shop.mjs": "2139133c8ba0eca4c02991ce8d6520adb33ca8475eb05945b0f631e774aafc6b",
+      "helpers.mjs": "c618c1b56427dbca3170234710e5a58c92aef87b4ae26719a638270520bb2c5a",
+      "service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+      "stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+      "integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+      "parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+      "budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+      "lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+      "cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+      "transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+      "https.mjs": "2e35127efd1807a2d11a8356013b1a01d91ff3268a971c48894d68e659fb2c19",
+      "soak.mjs": "9c53d9b18be7222253d79e975c76cd5e7693ae7e57e571aec59f54feb4bec908",
+      "shop-traffic.mjs": "63760af4a6cfac636a88d3375c98c6faadea040f13783cc3188a4112e764c310",
+      "isolate.mjs": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+      "Dockerfile": "4c76afd772ae80c51125409b32afc1fdf86ccba0cae0baa3aaad07a749c81444",
+      "loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+      "trust.mjs": "70111ce822bf6afe1f1705b36fb2c020477276b5e453156a564eb1a7446b32af",
+      "inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+      "measure.mjs": "2eebe15ab41f0d35325383db3231f426ec4f5b1bcc5502671c11dfe586911937",
+      "controls.c": "6a30952a0e93bc0857f4c0b049472a416145accd3f70980a8c590875904301b2",
+      "mac.mjs": "58394f00a8632e2f26a8f71db38900e3c034916a5fa7b1969111f879f579258a",
+      "mac.sb": "b70a059cb15f68394f20f1a6c387e20a6f320883ffdabd57febfcf0703eff3c7",
+      "regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df"
+    }
+  },
+  "samples": [
+    {
+      "index": 0,
+      "name": "blocks/0001.json.gz",
+      "sha256": "406296fb0ebe5f41c6b76f3a2854ebe6db6f1657dca994976952bd23cbdc7971",
+      "summary": {
+        "count": 640,
+        "counts": {
+          "catalog": 32,
+          "detail": 32,
+          "cover": 64,
+          "search": 64,
+          "detail-nav": 64,
+          "pick": 64,
+          "saved-nav": 64,
+          "api": 64,
+          "saved": 64,
+          "guest": 64,
+          "catalog-nav": 32,
+          "signed-detail": 32
+        },
+        "cache": {
+          "miss": 5,
+          "hit": 154,
+          "none": 256,
+          "bypass": 96,
+          "fresh": 128,
+          "coalesced": 1
+        },
+        "reused": 640,
+        "ttfb": {
+          "n": 640,
+          "min": 0.08204,
+          "p50": 1.65821,
+          "p95": 5.62742,
+          "p99": 8.72325,
+          "max": 9.1595,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 640,
+          "min": 0.09829,
+          "p50": 1.67421,
+          "p95": 5.65025,
+          "p99": 8.74896,
+          "max": 9.18317,
+          "weakP95": false,
+          "weakP99": true
+        }
+      },
+      "after": {
+        "ms": 332.446,
+        "processes": [
+          [
+            36556,
+            387.894667,
+            97812480,
+            81
+          ]
+        ],
+        "cpuMs": 387.89467,
+        "rssMiB": 93.28125,
+        "fds": 81
+      }
+    },
+    {
+      "index": 1,
+      "name": "blocks/0002.json.gz",
+      "sha256": "0f9b2a4305dcad87ebdba1422a0b4ca00f3f32e709ccc68dc7da4960d034e724",
+      "summary": {
+        "count": 640,
+        "counts": {
+          "catalog": 32,
+          "detail": 32,
+          "cover": 64,
+          "search": 64,
+          "detail-nav": 64,
+          "pick": 64,
+          "saved-nav": 64,
+          "api": 64,
+          "saved": 64,
+          "guest": 64,
+          "catalog-nav": 32,
+          "signed-detail": 32
+        },
+        "cache": {
+          "hit": 160,
+          "none": 256,
+          "bypass": 96,
+          "fresh": 128
+        },
+        "reused": 640,
+        "ttfb": {
+          "n": 640,
+          "min": 0.07846,
+          "p50": 1.25825,
+          "p95": 3.01721,
+          "p99": 4.64371,
+          "max": 5.69092,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 640,
+          "min": 0.08758,
+          "p50": 1.26621,
+          "p95": 3.02508,
+          "p99": 4.65188,
+          "max": 5.70054,
+          "weakP95": false,
+          "weakP99": true
+        }
+      },
+      "after": {
+        "ms": 371.68113,
+        "processes": [
+          [
+            36556,
+            499.937625,
+            109658112,
+            81
+          ]
+        ],
+        "cpuMs": 499.93763,
+        "rssMiB": 104.57813,
+        "fds": 81
+      }
+    }
+  ],
+  "passed": true,
+  "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms",
+  "startup": {
+    "ms": 239.51758,
+    "processes": [
+      [
+        36556,
+        121.598208,
+        52248576,
+        32
+      ]
+    ],
+    "cpuMs": 121.59821,
+    "rssMiB": 49.82813,
+    "fds": 32
+  },
+  "initial": {
+    "ms": 281.81683,
+    "processes": [
+      [
+        36556,
+        161.541375,
+        61161472,
+        81
+      ]
+    ],
+    "cpuMs": 161.54137,
+    "rssMiB": 58.32813,
+    "fds": 81
+  },
+  "loaded": {
+    "ms": 378.08567,
+    "processes": [
+      [
+        36556,
+        505.148,
+        109707264,
+        81
+      ]
+    ],
+    "cpuMs": 505.148,
+    "rssMiB": 104.625,
+    "fds": 81
+  },
+  "idle": {
+    "ms": 1386.46575,
+    "processes": [
+      [
+        36556,
+        505.384917,
+        109707264,
+        81
+      ]
+    ],
+    "cpuMs": 505.38492,
+    "rssMiB": 104.625,
+    "fds": 81
+  },
+  "drained": {
+    "ms": 1745.246,
+    "processes": [
+      [
+        36556,
+        505.842125,
+        109707264,
+        49
+      ]
+    ],
+    "cpuMs": 505.84213,
+    "rssMiB": 104.625,
+    "fds": 49
+  },
+  "metrics": "8f30d890280b73f0e368542d3b49ae7e8d9a68a7f763750758a1d7b1af44b9f8",
+  "restart": {
+    "integrity": "ok",
+    "foreignKeys": "ok",
+    "sessions": 32,
+    "guest": true,
+    "picks": 32
+  },
+  "ended": "2026-12-24T10:52:24.693Z"
+}

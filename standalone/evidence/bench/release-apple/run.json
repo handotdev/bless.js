@@ -1,0 +1,1638 @@
+{
+  "label": "release-apple",
+  "study": "release-engines",
+  "quick": false,
+  "started": "2026-12-24T04:20:28.290Z",
+  "files": {
+    "standalone/lab/apple/host.c": "0bab1e939b631a2b1bbda3d90065c713fe0981795d1ed61f23296a751397e214",
+    "standalone/lab/apple/jsc.c": "7ee589977290afbf25bda7db800d32e18594b759894a47ab5fd30714994d0491",
+    "standalone/lab/apple/compare.mjs": "02ce9047d3646f1ce1411f1a072d59415b4c88e30276e3c608945d20a81f2c85",
+    "standalone/bench/engine.c": "dc222a1b893bc6be2f0ce30a9146615711875e1a35588b87be485c3dc2d2ec45",
+    "standalone/bench/engine-trial.js.in": "51a8c6057bfe4dfe431e1bf5137505100805c3ccf37597753655c09f0940f7ea",
+    "standalone/bench/engine-study.mjs": "541d86ed840b9e10e86fef1dbdff0ed63a592b079213324b8f25d58caaa3d4ba",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e"
+  },
+  "info": {
+    "trial": "release-primary",
+    "run": "35f3b5e83c1744a1b67c57a01903e131407f1d24e022c8169ca2d95f798bac8c",
+    "executable": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+    "application": "47b2fb166aab86a6b58d6935647cb66baeb456cdd57e04e217e691f85192d666",
+    "bytes": 335714,
+    "route": "r9698c3fad4ada143",
+    "js": "QuickJS-NG 0.18.0",
+    "react": "19.3.1",
+    "reactDOM": "19.3.1"
+  },
+  "vm": "f7e5807efe9f09e1a38866494fc6f8857e13a67d4f030a39010ec18093d7ffc1",
+  "command": [
+    "node",
+    "standalone/lab/apple/compare.mjs",
+    "release-apple",
+    "release-engines"
+  ],
+  "host": {
+    "os": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "sdk": "26.0",
+    "mac": "26.6.2",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)"
+  },
+  "programs": {
+    "quickjs": {
+      "sha256": "13cc5ce3129067552970b7a7883e862deaa35c049283511813e0411bcc1d3954",
+      "bytes": 1084408,
+      "libraries": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=0",
+        "standalone/lab/apple/host.c",
+        "-I.work/standalone/download/quickjs-0.18.0",
+        ".work/standalone/lib/libvm.a",
+        "-lm"
+      ]
+    },
+    "jsc": {
+      "sha256": "033270195f3d36f270e230d626c534d1d10a8b8235a943eb782e9533a5c1cbd8",
+      "bytes": 35200,
+      "libraries": [
+        "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore (compatibility version 1.0.0, current version 622.1.22)",
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=1",
+        "standalone/lab/apple/host.c",
+        "-framework",
+        "JavaScriptCore"
+      ]
+    }
+  },
+  "groups": [
+    {
+      "round": 0,
+      "input": "55bed0725ec72bfbae76e192eae20868bf61af9d841cae863d768ea3488fddf2",
+      "file": "pair-0.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:30.280Z",
+            "load": [
+              126.27490234375,
+              100.74560546875,
+              98.052734375
+            ],
+            "total": [
+              21467967070,
+              27437646580
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:32.541Z",
+            "load": [
+              126.27490234375,
+              100.74560546875,
+              98.052734375
+            ],
+            "total": [
+              21467967070,
+              27437678280
+            ]
+          },
+          "cpuMs": 885.589,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 999,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 138,
+              "p95": 575,
+              "p99": 10711,
+              "max": 96266,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 202,
+              "p50": 210,
+              "p95": 1012,
+              "p99": 12075,
+              "max": 96357,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:32.546Z",
+            "load": [
+              126.27490234375,
+              100.74560546875,
+              98.052734375
+            ],
+            "total": [
+              21467967070,
+              27437678330
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:34.075Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437699750
+            ]
+          },
+          "cpuMs": 621.234,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 2001,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 79,
+              "p95": 316,
+              "p99": 5316,
+              "max": 36560,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 114,
+              "p50": 126,
+              "p95": 799,
+              "p99": 10389,
+              "max": 41196,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "f9fa4d03b4070e92ee782042584cc4b7793f7920173cc3ff88241399c2a6b117"
+    },
+    {
+      "round": 1,
+      "input": "a3379465d9534227e028e1f948f6527d76c5f3a15307f9b870d1ea64f39ce5f6",
+      "file": "pair-1.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:34.105Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437700170
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:35.431Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437718730
+            ]
+          },
+          "cpuMs": 578.719,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 2000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 70,
+              "p50": 78,
+              "p95": 248,
+              "p99": 3564,
+              "max": 86338,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 114,
+              "p50": 124,
+              "p95": 460,
+              "p99": 8481,
+              "max": 86420,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:35.433Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437718750
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:37.124Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437742430
+            ]
+          },
+          "cpuMs": 929.737,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 999,
+              "max": 3000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 141,
+              "p95": 479,
+              "p99": 4809,
+              "max": 13249,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 203,
+              "p50": 216,
+              "p95": 883,
+              "p99": 5799,
+              "max": 13440,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "35b78277cbeea43aff8126bd59f9469c4ebec091d83f896a6d0251c919b09102"
+    },
+    {
+      "round": 2,
+      "input": "fc71cd87564983b11aac791bb95ae34d3f13226b2118fccd59849f1fe5c465c7",
+      "file": "pair-2.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:37.157Z",
+            "load": [
+              129.13525390625,
+              101.76220703125,
+              98.42724609375
+            ],
+            "total": [
+              21467967070,
+              27437742890
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:38.882Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437767060
+            ]
+          },
+          "cpuMs": 894.87,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 142,
+              "p95": 644,
+              "p99": 8384,
+              "max": 37701,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 203,
+              "p50": 217,
+              "p95": 1198,
+              "p99": 10814,
+              "max": 72388,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:38.884Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437767090
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:40.391Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437788160
+            ]
+          },
+          "cpuMs": 617.32,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 79,
+              "p95": 297,
+              "p99": 3238,
+              "max": 69938,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 113,
+              "p50": 125,
+              "p95": 589,
+              "p99": 9059,
+              "max": 70015,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "086b6427db64c6abe44949d70dc7fa5f5399e70f9d887f50a61232c7103cec2b"
+    },
+    {
+      "round": 3,
+      "input": "c68d42b59f08bbbd6a45a7f2436d0aea3da0d4cbd281189d711581f3c59f95e7",
+      "file": "pair-3.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:40.418Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437788530
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:41.763Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437807340
+            ]
+          },
+          "cpuMs": 590.861,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 2000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 78,
+              "p95": 275,
+              "p99": 3504,
+              "max": 38179,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 115,
+              "p50": 124,
+              "p95": 549,
+              "p99": 6716,
+              "max": 38270,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:41.765Z",
+            "load": [
+              130.5654296875,
+              102.51318359375,
+              98.71142578125
+            ],
+            "total": [
+              21467967070,
+              27437807340
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:43.833Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437836330
+            ]
+          },
+          "cpuMs": 905.194,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 133,
+              "p50": 139,
+              "p95": 571,
+              "p99": 7570,
+              "max": 77853,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 203,
+              "p50": 211,
+              "p95": 1099,
+              "p99": 12855,
+              "max": 77941,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "d8fefda8f10aa5b106cec7f99aff33e724766c7c59ad3232bbc9b4e17916ae4e"
+    },
+    {
+      "round": 4,
+      "input": "a5d0e84dd2e4e13da51333f8d53f095009f185ce6c3c5c205f9961ee5ee9acaf",
+      "file": "pair-4.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:43.866Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437836830
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:45.816Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437864110
+            ]
+          },
+          "cpuMs": 881.622,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 133,
+              "p50": 138,
+              "p95": 427,
+              "p99": 5446,
+              "max": 31929,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 203,
+              "p50": 210,
+              "p95": 876,
+              "p99": 10491,
+              "max": 59017,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:45.818Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437864140
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:47.141Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437882690
+            ]
+          },
+          "cpuMs": 622.444,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 78,
+              "p95": 277,
+              "p99": 3467,
+              "max": 40902,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 113,
+              "p50": 125,
+              "p95": 526,
+              "p99": 7088,
+              "max": 41082,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "8830411b417438373622349530b929a3babb840c4120c8a54af2c89fe64e8639"
+    },
+    {
+      "round": 5,
+      "input": "4fe589fe88e1489462412953280bf974df420a95ae11ae88ca71e02587c06456",
+      "file": "pair-5.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:47.174Z",
+            "load": [
+              136.68603515625,
+              104.24755859375,
+              99.345703125
+            ],
+            "total": [
+              21467967070,
+              27437883120
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:48.442Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437900900
+            ]
+          },
+          "cpuMs": 613.089,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 70,
+              "p50": 78,
+              "p95": 241,
+              "p99": 3344,
+              "max": 75442,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 114,
+              "p50": 125,
+              "p95": 430,
+              "p99": 6568,
+              "max": 75507,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:48.443Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437900930
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:50.480Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437929410
+            ]
+          },
+          "cpuMs": 925.846,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 999,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 139,
+              "p95": 636,
+              "p99": 7329,
+              "max": 38700,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 203,
+              "p50": 212,
+              "p95": 1371,
+              "p99": 12997,
+              "max": 61176,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "4796e77a94959ffaa6223a2cf925e98c09a7aa4f3ed0bdf75a4aee1e6d544845"
+    },
+    {
+      "round": 6,
+      "input": "42df3981a4463da410a25f7fdc4978c5119b9fe31d3dbe291cbf07db50f2531a",
+      "file": "pair-6.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:50.512Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437929880
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:52.556Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437958470
+            ]
+          },
+          "cpuMs": 884.527,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 131,
+              "p50": 137,
+              "p95": 459,
+              "p99": 7207,
+              "max": 72129,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 202,
+              "p50": 209,
+              "p95": 808,
+              "p99": 10973,
+              "max": 72215,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:52.556Z",
+            "load": [
+              142.716796875,
+              106.0361328125,
+              100.00537109375
+            ],
+            "total": [
+              21467967070,
+              27437958480
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:53.986Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27437978500
+            ]
+          },
+          "cpuMs": 593.374,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 72,
+              "p50": 79,
+              "p95": 266,
+              "p99": 4524,
+              "max": 54481,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 115,
+              "p50": 125,
+              "p95": 575,
+              "p99": 12305,
+              "max": 82842,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "2cc9caedb66f0284e416bd5b8a31180a8ef162fbeb91b0954795fa97d245ebe1"
+    },
+    {
+      "round": 7,
+      "input": "b8859dc242af861afb252c0f124fa29e7531d86832e95f915f33b5174d8c35ba",
+      "file": "pair-7.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:54.020Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27437978970
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:55.391Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27437998170
+            ]
+          },
+          "cpuMs": 636.461,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 79,
+              "p95": 286,
+              "p99": 3175,
+              "max": 34102,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 114,
+              "p50": 125,
+              "p95": 549,
+              "p99": 8311,
+              "max": 34181,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:55.392Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27437998180
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:56.974Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27438020320
+            ]
+          },
+          "cpuMs": 973.19,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 131,
+              "p50": 142,
+              "p95": 611,
+              "p99": 3113,
+              "max": 22394,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 201,
+              "p50": 216,
+              "p95": 998,
+              "p99": 4525,
+              "max": 38953,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "3961ace4ac642a481cf02113c3b9f0fc472c532f7b94e8ca0382f5f4a709a784"
+    },
+    {
+      "round": 8,
+      "input": "fc9d862669ac41a4e77106d534fb12b0ff6bd5f020f6a055c6ea10a417b8c6a1",
+      "file": "pair-8.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:20:57.015Z",
+            "load": [
+              151.3876953125,
+              108.4423828125,
+              100.8896484375
+            ],
+            "total": [
+              21467967070,
+              27438020910
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:58.592Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438043020
+            ]
+          },
+          "cpuMs": 958.37,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 2000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 142,
+              "p95": 631,
+              "p99": 5378,
+              "max": 28241,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 202,
+              "p50": 216,
+              "p95": 1071,
+              "p99": 8058,
+              "max": 63584,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:58.594Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438043030
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:20:59.861Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438060740
+            ]
+          },
+          "cpuMs": 588.893,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 78,
+              "p95": 274,
+              "p99": 3042,
+              "max": 53269,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 115,
+              "p50": 124,
+              "p95": 532,
+              "p99": 10012,
+              "max": 57162,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "8f0da95511cbf2888df7b18faf14f031c0b8fdff59f8107dae474a8ad5a62d6f"
+    },
+    {
+      "round": 9,
+      "input": "955fc594c212859f73d14c62f3863834b1d5c03c727044c020f13ab2d1e7793a",
+      "file": "pair-9.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:20:59.893Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438061220
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:01.210Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438079660
+            ]
+          },
+          "cpuMs": 613.637,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 78,
+              "p95": 266,
+              "p99": 4460,
+              "max": 24420,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 113,
+              "p50": 124,
+              "p95": 467,
+              "p99": 8305,
+              "max": 44570,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:21:01.212Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438079670
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:03.003Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438104730
+            ]
+          },
+          "cpuMs": 855.224,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 999,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 131,
+              "p50": 138,
+              "p95": 522,
+              "p99": 8397,
+              "max": 42470,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 201,
+              "p50": 209,
+              "p95": 878,
+              "p99": 14841,
+              "max": 56481,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "89c0d3fbf0b39b05f7e1e8ab206fc2ff609ac9a24f5bef15361ae237bf51e7ce"
+    },
+    {
+      "round": 10,
+      "input": "6de13685e4f1b3217f2d16cb9812e43d547917dfc1e540ea559ce28a0559c089",
+      "file": "pair-10.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:21:03.032Z",
+            "load": [
+              148.5537109375,
+              108.5673828125,
+              100.97802734375
+            ],
+            "total": [
+              21467967070,
+              27438105140
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:05.188Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438135330
+            ]
+          },
+          "cpuMs": 908.26,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 999,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 130,
+              "p50": 138,
+              "p95": 612,
+              "p99": 9013,
+              "max": 62889,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 200,
+              "p50": 210,
+              "p95": 1479,
+              "p99": 13708,
+              "max": 70817,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:21:05.189Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438135330
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:06.472Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438153290
+            ]
+          },
+          "cpuMs": 617.329,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 79,
+              "p95": 304,
+              "p99": 4828,
+              "max": 27703,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 115,
+              "p50": 125,
+              "p95": 607,
+              "p99": 7676,
+              "max": 32568,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "293aa6ee69e127aa634de050cc779ee33010ca1ac5137bfd49771aa2295ffd41"
+    },
+    {
+      "round": 11,
+      "input": "e1b218e8d44e14fc9cdafe9f37f1a130940585f1223ded9aec41a0b2c7fde672",
+      "file": "pair-11.json.gz",
+      "blocks": [
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:21:06.532Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438154160
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:07.812Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438172040
+            ]
+          },
+          "cpuMs": 602.771,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 999,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 71,
+              "p50": 79,
+              "p95": 281,
+              "p99": 4204,
+              "max": 42129,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 115,
+              "p50": 126,
+              "p95": 579,
+              "p99": 9474,
+              "max": 42198,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        },
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:21:07.813Z",
+            "load": [
+              152.75341796875,
+              110.1015625,
+              101.56396484375
+            ],
+            "total": [
+              21467967070,
+              27438172060
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:21:10.128Z",
+            "load": [
+              156.53662109375,
+              111.59375,
+              102.140625
+            ],
+            "total": [
+              21467967070,
+              27438204480
+            ]
+          },
+          "cpuMs": 964.083,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 2000,
+              "min": 132,
+              "p50": 140,
+              "p95": 964,
+              "p99": 12757,
+              "max": 39641,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "dispatch": {
+              "n": 2000,
+              "min": 202,
+              "p50": 213,
+              "p95": 2045,
+              "p99": 15479,
+              "max": 39724,
+              "weakP95": false,
+              "weakP99": false
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "6f5514c31ecb3bc8e972f2498328d05aa9131ff08010f0403f74fff0fdac330f"
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T04:21:10.133Z"
+}

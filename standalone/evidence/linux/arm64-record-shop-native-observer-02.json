@@ -1,0 +1,129 @@
+{
+  "started": "2026-12-23T23:37:02.266Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "workers": 8,
+  "observe": true,
+  "quick": false,
+  "binarySha256": "d7713d64f1e5e1dc325a8ce3ff5e4fcafca40f80cb16ca9073d8f1d8d09cb1fb",
+  "bytes": 4757789,
+  "driverSha256": "a1356ef4daba1a9bf478b974adccb57538052fe09463cb8f8347ed30b633890a",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "observer": "linux-arm64",
+  "observerSha256": "0e69fa123b3d9732645ce1ac8c89819d100f83cdc9e52a80565d9ad8e7d8cf28",
+  "container": {
+    "image": "sha256:d31a2214892404fbc65c160728a2934a38d0ce504bb0ce88c5704b74c755e505",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/strace",
+    "args": [
+      "-f",
+      "-qq",
+      "-o",
+      "/data/syscalls",
+      "-e",
+      "trace=%process,%file,socket,bind,listen,accept,accept4,connect,mmap",
+      "--",
+      "/bin/renamed-app",
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1",
+      "strace"
+    ]
+  },
+  "freshRequest": true,
+  "traceProcesses": [
+    "71741               71718               strace",
+    "71756               71741               renamed-app"
+  ],
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "new",
+    "new/catalog.sqlite",
+    "new/catalog.sqlite-shm",
+    "new/catalog.sqlite-wal",
+    "syscalls"
+  ],
+  "trace": {
+    "exec": [
+      "9     execve(\"/bin/renamed-app\", [\"/bin/renamed-app\", \"--host\", \"0.0.0.0\"], 0xffffe7859038 /* 8 vars */) = 0"
+    ],
+    "clones": [
+      "9     clone(child_stack=0xffff8f1fe7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[10], tls=0xffff8f1ff660, child_tidptr=0xffff8f1feff0) = 10",
+      "9     clone(child_stack=0xffff8e9ee7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[11], tls=0xffff8e9ef660, child_tidptr=0xffff8e9eeff0) = 11",
+      "9     clone(child_stack=0xffff8e1de7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[12], tls=0xffff8e1df660, child_tidptr=0xffff8e1deff0) = 12",
+      "9     clone(child_stack=0xffff8d9ce7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[13], tls=0xffff8d9cf660, child_tidptr=0xffff8d9ceff0) = 13",
+      "9     clone(child_stack=0xffff8d1be7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[14], tls=0xffff8d1bf660, child_tidptr=0xffff8d1beff0) = 14",
+      "9     clone(child_stack=0xffff8c9ae7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[15], tls=0xffff8c9af660, child_tidptr=0xffff8c9aeff0) = 15",
+      "9     clone(child_stack=0xffff77ffe7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[16], tls=0xffff77fff660, child_tidptr=0xffff77ffeff0) = 16",
+      "9     clone(child_stack=0xffff777ee7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[17], tls=0xffff777ef660, child_tidptr=0xffff777eeff0) = 17"
+    ],
+    "paths": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/dev/urandom",
+      "/etc/ld.so.cache",
+      "/lib/aarch64-linux-gnu/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/tls/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/libm.so.6",
+      "/proc/self/exe",
+      "/proc/sys/vm/overcommit_memory"
+    ],
+    "writes": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal"
+    ],
+    "denied": [
+      "10    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)",
+      "11    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)",
+      "11    mkdirat(AT_FDCWD, \"/data/new\", 0700) = -1 EEXIST (File exists)",
+      "12    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)",
+      "12    mkdirat(AT_FDCWD, \"/data/new\", 0700) = -1 EEXIST (File exists)",
+      "13    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)",
+      "13    mkdirat(AT_FDCWD, \"/data/new\", 0700) = -1 EEXIST (File exists)",
+      "14    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)",
+      "14    mkdirat(AT_FDCWD, \"/data/new\", 0700) = -1 EEXIST (File exists)"
+    ],
+    "binds": [
+      "9     bind(4, {sa_family=AF_INET, sin_port=htons(8080), sin_addr=inet_addr(\"0.0.0.0\")}, 16) = 0"
+    ],
+    "connections": [],
+    "sha256": "6bbc38cfb42001ad2040e5941ac0a59f2ae8192aa9d3090936b7726f83994545"
+  },
+  "finished": "2026-12-23T23:37:04.102Z"
+}

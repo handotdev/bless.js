@@ -1,0 +1,185 @@
+{
+  "started": "2026-12-24T00:50:51.018Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "record-shop",
+  "workers": 8,
+  "observe": false,
+  "quick": true,
+  "binarySha256": "5ab0aaccc6275ce7ac187ad689903e4861fc0b660a70c4b7bc0681af4ab53483",
+  "bytes": 4978739,
+  "driverSha256": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:e6a1aa0bc469a74f2a742a9d567e2e895fe0a834d65b9fa1ef7dc4c44047b077",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "freshRequest": true,
+  "processes": [
+    "54025               53988               renamed-app         /run/rosetta/rosetta /bin/renamed-app /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/run/rosetta/rosetta",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "49668 kB",
+      "Threads": "9",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/bin/renamed-app",
+      "/bin/renamed-app",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/dev/null",
+      "/data/metrics.jsonl",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/run/rosetta/rosetta",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[11019893]",
+      "pipe:[11019894]",
+      "pipe:[11025806]",
+      "pipe:[11025806]",
+      "pipe:[11025807]",
+      "pipe:[11025807]",
+      "pipe:[11025808]",
+      "pipe:[11025808]",
+      "pipe:[11025809]",
+      "pipe:[11025809]",
+      "pipe:[11025810]",
+      "pipe:[11025810]",
+      "pipe:[11025811]",
+      "pipe:[11025811]",
+      "pipe:[11025812]",
+      "pipe:[11025812]",
+      "pipe:[11025813]",
+      "pipe:[11025813]",
+      "pipe:[11025814]",
+      "pipe:[11025814]",
+      "socket:[11019962]",
+      "socket:[11025805]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/data/new/catalog.sqlite-shm",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/lib/x86_64-linux-gnu/libz.so.1",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/run/rosetta/rosetta"
+    ],
+    "tcp": [
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11025805"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11020989"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:C5B2",
+        "state": "01",
+        "inode": "11019962"
+      },
+      {
+        "local": "0100007F:C5B2",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "11020992"
+      }
+    ]
+  },
+  "soak": "smoke-portable-x64-mixed.soak.json",
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restartContainer": {
+    "image": "sha256:e6a1aa0bc469a74f2a742a9d567e2e895fe0a834d65b9fa1ef7dc4c44047b077",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "restartExit": {
+    "code": 0,
+    "oom": false
+  },
+  "restartFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite",
+    "new/catalog.sqlite-shm",
+    "new/catalog.sqlite-wal"
+  ],
+  "restart": true,
+  "finished": "2026-12-24T00:51:16.179Z"
+}

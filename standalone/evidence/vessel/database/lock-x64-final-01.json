@@ -1,0 +1,111 @@
+{
+  "tag": "lock-x64-final-01",
+  "target": "linux-x64",
+  "started": "2026-12-24T10:16:20.695Z",
+  "executable": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+  "driver": "30d25e30e7f41188c25fc43c02882f12e69a298b0198de59d2827990b05fd979",
+  "client": "f963ffaf9aa3b31dac789e9fc0a42937cd1bc6db26ebe7bfa25e237d39b8228c",
+  "service": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--init",
+    "--pull=never",
+    "--network",
+    "none",
+    "--user",
+    "65532:65532",
+    "--platform",
+    "linux/amd64",
+    "--security-opt",
+    "no-new-privileges",
+    "--cap-drop=ALL",
+    "--pids-limit",
+    "128",
+    "--memory",
+    "768m",
+    "--mount",
+    "type=bind,src=<input>,dst=/app,readonly",
+    "--workdir",
+    "/app",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "client.mjs",
+    "./shop"
+  ],
+  "result": {
+    "target": "linux-x64",
+    "sha256": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+    "node": "v22.18.0",
+    "cases": [
+      {
+        "workers": 1,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 23.300000000000068,
+            "heldMs": 227.60000000000002,
+            "totalMs": 286.60000000000014
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 12.299999999999955,
+            "timeoutMs": 1592.9,
+            "rejected": 500,
+            "heldMs": 1594.3000000000002,
+            "totalMs": 1594.3000000000002
+          }
+        ],
+        "probes": [],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      },
+      {
+        "workers": 8,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 3.399999999999636,
+            "heldMs": 202.79999999999927,
+            "totalMs": 254.5
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 5.800000000000182,
+            "timeoutMs": 1597.6000000000004,
+            "rejected": 500,
+            "heldMs": 1598.6000000000004,
+            "totalMs": 1598.6999999999998
+          }
+        ],
+        "probes": [],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      }
+    ],
+    "passed": true
+  },
+  "passed": true,
+  "ended": "2026-12-24T10:16:29.618Z"
+}

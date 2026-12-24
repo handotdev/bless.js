@@ -1,0 +1,117 @@
+{
+  "tag": "landing-final-01",
+  "app": "landing",
+  "started": "2026-12-24T13:15:51.606Z",
+  "source": {
+    "standalone/vessel/container.mjs": "23de92b65c02575350837c0b3349043cc4957378ef7c944cc88e28b9cc21aad3",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/evidence/vessel/releases/candidate-02/release.json": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb",
+    "standalone/evidence/vessel/releases/candidate-02/abi.json": "ca4d0385990f2e4685f5c13044879237761ade8f06c4e4060bf46df1710878b4",
+    "standalone/artifacts/vessel/packages/manifest.json": "70b57c0ef0f5051af25d11daf139e54edfbe3420adcf6bd11d5a32e1fd7e8015",
+    "standalone/vessel/container/Dockerfile": "fc2d2ca253c096a3327cb0af3618d6704ce8098f7d206b13e5204d466bb3ec35",
+    "standalone/vessel/container/.dockerignore": "da8d1353a9a33877f419c0c46d8a479ae4490d3d8df479b3b714565b044cec51",
+    "standalone/vessel/container/verify.mjs": "82f5a3259f3f1c5bc8e7f065826c8d4e352a851b9b47bc94242f9a9d2a6dd373",
+    "standalone/artifacts/vessel/linux-arm64/landing": "289283ca37b373a3aaf365252cf32543f67702652e7063a3ec5cfa4b39fceff8",
+    "standalone/artifacts/vessel/linux-x64/landing": "7a1edf9c42c1f7577a0dd8d2566f9268b27c02884b3b3da91782343ecf5d540f"
+  },
+  "client": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "restrictions": [
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--user",
+    "65532:65532"
+  ],
+  "targets": [
+    {
+      "platform": "linux/arm64",
+      "port": "8080",
+      "target": "linux-arm64",
+      "sha256": "289283ca37b373a3aaf365252cf32543f67702652e7063a3ec5cfa4b39fceff8",
+      "image": "sha256:25e529eeaa8c789e54e1ec96d7e5549d78332af1c55f665f27e54b343cd399a2",
+      "user": "65532:65532",
+      "entry": [
+        "/app",
+        "--host",
+        "0.0.0.0"
+      ],
+      "network": "none",
+      "readonly": true,
+      "names": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/aarch64-linux-gnu/libc.so.6",
+        "lib/aarch64-linux-gnu/libgcc_s.so.1",
+        "lib/aarch64-linux-gnu/libm.so.6",
+        "lib/aarch64-linux-gnu/libstdc++.so.6",
+        "lib/aarch64-linux-gnu/libz.so.1",
+        "lib/ld-linux-aarch64.so.1"
+      ],
+      "libs": [
+        "ld-linux-aarch64.so.1",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libstdc++.so.6",
+        "libz.so.1"
+      ],
+      "result": {
+        "html": 2,
+        "bytes": 56629309,
+        "starter": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed"
+      },
+      "exit": 0
+    },
+    {
+      "platform": "linux/amd64",
+      "port": "8123",
+      "target": "linux-x64",
+      "sha256": "7a1edf9c42c1f7577a0dd8d2566f9268b27c02884b3b3da91782343ecf5d540f",
+      "image": "sha256:c002d6a75dc46f49b96bd0cb58c89207b10cb1c2e8a3b28f30b07346e8a60ec9",
+      "user": "65532:65532",
+      "entry": [
+        "/app",
+        "--host",
+        "0.0.0.0"
+      ],
+      "network": "none",
+      "readonly": true,
+      "names": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/x86_64-linux-gnu/libc.so.6",
+        "lib/x86_64-linux-gnu/libgcc_s.so.1",
+        "lib/x86_64-linux-gnu/libm.so.6",
+        "lib/x86_64-linux-gnu/libstdc++.so.6",
+        "lib/x86_64-linux-gnu/libz.so.1",
+        "lib64/ld-linux-x86-64.so.2"
+      ],
+      "libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libstdc++.so.6",
+        "libz.so.1"
+      ],
+      "result": {
+        "html": 2,
+        "bytes": 56629309,
+        "starter": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed"
+      },
+      "exit": 0
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T13:16:03.768Z"
+}

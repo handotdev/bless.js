@@ -1,0 +1,120 @@
+{
+  "tag": "lock-observed-01",
+  "target": "linux-arm64",
+  "diagnostic": "db-observe-01",
+  "started": "2026-12-24T10:16:02.013Z",
+  "executable": "7e50a0e3a9f4c02b9b98c77bdc02e731cecce4a25e21edc914e306f918e61b14",
+  "driver": "30d25e30e7f41188c25fc43c02882f12e69a298b0198de59d2827990b05fd979",
+  "client": "f963ffaf9aa3b31dac789e9fc0a42937cd1bc6db26ebe7bfa25e237d39b8228c",
+  "service": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--init",
+    "--pull=never",
+    "--network",
+    "none",
+    "--user",
+    "65532:65532",
+    "--platform",
+    "linux/arm64",
+    "--security-opt",
+    "no-new-privileges",
+    "--cap-drop=ALL",
+    "--pids-limit",
+    "128",
+    "--memory",
+    "768m",
+    "--mount",
+    "type=bind,src=<input>,dst=/app,readonly",
+    "--workdir",
+    "/app",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "client.mjs",
+    "./shop"
+  ],
+  "result": {
+    "target": "linux-arm64",
+    "sha256": "7e50a0e3a9f4c02b9b98c77bdc02e731cecce4a25e21edc914e306f918e61b14",
+    "node": "v22.18.0",
+    "cases": [
+      {
+        "workers": 1,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 8,
+            "heldMs": 209.8,
+            "totalMs": 263.8
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 6,
+            "timeoutMs": 1583.4,
+            "rejected": 500,
+            "heldMs": 1584,
+            "totalMs": 1584
+          }
+        ],
+        "probes": [
+          "sql-probe op=exec status=0 extended=0 setup=0 before=1 after=1 transaction=0 bytes=49 elapsed=258.802",
+          "sql-probe op=exec status=5 extended=5 setup=0 before=1 after=1 transaction=0 bytes=49 elapsed=1581.724",
+          "sql-probe op=error status=5"
+        ],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      },
+      {
+        "workers": 8,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 2.299999999999727,
+            "heldMs": 200.5999999999999,
+            "totalMs": 209.9000000000001
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 4.900000000000091,
+            "timeoutMs": 1580.1,
+            "rejected": 500,
+            "heldMs": 1580.6,
+            "totalMs": 1580.6
+          }
+        ],
+        "probes": [
+          "sql-probe op=exec status=0 extended=0 setup=1 before=1 after=0 transaction=2 bytes=547 elapsed=204.053",
+          "sql-probe op=exec status=5 extended=5 setup=1 before=1 after=1 transaction=0 bytes=547 elapsed=1576.683",
+          "sql-probe op=error status=5"
+        ],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      }
+    ],
+    "passed": true
+  },
+  "passed": true,
+  "ended": "2026-12-24T10:16:06.630Z"
+}

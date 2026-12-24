@@ -1,0 +1,164 @@
+{
+  "started": "2026-12-24T10:14:42.841Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "workers": 1,
+  "observe": false,
+  "quick": true,
+  "binarySha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+  "bytes": 54245462,
+  "driverSha256": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:08bbcec4b4cb87a4bd4173362eaf42e86ade453cab0c738156d62f930860974f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "freshRequest": true,
+  "processes": [
+    "82243               82220               renamed-app         /bin/renamed-app --host 127.0.0.1"
+  ],
+  "live": {
+    "exe": "/bin/renamed-app",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "29120 kB",
+      "Threads": "5",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/dev/null",
+      "/data/metrics.jsonl",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[11993014]",
+      "pipe:[11993014]",
+      "pipe:[11993015]",
+      "pipe:[11993015]",
+      "pipe:[11998748]",
+      "pipe:[11998749]",
+      "socket:[11993013]",
+      "socket:[11998772]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "/lib/aarch64-linux-gnu/libstdc++.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/ld-linux-aarch64.so.1",
+      "/data/new/catalog.sqlite-shm"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11993013"
+      },
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "12007529"
+      },
+      {
+        "local": "0100007F:D0F6",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "12007530"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:D0F6",
+        "state": "01",
+        "inode": "11998772"
+      }
+    ]
+  },
+  "soak": "soak.soak.json",
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restartContainer": {
+    "image": "sha256:08bbcec4b4cb87a4bd4173362eaf42e86ade453cab0c738156d62f930860974f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1"
+    ]
+  },
+  "restartExit": {
+    "code": 0,
+    "oom": false
+  },
+  "restartFiles": [
+    "metrics.jsonl",
+    "new",
+    "new/catalog.sqlite"
+  ],
+  "restart": true,
+  "finished": "2026-12-24T10:45:17.605Z"
+}

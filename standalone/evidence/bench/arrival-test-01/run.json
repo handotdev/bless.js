@@ -1,0 +1,3203 @@
+{
+  "tag": "arrival-test-01",
+  "test": {
+    "mode": "test",
+    "arms": [
+      "vessel",
+      "next",
+      "start",
+      "node",
+      "router-node",
+      "blood",
+      "pages",
+      "router"
+    ],
+    "lanes": [
+      {
+        "id": "even",
+        "rate": 1000,
+        "batch": 1,
+        "arms": [
+          "vessel",
+          "next",
+          "start",
+          "node",
+          "router-node",
+          "blood",
+          "pages",
+          "router"
+        ]
+      },
+      {
+        "id": "burst",
+        "rate": 1000,
+        "batch": 20,
+        "arms": [
+          "vessel",
+          "next",
+          "start",
+          "node",
+          "router-node",
+          "blood",
+          "pages",
+          "router"
+        ]
+      },
+      {
+        "id": "busy",
+        "rate": 8000,
+        "batch": 1,
+        "arms": [
+          "vessel",
+          "node",
+          "blood",
+          "start"
+        ]
+      },
+      {
+        "id": "high",
+        "rate": 20000,
+        "batch": 1,
+        "arms": [
+          "vessel",
+          "node"
+        ]
+      }
+    ],
+    "rounds": 1,
+    "count": 400,
+    "warmup": 128,
+    "format": [
+      "id",
+      "due",
+      "sent",
+      "ttfb",
+      "total",
+      "status",
+      "bytes",
+      "reused",
+      "uuid",
+      "error",
+      "admitted"
+    ],
+    "capacity": 32,
+    "path": "/records/blue-hour",
+    "deadline": 15000
+  },
+  "started": "2026-12-24T11:14:05.018Z",
+  "source": {
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+    "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+    "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+    "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+    "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+    "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+    "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+    "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+    "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+    "standalone/frameworks/setup.mjs": "1ef988148f8040d2c95ac07aa5590e0da82608c88c7b820a49b3c698d1cd628a",
+    "standalone/frameworks/vessel.mjs": "d0da550c43925bb9fbec7a2e6c8c0fa8d5d416027eaa3a2875adcd84174249b3",
+    "standalone/frameworks/collect.mjs": "c23140843bcb402b43fa8b0aa43edbc8d6a88edc019f2114e378f484951e2fb6",
+    "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+    "standalone/frameworks/server.mjs": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "standalone/frameworks/projects.mjs": "62a969468bbc9b7c85e7e3762118271d1ecb6d7a61b9582e195cf5c3c85e6a49",
+    "standalone/frameworks/test-app.mjs": "17485a5a9ef9c51de302e194f4afe1fdad6f2ebd3eccc00bb82a39e6bd7fcf4f",
+    "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d",
+    "standalone/frameworks/arrival.mjs": "8de25d8f047865af7b94a3c5c6cd3ba583e43f19b7ae10392e27339a602461d5",
+    "standalone/frameworks/trials.mjs": "e97907c594c8527061ecd4e5e9bacdcf206be9c064b9a7b117e00edfe382325b",
+    "standalone/frameworks/clients.mjs": "14e345e1cec2f1531c70d2dcdd5b755d7e6f1dfead3cd6903eba2bd4f0729106",
+    "standalone/evidence/bench/vessel-production-01/run.json": "89f264038dfb92b76aa10fd52f190a66a83694af9ec667ba2f93084a68e6df90",
+    "standalone/evidence/bench/vessel-pages-01/run.json": "bf38be816c80fe7ffc1cb79d0dc0278c08f46abff6d3b5401587bdedfc38178d"
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    },
+    "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms"
+  },
+  "checks": [],
+  "browser": [],
+  "processes": [
+    {
+      "i": 0,
+      "id": "vessel",
+      "pid": 48666,
+      "port": 58945,
+      "argv": [
+        "./listening-room",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "58945"
+      ],
+      "roles": {
+        "main": 48666,
+        "listener": 48666
+      },
+      "ready": 272.17937500000016
+    },
+    {
+      "i": 0,
+      "id": "next",
+      "pid": 48698,
+      "port": 59191,
+      "argv": [
+        "node",
+        "node_modules/next/dist/bin/next",
+        "start",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "59191"
+      ],
+      "roles": {
+        "main": 48698,
+        "listener": 48698
+      },
+      "ready": 440.951
+    },
+    {
+      "i": 0,
+      "id": "start",
+      "pid": 48710,
+      "port": 59427,
+      "argv": [
+        "node",
+        ".output/server/index.mjs"
+      ],
+      "roles": {
+        "main": 48710,
+        "listener": 48710
+      },
+      "ready": 83.83599999999933
+    },
+    {
+      "i": 0,
+      "id": "node",
+      "pid": 48726,
+      "port": 59576,
+      "argv": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "start",
+        "--engine",
+        "node",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "59576"
+      ],
+      "roles": {
+        "main": 48726,
+        "listener": 48726
+      },
+      "ready": 173
+    },
+    {
+      "i": 0,
+      "id": "router-node",
+      "pid": 48769,
+      "port": 59779,
+      "argv": [
+        "node",
+        "router-node.mjs"
+      ],
+      "roles": {
+        "main": 48769,
+        "listener": 48769
+      },
+      "ready": 124.45204199999989
+    },
+    {
+      "i": 0,
+      "id": "blood",
+      "pid": 48808,
+      "port": 59900,
+      "argv": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "start",
+        "--engine",
+        "blood",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "59900"
+      ],
+      "roles": {
+        "listener": 48810,
+        "supervisor": 48808,
+        "renderer": 48809
+      },
+      "ready": 383.4084579999999
+    },
+    {
+      "i": 0,
+      "id": "pages",
+      "pid": 48832,
+      "port": 60150,
+      "argv": [
+        "node",
+        "node_modules/next/dist/bin/next",
+        "start",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "60150"
+      ],
+      "roles": {
+        "main": 48832,
+        "listener": 48832
+      },
+      "ready": 200.7554170000003
+    },
+    {
+      "i": 0,
+      "id": "router",
+      "pid": 48849,
+      "port": 60297,
+      "argv": [
+        "node",
+        "node_modules/@react-router/serve/bin.cjs",
+        "build/server/index.js"
+      ],
+      "roles": {
+        "main": 48849,
+        "listener": 48849
+      },
+      "ready": 157.06129200000032
+    }
+  ],
+  "power": [
+    {
+      "at": "2026-12-24T11:14:07.234Z",
+      "source": "AC Power"
+    }
+  ],
+  "http": [
+    {
+      "i": 0,
+      "id": "vessel",
+      "profile": "even",
+      "file": "samples/0-vessel-even.json.gz",
+      "sha": "9d34f0e963ecd4fbd87bed26c692055b1364a691a4d8e4629726ec85999255df",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00662,
+          "p95": 0.01396,
+          "p99": 0.06629,
+          "max": 0.30321,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00117,
+          "p50": 0.00871,
+          "p95": 0.01729,
+          "p99": 0.07292,
+          "max": 0.30942,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.08762,
+          "p50": 0.18541,
+          "p95": 0.32617,
+          "p99": 0.49066,
+          "max": 1.44337,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.11692,
+          "p50": 0.20729,
+          "p95": 0.33908,
+          "p99": 0.48621,
+          "max": 1.40933,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.12625,
+          "p50": 0.21605,
+          "p95": 0.37125,
+          "p99": 0.53204,
+          "max": 1.47891,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 1,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.17546,
+      "before": {
+        "processes": [
+          [
+            48666,
+            48.579542,
+            36454400,
+            42
+          ]
+        ],
+        "cpuMs": 48.57954,
+        "rssMiB": 34.76563,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            48666,
+            107.946583,
+            44646400,
+            42
+          ]
+        ],
+        "cpuMs": 107.94658,
+        "rssMiB": 42.57813,
+        "fds": 42
+      },
+      "start": {
+        "at": "2026-12-24T11:14:07.882Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572528580,
+          27784034080
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:08.288Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572531580,
+          27784039670
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 59.36704,
+        "cpuPercent": 14.87242,
+        "rssMiB": 42.57813,
+        "processes": 1
+      },
+      "busy": 46.33274,
+      "outstanding": 2,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "vessel",
+      "profile": "burst",
+      "file": "samples/0-vessel-burst.json.gz",
+      "sha": "d8c262aad9b7c18c87624e69d9add4ee5a470758dc5460d4a30a3d77911ddced",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00137,
+          "p50": 0.00467,
+          "p95": 0.01138,
+          "p99": 0.01233,
+          "max": 0.01233,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00854,
+          "p50": 0.15883,
+          "p95": 0.23117,
+          "p99": 0.30287,
+          "max": 0.33713,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.38508,
+          "p50": 0.91733,
+          "p95": 1.26554,
+          "p99": 1.35796,
+          "max": 1.50809,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.41221,
+          "p50": 0.76283,
+          "p95": 1.04229,
+          "p99": 1.13404,
+          "max": 1.17971,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.42075,
+          "p50": 0.92675,
+          "p95": 1.27346,
+          "p99": 1.36479,
+          "max": 1.51684,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 151,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 381.03204,
+      "before": {
+        "processes": [
+          [
+            48666,
+            121.735708,
+            46317568,
+            42
+          ]
+        ],
+        "cpuMs": 121.73571,
+        "rssMiB": 44.17188,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            48666,
+            148.572833,
+            46579712,
+            42
+          ]
+        ],
+        "cpuMs": 148.57283,
+        "rssMiB": 44.42188,
+        "fds": 42
+      },
+      "start": {
+        "at": "2026-12-24T11:14:08.297Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572531630,
+          27784039810
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:08.685Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572535360,
+          27784045180
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 26.83712,
+        "cpuPercent": 7.04327,
+        "rssMiB": 44.42188,
+        "processes": 1
+      },
+      "busy": 30.54004,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "vessel",
+      "profile": "busy",
+      "file": "samples/0-vessel-busy.json.gz",
+      "sha": "e57410cbf27bcfd5e0e2eeb0c7162ff011c26489c08976507a6570a94d97d9e3",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00846,
+          "p95": 0.027,
+          "p99": 0.04529,
+          "max": 0.06379,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00046,
+          "p50": 0.00904,
+          "p95": 0.02754,
+          "p99": 0.04646,
+          "max": 0.06488,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.06542,
+          "p50": 0.10046,
+          "p95": 0.15671,
+          "p99": 0.20913,
+          "max": 0.24775,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.07,
+          "p50": 0.10138,
+          "p95": 0.13925,
+          "p99": 0.21383,
+          "max": 0.25179,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.07313,
+          "p50": 0.10875,
+          "p95": 0.16713,
+          "p99": 0.22158,
+          "max": 0.27037,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 49.97996,
+      "before": {
+        "processes": [
+          [
+            48666,
+            154.219333,
+            46579712,
+            42
+          ]
+        ],
+        "cpuMs": 154.21933,
+        "rssMiB": 44.42188,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            48666,
+            174.153625,
+            46628864,
+            42
+          ]
+        ],
+        "cpuMs": 174.15363,
+        "rssMiB": 44.46875,
+        "fds": 42
+      },
+      "start": {
+        "at": "2026-12-24T11:14:08.694Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572535440,
+          27784045340
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:08.750Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572535940,
+          27784046050
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 19.9343,
+        "cpuPercent": 39.88459,
+        "rssMiB": 44.46875,
+        "processes": 1
+      },
+      "busy": 29.57746,
+      "outstanding": 2,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "vessel",
+      "profile": "high",
+      "file": "samples/0-vessel-high.json.gz",
+      "sha": "867f2b6c727a2e3d7811942bd617838cfe53fe793ab9e7354cc86989b6b5edb0",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.01371,
+          "p95": 0.06583,
+          "p99": 0.10821,
+          "max": 0.17,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00042,
+          "p50": 0.01467,
+          "p95": 0.07013,
+          "p99": 0.10917,
+          "max": 0.17092,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.06146,
+          "p50": 0.09529,
+          "p95": 0.238,
+          "p99": 0.30533,
+          "max": 0.32204,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.06533,
+          "p50": 0.08871,
+          "p95": 0.19229,
+          "p99": 0.23513,
+          "max": 0.29546,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.06992,
+          "p50": 0.10496,
+          "p95": 0.24779,
+          "p99": 0.31441,
+          "max": 0.33342,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 20.07075,
+      "before": {
+        "processes": [
+          [
+            48666,
+            179.961125,
+            46661632,
+            42
+          ]
+        ],
+        "cpuMs": 179.96113,
+        "rssMiB": 44.5,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            48666,
+            200.82775,
+            47120384,
+            42
+          ]
+        ],
+        "cpuMs": 200.82775,
+        "rssMiB": 44.9375,
+        "fds": 42
+      },
+      "start": {
+        "at": "2026-12-24T11:14:08.758Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572536030,
+          27784046210
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:08.783Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572536230,
+          27784046590
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 20.86662,
+        "cpuPercent": 103.96532,
+        "rssMiB": 44.9375,
+        "processes": 1
+      },
+      "busy": 47.36842,
+      "outstanding": 6,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "next",
+      "profile": "even",
+      "file": "samples/0-next-even.json.gz",
+      "sha": "d10c367d5184ba224999411d83a3e7da138429af9d6908e14ab5ea42c21d4005",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.00808,
+          "p95": 0.03746,
+          "p99": 0.07558,
+          "max": 0.11608,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00075,
+          "p50": 0.00992,
+          "p95": 0.03858,
+          "p99": 0.07775,
+          "max": 0.123,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.68855,
+          "p50": 1.14908,
+          "p95": 6.02433,
+          "p99": 8.68921,
+          "max": 9.59601,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.71033,
+          "p50": 1.17767,
+          "p95": 6.03408,
+          "p99": 8.69008,
+          "max": 9.6405,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.71921,
+          "p50": 1.18688,
+          "p95": 6.03987,
+          "p99": 8.70762,
+          "max": 9.64363,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 272,
+        "over5": 34,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 401.86708,
+      "before": {
+        "processes": [
+          [
+            48698,
+            583.230333,
+            184008704,
+            47
+          ]
+        ],
+        "cpuMs": 583.23033,
+        "rssMiB": 175.48438,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48698,
+            1143.715,
+            308117504,
+            47
+          ]
+        ],
+        "cpuMs": 1143.715,
+        "rssMiB": 293.84375,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:09.631Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572543840,
+          27784058370
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:10.040Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572547290,
+          27784064020
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 560.48467,
+        "cpuPercent": 139.47016,
+        "rssMiB": 293.84375,
+        "processes": 1
+      },
+      "busy": 38.93805,
+      "outstanding": 10,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "next",
+      "profile": "burst",
+      "file": "samples/0-next-burst.json.gz",
+      "sha": "1782154347ad3d1b88c6c83cc0d1807bf15400797aa7763d5658d51889f7f76a",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00033,
+          "p50": 0.00704,
+          "p95": 0.01242,
+          "p99": 0.31225,
+          "max": 0.31225,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00425,
+          "p50": 0.10317,
+          "p95": 0.20783,
+          "p99": 0.46129,
+          "max": 0.47875,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 7.54045,
+          "p50": 10.25062,
+          "p95": 11.73083,
+          "p99": 11.91541,
+          "max": 12.0375,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 7.56842,
+          "p50": 10.14329,
+          "p95": 11.57246,
+          "p99": 11.756,
+          "max": 11.87671,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 7.58575,
+          "p50": 10.26246,
+          "p95": 11.73758,
+          "p99": 11.93033,
+          "max": 12.05925,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 400,
+        "over5": 400,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 388.84171,
+      "before": {
+        "processes": [
+          [
+            48698,
+            1267.517042,
+            333611008,
+            47
+          ]
+        ],
+        "cpuMs": 1267.51704,
+        "rssMiB": 318.15625,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48698,
+            1550.433333,
+            382763008,
+            47
+          ]
+        ],
+        "cpuMs": 1550.43333,
+        "rssMiB": 365.03125,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:10.118Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572548000,
+          27784065120
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:10.513Z",
+        "load": [
+          4.5517578125,
+          5.13134765625,
+          5.14501953125
+        ],
+        "totals": [
+          21572552130,
+          27784070600
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 282.91629,
+        "cpuPercent": 72.75873,
+        "rssMiB": 365.03125,
+        "processes": 1
+      },
+      "busy": 24.63504,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "start",
+      "profile": "even",
+      "file": "samples/0-start-even.json.gz",
+      "sha": "584af16861f7d2e01d5e06e53b7ad3d86868da013ad247c0968181d0e22b2db5",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00008,
+          "p50": 0.00604,
+          "p95": 0.01296,
+          "p99": 0.01446,
+          "max": 0.28792,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00063,
+          "p50": 0.00679,
+          "p95": 0.0135,
+          "p99": 0.01592,
+          "max": 0.28863,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.17813,
+          "p50": 0.25758,
+          "p95": 0.388,
+          "p99": 0.58804,
+          "max": 0.89092,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.17729,
+          "p50": 0.26104,
+          "p95": 0.40387,
+          "p99": 0.61758,
+          "max": 0.89462,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.18683,
+          "p50": 0.26775,
+          "p95": 0.41234,
+          "p99": 0.62154,
+          "max": 0.90029,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.33604,
+      "before": {
+        "processes": [
+          [
+            48710,
+            162.0405,
+            103661568,
+            45
+          ]
+        ],
+        "cpuMs": 162.0405,
+        "rssMiB": 98.85938,
+        "fds": 45
+      },
+      "after": {
+        "processes": [
+          [
+            48710,
+            350.450583,
+            165527552,
+            45
+          ]
+        ],
+        "cpuMs": 350.45058,
+        "rssMiB": 157.85938,
+        "fds": 45
+      },
+      "start": {
+        "at": "2026-12-24T11:14:10.773Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572554810,
+          27784074220
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:11.178Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572559150,
+          27784079840
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 188.41008,
+        "cpuPercent": 47.18084,
+        "rssMiB": 157.85938,
+        "processes": 1
+      },
+      "busy": 22.7758,
+      "outstanding": 1,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "start",
+      "profile": "burst",
+      "file": "samples/0-start-burst.json.gz",
+      "sha": "6bbab03eeb1f06d12280f2f38c2b0f65d2c9ef06de15719a5119bd66c49136fe",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00058,
+          "p50": 0.00858,
+          "p95": 0.01142,
+          "p99": 0.01233,
+          "max": 0.01233,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00783,
+          "p50": 0.08754,
+          "p95": 0.12383,
+          "p99": 0.13225,
+          "max": 0.13808,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.32929,
+          "p50": 1.49492,
+          "p95": 2.39046,
+          "p99": 2.64458,
+          "max": 2.84246,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.32342,
+          "p50": 1.41104,
+          "p95": 2.29142,
+          "p99": 2.52675,
+          "max": 2.71875,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.33592,
+          "p50": 1.49892,
+          "p95": 2.39671,
+          "p99": 2.64958,
+          "max": 2.84708,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 316,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 382.85975,
+      "before": {
+        "processes": [
+          [
+            48710,
+            379.077208,
+            171393024,
+            45
+          ]
+        ],
+        "cpuMs": 379.07721,
+        "rssMiB": 163.45313,
+        "fds": 45
+      },
+      "after": {
+        "processes": [
+          [
+            48710,
+            443.715,
+            180305920,
+            45
+          ]
+        ],
+        "cpuMs": 443.715,
+        "rssMiB": 171.95313,
+        "fds": 45
+      },
+      "start": {
+        "at": "2026-12-24T11:14:11.197Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572559320,
+          27784080130
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:11.586Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572563760,
+          27784085500
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 64.63779,
+        "cpuPercent": 16.88289,
+        "rssMiB": 171.95313,
+        "processes": 1
+      },
+      "busy": 17.31844,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "start",
+      "profile": "busy",
+      "file": "samples/0-start-busy.json.gz",
+      "sha": "a1c2a96c1b3236e4d793d5213bedd873c88a095e9fa1d3611daa7f37b91bb96f",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00008,
+          "p50": 0.00821,
+          "p95": 0.03271,
+          "p99": 0.09763,
+          "max": 0.27275,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00038,
+          "p50": 0.00879,
+          "p95": 0.03663,
+          "p99": 0.09838,
+          "max": 0.27463,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.09687,
+          "p50": 0.20783,
+          "p95": 2.21346,
+          "p99": 3.41812,
+          "max": 3.80584,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.09971,
+          "p50": 0.20171,
+          "p95": 2.19204,
+          "p99": 3.40983,
+          "max": 3.79983,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.101,
+          "p50": 0.21325,
+          "p95": 2.21992,
+          "p99": 3.42212,
+          "max": 3.81229,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 70,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 50.93325,
+      "before": {
+        "processes": [
+          [
+            48710,
+            460.476875,
+            192430080,
+            45
+          ]
+        ],
+        "cpuMs": 460.47688,
+        "rssMiB": 183.51563,
+        "fds": 45
+      },
+      "after": {
+        "processes": [
+          [
+            48710,
+            529.894292,
+            208584704,
+            45
+          ]
+        ],
+        "cpuMs": 529.89429,
+        "rssMiB": 198.92188,
+        "fds": 45
+      },
+      "start": {
+        "at": "2026-12-24T11:14:11.604Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572563910,
+          27784085730
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:11.661Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572564460,
+          27784086530
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 69.41741,
+        "cpuPercent": 136.29095,
+        "rssMiB": 198.92188,
+        "processes": 1
+      },
+      "busy": 31.25,
+      "outstanding": 23,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "node",
+      "profile": "even",
+      "file": "samples/0-node-even.json.gz",
+      "sha": "e4610f05606ad8c8e60da2d383945adb01261e9244097bcdf37442205ae0c1f1",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.00592,
+          "p95": 0.01196,
+          "p99": 0.01467,
+          "max": 0.01983,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00092,
+          "p50": 0.00688,
+          "p95": 0.01354,
+          "p99": 0.01654,
+          "max": 0.02179,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.116,
+          "p50": 0.19908,
+          "p95": 0.33212,
+          "p99": 0.40512,
+          "max": 0.61517,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.12054,
+          "p50": 0.20354,
+          "p95": 0.34496,
+          "p99": 0.41375,
+          "max": 0.62621,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.12441,
+          "p50": 0.20975,
+          "p95": 0.35621,
+          "p99": 0.42783,
+          "max": 0.63142,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.24308,
+      "before": {
+        "processes": [
+          [
+            48726,
+            200.741125,
+            89735168,
+            47
+          ]
+        ],
+        "cpuMs": 200.74113,
+        "rssMiB": 85.57813,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48726,
+            300.883667,
+            107888640,
+            47
+          ]
+        ],
+        "cpuMs": 300.88367,
+        "rssMiB": 102.89063,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:11.962Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572566850,
+          27784090710
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:12.367Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572570490,
+          27784096340
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 100.14254,
+        "cpuPercent": 25.0831,
+        "rssMiB": 102.89063,
+        "processes": 1
+      },
+      "busy": 35.34636,
+      "outstanding": 1,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "node",
+      "profile": "burst",
+      "file": "samples/0-node-burst.json.gz",
+      "sha": "bf832ceeb1da404e7826e011d61ce404d67e9a9bb577252996f8e3c15bf0b2fd",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.001,
+          "p50": 0.00408,
+          "p95": 0.01017,
+          "p99": 1.09746,
+          "max": 1.09746,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00888,
+          "p50": 0.09329,
+          "p95": 0.15242,
+          "p99": 1.36608,
+          "max": 1.378,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.42975,
+          "p50": 1.08808,
+          "p95": 1.87267,
+          "p99": 2.4977,
+          "max": 2.66083,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.44717,
+          "p50": 0.9765,
+          "p95": 1.495,
+          "p99": 1.69342,
+          "max": 1.79662,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.45605,
+          "p50": 1.09438,
+          "p95": 1.87842,
+          "p99": 2.50495,
+          "max": 2.66762,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 239,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 381.84713,
+      "before": {
+        "processes": [
+          [
+            48726,
+            319.671917,
+            109281280,
+            47
+          ]
+        ],
+        "cpuMs": 319.67192,
+        "rssMiB": 104.21875,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48726,
+            361.177458,
+            109985792,
+            47
+          ]
+        ],
+        "cpuMs": 361.17746,
+        "rssMiB": 104.89063,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:12.384Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572570590,
+          27784096570
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:12.772Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572573790,
+          27784101940
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 41.50554,
+        "cpuPercent": 10.86967,
+        "rssMiB": 104.89063,
+        "processes": 1
+      },
+      "busy": 40.40968,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "node",
+      "profile": "busy",
+      "file": "samples/0-node-busy.json.gz",
+      "sha": "df7acfb688198bca16dac12bd9c6d38cc38d2d55942939fa0a74924489267d53",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00708,
+          "p95": 0.02554,
+          "p99": 0.05138,
+          "max": 0.16663,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00042,
+          "p50": 0.00746,
+          "p95": 0.02658,
+          "p99": 0.05183,
+          "max": 0.1675,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.05363,
+          "p50": 0.09933,
+          "p95": 0.21705,
+          "p99": 0.43171,
+          "max": 0.50692,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.05654,
+          "p50": 0.09771,
+          "p95": 0.21625,
+          "p99": 0.42208,
+          "max": 0.50475,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.05829,
+          "p50": 0.10517,
+          "p95": 0.22721,
+          "p99": 0.43679,
+          "max": 0.51271,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 50.01475,
+      "before": {
+        "processes": [
+          [
+            48726,
+            369.65725,
+            110149632,
+            47
+          ]
+        ],
+        "cpuMs": 369.65725,
+        "rssMiB": 105.04688,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48726,
+            400.434958,
+            110837760,
+            47
+          ]
+        ],
+        "cpuMs": 400.43496,
+        "rssMiB": 105.70313,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:12.783Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572573850,
+          27784102100
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:12.838Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572574310,
+          27784102810
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 30.77771,
+        "cpuPercent": 61.53727,
+        "rssMiB": 105.70313,
+        "processes": 1
+      },
+      "busy": 35.21127,
+      "outstanding": 4,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "node",
+      "profile": "high",
+      "file": "samples/0-node-high.json.gz",
+      "sha": "b9f5bfae7ab0d546ccd27cb704d2fb7bbacbb0c90a548fab54af274579a3002c",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00971,
+          "p95": 0.03804,
+          "p99": 0.12225,
+          "max": 0.2595,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00037,
+          "p50": 0.01046,
+          "p95": 0.03921,
+          "p99": 0.13187,
+          "max": 0.26071,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.0593,
+          "p50": 0.23446,
+          "p95": 1.07779,
+          "p99": 1.40858,
+          "max": 1.74329,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.06033,
+          "p50": 0.226,
+          "p95": 1.07558,
+          "p99": 1.34754,
+          "max": 1.73821,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.06446,
+          "p50": 0.23896,
+          "p95": 1.08263,
+          "p99": 1.41387,
+          "max": 1.75033,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 31,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 20.39162,
+      "before": {
+        "processes": [
+          [
+            48726,
+            409.77825,
+            114589696,
+            47
+          ]
+        ],
+        "cpuMs": 409.77825,
+        "rssMiB": 109.28125,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48726,
+            441.865792,
+            119472128,
+            47
+          ]
+        ],
+        "cpuMs": 441.86579,
+        "rssMiB": 113.9375,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:12.848Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572574390,
+          27784103000
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:12.874Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572574530,
+          27784103350
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 32.08754,
+        "cpuPercent": 157.3565,
+        "rssMiB": 113.9375,
+        "processes": 1
+      },
+      "busy": 60,
+      "outstanding": 24,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "router-node",
+      "profile": "even",
+      "file": "samples/0-router-node-even.json.gz",
+      "sha": "a92fdbcf436de9f10031efcbc6d916d3421cc96df0f1f31eaaa279ad8bcdec62",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.00667,
+          "p95": 0.01238,
+          "p99": 0.01458,
+          "max": 0.01725,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00046,
+          "p50": 0.00767,
+          "p95": 0.01308,
+          "p99": 0.01692,
+          "max": 0.01908,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.31837,
+          "p50": 0.47496,
+          "p95": 0.71342,
+          "p99": 0.9845,
+          "max": 2.2755,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.32492,
+          "p50": 0.48058,
+          "p95": 0.724,
+          "p99": 0.98846,
+          "max": 2.28704,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.33596,
+          "p50": 0.48779,
+          "p95": 0.73558,
+          "p99": 0.99675,
+          "max": 2.29296,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 4,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.50925,
+      "before": {
+        "processes": [
+          [
+            48769,
+            250.876458,
+            134856704,
+            45
+          ]
+        ],
+        "cpuMs": 250.87646,
+        "rssMiB": 128.60938,
+        "fds": 45
+      },
+      "after": {
+        "processes": [
+          [
+            48769,
+            579.755042,
+            199262208,
+            45
+          ]
+        ],
+        "cpuMs": 579.75504,
+        "rssMiB": 190.03125,
+        "fds": 45
+      },
+      "start": {
+        "at": "2026-12-24T11:14:13.208Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572577130,
+          27784107990
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:13.613Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572581220,
+          27784113570
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 328.87858,
+        "cpuPercent": 82.32064,
+        "rssMiB": 190.03125,
+        "processes": 1
+      },
+      "busy": 26.70251,
+      "outstanding": 3,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "router-node",
+      "profile": "burst",
+      "file": "samples/0-router-node-burst.json.gz",
+      "sha": "ac845d1aa24361ee597f65f65910709795c7fb4f97c1fe5a52288c0938fddc03",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00046,
+          "p50": 0.00429,
+          "p95": 0.01154,
+          "p99": 0.06492,
+          "max": 0.06492,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00642,
+          "p50": 0.09896,
+          "p95": 0.20696,
+          "p99": 2.65175,
+          "max": 2.68512,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.59334,
+          "p50": 3.87291,
+          "p95": 7.56967,
+          "p99": 10.76471,
+          "max": 11.69654,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.59946,
+          "p50": 3.76729,
+          "p95": 6.97979,
+          "p99": 8.86008,
+          "max": 10.63883,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.60588,
+          "p50": 3.90158,
+          "p95": 7.59146,
+          "p99": 10.77954,
+          "max": 11.74037,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 383,
+        "over5": 129,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 385.93933,
+      "before": {
+        "processes": [
+          [
+            48769,
+            636.646667,
+            217513984,
+            45
+          ]
+        ],
+        "cpuMs": 636.64667,
+        "rssMiB": 207.4375,
+        "fds": 45
+      },
+      "after": {
+        "processes": [
+          [
+            48769,
+            841.676167,
+            239435776,
+            45
+          ]
+        ],
+        "cpuMs": 841.67617,
+        "rssMiB": 228.34375,
+        "fds": 45
+      },
+      "start": {
+        "at": "2026-12-24T11:14:13.656Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572581670,
+          27784114190
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:14.048Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572585000,
+          27784119640
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 205.0295,
+        "cpuPercent": 53.1248,
+        "rssMiB": 228.34375,
+        "processes": 1
+      },
+      "busy": 38.89908,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "blood",
+      "profile": "even",
+      "file": "samples/0-blood-even.json.gz",
+      "sha": "bc2364516a54cef7bd08f0faf46d50fe19a1ddafeb3257ab0740bf44e7b7e5f3",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00679,
+          "p95": 0.01283,
+          "p99": 0.01379,
+          "max": 0.01692,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00046,
+          "p50": 0.00746,
+          "p95": 0.01333,
+          "p99": 0.01433,
+          "max": 0.01787,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.09375,
+          "p50": 0.17612,
+          "p95": 0.23262,
+          "p99": 0.30067,
+          "max": 0.62704,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.09496,
+          "p50": 0.177,
+          "p95": 0.23304,
+          "p99": 0.30179,
+          "max": 0.63575,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.09983,
+          "p50": 0.18467,
+          "p95": 0.24208,
+          "p99": 0.31396,
+          "max": 0.64796,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.1245,
+      "before": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            12.283542,
+            4915200,
+            70
+          ],
+          [
+            48809,
+            92.613792,
+            88293376,
+            48
+          ]
+        ],
+        "cpuMs": 223.26533,
+        "rssMiB": 151.92188,
+        "fds": 134
+      },
+      "after": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            21.367917,
+            4915200,
+            70
+          ],
+          [
+            48809,
+            169.331125,
+            110772224,
+            48
+          ]
+        ],
+        "cpuMs": 309.06704,
+        "rssMiB": 173.35938,
+        "fds": 134
+      },
+      "start": {
+        "at": "2026-12-24T11:14:14.587Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572590680,
+          27784127140
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:14.992Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572595270,
+          27784132730
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 85.80171,
+        "cpuPercent": 21.49748,
+        "rssMiB": 173.35938,
+        "processes": 3
+      },
+      "busy": 17.88909,
+      "outstanding": 1,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "blood",
+      "profile": "burst",
+      "file": "samples/0-blood-burst.json.gz",
+      "sha": "aff0ce82e38d8ea8129ccb650516eea86a1e5e0667a3e7801ea3358ae68f9e47",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00012,
+          "p50": 0.00679,
+          "p95": 0.01208,
+          "p99": 0.01271,
+          "max": 0.01271,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00383,
+          "p50": 0.06175,
+          "p95": 0.10562,
+          "p99": 0.11758,
+          "max": 0.13042,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.30492,
+          "p50": 0.77767,
+          "p95": 1.20675,
+          "p99": 1.35112,
+          "max": 1.49491,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.30375,
+          "p50": 0.725,
+          "p95": 1.11988,
+          "p99": 1.28125,
+          "max": 1.40875,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.31342,
+          "p50": 0.785,
+          "p95": 1.21217,
+          "p99": 1.35729,
+          "max": 1.50437,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 99,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 381.17983,
+      "before": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            23.451125,
+            4915200,
+            70
+          ],
+          [
+            48809,
+            187.427208,
+            111656960,
+            48
+          ]
+        ],
+        "cpuMs": 329.24633,
+        "rssMiB": 174.20313,
+        "fds": 134
+      },
+      "after": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            29.714125,
+            4915200,
+            70
+          ],
+          [
+            48809,
+            219.703917,
+            113049600,
+            48
+          ]
+        ],
+        "cpuMs": 367.78604,
+        "rssMiB": 175.53125,
+        "fds": 134
+      },
+      "start": {
+        "at": "2026-12-24T11:14:15.002Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572595360,
+          27784132880
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:15.390Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572599860,
+          27784138230
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 38.53971,
+        "cpuPercent": 10.11064,
+        "rssMiB": 175.53125,
+        "processes": 3
+      },
+      "busy": 15.88785,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "blood",
+      "profile": "busy",
+      "file": "samples/0-blood-busy.json.gz",
+      "sha": "a49204ace0a04afaf8c953ca9be72be9e3e299fd2469986d45c038e8609e78a0",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.00687,
+          "p95": 0.01338,
+          "p99": 0.02933,
+          "max": 0.20746,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00033,
+          "p50": 0.00721,
+          "p95": 0.01388,
+          "p99": 0.02962,
+          "max": 0.20808,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.06075,
+          "p50": 0.08483,
+          "p95": 0.15096,
+          "p99": 0.32787,
+          "max": 0.55896,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.06304,
+          "p50": 0.08412,
+          "p95": 0.13758,
+          "p99": 0.32154,
+          "max": 0.54825,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.06558,
+          "p50": 0.09058,
+          "p95": 0.16096,
+          "p99": 0.33487,
+          "max": 0.56417,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 50.03338,
+      "before": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            32.196625,
+            4997120,
+            70
+          ],
+          [
+            48809,
+            227.638708,
+            113278976,
+            48
+          ]
+        ],
+        "cpuMs": 378.20333,
+        "rssMiB": 175.82813,
+        "fds": 134
+      },
+      "after": {
+        "processes": [
+          [
+            48808,
+            118.368,
+            66093056,
+            16
+          ],
+          [
+            48810,
+            37.694333,
+            4997120,
+            70
+          ],
+          [
+            48809,
+            266.896417,
+            114556928,
+            48
+          ]
+        ],
+        "cpuMs": 422.95875,
+        "rssMiB": 177.04688,
+        "fds": 134
+      },
+      "start": {
+        "at": "2026-12-24T11:14:15.399Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572599910,
+          27784138360
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:15.455Z",
+        "load": [
+          4.42724609375,
+          5.095703125,
+          5.13232421875
+        ],
+        "totals": [
+          21572600500,
+          27784139170
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 44.75542,
+        "cpuPercent": 89.45112,
+        "rssMiB": 177.04688,
+        "processes": 3
+      },
+      "busy": 27.16049,
+      "outstanding": 5,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "pages",
+      "profile": "even",
+      "file": "samples/0-pages-even.json.gz",
+      "sha": "f92090cb17b337b0710c006a44f824e6a52532b66233d3893d577b36e9105210",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0,
+          "p50": 0.00662,
+          "p95": 0.0125,
+          "p99": 0.01467,
+          "max": 0.03021,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.0005,
+          "p50": 0.00725,
+          "p95": 0.01308,
+          "p99": 0.01504,
+          "max": 0.03087,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.25721,
+          "p50": 0.34417,
+          "p95": 0.50892,
+          "p99": 0.59333,
+          "max": 0.74666,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.26646,
+          "p50": 0.34621,
+          "p95": 0.51754,
+          "p99": 0.60029,
+          "max": 0.74967,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.27088,
+          "p50": 0.35384,
+          "p95": 0.51925,
+          "p99": 0.60808,
+          "max": 0.75575,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 0,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.4035,
+      "before": {
+        "processes": [
+          [
+            48832,
+            351.749708,
+            148733952,
+            47
+          ]
+        ],
+        "cpuMs": 351.74971,
+        "rssMiB": 141.84375,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48832,
+            579.168375,
+            204013568,
+            47
+          ]
+        ],
+        "cpuMs": 579.16837,
+        "rssMiB": 194.5625,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:15.956Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572605780,
+          27784146130
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:16.361Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572610270,
+          27784151740
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 227.41866,
+        "cpuPercent": 56.93958,
+        "rssMiB": 194.5625,
+        "processes": 1
+      },
+      "busy": 19.96435,
+      "outstanding": 1,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "pages",
+      "profile": "burst",
+      "file": "samples/0-pages-burst.json.gz",
+      "sha": "4f61bb2def7512c3a9ffa67ace026f0d25e685593704ab38a6fd6f6c451e60e2",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00033,
+          "p50": 0.00604,
+          "p95": 0.01125,
+          "p99": 0.0125,
+          "max": 0.0125,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00717,
+          "p50": 0.08625,
+          "p95": 0.12454,
+          "p99": 0.13629,
+          "max": 0.14833,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.349,
+          "p50": 2.57441,
+          "p95": 4.62729,
+          "p99": 5.17204,
+          "max": 5.97466,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.34246,
+          "p50": 2.49437,
+          "p95": 4.52587,
+          "p99": 5.04183,
+          "max": 5.85962,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.354,
+          "p50": 2.5812,
+          "p95": 4.64021,
+          "p99": 5.17812,
+          "max": 5.98045,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 367,
+        "over5": 8,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 384.67929,
+      "before": {
+        "processes": [
+          [
+            48832,
+            618.637292,
+            218529792,
+            47
+          ]
+        ],
+        "cpuMs": 618.63729,
+        "rssMiB": 208.40625,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48832,
+            749.507917,
+            227885056,
+            47
+          ]
+        ],
+        "cpuMs": 749.50792,
+        "rssMiB": 217.32813,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:16.390Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572610520,
+          27784152120
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:16.781Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572614600,
+          27784157580
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 130.87063,
+        "cpuPercent": 34.02071,
+        "rssMiB": 217.32813,
+        "processes": 1
+      },
+      "busy": 25.27473,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "router",
+      "profile": "even",
+      "file": "samples/0-router-even.json.gz",
+      "sha": "48fecbc018993ddfe285a2dfc4626cc13cb90e28d9210b8f49b4bb7206cc65ea",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00004,
+          "p50": 0.00683,
+          "p95": 0.01312,
+          "p99": 0.01683,
+          "max": 0.451,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.0005,
+          "p50": 0.0075,
+          "p95": 0.01408,
+          "p99": 0.01875,
+          "max": 0.45183,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.36145,
+          "p50": 0.51646,
+          "p95": 0.84854,
+          "p99": 1.49209,
+          "max": 2.42621,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.37288,
+          "p50": 0.51608,
+          "p95": 0.84917,
+          "p99": 1.50342,
+          "max": 2.42146,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.37371,
+          "p50": 0.52579,
+          "p95": 0.8655,
+          "p99": 1.50613,
+          "max": 2.44404,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 13,
+        "over5": 0,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 399.52433,
+      "before": {
+        "processes": [
+          [
+            48849,
+            289.794167,
+            135200768,
+            47
+          ]
+        ],
+        "cpuMs": 289.79417,
+        "rssMiB": 128.9375,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48849,
+            663.018208,
+            211943424,
+            47
+          ]
+        ],
+        "cpuMs": 663.01821,
+        "rssMiB": 202.125,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:17.135Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572618140,
+          27784162500
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:17.541Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572622510,
+          27784168130
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 373.22404,
+        "cpuPercent": 93.4171,
+        "rssMiB": 202.125,
+        "processes": 1
+      },
+      "busy": 22.38011,
+      "outstanding": 3,
+      "sent": 400,
+      "done": 400
+    },
+    {
+      "i": 0,
+      "id": "router",
+      "profile": "burst",
+      "file": "samples/0-router-burst.json.gz",
+      "sha": "c08ecc3f57a768ec459ac7cabd2b2423f2a36ced6a07073b4bffdf2c3706548a",
+      "results": {
+        "ok": 400,
+        "errors": 0,
+        "late": {
+          "n": 400,
+          "min": 0.00117,
+          "p50": 0.00371,
+          "p95": 0.01317,
+          "p99": 0.01446,
+          "max": 0.01446,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "dispatch": {
+          "n": 400,
+          "min": 0.00538,
+          "p50": 0.07088,
+          "p95": 0.10196,
+          "p99": 0.11038,
+          "max": 0.11721,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "ttfb": {
+          "n": 400,
+          "min": 0.80583,
+          "p50": 3.86388,
+          "p95": 6.88163,
+          "p99": 7.71558,
+          "max": 8.57588,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "response": {
+          "n": 400,
+          "min": 0.80817,
+          "p50": 3.79708,
+          "p95": 6.80008,
+          "p99": 7.60908,
+          "max": 8.47371,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "completion": {
+          "n": 400,
+          "min": 0.81538,
+          "p50": 3.86904,
+          "p95": 6.88796,
+          "p99": 7.72058,
+          "max": 8.59092,
+          "weakP95": false,
+          "weakP99": true
+        },
+        "over1": 394,
+        "over5": 121,
+        "over20": 0,
+        "reused": 400
+      },
+      "ms": 388.35304,
+      "before": {
+        "processes": [
+          [
+            48849,
+            730.378042,
+            233717760,
+            47
+          ]
+        ],
+        "cpuMs": 730.37804,
+        "rssMiB": 222.89063,
+        "fds": 47
+      },
+      "after": {
+        "processes": [
+          [
+            48849,
+            934.082375,
+            263651328,
+            47
+          ]
+        ],
+        "cpuMs": 934.08237,
+        "rssMiB": 251.4375,
+        "fds": 47
+      },
+      "start": {
+        "at": "2026-12-24T11:14:17.589Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572623030,
+          27784168780
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T11:14:17.983Z",
+        "load": [
+          4.552734375,
+          5.1103515625,
+          5.13720703125
+        ],
+        "totals": [
+          21572627470,
+          27784174250
+        ]
+      },
+      "cost": {
+        "stable": true,
+        "cpuMs": 203.70433,
+        "cpuPercent": 52.45339,
+        "rssMiB": 251.4375,
+        "processes": 1
+      },
+      "busy": 18.82998,
+      "outstanding": 20,
+      "sent": 400,
+      "done": 400
+    }
+  ],
+  "passed": true,
+  "build": "vessel-production-01",
+  "pages": "vessel-pages-01",
+  "inventory": {
+    "vessel": {
+      "bytes": 48526528,
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "gzip": 17565245,
+      "server": "1174772302e5c79b3cb265e177e87c8a07bc9e3a4890e3c45b206eb721825c1d",
+      "routes": 101,
+      "routeHash": "c6a15963dfd43421cb0258c11795aa3ab35dee9d569d929f28bb3710bf6dc147",
+      "browser": "783708940ead0e28ce03b4daadf05bc4467deb6830e9ac16935731261016f54c",
+      "assets": 112
+    },
+    "next": {
+      "bytes": 10092312,
+      "files": 1648,
+      "sha256": "9827c6fb7aff90bf96e41aaea51b017ae90f327dc7f2daad4172b0969937b6a7"
+    },
+    "router": {
+      "bytes": 538288,
+      "files": 111,
+      "sha256": "e9560fce2d8163057aad26a07069353b0fb34def091cd79a566112ff9f27bf83"
+    },
+    "start": {
+      "bytes": 1674388,
+      "files": 223,
+      "sha256": "429bcf2115aaef9b0255c0133b6941a5a849bbb5c0f0a3d4fa48c5cf387e60f9"
+    },
+    "pages": {
+      "bytes": 10159073,
+      "files": 1366,
+      "sha256": "f8681818416bfcfc537e62d72ff5d03250ab9e4fd5be5fac4ba0345f793c59c3"
+    }
+  },
+  "original": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+  "pack": "local",
+  "ended": "2026-12-24T11:14:19.178Z"
+}

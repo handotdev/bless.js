@@ -1,0 +1,48 @@
+{
+  "target": "darwin-arm64",
+  "description": "Pre-link objects from a local deps.sh build using the same pinned archives. Includes symbols and relocation records.",
+  "source": "6102125fc12f9e62ca1f54ee312c6166e9af863a7c1229240bb547bc08d2ebc0",
+  "build": "63db498d9d9d788445dfdb61463d4d80b4855985c6fa9bc7413e82dd96f0bcb9",
+  "archive": {
+    ".work/standalone/download/qjs-0.18.0.tar.gz": "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd",
+    ".work/standalone/download/sqlite-3550000.zip": "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
+  },
+  "components": {
+    "quickjs": {
+      "objects": [
+        {
+          "file": "dtoa.o",
+          "sha256": "1bbf25d7f90b22f8786338681ef891c7f48c75aa050b4095746bcb5fb9038e30",
+          "bytes": 16368
+        },
+        {
+          "file": "libregexp.o",
+          "sha256": "4cad1225e4fffb24d5d1c1639281206f22448690d5d3c14fa0d145a30e0d7064",
+          "bytes": 49480
+        },
+        {
+          "file": "libunicode.o",
+          "sha256": "f9e1eec0d9ac1440f68b4a6775e4a876e8cf3af7053d904e2c0ee4ddb25f1385",
+          "bytes": 74808
+        },
+        {
+          "file": "quickjs.o",
+          "sha256": "a077815874fc75ee7a0175e266124bc48803cc5c191278df67bf768eb18ca757",
+          "bytes": 1191104
+        }
+      ],
+      "bytes": 1331760
+    },
+    "sqlite": {
+      "objects": [
+        {
+          "file": "sqlite3.o",
+          "sha256": "569391a995da9f5e2f7995b032b63648d48af10c39c0a56e88043ece5859d756",
+          "bytes": 1717656
+        }
+      ],
+      "bytes": 1717656
+    }
+  },
+  "staticLibrary": "f7e5807efe9f09e1a38866494fc6f8857e13a67d4f030a39010ec18093d7ffc1"
+}

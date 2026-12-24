@@ -1,0 +1,263 @@
+{
+  "started": "2026-12-24T06:55:07.815Z",
+  "label": "regress-linux-arm64-01",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "command": [
+    "run",
+    "--rm",
+    "--init",
+    "--pull=never",
+    "--platform",
+    "linux/arm64",
+    "--network",
+    "none",
+    "--user",
+    "65532:65532",
+    "--cap-drop=ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--pids-limit",
+    "128",
+    "--memory",
+    "768m",
+    "--mount",
+    "type=bind,src=<test-input>,dst=/input,readonly",
+    "--workdir",
+    "/tmp",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "/input/standalone/container/regression.mjs",
+    "--inside",
+    "linux-arm64"
+  ],
+  "run": {
+    "files": {
+      "standalone/container/regression.mjs": "8a96b392da83d71a2fdaa927e979f9bc594586aecf39caadb93da7a0e2ccc2bc",
+      "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+      "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+      "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+      "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+      "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+      "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+      "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+      "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+      "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+      "standalone/artifacts/final/linux-arm64/record-shop": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+      "standalone/artifacts/final/linux-arm64/stress": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3"
+    },
+    "checks": [
+      {
+        "name": "integrity",
+        "started": "2026-12-24T06:55:08.589Z",
+        "file": "standalone/artifacts/final/linux-arm64/record-shop",
+        "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+        "args": [
+          "standalone/tests/integrity.mjs",
+          "/input/standalone/artifacts/final/linux-arm64/record-shop",
+          "integrity.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "✓ version Bless standalone: unsupported or missing executable format version. Rebuild with bless build --standalone.\n✓ checksum Bless standalone: payload checksum mismatch. Rebuild with bless build --standalone.\n✓ dimensions Bless standalone: invalid payload dimensions. Rebuild with bless build --standalone.\n✓ item Bless standalone: invalid item length. Rebuild with bless build --standalone.\n✓ truncated Bless standalone: truncated executable. Rebuild with bless build --standalone.",
+        "result": {
+          "at": "2026-12-24T06:55:09.010Z",
+          "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+          "platform": "linux",
+          "arch": "arm64",
+          "cases": {
+            "version": {
+              "code": 1,
+              "diagnostic": "Bless standalone: unsupported or missing executable format version. Rebuild with bless build --standalone."
+            },
+            "checksum": {
+              "code": 1,
+              "diagnostic": "Bless standalone: payload checksum mismatch. Rebuild with bless build --standalone."
+            },
+            "dimensions": {
+              "code": 1,
+              "diagnostic": "Bless standalone: invalid payload dimensions. Rebuild with bless build --standalone."
+            },
+            "item": {
+              "code": 1,
+              "diagnostic": "Bless standalone: invalid item length. Rebuild with bless build --standalone."
+            },
+            "truncated": {
+              "code": 1,
+              "diagnostic": "Bless standalone: truncated executable. Rebuild with bless build --standalone."
+            }
+          },
+          "passed": true
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:10.351Z"
+      },
+      {
+        "name": "parallel",
+        "started": "2026-12-24T06:55:10.356Z",
+        "file": "standalone/artifacts/final/linux-arm64/record-shop",
+        "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+        "args": [
+          "standalone/tests/parallel.mjs",
+          "/input/standalone/artifacts/final/linux-arm64/record-shop",
+          "parallel.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "{\n  started: 2026-12-24T06:55:10.383Z,\n  workers: 8,\n  platform: 'linux',\n  arch: 'arm64',\n  sha256: '4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373',\n  rounds: 20,\n  requests: 1280,\n  passed: true,\n  inMemory: 'one worker supported, pooled use rejected explicitly',\n  finished: 2026-12-24T06:55:16.141Z\n}\n\n(node:29) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)",
+        "result": {
+          "started": "2026-12-24T06:55:10.383Z",
+          "workers": 8,
+          "platform": "linux",
+          "arch": "arm64",
+          "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+          "rounds": 20,
+          "requests": 1280,
+          "passed": true,
+          "inMemory": "one worker supported, pooled use rejected explicitly",
+          "finished": "2026-12-24T06:55:16.141Z"
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:16.146Z"
+      },
+      {
+        "name": "cache",
+        "started": "2026-12-24T06:55:16.151Z",
+        "file": "standalone/artifacts/final/linux-arm64/stress",
+        "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+        "args": [
+          "standalone/tests/cache.mjs",
+          "--binary=/input/standalone/artifacts/final/linux-arm64/stress",
+          "--out=cache.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "✓ 1 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 1 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 1 workers prevented an older in-flight result from undoing a later invalidation\n✓ 1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 1 workers expired data and evicted old entries after the cache reached capacity\n✓ 8 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 8 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 8 workers prevented an older in-flight result from undoing a later invalidation\n✓ 8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 8 workers expired data and evicted old entries after the cache reached capacity",
+        "result": {
+          "at": "2026-12-24T06:55:16.189Z",
+          "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+          "cases": [
+            "1 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+            "1 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+            "1 workers prevented an older in-flight result from undoing a later invalidation",
+            "1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+            "1 workers expired data and evicted old entries after the cache reached capacity",
+            "8 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+            "8 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+            "8 workers prevented an older in-flight result from undoing a later invalidation",
+            "8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+            "8 workers expired data and evicted old entries after the cache reached capacity"
+          ]
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:21.476Z"
+      },
+      {
+        "name": "transport",
+        "started": "2026-12-24T06:55:21.482Z",
+        "file": "standalone/artifacts/final/linux-arm64/stress",
+        "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+        "args": [
+          "standalone/tests/transport.mjs",
+          "--binary=/input/standalone/artifacts/final/linux-arm64/stress",
+          "--out=transport.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "✓ 100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip\n✓ Over-limit headers and bodies, invalid length and unknown expectation refused with recovery\n✓ GET and HEAD agree on gzip and identity lengths for static and dynamic content\n✓ Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream\n✓ An exception after the first chunk truncated only that stream, with successful subsequent requests\n✓ Incomplete request timed out without blocking other clients\n✓ An expired stream closed without another status line or a false end-of-stream marker\n✓ At 256 live clients Blood rejected excess load with 503 and recovered as slots opened",
+        "result": {
+          "at": "2026-12-24T06:55:21.507Z",
+          "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+          "cases": [
+            "100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip",
+            "Over-limit headers and bodies, invalid length and unknown expectation refused with recovery",
+            "GET and HEAD agree on gzip and identity lengths for static and dynamic content",
+            "Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream",
+            "An exception after the first chunk truncated only that stream, with successful subsequent requests",
+            "Incomplete request timed out without blocking other clients",
+            "An expired stream closed without another status line or a false end-of-stream marker",
+            "At 256 live clients Blood rejected excess load with 503 and recovered as slots opened"
+          ]
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:32.050Z"
+      },
+      {
+        "name": "lifecycle",
+        "started": "2026-12-24T06:55:32.055Z",
+        "file": "standalone/artifacts/final/linux-arm64/stress",
+        "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+        "args": [
+          "standalone/tests/lifecycle.mjs",
+          "--binary=/input/standalone/artifacts/final/linux-arm64/stress",
+          "--out=lifecycle.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "✓ CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness\n✓ Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM\n✓ Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards\n✓ CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived\n✓ An unresolved API was aborted at the application deadline while later API requests succeeded\n✓ 1 workers drained 12 in-flight responses before shutdown\n✓ 8 workers drained 12 in-flight responses before shutdown\n✓ Long-running request did not prevent the two-second shutdown cutoff",
+        "result": {
+          "at": "2026-12-24T06:55:32.077Z",
+          "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+          "cases": [
+            "CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness",
+            "Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM",
+            "Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards",
+            "CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived",
+            "An unresolved API was aborted at the application deadline while later API requests succeeded",
+            "1 workers drained 12 in-flight responses before shutdown",
+            "8 workers drained 12 in-flight responses before shutdown",
+            "Long-running request did not prevent the two-second shutdown cutoff"
+          ]
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:47.861Z"
+      },
+      {
+        "name": "budget",
+        "started": "2026-12-24T06:55:47.869Z",
+        "file": "standalone/artifacts/final/linux-arm64/stress",
+        "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+        "args": [
+          "standalone/tests/budget.mjs",
+          "--binary=/input/standalone/artifacts/final/linux-arm64/stress",
+          "--out=budget.json"
+        ],
+        "code": 0,
+        "signal": null,
+        "log": "[\n  { paused: true, status: 200, ms: 3504, completedLoop: true },\n  { paused: false, status: 504, ms: 1503, completedLoop: false }\n]",
+        "result": {
+          "started": "2026-12-24T06:55:47.897Z",
+          "target": "linux-arm64",
+          "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+          "source": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+          "passed": true,
+          "turns": [
+            {
+              "paused": true,
+              "status": 200,
+              "ms": 3504,
+              "completedLoop": true
+            },
+            {
+              "paused": false,
+              "status": 504,
+              "ms": 1503,
+              "completedLoop": false
+            }
+          ],
+          "pausedMs": 2454,
+          "finished": "2026-12-24T06:55:53.070Z"
+        },
+        "passed": true,
+        "finished": "2026-12-24T06:55:53.076Z"
+      }
+    ],
+    "node": "v22.18.0",
+    "kernel": "6.12.76-linuxkit",
+    "target": "linux-arm64"
+  },
+  "finished": "2026-12-24T06:55:53.157Z"
+}

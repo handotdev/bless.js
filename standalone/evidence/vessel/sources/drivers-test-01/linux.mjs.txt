@@ -1,0 +1,164 @@
+// Hold the number of open clients at 32. Change how many JS threads
+// issue their requests, alternating against the identical Linux build.
+import assert from 'node:assert/strict'
+import {join,dirname} from 'node:path'
+import {tmpdir} from 'node:os'
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {pathToFileURL} from 'node:url'
+import {text,hash,digest,json,save,copy,replace,label,path,print} from '../../vessel/shared.mjs'
+import {evidence} from '../../frameworks/collect.mjs'
+import {rates,throughput} from '../../bench/compare.mjs'
+import {paired} from '../../frameworks/replay.mjs'
+import {order} from '../../../bench/options.mjs'
+import {spread} from '../../../bench/report.mjs'
+
+const base=join(import.meta.dirname,'../../frameworks/linux.mjs')
+const folder=dirname(base)
+const client=join(folder,'clients.mjs')
+const parent=join(evidence('vessel-linux-01'),'summary.json')
+const arms=['vessel','node','blood','two','next','start','router-node','router']
+function policy(mode){
+  assert(['test','study'].includes(mode))
+  const test=mode==='test'
+  return {mode,arms,rounds:test?2:32,samples:test?4096:10000,warmup:test?512:1024,idleMs:test?200:900,
+    pages:100,coldRounds:0,lanes:[['ssr',32],['json',32],['static',32]]}
+}
+// One member of each consecutive pair uses the original driver, the other
+// uses four equal parts. Reverse the order halfway, including lane order.
+function count(i,rounds){return (i%2)^Number(i>=Math.max(2,rounds/2))?4:1}
+function guest(){
+  let s="import {concurrent} from './clients.mjs'\n"+count.toString()+'\n'+text(join(folder,'linux-worker.mjs'))
+  s=replace(s,'      const read=()=>tree(s.pid)','      const read=()=>({...tree(s.pid),driver:process.cpuUsage()})')
+  s=replace(s,'        const result=await trial({engine:s.engine,',`        const drivers=count(index,test.rounds)
+        const measure=drivers===1?trial:concurrent
+        const result=await measure({engine:s.engine,`)
+  s=replace(s,"row:{...info,index,id,start,end,logBytes,","row:{...info,drivers,index,id,start,end,logBytes,")
+  return s
+}
+function prepare(r,dir){
+  for(const f of [client,import.meta.filename,parent])r.source[path(f)]=digest(f)
+  const lib=join(dir,'standalone/frameworks')
+  copy(client,join(lib,'clients.mjs'))
+  r.driverProgram=digest(save(join(lib,'drivers-worker.mjs'),guest()))
+}
+async function harness(){
+  // Run the shared Linux producer and verifier without changing any
+  // archived script. The generated host module never enters the image.
+  const dir=mkdtempSync(join(tmpdir(),'vessel-drivers-'))
+  try{
+    let body=text(base).replace(/from '([.][^']+)'/g,(_,f)=>"from '"+new URL(f,pathToFileURL(base)).href+"'")
+      .replaceAll('import.meta.dirname',JSON.stringify(folder))
+    body=replace(body,/function policy\(mode\)[^]*?(?=const command=mount)/,'const policy=mode=>hooks.policy(mode)\n')
+    body=replace(body,'/input/standalone/frameworks/linux-worker.mjs','/input/standalone/frameworks/drivers-worker.mjs')
+    body=replace(body,'    const {identity}=await inputs(pack,base)','    const {identity}=await inputs(pack,base)\n    hooks.prepare(r,base)')
+    body+='\nlet hooks\nexport function delegate(input){hooks=input;return {collect,audit}}\n'
+    const module=await import(pathToFileURL(save(join(dir,'host.mjs'),body)))
+    return module.delegate({policy,prepare})
+  }finally{rmSync(dir,{recursive:true,force:true})}
+}
+function inspect(d,b){
+  const {before,after,drivers,count,warmup}=b
+  const cpu=(after.driver.user+after.driver.system-before.driver.user-before.driver.system)
+  assert(cpu>0&&Number.isFinite(cpu))
+  if(drivers===1){
+    assert.equal(b.lanes,undefined)
+    assert.equal(b.columns.length,11)
+  }else{
+    assert.equal(drivers,4)
+    assert.deepEqual(b.columns.slice(11),['driver','localIndex'])
+    const rows=JSON.parse(gunzipSync(readFileSync(join(d,b.file))))
+    assert.equal(rows.length,count)
+    assert.equal(b.lanes.length,drivers)
+    const positions=b.lanes.map((lane,i)=>{
+      assert.equal(lane.driver,i)
+      assert(lane.start>=0&&lane.end<=b.ms+.001&&lane.end-lane.start+.001>=lane.duration&&lane.duration>0)
+      assert.equal(lane.failures,0)
+      assert.equal(lane.count,count/drivers)
+      assert.equal(lane.clients,8)
+      return {total:0,reused:0}
+    })
+    for(const row of rows){
+      const lane=b.lanes[row[11]],part=positions[row[11]]
+      assert(lane&&row[1]>=lane.start&&row[1]+row[4]<=lane.end+.001)
+      assert.equal(row[12],warmup/drivers+part.total++)
+      part.reused+=Number(!!row[7])
+    }
+    for(const [i,v] of positions.entries()){
+      assert.equal(v.total,count/drivers)
+      assert.equal(v.reused,b.lanes[i].reused)
+    }
+  }
+  return {clientCPU:cpu/count,clientCores:cpu/1000/b.ms}
+}
+function check(summary){
+  const {tag,test:t,run}=summary
+  const d=evidence(label(tag)),r=json(join(d,'run.json')),old=json(parent)
+  assert.equal(run,digest(join(d,'run.json')))
+  assert.equal(hash(guest()),r.driverProgram)
+  assert.deepEqual(t,policy(t.mode))
+  assert.equal(summary.archive,old.archive)
+  assert.deepEqual(summary.binary,old.binary)
+  assert.deepEqual(summary.versions,old.versions)
+  assert.equal(summary.errors,0)
+  assert.equal(summary.requests,t.rounds*t.samples*t.arms.length*t.lanes.length)
+  const rounds=t.rounds/2
+  const series=[1,4].map(drivers=>{
+    const eligible=Array.from({length:t.rounds},(_,i)=>i).filter(i=>count(i,t.rounds)===drivers)
+    assert.equal(eligible.length,rounds)
+    if(t.mode==='study')for(const id of arms)for(let pos=0;pos<arms.length;pos++){
+      assert.equal(eligible.filter(i=>order(arms,i)[pos]===id).length,2)
+    }
+    const blocks=r.http.filter(b=>eligible.includes(b.index))
+    for(const b of blocks)assert.equal(b.drivers,drivers)
+    const data=rates('comparisons',{http:blocks.map(b=>({...b,engine:b.id,index:Math.floor(b.index/2)}))})
+    for(const [i,row] of data.entries())Object.assign(row,inspect(d,blocks[i]))
+    const {rows}=throughput(data)
+    for(const row of rows){
+      const items=data.filter(b=>row.arm===b.arm&&row.workload===b.workload)
+      assert.equal(items.length,rounds)
+      for(const f of ['clientCPU','clientCores'])row[f]=spread(items.map(x=>x[f]))
+    }
+    const matches=paired(data,t.arms,t.lanes,'vessel')
+    for(const m of matches){
+      // paired() sees compressed indices. Derive the ordering split from
+      // the full schedule, including the reversed second half.
+      const doses=eligible.map((index,i)=>{
+        const schedule=order(arms,index)
+        const rate=arm=>data.find(d=>d.arm===arm&&d.index===i&&d.workload===m.workload).rate
+        return {before:schedule.indexOf(m.candidate)<schedule.indexOf(m.control),speed:rate(m.candidate)/rate(m.control)}
+      })
+      m.before=spread(doses.filter(d=>d.before).map(d=>d.speed))
+      m.after=spread(doses.filter(d=>!d.before).map(d=>d.speed))
+      assert.deepEqual(m.speed,spread(doses.map(d=>d.speed)))
+    }
+    return {drivers,eligible,rows,data,matches}
+  })
+  const changes=series[0].rows.map(({arm,workload})=>{
+    const [a,b]=series.map(k=>k.data.filter(t=>t.arm===arm&&t.workload===workload))
+    const rel=fn=>b.map((x,i)=>{
+      assert.equal(x.index,a[i].index)
+      return fn(x)/fn(a[i])
+    })
+    const rate=rel(x=>x.rate)
+    const highTail=rel(x=>x.full.p95)
+    return {arm,workload,rate:spread(rate),p95:spread(highTail),wins:rate.filter(v=>v>1).length,
+      fasterTail:highTail.filter(v=>v<1).length,cpu:spread(rel(x=>x.cpu)),clientCPU:spread(rel(x=>x.clientCPU))}
+  })
+  const {rows,matches,...meta}=summary
+  return {...meta,series:series.map(({data,...s})=>s),changes}
+}
+if(import.meta.filename===process.argv[1]){
+  const [tag,mode]=process.argv.slice(2)
+  const {collect,audit}=await harness()
+  if(tag==='--source')console.log(hash(guest()))
+  else{
+    label(tag)
+    if(!['--check','--score'].includes(mode))await collect(tag,'local',mode)
+    const s=check(audit(tag)),f=join(evidence(tag),'summary.json')
+    if(mode!=='--check')save(f,print(s))
+    assert.deepEqual(json(f),JSON.parse(print(s)))
+    console.log('Verified',s.requests,'timed responses,',s.errors,'errors,',s.test.rounds,'rounds')
+    for(const b of s.changes)console.log(b.arm,b.workload,b.rate.median,b.wins,b.p95.median)
+  }
+}

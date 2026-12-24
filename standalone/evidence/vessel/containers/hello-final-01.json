@@ -1,0 +1,117 @@
+{
+  "tag": "hello-final-01",
+  "app": "dynamic-hello",
+  "started": "2026-12-24T13:15:33.633Z",
+  "source": {
+    "standalone/vessel/container.mjs": "23de92b65c02575350837c0b3349043cc4957378ef7c944cc88e28b9cc21aad3",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/evidence/vessel/releases/candidate-02/release.json": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb",
+    "standalone/evidence/vessel/releases/candidate-02/abi.json": "ca4d0385990f2e4685f5c13044879237761ade8f06c4e4060bf46df1710878b4",
+    "standalone/artifacts/vessel/packages/manifest.json": "70b57c0ef0f5051af25d11daf139e54edfbe3420adcf6bd11d5a32e1fd7e8015",
+    "standalone/vessel/container/Dockerfile": "fc2d2ca253c096a3327cb0af3618d6704ce8098f7d206b13e5204d466bb3ec35",
+    "standalone/vessel/container/.dockerignore": "da8d1353a9a33877f419c0c46d8a479ae4490d3d8df479b3b714565b044cec51",
+    "standalone/vessel/container/verify.mjs": "82f5a3259f3f1c5bc8e7f065826c8d4e352a851b9b47bc94242f9a9d2a6dd373",
+    "standalone/artifacts/vessel/linux-arm64/dynamic-hello": "be83bc5890f77da597617d571ca0ef48f3b5a862cf06b19f1cfb727bb94e6623",
+    "standalone/artifacts/vessel/linux-x64/dynamic-hello": "0bfe1573b6774ce018c64dce28d2614903acfc7d68ad5f5527480055307cde5b"
+  },
+  "client": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "restrictions": [
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--user",
+    "65532:65532"
+  ],
+  "targets": [
+    {
+      "platform": "linux/arm64",
+      "port": "8080",
+      "target": "linux-arm64",
+      "sha256": "be83bc5890f77da597617d571ca0ef48f3b5a862cf06b19f1cfb727bb94e6623",
+      "image": "sha256:fc84335be95edf9f535240b716dcdbd20967b0d8e31d739e22ba54c30f8ea000",
+      "user": "65532:65532",
+      "entry": [
+        "/app",
+        "--host",
+        "0.0.0.0"
+      ],
+      "network": "none",
+      "readonly": true,
+      "names": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/aarch64-linux-gnu/libc.so.6",
+        "lib/aarch64-linux-gnu/libgcc_s.so.1",
+        "lib/aarch64-linux-gnu/libm.so.6",
+        "lib/aarch64-linux-gnu/libstdc++.so.6",
+        "lib/aarch64-linux-gnu/libz.so.1",
+        "lib/ld-linux-aarch64.so.1"
+      ],
+      "libs": [
+        "ld-linux-aarch64.so.1",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libstdc++.so.6",
+        "libz.so.1"
+      ],
+      "result": {
+        "html": 2,
+        "navigation": 1,
+        "fresh": 3
+      },
+      "exit": 0
+    },
+    {
+      "platform": "linux/amd64",
+      "port": "8123",
+      "target": "linux-x64",
+      "sha256": "0bfe1573b6774ce018c64dce28d2614903acfc7d68ad5f5527480055307cde5b",
+      "image": "sha256:d73332a4064e8778d551d3f287883805b74716c92342e6f88c9b77f5692f8488",
+      "user": "65532:65532",
+      "entry": [
+        "/app",
+        "--host",
+        "0.0.0.0"
+      ],
+      "network": "none",
+      "readonly": true,
+      "names": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/x86_64-linux-gnu/libc.so.6",
+        "lib/x86_64-linux-gnu/libgcc_s.so.1",
+        "lib/x86_64-linux-gnu/libm.so.6",
+        "lib/x86_64-linux-gnu/libstdc++.so.6",
+        "lib/x86_64-linux-gnu/libz.so.1",
+        "lib64/ld-linux-x86-64.so.2"
+      ],
+      "libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libstdc++.so.6",
+        "libz.so.1"
+      ],
+      "result": {
+        "html": 2,
+        "navigation": 1,
+        "fresh": 3
+      },
+      "exit": 0
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T13:15:44.928Z"
+}

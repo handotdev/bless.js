@@ -1,0 +1,923 @@
+{
+  "tag": "drain-linux-01",
+  "build": "preflight-01",
+  "started": "2026-12-24T08:38:37.093Z",
+  "target": "linux-arm64",
+  "mode": "smoke",
+  "count": 2,
+  "executable": "025ee9835876d97776ff2688e65b8b363ec8c8aade977aaf07a62c66706c650f",
+  "driver": "b50eb514ff4c9b801eb6de2057299aa196fb483b6ee671fc7c43f9cbee6725a1",
+  "client": "0ff057f172332da1a176e20171653fb94a93fac3b5e3cc4766656765bd28eb2d",
+  "service": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+  "args": [
+    "run",
+    "--rm",
+    "--init",
+    "--pull=never",
+    "--network",
+    "none",
+    "--read-only",
+    "--platform",
+    "linux/arm64",
+    "--user",
+    "65532:65532",
+    "--security-opt",
+    "no-new-privileges",
+    "--cap-drop=ALL",
+    "--mount",
+    "type=bind,src=<input>,dst=/app,readonly",
+    "--workdir",
+    "/app",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "client.mjs",
+    "./test-app",
+    "smoke",
+    "2"
+  ],
+  "result": {
+    "target": "linux-arm64",
+    "mode": "smoke",
+    "node": "v22.18.0",
+    "sha256": "025ee9835876d97776ff2688e65b8b363ec8c8aade977aaf07a62c66706c650f",
+    "trials": [
+      {
+        "type": "normal",
+        "workers": 8,
+        "round": 0,
+        "startup": 225.13,
+        "before": 3,
+        "written": 10.580000000000041,
+        "term": 191.57000000000005,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 644.5699999999999,
+        "responses": [
+          {
+            "i": 0,
+            "ok": true,
+            "code": "",
+            "first": 524.1700000000001,
+            "done": 525.97,
+            "bytes": 339,
+            "id": "af5dd949-53f0-45ad-839e-6f0bca76ebad"
+          },
+          {
+            "i": 1,
+            "ok": true,
+            "code": "",
+            "first": 524.4200000000001,
+            "done": 525.95,
+            "bytes": 339,
+            "id": "47a0feb8-0944-443f-a62f-c81ca62dc9aa"
+          },
+          {
+            "i": 2,
+            "ok": true,
+            "code": "",
+            "first": 522.46,
+            "done": 524.6300000000001,
+            "bytes": 337,
+            "id": "f4f5bb68-660e-4013-a264-ed4561eabd47"
+          },
+          {
+            "i": 3,
+            "ok": true,
+            "code": "",
+            "first": 524.44,
+            "done": 525.94,
+            "bytes": 339,
+            "id": "54aa5ad8-22f8-4962-a715-00470d2eea29"
+          },
+          {
+            "i": 4,
+            "ok": true,
+            "code": "",
+            "first": 520.8800000000001,
+            "done": 523.8700000000001,
+            "bytes": 338,
+            "id": "7fa1e80a-dad9-4264-96c0-339015558751"
+          },
+          {
+            "i": 5,
+            "ok": true,
+            "code": "",
+            "first": 520.69,
+            "done": 523.95,
+            "bytes": 338,
+            "id": "318a0cc7-8f9a-40e3-92b3-d5fbfeb881b4"
+          },
+          {
+            "i": 6,
+            "ok": true,
+            "code": "",
+            "first": 524.1500000000001,
+            "done": 525.99,
+            "bytes": 338,
+            "id": "5994de54-de61-43e1-aee3-b05bf055693d"
+          },
+          {
+            "i": 7,
+            "ok": true,
+            "code": "",
+            "first": 522.03,
+            "done": 524.6400000000001,
+            "bytes": 338,
+            "id": "c41f0d17-81dc-4af1-905c-3ea8bb8f476d"
+          },
+          {
+            "i": 8,
+            "ok": true,
+            "code": "",
+            "first": 524.3900000000001,
+            "done": 525.95,
+            "bytes": 338,
+            "id": "6359bcfd-4d3d-4ddc-aa84-b06bb1c353c8"
+          },
+          {
+            "i": 9,
+            "ok": true,
+            "code": "",
+            "first": 524.47,
+            "done": 525.9300000000001,
+            "bytes": 339,
+            "id": "11b140b6-0f20-4147-a1fe-cbc1876259d1"
+          },
+          {
+            "i": 10,
+            "ok": true,
+            "code": "",
+            "first": 524.1200000000001,
+            "done": 526,
+            "bytes": 339,
+            "id": "f68a5d4c-c4fd-4b0b-91a2-7c20aed3a540"
+          },
+          {
+            "i": 11,
+            "ok": true,
+            "code": "",
+            "first": 524.48,
+            "done": 525.9200000000001,
+            "bytes": 339,
+            "id": "8752765e-f48b-47d6-9292-309339f35946"
+          }
+        ],
+        "completed": 12,
+        "duration": 452.9999999999999,
+        "passed": false
+      },
+      {
+        "type": "ready",
+        "workers": 8,
+        "round": 0,
+        "startup": 71.76999999999998,
+        "before": 3,
+        "accepted": 15,
+        "written": 410.09000000000015,
+        "term": 448.4100000000001,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 456.51,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.35000000000014,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.33000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.33000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.33000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.30999999999995,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 450.29999999999995,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 8.099999999999909,
+        "passed": false
+      },
+      {
+        "type": "pending",
+        "workers": 8,
+        "round": 0,
+        "startup": 66.34999999999991,
+        "before": 3,
+        "written": 227.37999999999988,
+        "term": 267.93000000000006,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 278.06999999999994,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.33000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.33000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.31999999999994,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.3100000000002,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.3100000000002,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.29999999999995,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.26,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.2500000000002,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.2500000000002,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 274.24,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 10.139999999999873,
+        "passed": false
+      },
+      {
+        "type": "idle",
+        "workers": 8,
+        "round": 0,
+        "startup": 53.7199999999998,
+        "before": 3,
+        "accepted": 15,
+        "term": 182.5999999999999,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 223.03999999999996,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "",
+            "done": 212.52999999999975,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "",
+            "done": 212.51999999999998,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "",
+            "done": 212.51999999999998,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "",
+            "done": 212.51999999999998,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "",
+            "done": 212.50999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "",
+            "done": 212.50999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "",
+            "done": 212.50999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "",
+            "done": 212.5,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "",
+            "done": 212.5,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "",
+            "done": 212.48999999999978,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "",
+            "done": 212.63999999999987,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "",
+            "done": 212.63999999999987,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 40.440000000000055,
+        "passed": false
+      },
+      {
+        "type": "normal",
+        "workers": 8,
+        "round": 1,
+        "startup": 71.32000000000016,
+        "before": 3,
+        "written": 2.5899999999996908,
+        "term": 184.51999999999998,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 633.7599999999998,
+        "responses": [
+          {
+            "i": 0,
+            "ok": true,
+            "code": "",
+            "first": 514.02,
+            "done": 514.8399999999997,
+            "bytes": 339,
+            "id": "1ecd95c0-5243-47c2-bdbe-4e782648815d"
+          },
+          {
+            "i": 1,
+            "ok": true,
+            "code": "",
+            "first": 516.3699999999999,
+            "done": 517.7799999999997,
+            "bytes": 338,
+            "id": "e0d59537-a84b-4548-842d-cf779e81db5c"
+          },
+          {
+            "i": 2,
+            "ok": true,
+            "code": "",
+            "first": 516.3699999999999,
+            "done": 517.7799999999997,
+            "bytes": 339,
+            "id": "1ea0d601-e458-41b1-882e-ed6a7f12d3f2"
+          },
+          {
+            "i": 3,
+            "ok": true,
+            "code": "",
+            "first": 514.0499999999997,
+            "done": 514.8299999999999,
+            "bytes": 339,
+            "id": "525ec9b5-5ce9-420a-be67-5a4a45ba4648"
+          },
+          {
+            "i": 4,
+            "ok": true,
+            "code": "",
+            "first": 514,
+            "done": 514.8499999999999,
+            "bytes": 339,
+            "id": "dd0a0a67-5821-4e70-a113-6d2745110b0b"
+          },
+          {
+            "i": 5,
+            "ok": true,
+            "code": "",
+            "first": 513.8599999999997,
+            "done": 514.8499999999999,
+            "bytes": 338,
+            "id": "6d08c3c8-7bb3-430f-9338-ea34ab87339a"
+          },
+          {
+            "i": 6,
+            "ok": true,
+            "code": "",
+            "first": 514.0699999999997,
+            "done": 514.7799999999997,
+            "bytes": 339,
+            "id": "a1a886fc-bdf1-4a25-9ca3-0d79ce3635dd"
+          },
+          {
+            "i": 7,
+            "ok": true,
+            "code": "",
+            "first": 516.25,
+            "done": 517.79,
+            "bytes": 339,
+            "id": "00084706-74cf-4e9f-9a5b-b1d716034329"
+          },
+          {
+            "i": 8,
+            "ok": true,
+            "code": "",
+            "first": 514.0299999999997,
+            "done": 514.8399999999997,
+            "bytes": 339,
+            "id": "7ffaab78-24d1-4ac6-a0c9-cdcc9eb64e5d"
+          },
+          {
+            "i": 9,
+            "ok": true,
+            "code": "",
+            "first": 516.3899999999999,
+            "done": 517.7599999999998,
+            "bytes": 339,
+            "id": "994d6a39-579b-47a2-bb30-fef498aa5483"
+          },
+          {
+            "i": 10,
+            "ok": true,
+            "code": "",
+            "first": 516.3799999999997,
+            "done": 517.77,
+            "bytes": 339,
+            "id": "414c0ec4-e492-426a-9c52-10a43bcab382"
+          },
+          {
+            "i": 11,
+            "ok": true,
+            "code": "",
+            "first": 516.3599999999997,
+            "done": 517.79,
+            "bytes": 339,
+            "id": "cbe6bbcc-f680-442a-8c85-54508fd2a5fb"
+          }
+        ],
+        "completed": 12,
+        "duration": 449.2399999999998,
+        "passed": false
+      },
+      {
+        "type": "ready",
+        "workers": 8,
+        "round": 1,
+        "startup": 66.17999999999984,
+        "before": 3,
+        "accepted": 15,
+        "written": 412.65999999999985,
+        "term": 453.55999999999995,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 467.1500000000001,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.59000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.59000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.59000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.5799999999999,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.5799999999999,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.5799999999999,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.5799999999999,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.57000000000016,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.57000000000016,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.57000000000016,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.55999999999995,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 454.55999999999995,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 13.590000000000146,
+        "passed": false
+      },
+      {
+        "type": "pending",
+        "workers": 8,
+        "round": 1,
+        "startup": 55.529999999999745,
+        "before": 3,
+        "written": 227.48999999999978,
+        "term": 265.0799999999999,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 273.1199999999999,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.02,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.02,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.00999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.00999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.00999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270.00999999999976,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 270,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 269.9899999999998,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 269.9899999999998,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "ECONNRESET",
+            "done": 269.98,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 8.039999999999964,
+        "passed": false
+      },
+      {
+        "type": "idle",
+        "workers": 8,
+        "round": 1,
+        "startup": 58.16000000000031,
+        "before": 3,
+        "accepted": 15,
+        "term": 185.15999999999985,
+        "exit": [
+          0,
+          null
+        ],
+        "elapsed": 211.69999999999982,
+        "responses": [
+          {
+            "i": 0,
+            "ok": false,
+            "code": "",
+            "done": 206.3699999999999,
+            "bytes": 0
+          },
+          {
+            "i": 1,
+            "ok": false,
+            "code": "",
+            "done": 206.35999999999967,
+            "bytes": 0
+          },
+          {
+            "i": 2,
+            "ok": false,
+            "code": "",
+            "done": 206.35999999999967,
+            "bytes": 0
+          },
+          {
+            "i": 3,
+            "ok": false,
+            "code": "",
+            "done": 206.35999999999967,
+            "bytes": 0
+          },
+          {
+            "i": 4,
+            "ok": false,
+            "code": "",
+            "done": 206.35999999999967,
+            "bytes": 0
+          },
+          {
+            "i": 5,
+            "ok": false,
+            "code": "",
+            "done": 206.34999999999945,
+            "bytes": 0
+          },
+          {
+            "i": 6,
+            "ok": false,
+            "code": "",
+            "done": 206.34999999999945,
+            "bytes": 0
+          },
+          {
+            "i": 7,
+            "ok": false,
+            "code": "",
+            "done": 206.34999999999945,
+            "bytes": 0
+          },
+          {
+            "i": 8,
+            "ok": false,
+            "code": "",
+            "done": 206.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 9,
+            "ok": false,
+            "code": "",
+            "done": 206.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 10,
+            "ok": false,
+            "code": "",
+            "done": 206.34000000000015,
+            "bytes": 0
+          },
+          {
+            "i": 11,
+            "ok": false,
+            "code": "",
+            "done": 206.32999999999993,
+            "bytes": 0
+          }
+        ],
+        "completed": 0,
+        "duration": 26.539999999999964,
+        "passed": false
+      }
+    ],
+    "passed": false
+  },
+  "passed": false,
+  "ended": "2026-12-24T08:38:42.247Z"
+}

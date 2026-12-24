@@ -1,0 +1,166 @@
+{
+  "started": "2026-12-24T08:33:36.863Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "crate",
+  "workers": 1,
+  "observe": false,
+  "quick": false,
+  "binarySha256": "4b3725d45371a1f22f4c3a7cf9db8f17b5c442196dc2d00f7fe17ea932b94f2e",
+  "bytes": 55274278,
+  "driverSha256": "80fde337f8bb3c3f73870ddebbbafc3230d151fdfe3336dcfbb52fee9abeb5c0",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:f9f7a8ccbc7c6d1e11bcde34a1385b9740edc0b2a3a3e4864034ecb9570d822f",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libstdc++.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "freshRequest": true,
+  "browser": "crate.browser.json",
+  "processes": [
+    "96918               96895               renamed-app         /run/rosetta/rosetta /bin/renamed-app /bin/renamed-app --host 127.0.0.1"
+  ],
+  "live": {
+    "exe": "/run/rosetta/rosetta",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "45960 kB",
+      "Threads": "5",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/bin/renamed-app",
+      "/bin/renamed-app",
+      "/dev/null",
+      "/run/rosetta/rosetta",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[11582194]",
+      "pipe:[11582195]",
+      "pipe:[11587882]",
+      "pipe:[11587882]",
+      "pipe:[11587883]",
+      "pipe:[11587883]",
+      "socket:[11587881]",
+      "socket:[11587889]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "/lib/x86_64-linux-gnu/libstdc++.so.6",
+      "/lib/x86_64-linux-gnu/libz.so.1",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/run/rosetta/rosetta"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11591826"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "11587881"
+      },
+      {
+        "local": "0100007F:93CC",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93C0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93A4",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "11591827"
+      },
+      {
+        "local": "0100007F:93AA",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:93A8",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93B6",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93DA",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93C4",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:93B0",
+        "remote": "0100007F:1F90",
+        "state": "06",
+        "inode": "0"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:93A4",
+        "state": "01",
+        "inode": "11587889"
+      }
+    ]
+  },
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [],
+  "finished": "2026-12-24T08:33:48.924Z"
+}

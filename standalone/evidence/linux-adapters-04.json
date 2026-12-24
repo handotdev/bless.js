@@ -1,0 +1,230 @@
+{
+  "started": "2026-12-24T00:55:40.335Z",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "platform": "linux/arm64",
+  "source": "a8882423cf75626bf88d4797961c294ce81e22eca9cd51ba63cd80fd75473b96",
+  "files": {
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "tests/lifecycle.mjs": "911aefbebdc24d31a8a1d9990eceb1103a0e85f1677faf0faafb562322c15116",
+    "tests/interrupt-at-create.mjs": "7ef32245c4dbaa1e557ed11a35c12e612edd83fffafba5fc770366eb1e64f5c6",
+    "tests/streaming.mjs": "450c26eb47f67898cf32ccfb480288c14422cb11a743299819b831c7f2381acf",
+    "tests/fixture/tsconfig.json": "9d912a8f6c39e94e396e34bc4ad636e89f8ee7d9cba5532f92a1f74d9d25eda0",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323"
+  },
+  "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "generator": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+  "passed": true,
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--init",
+    "--platform",
+    "linux/arm64",
+    "--network",
+    "none",
+    "--pull=never",
+    "--user",
+    "65532:65532",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--mount",
+    "type=bind,source=<inputs>,target=/input,readonly",
+    "--workdir",
+    "/input",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "check.mjs",
+    "--inside"
+  ],
+  "result": {
+    "arch": "arm64",
+    "node": "v22.18.0",
+    "uid": 65532,
+    "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+    "migration": [
+      {
+        "engine": "node",
+        "visitors": 2,
+        "guestIsolated": true,
+        "counts": [
+          1,
+          1
+        ]
+      },
+      {
+        "engine": "blood",
+        "visitors": 2,
+        "guestIsolated": true,
+        "counts": [
+          2,
+          1
+        ]
+      },
+      {
+        "engine": "standalone",
+        "visitors": 2,
+        "guestIsolated": true,
+        "counts": [
+          2,
+          2
+        ]
+      },
+      {
+        "engine": "node",
+        "visitors": 2,
+        "guestIsolated": true,
+        "counts": [
+          2,
+          2
+        ]
+      }
+    ],
+    "lifecycle": {
+      "started": "2026-12-24T00:55:45.644Z",
+      "platform": "linux",
+      "node": "v22.18.0",
+      "runtime": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+      "checks": [
+        {
+          "name": "All writing commands rejected linked output directories before modifying other files"
+        },
+        {
+          "name": "Development and production refused reserved destructuring and a sibling re-export with a source chain"
+        },
+        {
+          "name": "A same-size public edit changed the release ID. Reverting it restored the original ID."
+        },
+        {
+          "name": "blood dev interrupted at run directory creation and immediately restarted",
+          "atCreation": true
+        },
+        {
+          "name": "blood start interrupted at run directory creation and immediately restarted",
+          "atCreation": true
+        },
+        {
+          "name": "node dev interrupted at run directory creation and immediately restarted",
+          "atCreation": true
+        },
+        {
+          "name": "node start interrupted at run directory creation and immediately restarted",
+          "atCreation": true
+        },
+        {
+          "name": "blood dev interrupted before readiness and immediately restarted",
+          "atCreation": false,
+          "signalAfterMs": 28
+        },
+        {
+          "name": "node dev interrupted before readiness and immediately restarted",
+          "atCreation": false,
+          "signalAfterMs": 18
+        },
+        {
+          "name": "blood start interrupted before readiness and immediately restarted",
+          "atCreation": false,
+          "signalAfterMs": 21
+        },
+        {
+          "name": "Old listeners retained lazy pages, chunks and streamed bytes during a live rebuild. A new listener served the new build."
+        }
+      ],
+      "passed": true,
+      "finished": "2026-12-24T00:56:07.833Z"
+    },
+    "streaming": {
+      "started": "2026-12-24T00:56:07.878Z",
+      "runtime": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+      "checks": [
+        {
+          "engine": "blood",
+          "paused": {
+            "pushed": 177,
+            "cancelled": 1,
+            "done": 0
+          },
+          "afterCancellation": {
+            "pushed": 177,
+            "cancelled": 2,
+            "done": 0
+          },
+          "verifiedBytes": 25165824,
+          "complete": {
+            "pushed": 1536,
+            "cancelled": 2,
+            "done": 1
+          },
+          "lateFailure": "incomplete stream interrupted, subsequent request succeeded",
+          "earlyFailure": {
+            "route": "r427700e7a4369d70",
+            "engine": "blood",
+            "method": "GET",
+            "status": 500,
+            "stoppedAt": "API response",
+            "kind": "api",
+            "timings": {
+              "routing": 0.006,
+              "ingress": 0.24,
+              "modules": 0.38,
+              "load": 0.112,
+              "render": null,
+              "handler": 0.729
+            },
+            "reuse": {
+              "decision": "none",
+              "reason": "API handler"
+            },
+            "at": "2026-12-24T00:56:10.210Z"
+          }
+        },
+        {
+          "engine": "node",
+          "paused": {
+            "pushed": 453,
+            "cancelled": 1,
+            "done": 0
+          },
+          "afterCancellation": {
+            "pushed": 453,
+            "cancelled": 2,
+            "done": 0
+          },
+          "verifiedBytes": 25165824,
+          "complete": {
+            "pushed": 1536,
+            "cancelled": 2,
+            "done": 1
+          },
+          "lateFailure": "incomplete stream interrupted, subsequent request succeeded",
+          "earlyFailure": {
+            "route": "r427700e7a4369d70",
+            "engine": "node",
+            "method": "GET",
+            "status": 500,
+            "stoppedAt": "API response",
+            "kind": "api",
+            "timings": {
+              "routing": 0.027,
+              "ingress": null,
+              "modules": 0.33,
+              "load": 0.12,
+              "render": null,
+              "handler": 0.658
+            },
+            "reuse": {
+              "decision": "none",
+              "reason": "API handler"
+            },
+            "at": "2026-12-24T00:56:10.996Z"
+          }
+        }
+      ],
+      "passed": true,
+      "finished": "2026-12-24T00:56:11.095Z"
+    },
+    "executable": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+    "leftovers": []
+  },
+  "finished": "2026-12-24T00:56:15.760Z"
+}

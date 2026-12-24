@@ -1,0 +1,76 @@
+{
+  "started": "2026-12-24T02:20:10.546Z",
+  "id": "label-imports-01",
+  "source": "3c3b3201f22dd2e7d64899ddb8de29f48918128557c3ae61d38bef44ffdc8d2b",
+  "cli": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "rows": [
+    {
+      "name": "standard",
+      "code": "import { z } from \"zod\"\n\n// This module belongs only to the loader and the API.\nexport const label = z.strictObject({\n  title: z.string().trim().min(1, { error: \"A printed title cannot be blank.\" }).max(32),\n  artist: z.string().trim().min(1).max(28),\n  side: z.enum([\"A\", \"B\"])\n})\n\nexport const sample = { title: \"Milk Glass\", artist: \"Paper Canyon\", side: \"A\" } as const\n\nexport function feedback(input: unknown) {\n  const result = label.safeParse(input)\n  if (result.success) return { ok: true, label: result.data } as const\n  return { ok: false, error: \"Enter a title, an artist and side A or B.\" } as const\n}\n",
+      "sha256": "75e7f52abcf467538b454f8825f8abdb2de54027be84382295d83f3f9c435e5e",
+      "browser": "e03646b8568124231bab5e0ea74eae0e6a669362a24b9aee32ab9336a59f9fb0",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "bytes": 4624096,
+      "server": 708588,
+      "modules": 94,
+      "zod": 448459,
+      "locales": 63,
+      "localeBytes": 256936,
+      "gzip6": 2138476,
+      "checks": {
+        "html": 1,
+        "navigation": 1,
+        "accepted": 2,
+        "malformed": 1,
+        "rejected": 9,
+        "concurrent": 16
+      }
+    },
+    {
+      "name": "named",
+      "code": "import { string, strictObject, enum as side } from \"zod\"\n\n// This module belongs only to the loader and the API.\nexport const label = strictObject({\n  title: string().trim().min(1, { error: \"A printed title cannot be blank.\" }).max(32),\n  artist: string().trim().min(1).max(28),\n  side: side([\"A\", \"B\"])\n})\n\nexport const sample = { title: \"Milk Glass\", artist: \"Paper Canyon\", side: \"A\" } as const\n\nexport function feedback(input: unknown) {\n  const result = label.safeParse(input)\n  if (result.success) return { ok: true, label: result.data } as const\n  return { ok: false, error: \"Enter a title, an artist and side A or B.\" } as const\n}\n",
+      "sha256": "d52ac4eba699d972310da697e434a04c2ecb090cbed14799a0fcd8e236475493",
+      "browser": "e03646b8568124231bab5e0ea74eae0e6a669362a24b9aee32ab9336a59f9fb0",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "bytes": 4260064,
+      "server": 345251,
+      "modules": 28,
+      "zod": 85502,
+      "locales": 2,
+      "localeBytes": 2720,
+      "gzip6": 2068789,
+      "checks": {
+        "html": 1,
+        "navigation": 1,
+        "accepted": 2,
+        "malformed": 1,
+        "rejected": 9,
+        "concurrent": 16
+      }
+    },
+    {
+      "name": "mini",
+      "code": "import { string, trim, minLength, maxLength, strictObject, enum as side } from \"zod/mini\"\n\n// This module belongs only to the loader and the API.\nexport const label = strictObject({\n  title: string().check(trim(), minLength(1, { error: \"A printed title cannot be blank.\" }), maxLength(32)),\n  artist: string().check(trim(), minLength(1), maxLength(28)),\n  side: side([\"A\", \"B\"])\n})\n\nexport const sample = { title: \"Milk Glass\", artist: \"Paper Canyon\", side: \"A\" } as const\n\nexport function feedback(input: unknown) {\n  const result = label.safeParse(input)\n  if (result.success) return { ok: true, label: result.data } as const\n  return { ok: false, error: \"Enter a title, an artist and side A or B.\" } as const\n}\n",
+      "sha256": "8f50802c89ab60f117e7f0963eea2d64fa5550c8ec382beb47779d0970b99292",
+      "browser": "e03646b8568124231bab5e0ea74eae0e6a669362a24b9aee32ab9336a59f9fb0",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "bytes": 4190944,
+      "server": 276262,
+      "modules": 24,
+      "zod": 16651,
+      "locales": 1,
+      "localeBytes": 30,
+      "gzip6": 2048305,
+      "checks": {
+        "html": 1,
+        "navigation": 1,
+        "accepted": 2,
+        "malformed": 1,
+        "rejected": 9,
+        "concurrent": 16
+      }
+    }
+  ],
+  "passed": true,
+  "finished": "2026-12-24T02:20:22.539Z"
+}

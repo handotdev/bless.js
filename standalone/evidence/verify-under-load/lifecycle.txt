@@ -1,0 +1,28 @@
+✓ CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness
+✓ Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM
+✓ Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: READY 53685
+Bless · api failed. Check the method and return a Response.
+Bless · load failed. Check the data source and throw a Response for expected HTTP failures.
+Bless · render failed. Check the component and data shape.
+
+
+200 !== 504
+
+    at file://<repo>/standalone/tests/lifecycle.mjs:85:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async withStressApp (file://<repo>/standalone/tests/stress.mjs:32:5)
+    at async file://<repo>/standalone/tests/lifecycle.mjs:17:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 504,
+  operator: 'strictEqual'
+}
+
+Node.js v22.18.0

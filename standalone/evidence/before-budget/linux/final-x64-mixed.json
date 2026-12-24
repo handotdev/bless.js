@@ -1,0 +1,138 @@
+{
+  "started": "2026-12-23T23:24:49.716Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "record-shop",
+  "workers": 8,
+  "observe": false,
+  "quick": true,
+  "binarySha256": "a49b6adf8f57ef5163e0d411a19f33d284dedd11c46dc60c242460fb97639efd",
+  "bytes": 4978291,
+  "driverSha256": "7355360f4f5f4e8bc3810473b6709f543a776bdb13ee53cbe96e4a1c71030e58",
+  "passed": false,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:33c2c33b9eea8fa497f152645955bcde6a033f04d4f82bc81d736ce469c89e47",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/bin/renamed-app",
+    "args": [
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2"
+    ]
+  },
+  "freshRequest": true,
+  "processes": [
+    "49960               49937               renamed-app         /run/rosetta/rosetta /bin/renamed-app /bin/renamed-app --host 0.0.0.0"
+  ],
+  "live": {
+    "exe": "/run/rosetta/rosetta",
+    "cwd": "/elsewhere",
+    "status": {
+      "Uid": "65532\t65532\t65532\t65532",
+      "Gid": "65532\t65532\t65532\t65532",
+      "VmRSS": "47168 kB",
+      "Threads": "9",
+      "CapEff": "0000000000000000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "files": [
+      "/bin/renamed-app",
+      "/bin/renamed-app",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/data/metrics.jsonl",
+      "/dev/null",
+      "/data/metrics.jsonl",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/run/rosetta/rosetta",
+      "anon_inode:[eventpoll]",
+      "anon_inode:[signalfd]",
+      "pipe:[10554026]",
+      "pipe:[10554027]",
+      "pipe:[10554052]",
+      "pipe:[10554052]",
+      "pipe:[10554053]",
+      "pipe:[10554053]",
+      "pipe:[10554054]",
+      "pipe:[10554054]",
+      "pipe:[10554055]",
+      "pipe:[10554055]",
+      "pipe:[10554056]",
+      "pipe:[10554056]",
+      "pipe:[10554057]",
+      "pipe:[10554057]",
+      "pipe:[10554058]",
+      "pipe:[10554058]",
+      "pipe:[10554059]",
+      "pipe:[10554059]",
+      "pipe:[10554060]",
+      "pipe:[10554060]",
+      "socket:[10554051]",
+      "socket:[10565957]"
+    ],
+    "mappings": [
+      "/bin/renamed-app",
+      "/data/new/catalog.sqlite-shm",
+      "/lib/x86_64-linux-gnu/libc.so.6",
+      "/lib/x86_64-linux-gnu/libz.so.1",
+      "/lib/x86_64-linux-gnu/libm.so.6",
+      "/lib64/ld-linux-x86-64.so.2",
+      "/run/rosetta/rosetta"
+    ],
+    "tcp": [
+      {
+        "local": "0100007F:2329",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10556057"
+      },
+      {
+        "local": "00000000:1F90",
+        "remote": "00000000:0000",
+        "state": "0A",
+        "inode": "10554051"
+      },
+      {
+        "local": "0100007F:1F90",
+        "remote": "0100007F:A6A6",
+        "state": "01",
+        "inode": "10565957"
+      },
+      {
+        "local": "0100007F:A6A6",
+        "remote": "0100007F:1F90",
+        "state": "01",
+        "inode": "10562885"
+      }
+    ]
+  },
+  "soak": "final-x64-mixed.soak.json",
+  "failure": "/api/records returned 504\n\n504 !== 200\n",
+  "finished": "2026-12-23T23:46:08.093Z"
+}

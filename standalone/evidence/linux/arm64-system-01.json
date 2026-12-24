@@ -1,0 +1,61 @@
+{
+  "started": "2026-12-23T22:13:31.340Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "observe": true,
+  "quick": false,
+  "binarySha256": "5c7c8ed228fbc0e807284787702b970b8036ffd427ecfb246b7af05979e739cd",
+  "bytes": 3767785,
+  "driverSha256": "cc7b80c976a482f13ae160f7c5b7c9ec9b02101a791e33f1e4ad63b1ebc29d55",
+  "passed": false,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:89e87732b54170c3facd7a4f23579f94ff61ec9f94588357a0652b715bc584e2",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/strace",
+    "args": [
+      "-f",
+      "-qq",
+      "-o",
+      "/data/syscalls",
+      "-e",
+      "trace=%process,%file,socket,bind,listen,accept,accept4,connect,mmap",
+      "--",
+      "/bin/renamed-app",
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1",
+      "strace"
+    ]
+  },
+  "freshRequest": true,
+  "traceProcesses": [
+    "6706                6683                strace",
+    "6722                6706                renamed-app"
+  ],
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "failure": "Expected values to be strictly equal:\n\n'A /data' !== ''\n",
+  "finished": "2026-12-23T22:13:33.114Z"
+}

@@ -1,0 +1,136 @@
+{
+  "tag": "index-proof-02",
+  "source": {
+    ".work/blood/macos-arm64/blood": "32d3a8daea9302f9bef714a485a422583c6639af40398ab4aebd96c79e736ca8",
+    "native/src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+    "standalone/lab/routes/index.blood": "96dee7ffffdd9c36920b6fd9a8ea070a760d852b80a5033c22f368165cebbc29",
+    "standalone/lab/routes/check.mjs": "11ce131556ed3bd9dab5c2e1d0b25d80c05eca7cea21dbb64076bcf78a3f4a2a",
+    "standalone/lab/routes/transform.mjs": "7ba73f3dab30e6d96761ececbf19a0220b43fa86f4011ea8522f902e8a48a2d0",
+    "standalone/lab/routes/vectors.mjs": "83382864311fa46ad6eb5628425260a8d8f302781a104f4d8242f38567283521",
+    "standalone/lab/routes/index_tests.blood": "a84f0b58632b5048139275635ee946177ba146f54164f00b043fdc897572e3eb",
+    "standalone/lab/routes/verify.blood": "bfb85c26c373dcc395550c5d1fbbe5d8cc28d47078668dc6bf4beb84a7012fe9",
+    "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f"
+  },
+  "started": "2026-12-24T12:28:53.313Z",
+  "commands": [
+    {
+      "argv": [
+        "test"
+      ],
+      "result": "ok listed=0 picked=5 executed=5 passed=5 failed=0 skipped=0 refused=0"
+    },
+    {
+      "argv": [
+        "check"
+      ],
+      "result": "ok: check"
+    },
+    {
+      "argv": [
+        "lint"
+      ],
+      "result": "ok: 0 lint findings"
+    },
+    {
+      "argv": [
+        "build",
+        "bless.main",
+        "-o",
+        "verify"
+      ],
+      "result": "ok: built bless.main -> verify"
+    }
+  ],
+  "cases": [
+    {
+      "name": "tiny",
+      "count": 5,
+      "total": 700,
+      "hits": 307,
+      "misses": 393,
+      "winners": 8,
+      "manifest": "df09c5f0faecba4ffda71a415eed14a89f4285c4bacba08c2fd5b5e6745fa1e8",
+      "queries": "f2f8ac29560f52531090628aca6b6032fb67caaab15600ef0a25f2ca541cd5a2",
+      "actual": "passed 700"
+    },
+    {
+      "name": "boundary",
+      "count": 11,
+      "total": 700,
+      "hits": 303,
+      "misses": 397,
+      "winners": 14,
+      "manifest": "4ff7703db3aee9d16216bd52cbb6c0c7ae708920be8c4c4e087d7d19f37c2de3",
+      "queries": "fa250e74046c766f46487af81e08e005f607a0c116b2c123ceaf603ec5b83fbc",
+      "actual": "passed 700"
+    },
+    {
+      "name": "threshold",
+      "count": 12,
+      "total": 700,
+      "hits": 307,
+      "misses": 393,
+      "winners": 15,
+      "manifest": "1c9e08810882cc5576e92b4638dc53e0259538a1594f08995e5211a85d5cee23",
+      "queries": "c00d90565dc187994e4eeb31648ef52289d6a034d213c4c76bb11f6d73c32a80",
+      "actual": "passed 700"
+    },
+    {
+      "name": "uniform",
+      "count": 96,
+      "total": 3000,
+      "hits": 1385,
+      "misses": 1615,
+      "winners": 99,
+      "manifest": "122ff17c421f4f70b154a6f1f95898a8751e20673fc4599e8b5b9c578fad4cff",
+      "queries": "5f3421832c0bbf0978f54885c7bf157a92af0ab2d5a9beea6b1f9e7004363bdf",
+      "actual": "passed 3000"
+    },
+    {
+      "name": "overlap",
+      "count": 499,
+      "total": 6000,
+      "hits": 3733,
+      "misses": 2267,
+      "winners": 220,
+      "manifest": "457944f0b50a8e32962e31edf2faa2e5b6be18bebbaf3f6c2603da34fcbb3fa7",
+      "queries": "07add84b2e4de93a58d7b8237c57d13b587a7d48b6fa73119eb3b3361e21e048",
+      "actual": "passed 6000"
+    },
+    {
+      "name": "language",
+      "count": 1000,
+      "total": 6500,
+      "hits": 4662,
+      "misses": 1838,
+      "winners": 1003,
+      "manifest": "8d64aa718b993eed368e88f3899694e5d4e79175227bf79ed41b4ca0b3d9942d",
+      "queries": "45517b4fdedfd7b911d79facb5acb84efac97f73c7fef4ade99ba27e644dcef6",
+      "actual": "passed 6500"
+    },
+    {
+      "name": "mixed",
+      "count": 1000,
+      "total": 7000,
+      "hits": 3441,
+      "misses": 3559,
+      "winners": 1003,
+      "manifest": "92dc7101fce6888a8bd1bfc3c4736ebab7ecae3e83afe4f4fa779bd76662930f",
+      "queries": "72188f66d3e9d0a33bb0a8091496addec9d23a6a28607f6e247bc03cee099af7",
+      "actual": "passed 7000"
+    },
+    {
+      "name": "long",
+      "count": 48,
+      "total": 800,
+      "hits": 544,
+      "misses": 256,
+      "winners": 51,
+      "manifest": "ee912b64da3716828f9c6ce54f5c61e100c44d6115b55d05d02439f391ee8377",
+      "queries": "91282bb128c26a3550d761113e93e903136144627af38dd4e6289b26b101308a",
+      "actual": "passed 800"
+    }
+  ],
+  "program": "dca9a640f4a984cd14941df99e4b775f1d8827876fc35af95a906490fe1e1ea1",
+  "ended": "2026-12-24T12:29:02.350Z"
+}

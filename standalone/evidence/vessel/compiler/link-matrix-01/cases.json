@@ -1,0 +1,17 @@
+{
+  "tag": "link-matrix-01",
+  "pack": "compiler-01",
+  "started": "2026-12-24T08:07:49.802Z",
+  "framework": "e88d66a2468eb7b478069f6a8f2346a96648eaea7dbcacee20adcb83c6b953d7",
+  "source": {
+    "standalone/vessel/link-check.mjs": "6fcee17a2ae5dcecece491c99f68210ca9059dd1b30f894ff8537d6c9ff2f418",
+    "standalone/vessel/create.mjs": "286835c21dcdf2cff58d76383bffdf7be62bbb2b4369d83219b27cdfeb34925e",
+    "standalone/vessel/resolver.mjs": "f1203f61b65a03a5129ee0f3dbbb8255203b50bb8252e2d32a3715d4d5bf12fb",
+    "standalone/vessel/compiler.mjs": "89f53ad5f6060a23698ca0db2402ca6d94c4d6b8516cbb8830a9db7978fc67ae",
+    "standalone/evidence/vessel/call01/link-baseline.txt": "f2c2b972c16359fe724717a8289b8d49b53da1b8ff2ff7ab77c8d0d61bc35d16"
+  },
+  "checks": [],
+  "passed": false,
+  "failure": "Error: Cannot build a standalone executable.\n../../../../../../../private<project>/matrix/app/a/take-0/page.tsx — Only project code can package a text file. Read it in the app and pass the value to this dependency.\n../../../../../../../private<project>/matrix/app/a/take-1/page.tsx — Only project code can package a text file. Read it in the app and pass the value to this dependency.\n../../../../../../../private<project>/matrix/app/a/take-10/page.tsx — Only project code can package a text file. Read it in the app and pass the value to this dependency.\n../../../../../../../private<project>/matrix/app/a/take-11/page.tsx — Only project code can package a text file. Read it in the app and pass the value to this dependency.\nFor Node-only dependencies use vessel build and vessel start --engine node.\n    at Module.bundle (file:///private<project>/matrix/node_modules/vesseljs/src/standalone/reference.mjs:127:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async compare (file://<workspace>/standalone/vessel/link-check.mjs:79:15)\n    at async run (file://<workspace>/standalone/vessel/link-check.mjs:90:5)\n    at async file://<workspace>/standalone/vessel/link-check.mjs:146:23",
+  "ended": "2026-12-24T08:07:52.984Z"
+}

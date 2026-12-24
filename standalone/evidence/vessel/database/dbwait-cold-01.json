@@ -1,0 +1,1939 @@
+{
+  "tag": "dbwait-cold-01",
+  "hosts": "dbwait-01",
+  "target": "linux-arm64",
+  "release": "candidate-02",
+  "host": "771cc2f756ba94f38283a2bc0dac770b2dea53f5f92461035917e88610347a9a",
+  "started": "2026-12-24T15:12:32.606Z",
+  "executable": "032eb4f9d200ae48c208c47c05031434a9cb54213089b1afb31d16a1c66de519",
+  "original": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+  "payload": "750c91e1429c65550f486e6c2ebdbd06867e52b4bb9f20a372daafed4db90a7c",
+  "driver": "1e701b42a7cd285355a834465eb047af12849fb0e4a803aee3f9b40fb1254d1e",
+  "client": "07556eaf8982eefe820d32b598619868b40baf3503f8293d01f704885c167757",
+  "service": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+  "rounds": 100,
+  "workers": 8,
+  "count": 32,
+  "restart": 1,
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--init",
+    "--pull=never",
+    "--network",
+    "none",
+    "--user",
+    "65532:65532",
+    "--platform",
+    "linux/arm64",
+    "--security-opt",
+    "no-new-privileges",
+    "--cap-drop=ALL",
+    "--pids-limit",
+    "128",
+    "--memory",
+    "768m",
+    "--mount",
+    "type=bind,src=<input>,dst=/app,readonly",
+    "--workdir",
+    "/app",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "client.mjs",
+    "./shop",
+    "100",
+    "8",
+    "32",
+    "1"
+  ],
+  "result": {
+    "started": "2026-12-24T15:12:32.836Z",
+    "node": "v22.18.0",
+    "target": "linux-arm64",
+    "sha256": "032eb4f9d200ae48c208c47c05031434a9cb54213089b1afb31d16a1c66de519",
+    "trials": [
+      {
+        "index": 0,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 27.299999999999997,
+        "written": 125.60000000000001,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 404.40000000000003,
+        "passed": true
+      },
+      {
+        "index": 1,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 30,
+        "written": 103.19999999999999,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 382.3,
+        "passed": true
+      },
+      {
+        "index": 2,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 29.5,
+        "written": 111.80000000000007,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 390.10000000000014,
+        "passed": true
+      },
+      {
+        "index": 3,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=78.770"
+        ],
+        "ready": 24.5,
+        "written": 120.20000000000005,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 396.5,
+        "passed": true
+      },
+      {
+        "index": 4,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 26.700000000000045,
+        "written": 108.60000000000014,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 394,
+        "passed": true
+      },
+      {
+        "index": 5,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 24.40000000000009,
+        "written": 99.09999999999991,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 386.5,
+        "passed": true
+      },
+      {
+        "index": 6,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=77.398"
+        ],
+        "ready": 29.09999999999991,
+        "written": 123.90000000000009,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 419.5999999999999,
+        "passed": true
+      },
+      {
+        "index": 7,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.5,
+        "written": 127.79999999999973,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 428,
+        "passed": true
+      },
+      {
+        "index": 8,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.600000000000364,
+        "written": 127,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 410.4000000000001,
+        "passed": true
+      },
+      {
+        "index": 9,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35,
+        "written": 112.20000000000027,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 427.0999999999999,
+        "passed": true
+      },
+      {
+        "index": 10,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.5,
+        "written": 105.80000000000018,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 405.89999999999964,
+        "passed": true
+      },
+      {
+        "index": 11,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=78.423"
+        ],
+        "ready": 35.099999999999454,
+        "written": 131.80000000000018,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 431.6999999999998,
+        "passed": true
+      },
+      {
+        "index": 12,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 28.399999999999636,
+        "written": 109.30000000000018,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 391.59999999999945,
+        "passed": true
+      },
+      {
+        "index": 13,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 32.400000000000546,
+        "written": 115.40000000000055,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 429.90000000000055,
+        "passed": true
+      },
+      {
+        "index": 14,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.29999999999927,
+        "written": 120.79999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 410.6999999999998,
+        "passed": true
+      },
+      {
+        "index": 15,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.29999999999927,
+        "written": 114.79999999999927,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 428.89999999999964,
+        "passed": true
+      },
+      {
+        "index": 16,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.099999999999454,
+        "written": 104.80000000000018,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 412.59999999999945,
+        "passed": true
+      },
+      {
+        "index": 17,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.100000000000364,
+        "written": 114.69999999999982,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 401.5,
+        "passed": true
+      },
+      {
+        "index": 18,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 37.30000000000018,
+        "written": 114.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 404.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 19,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.19999999999982,
+        "written": 109,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 403.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 20,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.29999999999927,
+        "written": 117.10000000000036,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 423,
+        "passed": true
+      },
+      {
+        "index": 21,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.600000000000364,
+        "written": 125.89999999999964,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 425.3000000000011,
+        "passed": true
+      },
+      {
+        "index": 22,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36,
+        "written": 114.19999999999891,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 418.7999999999993,
+        "passed": true
+      },
+      {
+        "index": 23,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.399999999999636,
+        "written": 97.60000000000036,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 383,
+        "passed": true
+      },
+      {
+        "index": 24,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=78.262"
+        ],
+        "ready": 35.70000000000073,
+        "written": 127.10000000000036,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 438.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 25,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.79999999999927,
+        "written": 132.5,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 425.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 26,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 29.600000000000364,
+        "written": 106.20000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 392.5,
+        "passed": true
+      },
+      {
+        "index": 27,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.69999999999891,
+        "written": 120.10000000000036,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 413.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 28,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36,
+        "written": 115.19999999999891,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 402.5,
+        "passed": true
+      },
+      {
+        "index": 29,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.30000000000109,
+        "written": 120.20000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 432.89999999999964,
+        "passed": true
+      },
+      {
+        "index": 30,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=79.984"
+        ],
+        "ready": 34.899999999999636,
+        "written": 131.39999999999964,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 432.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 31,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.79999999999927,
+        "written": 114.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 412.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 32,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 30.200000000000728,
+        "written": 107.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 412.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 33,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=75.949"
+        ],
+        "ready": 38.79999999999927,
+        "written": 127.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 444.89999999999964,
+        "passed": true
+      },
+      {
+        "index": 34,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 38.399999999999636,
+        "written": 121.89999999999964,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 429.09999999999854,
+        "passed": true
+      },
+      {
+        "index": 35,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 24.700000000000728,
+        "written": 87.20000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 379.10000000000036,
+        "passed": true
+      },
+      {
+        "index": 36,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.100000000000364,
+        "written": 113.79999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 399.2999999999993,
+        "passed": true
+      },
+      {
+        "index": 37,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.29999999999927,
+        "written": 123,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 418.89999999999964,
+        "passed": true
+      },
+      {
+        "index": 38,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.5,
+        "written": 110.89999999999964,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 408.09999999999854,
+        "passed": true
+      },
+      {
+        "index": 39,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.899999999999636,
+        "written": 112.60000000000036,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 399.60000000000036,
+        "passed": true
+      },
+      {
+        "index": 40,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 25.5,
+        "written": 104.09999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 410,
+        "passed": true
+      },
+      {
+        "index": 41,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=78.479",
+          "sql-probe op=setup status=0 elapsed=80.567",
+          "sql-probe op=setup status=0 elapsed=98.069",
+          "sql-probe op=setup status=0 elapsed=106.048"
+        ],
+        "ready": 64.80000000000291,
+        "written": 201.3000000000029,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 477.90000000000146,
+        "passed": true
+      },
+      {
+        "index": 42,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 26.599999999998545,
+        "written": 104.79999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 391.5,
+        "passed": true
+      },
+      {
+        "index": 43,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=81.286",
+          "sql-probe op=setup status=0 elapsed=87.040"
+        ],
+        "ready": 48.39999999999782,
+        "written": 167.6999999999971,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 472.6999999999971,
+        "passed": true
+      },
+      {
+        "index": 44,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=77.517"
+        ],
+        "ready": 30.700000000000728,
+        "written": 145.09999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 432.5,
+        "passed": true
+      },
+      {
+        "index": 45,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.29999999999927,
+        "written": 109.70000000000073,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 419.5,
+        "passed": true
+      },
+      {
+        "index": 46,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 39.099999999998545,
+        "written": 106.59999999999854,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 417.1999999999971,
+        "passed": true
+      },
+      {
+        "index": 47,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 37.099999999998545,
+        "written": 131.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 431.7999999999993,
+        "passed": true
+      },
+      {
+        "index": 48,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33,
+        "written": 115.29999999999927,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 406.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 49,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 25.599999999998545,
+        "written": 103.59999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 385.1999999999971,
+        "passed": true
+      },
+      {
+        "index": 50,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 31.799999999999272,
+        "written": 110.19999999999709,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 397.2999999999993,
+        "passed": true
+      },
+      {
+        "index": 51,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 30,
+        "written": 114.29999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 391.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 52,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.599999999998545,
+        "written": 122.09999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 426.09999999999854,
+        "passed": true
+      },
+      {
+        "index": 53,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.60000000000218,
+        "written": 109.79999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 396.1000000000022,
+        "passed": true
+      },
+      {
+        "index": 54,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.900000000001455,
+        "written": 113.80000000000291,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 412.3000000000029,
+        "passed": true
+      },
+      {
+        "index": 55,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 32,
+        "written": 117,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 422.8999999999978,
+        "passed": true
+      },
+      {
+        "index": 56,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34,
+        "written": 108.5,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 405.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 57,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=75.437"
+        ],
+        "ready": 43.79999999999927,
+        "written": 134,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 414.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 58,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.099999999998545,
+        "written": 113.39999999999782,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 405.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 59,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 29.100000000002183,
+        "written": 111.10000000000218,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 410.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 60,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.900000000001455,
+        "written": 118.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 392.5,
+        "passed": true
+      },
+      {
+        "index": 61,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 24.400000000001455,
+        "written": 103.40000000000146,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 389.7000000000007,
+        "passed": true
+      },
+      {
+        "index": 62,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=79.060"
+        ],
+        "ready": 34.400000000001455,
+        "written": 130,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 430.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 63,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.900000000001455,
+        "written": 115.40000000000146,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 420.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 64,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=75.670"
+        ],
+        "ready": 35.5,
+        "written": 127.79999999999927,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 413.8999999999978,
+        "passed": true
+      },
+      {
+        "index": 65,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.70000000000073,
+        "written": 110.10000000000218,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 391,
+        "passed": true
+      },
+      {
+        "index": 66,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=81.474",
+          "sql-probe op=setup status=0 elapsed=89.470"
+        ],
+        "ready": 30,
+        "written": 135.29999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 427.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 67,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 26.099999999998545,
+        "written": 114.70000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 405.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 68,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 25.600000000002183,
+        "written": 100.90000000000146,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 389.90000000000146,
+        "passed": true
+      },
+      {
+        "index": 69,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 27.5,
+        "written": 98.20000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 391.7999999999993,
+        "passed": true
+      },
+      {
+        "index": 70,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.599999999998545,
+        "written": 122.89999999999782,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 422.5,
+        "passed": true
+      },
+      {
+        "index": 71,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.10000000000218,
+        "written": 116.20000000000073,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 410.6000000000022,
+        "passed": true
+      },
+      {
+        "index": 72,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.70000000000073,
+        "written": 105.79999999999927,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 387.09999999999854,
+        "passed": true
+      },
+      {
+        "index": 73,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 27.400000000001455,
+        "written": 116.90000000000146,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 418.90000000000146,
+        "passed": true
+      },
+      {
+        "index": 74,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 36.10000000000218,
+        "written": 114.10000000000218,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 420,
+        "passed": true
+      },
+      {
+        "index": 75,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.89999999999782,
+        "written": 116.89999999999782,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 424.3999999999978,
+        "passed": true
+      },
+      {
+        "index": 76,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=78.965"
+        ],
+        "ready": 36.099999999998545,
+        "written": 127.79999999999927,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 432.5,
+        "passed": true
+      },
+      {
+        "index": 77,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 37.5,
+        "written": 126.10000000000218,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 433,
+        "passed": true
+      },
+      {
+        "index": 78,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35.70000000000073,
+        "written": 116.5,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 410.2000000000007,
+        "passed": true
+      },
+      {
+        "index": 79,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=80.390"
+        ],
+        "ready": 37.400000000001455,
+        "written": 133,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 442.8000000000029,
+        "passed": true
+      },
+      {
+        "index": 80,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.400000000001455,
+        "written": 122,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 409.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 81,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.900000000001455,
+        "written": 119.19999999999709,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 424.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 82,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 32.400000000001455,
+        "written": 116.5,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 404,
+        "passed": true
+      },
+      {
+        "index": 83,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 35,
+        "written": 115.80000000000291,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 406.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 84,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 37.400000000001455,
+        "written": 120.5,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 409.5,
+        "passed": true
+      },
+      {
+        "index": 85,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 30.599999999998545,
+        "written": 114.09999999999854,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 411.3000000000029,
+        "passed": true
+      },
+      {
+        "index": 86,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=76.040"
+        ],
+        "ready": 48.599999999998545,
+        "written": 151,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 432.59999999999854,
+        "passed": true
+      },
+      {
+        "index": 87,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.19999999999709,
+        "written": 123.59999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 403.29999999999563,
+        "passed": true
+      },
+      {
+        "index": 88,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.299999999995634,
+        "written": 122.69999999999709,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 427.79999999999563,
+        "passed": true
+      },
+      {
+        "index": 89,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 33.80000000000291,
+        "written": 116.90000000000146,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 422.70000000000437,
+        "passed": true
+      },
+      {
+        "index": 90,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 34.5,
+        "written": 118.90000000000146,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 406.20000000000437,
+        "passed": true
+      },
+      {
+        "index": 91,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=82.116"
+        ],
+        "ready": 34.700000000004366,
+        "written": 133.59999999999854,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 421.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 92,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 31,
+        "written": 114.80000000000291,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 406.20000000000437,
+        "passed": true
+      },
+      {
+        "index": 93,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 24.700000000004366,
+        "written": 110,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 401.70000000000437,
+        "passed": true
+      },
+      {
+        "index": 94,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [
+          "sql-probe op=setup status=0 elapsed=75.834"
+        ],
+        "ready": 29,
+        "written": 121.80000000000291,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 403.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 95,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 23.200000000004366,
+        "written": 103.30000000000291,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 376.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 96,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 25.10000000000582,
+        "written": 105.60000000000582,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 384.70000000000437,
+        "passed": true
+      },
+      {
+        "index": 97,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 29.69999999999709,
+        "written": 104.69999999999709,
+        "files": [
+          "catalog.sqlite"
+        ],
+        "picks": 32,
+        "ms": 384.40000000000146,
+        "passed": true
+      },
+      {
+        "index": 98,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 25.30000000000291,
+        "written": 105.80000000000291,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 394,
+        "passed": true
+      },
+      {
+        "index": 99,
+        "posts": 32,
+        "reads": 32,
+        "sessions": 32,
+        "restored": 32,
+        "failures": [],
+        "probes": [],
+        "ready": 27.60000000000582,
+        "written": 99.70000000000437,
+        "files": [
+          "catalog.sqlite",
+          "catalog.sqlite-shm",
+          "catalog.sqlite-wal"
+        ],
+        "picks": 32,
+        "ms": 361.5,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "ended": "2026-12-24T15:13:13.990Z"
+  },
+  "passed": true,
+  "ended": "2026-12-24T15:13:14.063Z"
+}

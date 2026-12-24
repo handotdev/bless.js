@@ -1,0 +1,341 @@
+diff --git a/packages/blessjs/src/build.mjs b/packages/blessjs/src/build.mjs
+index 6923f32..14b242c 100644
+--- a/packages/blessjs/src/build.mjs
++++ b/packages/blessjs/src/build.mjs
+@@ -49,7 +49,7 @@ function typeCheck(root) {
+ }
+ 
+ function options(root, directory, routes, dev, policies, allRoutes, history) {
+-  const client = { app: join(source, dev ? 'dev-entry.mjs' : 'client.mjs') }
++  const client = dev ? {} : { app: join(source, 'client.mjs') }
+   const server = {}
+   // A component may import from another page, even one that hasn't been
+   // visited. Its server exports still have to be removed before resolution.
+@@ -193,8 +193,27 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
+   return build
+ }
+ 
++// The framework bootstrap has no application inputs. Bundle the renderer
++// once per dev server, outside the graph rebuilt on every file change.
++function shareRuntime() {
++  const require = createRequire(import.meta.url)
++  const shared = new Map([
++    [require.resolve('react'), 'React'],
++    [require.resolve('react-dom'), 'ReactDOM'],
++    [require.resolve('react-dom/client'), 'ReactDOMClient']
++  ])
++  return { name: 'bless-dev-runtime', setup(build) {
++    // Match physical entry files, not import names. Keep custom resolution
++    // and the normal browser boundary checks for everything else.
++    build.onLoad({ filter: /[/\\]react(-dom)?[/\\](index|client)\.js$/, namespace: 'file' }, ({ path }) => {
++      const name = shared.get(path)
++      if (name) return { contents: 'module.exports = globalThis.__blessRefresh.dependencies.' + name }
++    })
++  } }
++}
++
+ export function compiler(root, dir, dev = false, prior) {
+-  let key, contexts, sizes, discovered
++  let key, contexts, sizes, discovered, runtime
+   const materialized = new Map()
+   const policies = new Map()
+   const history = dev && refreshHistory()
+@@ -218,6 +237,13 @@ export function compiler(root, dir, dev = false, prior) {
+       if (key !== next || !contexts) {
+         await dispose()
+         const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
++        if (dev) {
++          runtime ??= await esbuild.build({
++            ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
++            tsconfig: undefined, tsconfigRaw: {}, plugins: []
++          })
++          settings[0].plugins.push(shareRuntime())
++        }
+         contexts = await Promise.all(settings.map(option => esbuild.context(option)))
+         key = next
+       }
+@@ -228,6 +254,12 @@ export function compiler(root, dir, dev = false, prior) {
+         results[0].value = await contexts[0].rebuild()
+         history.reset(results[0].value.metafile)
+       }
++      if (dev) {
++        const client = results[0].value
++        client.outputFiles.push(...runtime.outputFiles)
++        Object.assign(client.metafile.outputs, runtime.metafile.outputs)
++        client.metafile.inputs = { ...runtime.metafile.inputs, ...client.metafile.inputs }
++      }
+       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
+       sizes = memory?.sizes
+       const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior,pending)
+diff --git a/packages/blessjs/src/dev-entry.mjs b/packages/blessjs/src/dev-entry.mjs
+index a4a95f6..759d435 100644
+--- a/packages/blessjs/src/dev-entry.mjs
++++ b/packages/blessjs/src/dev-entry.mjs
+@@ -1,2 +1,2 @@
+-import './refresh.mjs'
++import './dev-deps.mjs'
+ import './client.mjs'
+diff --git a/packages/blessjs/src/dev-outputs.mjs b/packages/blessjs/src/dev-outputs.mjs
+index fe094e1..26dd34a 100644
+--- a/packages/blessjs/src/dev-outputs.mjs
++++ b/packages/blessjs/src/dev-outputs.mjs
+@@ -38,12 +38,16 @@ export function devOutputs(root, dir, results, previous, references = new Map())
+   const name = file => relative(dir, resolve(root, file))
+   const browser = new Map(results[0].outputFiles.map(f => [name(f.path), f.contents]))
+   const server = new Map(results[1].outputFiles.map(f => [name(f.path), f.contents]))
+-  // Directory watchers handle nested files. Keep just the root inputs of
+-  // both graphs so a stylesheet, font or loader import at ../ also refreshes.
++  // Track all root imports plus a bounded subset of active project scripts
++  // for the lower-latency macOS file watchers.
+   const rootInputs = new Set()
++  const scripts = new Set()
+   for (const {metafile} of results) {
+     for (const path of Object.keys(metafile.inputs)) {
+       if (!path.includes('/')) rootInputs.add(path.split(/[?#]/,1)[0])
++      if (process.platform === 'darwin' && scripts.size < 64 &&
++          /^[^./][^:?#]*\.[cm]?[jt]sx?$/.test(path) && !path.includes('node_modules/'))
++        scripts.add(path)
+     }
+   }
+   const imports = new Map()
+@@ -72,7 +76,7 @@ export function devOutputs(root, dir, results, previous, references = new Map())
+     retained.clear()
+   }
+   return {
+-    root, browser, sizes, rootInputs,
++    root, browser, sizes, rootInputs, scripts,
+     // Current and draining requests may share an unchanged dependency.
+     // Transfer those references before retiring the prior generation.
+     activate() {
+diff --git a/packages/blessjs/src/dev.mjs b/packages/blessjs/src/dev.mjs
+index 6c36e0d..103a2f9 100644
+--- a/packages/blessjs/src/dev.mjs
++++ b/packages/blessjs/src/dev.mjs
+@@ -3,6 +3,53 @@ import { join } from 'node:path'
+ import { compiler, diagnostic } from './build.mjs'
+ import { json } from './responses.mjs'
+ 
++// macOS batches recursive directory events. Watch a bounded set of active
++// scripts directly too. The tree watcher still handles discovery, atomic
++// replacements and any file for which a direct watch isn't available.
++function scriptWatches(root, schedule) {
++  const files = new Map()
++  function remove(file) {
++    files.get(file)?.watcher.close()
++    files.delete(file)
++  }
++  function stat(file) {
++    try { return lstatSync(join(root, file), { bigint: true }) } catch {}
++  }
++  function version(info) { return [info.ino, info.ctimeNs, info.mtimeNs, info.size].join(':') }
++  return {
++    sync(scripts) {
++      for (const file of files.keys()) if (!scripts.has(file)) remove(file)
++      for (const file of scripts) {
++        if (files.has(file)) continue
++        const initial = stat(file)
++        if (!initial?.isFile()) continue
++        try {
++          const watcher = watch(join(root, file), event => {
++            const entry = files.get(file)
++            if (entry?.watcher !== watcher) return
++            const now = stat(file)
++            if (event !== 'change' || now?.ino !== initial.ino) return remove(file)
++            const next = version(now)
++            if (entry.last === next) return
++            entry.last = next
++            schedule(false)
++          })
++          watcher.on('error', () => { if (files.get(file)?.watcher === watcher) remove(file) })
++          files.set(file, { watcher, inode: initial.ino })
++        } catch { /* Directory watching remains active. */ }
++      }
++    },
++    duplicate(file) {
++      const entry = files.get(file)
++      if (!entry) return false
++      const info = stat(file)
++      if (info?.ino !== entry.inode) { remove(file); return false }
++      return entry.last === version(info)
++    },
++    close() { for (const file of files.keys()) remove(file) }
++  }
++}
++
+ function notifications() {
+   const waiting = new Set()
+   const changes = {
+@@ -37,11 +84,13 @@ export async function development(root, directory, onBuild) {
+   const builder = compiler(root, directory, true)
+   const changes = notifications()
+   const watchers = new Map()
++  const scripts = scriptWatches(root, schedule)
+   const active = new Set()
+   const known = new Set()
+   let rootInputs
+   function remember(manifest) {
+     rootInputs = manifest.memory.rootInputs
++    scripts.sync(manifest.memory.scripts)
+     known.clear()
+     for (const route of manifest.routes) {
+       known.add(route.file)
+@@ -98,7 +147,9 @@ export async function development(root, directory, onBuild) {
+     dirty = true
+     if (building) { pending = true; return }
+     clearTimeout(timer)
+-    timer = setTimeout(launch, 8)
++    // Coalesce ordinary writes briefly. Keep the longer delay for
++    // structural changes and error recovery.
++    timer = setTimeout(launch, scan || changes.error ? 8 : 1)
+   }
+   function attach() {
+     const dirs = new Set(readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() &&
+@@ -111,6 +162,7 @@ export async function development(root, directory, onBuild) {
+       if (watchers.has(name) || !existsSync(join(root, name))) continue
+       watchers.set(name, watch(join(root, name), { recursive: true }, (event, file) => {
+         if (file && (file.startsWith('.') || /\.tsbuildinfo$|\.sqlite(?:-.+)?$/.test(file))) return
++        if (file && scripts.duplicate(join(name, file))) return
+         // Only a plain edit to an existing source file can reuse discovery.
+         // Route creation, renames, removals, links, public assets, directory
+         // events and unknown events recheck the entire tree.
+@@ -122,15 +174,21 @@ export async function development(root, directory, onBuild) {
+       }))
+     }
+   }
++  function closeWatchers() {
++    closed = true
++    clearTimeout(timer)
++    for (const watcher of watchers.values()) watcher.close()
++    scripts.close()
++    changes.close()
++  }
+   try {
+     const initial = await builder.run(active)
+     await onBuild(initial, changes)
+-    remember(initial)
+-    changes.notify(initial.id)
+     attach()
+     watchers.set('', watch(root, { recursive: false }, (event, file) => {
+       if (!file) { attach(); return schedule() }
+       if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
++      if (scripts.duplicate(file)) return
+       if (event === 'rename') attach()
+       if (rootInputs.has(file)) return schedule(false)
+       if (file.startsWith('.')) return
+@@ -139,12 +197,15 @@ export async function development(root, directory, onBuild) {
+       if ((changes.error && (event === 'rename' || /\.(?:css|json|txt)$/.test(file))) ||
+           /^(app|lib|public|components)$|\.[cm]?[jt]sx?$|^tsconfig\.json$/.test(file)) schedule()
+     }))
+-  } catch (error) { await builder.dispose(); throw error }
++    remember(initial)
++    changes.notify(initial.id)
++  } catch (error) {
++    closeWatchers()
++    await builder.dispose()
++    throw error
++  }
+   return async () => {
+-    closed = true
+-    clearTimeout(timer)
+-    for (const watcher of watchers.values()) watcher.close()
+-    changes.close()
++    closeWatchers()
+     await building
+     await builder.dispose()
+   }
+diff --git a/tests/compiler.test.mjs b/tests/compiler.test.mjs
+index 8c6150e..4ed2825 100644
+--- a/tests/compiler.test.mjs
++++ b/tests/compiler.test.mjs
+@@ -42,6 +42,63 @@ test('refresh epochs change on a retired JS URL or a full history, never on CSS
+   assert.equal(history.epoch,start+2)
+ })
+ 
++test('dev reuses one browser bootstrap and its React instances across edits and route activation', async t=>{
++  const {dir,put}=temp(t)
++  const compilerDev=compiler(dir,join(dir,'.bless/dev'),true)
++  t.after(()=>compilerDev.dispose())
++  const page=label=>`
++    import { useState } from 'react'
++    import { createPortal } from 'react-dom'
++    import { createRoot } from 'react-dom/client'
++    export { useState, createPortal, createRoot }
++    export default function Page(){return <p>${label}</p>}
++  `
++  // More than 32 pages makes the compiler defer unvisited routes.
++  for(let i=1;i<=32;i++) put('app/r'+i+'/page.tsx',page('route '+i))
++  put('browser/package.json','{"type":"module"}')
++  // Execute the actual emitted app modules with the bootstrap's dependency
++  // contract. A bundled second copy would produce different function identities.
++  const {default:React}=await import('react')
++  const {default:ReactDOM}=await import('react-dom')
++  const {default:ReactDOMClient}=await import('react-dom/client')
++  const previous=globalThis.__blessRefresh
++  globalThis.__blessRefresh={dependencies:{React,ReactDOM,ReactDOMClient},register(){}}
++  t.after(()=>{
++    if(previous===undefined) delete globalThis.__blessRefresh
++    else globalThis.__blessRefresh=previous
++  })
++  const active=new Set()
++  let boot
++  async function verify(label){
++    put('app/page.tsx',page(label))
++    const build=await compilerDev.run(active)
++    const file=url=>build.assets.find(a=>a.path===url).file
++    const bytes=build.memory.browser.get(file(build.boot))
++    assert.ok(bytes?.length)
++    boot??=bytes
++    assert.ok(bytes===boot,'The bootstrap byte object was rebuilt')
++    for(const [name,body] of build.memory.browser) if(name.endsWith('.js')) put('browser/'+name,body)
++    const check=async (route,expected)=>{
++      assert.ok(route.js.includes(build.boot))
++      const entry=file(route.browser.modules.at(-1))
++      const app=await import(pathToFileURL(join(dir,'browser',entry)))
++      assert.equal(app.default().props.children,expected)
++      assert.equal(app.useState,React.useState)
++      assert.equal(app.createPortal,ReactDOM.createPortal)
++      assert.equal(app.createRoot,ReactDOMClient.createRoot)
++    }
++    await check(build.routes.find(r=>r.pattern==='/'),label)
++    const extra=build.routes.find(r=>r.pattern==='/r1')
++    if(active.has(extra.file)) await check(extra,'route 1')
++    else assert.equal(extra.pending,true)
++  }
++  await verify('original')
++  await verify('first edit')
++  active.add('app/r1/page.tsx')
++  await verify('first edit')
++  await verify('second edit')
++})
++
+ test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
+   const {dir}=temp(t)
+   const references=new Map()
+diff --git a/tests/root-inputs.mjs b/tests/root-inputs.mjs
+index 6121dcd..dcdb64c 100644
+--- a/tests/root-inputs.mjs
++++ b/tests/root-inputs.mjs
+@@ -96,6 +96,23 @@ async function exercise(engine) {
+     assert.equal(revision(),last)
+     assert.deepEqual(errors,[])
+     mark('A missing then invalid input recovers on save. Retired and unused JSON trigger no extra build')
++    // Replace the inode like an editor doing an atomic save, then continue
++    // editing that path. Each write must reach the mounted page only once.
++    const edited = label => page.replace('../record.json','../'+replacement)
++      .replace('{data.title}', '{data.title} '+label)
++    put('page.next',edited('A'))
++    renameSync(join(dir,'page.next'),join(dir,'app/page.tsx'))
++    await expect('dark','red','front','Repaired A')
++    await wait(150)
++    for (const label of ['B','C','B']) {
++      const offset = server.logs().length
++      put('app/page.tsx',edited(label))
++      await expect('dark','red','front','Repaired '+label)
++      await wait(150)
++      assert.equal(server.logs().slice(offset).match(/Updated in /g)?.length,1)
++    }
++    assert.deepEqual(errors,[])
++    mark('Atomic page replacement, ordinary edits and undo retain state with one update per write')
+     report[engine]=visits
+   } finally {
+     await tab.close()

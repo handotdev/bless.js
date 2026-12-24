@@ -1,0 +1,88 @@
+{
+  "tag": "lock-mac-final-01",
+  "target": "darwin-arm64",
+  "started": "2026-12-24T10:16:14.906Z",
+  "executable": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+  "driver": "30d25e30e7f41188c25fc43c02882f12e69a298b0198de59d2827990b05fd979",
+  "client": "f963ffaf9aa3b31dac789e9fc0a42937cd1bc6db26ebe7bfa25e237d39b8228c",
+  "service": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+  "command": [
+    "node",
+    "client.mjs",
+    "./shop"
+  ],
+  "result": {
+    "target": "darwin-arm64",
+    "sha256": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+    "node": "v22.18.0",
+    "cases": [
+      {
+        "workers": 1,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 6.2000000000000455,
+            "heldMs": 205,
+            "totalMs": 209
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 2.8999999999999773,
+            "timeoutMs": 1632.7000000000003,
+            "rejected": 500,
+            "heldMs": 1633.3000000000002,
+            "totalMs": 1633.3000000000002
+          }
+        ],
+        "probes": [],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      },
+      {
+        "workers": 8,
+        "writes": [
+          200,
+          200
+        ],
+        "paused": [
+          {
+            "expire": false,
+            "staticReplies": 12,
+            "staticMs": 3.900000000000091,
+            "heldMs": 202.4000000000001,
+            "totalMs": 214.20000000000027
+          },
+          {
+            "expire": true,
+            "staticReplies": 12,
+            "staticMs": 2.299999999999727,
+            "timeoutMs": 1610.8999999999996,
+            "rejected": 500,
+            "heldMs": 1611.0999999999995,
+            "totalMs": 1611.0999999999995
+          }
+        ],
+        "probes": [],
+        "counts": [
+          2,
+          2
+        ],
+        "svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "restored": 2
+      }
+    ],
+    "passed": true
+  },
+  "passed": true,
+  "ended": "2026-12-24T10:16:19.818Z"
+}

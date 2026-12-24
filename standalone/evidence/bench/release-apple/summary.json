@@ -1,0 +1,498 @@
+{
+  "study": "release-engines",
+  "label": "release-apple",
+  "started": "2026-12-24T04:20:28.290Z",
+  "ended": "2026-12-24T04:21:10.133Z",
+  "host": {
+    "os": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "sdk": "26.0",
+    "mac": "26.6.2",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)"
+  },
+  "programs": {
+    "quickjs": {
+      "sha256": "13cc5ce3129067552970b7a7883e862deaa35c049283511813e0411bcc1d3954",
+      "bytes": 1084408,
+      "libraries": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=0",
+        "standalone/lab/apple/host.c",
+        "-I.work/standalone/download/quickjs-0.18.0",
+        ".work/standalone/lib/libvm.a",
+        "-lm"
+      ]
+    },
+    "jsc": {
+      "sha256": "033270195f3d36f270e230d626c534d1d10a8b8235a943eb782e9533a5c1cbd8",
+      "bytes": 35200,
+      "libraries": [
+        "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore (compatibility version 1.0.0, current version 622.1.22)",
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=1",
+        "standalone/lab/apple/host.c",
+        "-framework",
+        "JavaScriptCore"
+      ]
+    }
+  },
+  "info": {
+    "trial": "release-primary",
+    "run": "35f3b5e83c1744a1b67c57a01903e131407f1d24e022c8169ca2d95f798bac8c",
+    "executable": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+    "application": "47b2fb166aab86a6b58d6935647cb66baeb456cdd57e04e217e691f85192d666",
+    "bytes": 335714,
+    "route": "r9698c3fad4ada143",
+    "js": "QuickJS-NG 0.18.0",
+    "react": "19.3.1",
+    "reactDOM": "19.3.1"
+  },
+  "rounds": 12,
+  "samples": 2000,
+  "warmup": 1200,
+  "reference": "81d10abc5394a0fe1fae921f03294614a92b19e72789ca5cfac72805ea0c8e56",
+  "busy": {
+    "n": 24,
+    "min": 100,
+    "max": 100,
+    "median": 100
+  },
+  "load": {
+    "n": 24,
+    "min": 126.27490234375,
+    "max": 152.75341796875,
+    "median": 142.7168
+  },
+  "observations": [
+    {
+      "quickjs": {
+        "cpuMs": 885.589,
+        "clockNs": 0,
+        "render50": 138,
+        "render95": 575,
+        "render99": 10711,
+        "dispatch50": 210,
+        "dispatch95": 1012,
+        "dispatch99": 12075
+      },
+      "jsc": {
+        "cpuMs": 621.234,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 316,
+        "render99": 5316,
+        "dispatch50": 126,
+        "dispatch95": 799,
+        "dispatch99": 10389
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 578.719,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 248,
+        "render99": 3564,
+        "dispatch50": 124,
+        "dispatch95": 460,
+        "dispatch99": 8481
+      },
+      "quickjs": {
+        "cpuMs": 929.737,
+        "clockNs": 0,
+        "render50": 141,
+        "render95": 479,
+        "render99": 4809,
+        "dispatch50": 216,
+        "dispatch95": 883,
+        "dispatch99": 5799
+      }
+    },
+    {
+      "quickjs": {
+        "cpuMs": 894.87,
+        "clockNs": 0,
+        "render50": 142,
+        "render95": 644,
+        "render99": 8384,
+        "dispatch50": 217,
+        "dispatch95": 1198,
+        "dispatch99": 10814
+      },
+      "jsc": {
+        "cpuMs": 617.32,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 297,
+        "render99": 3238,
+        "dispatch50": 125,
+        "dispatch95": 589,
+        "dispatch99": 9059
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 590.861,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 275,
+        "render99": 3504,
+        "dispatch50": 124,
+        "dispatch95": 549,
+        "dispatch99": 6716
+      },
+      "quickjs": {
+        "cpuMs": 905.194,
+        "clockNs": 0,
+        "render50": 139,
+        "render95": 571,
+        "render99": 7570,
+        "dispatch50": 211,
+        "dispatch95": 1099,
+        "dispatch99": 12855
+      }
+    },
+    {
+      "quickjs": {
+        "cpuMs": 881.622,
+        "clockNs": 0,
+        "render50": 138,
+        "render95": 427,
+        "render99": 5446,
+        "dispatch50": 210,
+        "dispatch95": 876,
+        "dispatch99": 10491
+      },
+      "jsc": {
+        "cpuMs": 622.444,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 277,
+        "render99": 3467,
+        "dispatch50": 125,
+        "dispatch95": 526,
+        "dispatch99": 7088
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 613.089,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 241,
+        "render99": 3344,
+        "dispatch50": 125,
+        "dispatch95": 430,
+        "dispatch99": 6568
+      },
+      "quickjs": {
+        "cpuMs": 925.846,
+        "clockNs": 0,
+        "render50": 139,
+        "render95": 636,
+        "render99": 7329,
+        "dispatch50": 212,
+        "dispatch95": 1371,
+        "dispatch99": 12997
+      }
+    },
+    {
+      "quickjs": {
+        "cpuMs": 884.527,
+        "clockNs": 0,
+        "render50": 137,
+        "render95": 459,
+        "render99": 7207,
+        "dispatch50": 209,
+        "dispatch95": 808,
+        "dispatch99": 10973
+      },
+      "jsc": {
+        "cpuMs": 593.374,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 266,
+        "render99": 4524,
+        "dispatch50": 125,
+        "dispatch95": 575,
+        "dispatch99": 12305
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 636.461,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 286,
+        "render99": 3175,
+        "dispatch50": 125,
+        "dispatch95": 549,
+        "dispatch99": 8311
+      },
+      "quickjs": {
+        "cpuMs": 973.19,
+        "clockNs": 0,
+        "render50": 142,
+        "render95": 611,
+        "render99": 3113,
+        "dispatch50": 216,
+        "dispatch95": 998,
+        "dispatch99": 4525
+      }
+    },
+    {
+      "quickjs": {
+        "cpuMs": 958.37,
+        "clockNs": 0,
+        "render50": 142,
+        "render95": 631,
+        "render99": 5378,
+        "dispatch50": 216,
+        "dispatch95": 1071,
+        "dispatch99": 8058
+      },
+      "jsc": {
+        "cpuMs": 588.893,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 274,
+        "render99": 3042,
+        "dispatch50": 124,
+        "dispatch95": 532,
+        "dispatch99": 10012
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 613.637,
+        "clockNs": 0,
+        "render50": 78,
+        "render95": 266,
+        "render99": 4460,
+        "dispatch50": 124,
+        "dispatch95": 467,
+        "dispatch99": 8305
+      },
+      "quickjs": {
+        "cpuMs": 855.224,
+        "clockNs": 0,
+        "render50": 138,
+        "render95": 522,
+        "render99": 8397,
+        "dispatch50": 209,
+        "dispatch95": 878,
+        "dispatch99": 14841
+      }
+    },
+    {
+      "quickjs": {
+        "cpuMs": 908.26,
+        "clockNs": 0,
+        "render50": 138,
+        "render95": 612,
+        "render99": 9013,
+        "dispatch50": 210,
+        "dispatch95": 1479,
+        "dispatch99": 13708
+      },
+      "jsc": {
+        "cpuMs": 617.329,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 304,
+        "render99": 4828,
+        "dispatch50": 125,
+        "dispatch95": 607,
+        "dispatch99": 7676
+      }
+    },
+    {
+      "jsc": {
+        "cpuMs": 602.771,
+        "clockNs": 0,
+        "render50": 79,
+        "render95": 281,
+        "render99": 4204,
+        "dispatch50": 126,
+        "dispatch95": 579,
+        "dispatch99": 9474
+      },
+      "quickjs": {
+        "cpuMs": 964.083,
+        "clockNs": 0,
+        "render50": 140,
+        "render95": 964,
+        "render99": 12757,
+        "dispatch50": 213,
+        "dispatch95": 2045,
+        "dispatch99": 15479
+      }
+    }
+  ],
+  "times": {
+    "quickjs": {
+      "cpuMs": {
+        "n": 12,
+        "min": 855.224,
+        "max": 973.19,
+        "median": 906.727
+      },
+      "clockNs": {
+        "n": 12,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "render50": {
+        "n": 12,
+        "min": 137,
+        "max": 142,
+        "median": 139
+      },
+      "render95": {
+        "n": 12,
+        "min": 427,
+        "max": 964,
+        "median": 593
+      },
+      "render99": {
+        "n": 12,
+        "min": 3113,
+        "max": 12757,
+        "median": 7449.5
+      },
+      "dispatch50": {
+        "n": 12,
+        "min": 209,
+        "max": 217,
+        "median": 211.5
+      },
+      "dispatch95": {
+        "n": 12,
+        "min": 808,
+        "max": 2045,
+        "median": 1041.5
+      },
+      "dispatch99": {
+        "n": 12,
+        "min": 4525,
+        "max": 15479,
+        "median": 11524
+      }
+    },
+    "jsc": {
+      "cpuMs": {
+        "n": 12,
+        "min": 578.719,
+        "max": 636.461,
+        "median": 613.363
+      },
+      "clockNs": {
+        "n": 12,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "render50": {
+        "n": 12,
+        "min": 78,
+        "max": 79,
+        "median": 78.5
+      },
+      "render95": {
+        "n": 12,
+        "min": 241,
+        "max": 316,
+        "median": 276
+      },
+      "render99": {
+        "n": 12,
+        "min": 3042,
+        "max": 5316,
+        "median": 3534
+      },
+      "dispatch50": {
+        "n": 12,
+        "min": 124,
+        "max": 126,
+        "median": 125
+      },
+      "dispatch95": {
+        "n": 12,
+        "min": 430,
+        "max": 799,
+        "median": 549
+      },
+      "dispatch99": {
+        "n": 12,
+        "min": 6568,
+        "max": 12305,
+        "median": 8396
+      }
+    }
+  },
+  "jscOverQuickjs": {
+    "cpuMs": {
+      "n": 12,
+      "min": 0.6144735331865564,
+      "max": 0.7175161127377154,
+      "median": 0.66652
+    },
+    "clockNs": null,
+    "render50": {
+      "n": 12,
+      "min": 0.5492957746478874,
+      "max": 0.5766423357664233,
+      "median": 0.56272
+    },
+    "render95": {
+      "n": 12,
+      "min": 0.29149377593361,
+      "max": 0.6487119437939111,
+      "median": 0.48917
+    },
+    "render99": {
+      "n": 12,
+      "min": 0.32954456376891117,
+      "max": 1.019916479280437,
+      "median": 0.53341
+    },
+    "dispatch50": {
+      "n": 12,
+      "min": 0.5740740740740741,
+      "max": 0.6,
+      "median": 0.59059
+    },
+    "dispatch95": {
+      "n": 12,
+      "min": 0.28312958435207825,
+      "max": 0.7895256916996047,
+      "median": 0.51025
+    },
+    "dispatch99": {
+      "n": 12,
+      "min": 0.5053473878587367,
+      "max": 1.8366850828729282,
+      "median": 0.75667
+    }
+  }
+}

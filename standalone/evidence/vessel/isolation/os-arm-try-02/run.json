@@ -1,0 +1,45 @@
+{
+  "tag": "os-arm-try-02",
+  "target": "linux-arm64",
+  "run": "candidate-01",
+  "hosts": "shutdown-01",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "sha": "8eed27e005c174dac277b2ffb10d3a8812a8ede7d2c3be92bc2d6ec4c19a73f7",
+  "allowNetwork": true,
+  "platform": "linux/arm64",
+  "source": "3f87dcd62309c6284cc46e43b1af2aeb6ab4d9463b49aff3d24b825148c4a8fb",
+  "recipe": "f59ab8adc2111a56de5a2381b96646318ebf291ea8396b1900f6e83717eed441",
+  "compiler": "c1df34b35a43ba4f6f593ea28da003f79c2e38c5fc5549d8f11c4f0a9e7915ba",
+  "started": "2026-12-24T09:22:43.188Z",
+  "passed": true,
+  "command": [
+    "docker",
+    "build",
+    "--platform",
+    "linux/arm64",
+    "--progress=plain",
+    "--output",
+    "type=local,dest=<tmp>/out",
+    "<tmp>/input"
+  ],
+  "records": {
+    "runtime.ldd": "dbdd323dcbe4ee5e190f2c26429ed1714cd458a91ec64ea8a7978cd1a9124430",
+    "audit.ldd": "028a73c27f7d6030a9dfb05fa6be1c4d2fa211c9d488e8115099b59ff1459590",
+    "packages.txt": "6842877176da69033eeb6ddfd9526614f8175ffafac98c7d48ec2b18c73f02a1",
+    "elf.txt": "e2a8a57c95899b69c50bd4464d97a55706ef3eebec374ebee074d53c40346db1"
+  },
+  "runtime": {
+    "lib/aarch64-linux-gnu/libc.so.6": "1494cb5807f310eca95510e10c5fc6d7e16a63545e8180f270180dd0cf967633",
+    "lib/aarch64-linux-gnu/libgcc_s.so.1": "046856f95f4636f1fc7c3a12bf4f3cd5634c2fc5145c3fdf7395d4f349fa69c7",
+    "lib/aarch64-linux-gnu/libm.so.6": "3c4cb3be0b974edf05f023f85ab15107fb5afc2687163593d0d4cf8e80c17b39",
+    "lib/aarch64-linux-gnu/libstdc++.so.6": "532f3a12d7b8fef6cc7a064ea106b6c4ab2365674b73e743e4a385d4ffb6c8ab",
+    "lib/aarch64-linux-gnu/libz.so.1": "ffb1ab496e6eced03ab679075f9f2c415c7728a145cc7f63d614497102d73822",
+    "lib/ld-linux-aarch64.so.1": "312027017287ea3fe0b8ca1dd169cd78936938e3ea59e12f65b4843bd49ec529"
+  },
+  "audit": {
+    "lib/aarch64-linux-gnu/libc.so.6": "1494cb5807f310eca95510e10c5fc6d7e16a63545e8180f270180dd0cf967633",
+    "lib/ld-linux-aarch64.so.1": "312027017287ea3fe0b8ca1dd169cd78936938e3ea59e12f65b4843bd49ec529",
+    "strace": "0e69fa123b3d9732645ce1ac8c89819d100f83cdc9e52a80565d9ad8e7d8cf28"
+  },
+  "ended": "2026-12-24T09:22:44.978Z"
+}

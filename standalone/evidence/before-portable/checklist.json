@@ -1,0 +1,340 @@
+{
+  "release": "final",
+  "buildStarted": "2026-12-24T00:04:32.034Z",
+  "buildFinished": "2026-12-24T00:05:46.212Z",
+  "verificationFinished": "2026-12-24T00:09:33.697Z",
+  "identity": {
+    "framework": {
+      "file": "blessjs-0.1.0-alpha.1.tgz",
+      "sha256": "57002adbd2da5e38ccc57cb4c43e8330c01f20106302149f73e92d3708d37343"
+    },
+    "generator": {
+      "file": "create-bless-0.1.0-alpha.1.tgz",
+      "sha256": "f1026a973c08eca847d94fff4ace878afa39659dab8067c8f5a183bc6147af72"
+    }
+  },
+  "targets": {
+    "darwin-arm64": {
+      "environment": "Apple M4 Pro, macOS 26.6.2, restrictive sandbox on a developer Mac",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "files": {
+        "starter": {
+          "sha256": "a4cd379cd3df9688c6f2f01e339f69d8d5e6d7d3c0b48654481ba76862878ac4",
+          "bytes": 4165696,
+          "source": "835e764ae4f824bd90fe3fa404813500b41f3d5c88a628640579be0869018ceb"
+        },
+        "dynamic-hello": {
+          "sha256": "91ee23fedd741f2521d29d5b47711295473e4b1ca35c1004113b1c352e035064",
+          "bytes": 4164976,
+          "source": "518c0644c1bba278d76b810b8d32478052b7c44b794f0fb534ea6367ded5cf10"
+        },
+        "greetings-full": {
+          "sha256": "bda5d084dc14b1e8225948d563f8472e5aedced0abc4d4a6966837be54d65442",
+          "bytes": 6284688,
+          "source": "7b7433e9cca18427e3c4787dfe437c3b7b59f47c726d4a62df1f3385f2911521"
+        },
+        "record-shop": {
+          "sha256": "1475c6715ae06be321f9ef9196862a23cb44215b10c176f875ac57f655957493",
+          "bytes": 4476144,
+          "source": "b0ca34f0490c03ff4e804b5d7c2f45300912fceed51db13d36d4801a83b1fbcb"
+        },
+        "docs": {
+          "sha256": "32e33800e5595be0b8360839cb4e6cddcc821110b7ac0b3f4c9c3ffc4f524ac5",
+          "bytes": 4400000,
+          "source": "55d13a5bf188ce67946af8331542fa7de557f7d1d27d6bb8b48a1e2df6453988"
+        },
+        "stress": {
+          "sha256": "3a14d15069aaf5ed809f405b39a62cb9242ed6679aca6d9199365c04b14f76f4",
+          "bytes": 4189200,
+          "source": "8894d1b70d74a4455dcd1d483adc703c66907617f1f4395af66fc6e082c5df88"
+        },
+        "landing": {
+          "sha256": "76c3bd2a135c0788198bf659f01fb002cc37c20058fee6ccae993ee082a221a1",
+          "bytes": 5614368,
+          "source": "92f2dbd203f09c1d933a4ed83bf0396c8186d25a9cbdd6a8a6b2ffa6ce97ef98"
+        }
+      },
+      "checks": {
+        "embedding": "passed",
+        "dynamicSSR": "passed",
+        "async": "passed",
+        "hydration": "passed",
+        "navigation": "passed",
+        "dependencies": "passed",
+        "oneFile": "passed",
+        "shop": "passed",
+        "persistence": "passed",
+        "regression": "passed",
+        "soak": "passed",
+        "reproducibility": "passed",
+        "syscallAudit": "unrun",
+        "pristineHost": "unrun",
+        "nativeHardware": "passed",
+        "legacyAdaptersOnTarget": "passed"
+      },
+      "regressionScope": "Source, installed adapters, standalone CLI and runtime",
+      "endurance": [
+        {
+          "path": "soak/sustained-darwin-arm64-1.json",
+          "workers": 1,
+          "count": 81854,
+          "seconds": 1830,
+          "errors": 0,
+          "timeouts": 0,
+          "faults": 61
+        },
+        {
+          "path": "soak/sustained-darwin-arm64-8.json",
+          "workers": 8,
+          "count": 81892,
+          "seconds": 1830,
+          "errors": 0,
+          "timeouts": 0,
+          "faults": 61
+        }
+      ]
+    },
+    "linux-arm64": {
+      "environment": "Native Linux arm64 VM, Docker Desktop, scratch with bookworm libraries",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "files": {
+        "starter": {
+          "sha256": "7475d8f54cb3c4f49e8863c1378bf8cbf98df9ef00e56a9b829b0963d0e4bec4",
+          "bytes": 4448291,
+          "source": "835e764ae4f824bd90fe3fa404813500b41f3d5c88a628640579be0869018ceb"
+        },
+        "dynamic-hello": {
+          "sha256": "0b309eab0bfd8ffeaa38835e3f12b9f131b59ec1823efe65d01ba47700f43005",
+          "bytes": 4447581,
+          "source": "518c0644c1bba278d76b810b8d32478052b7c44b794f0fb534ea6367ded5cf10"
+        },
+        "greetings-full": {
+          "sha256": "24d1273898f25454aa95fa4605d5e156c22d1d9feede212b63d67a172eb4a631",
+          "bytes": 6563152,
+          "source": "7b7433e9cca18427e3c4787dfe437c3b7b59f47c726d4a62df1f3385f2911521"
+        },
+        "record-shop": {
+          "sha256": "c5efb1abd993cf0a7e61edf83d5a4796c1cca3b8961522a26b0e860209b3713f",
+          "bytes": 4758141,
+          "source": "b0ca34f0490c03ff4e804b5d7c2f45300912fceed51db13d36d4801a83b1fbcb"
+        },
+        "docs": {
+          "sha256": "7c37684b6962ce9105297d64245adbaf773a7ab1df74de024323fdf3a5d000be",
+          "bytes": 4682147,
+          "source": "55d13a5bf188ce67946af8331542fa7de557f7d1d27d6bb8b48a1e2df6453988"
+        },
+        "stress": {
+          "sha256": "9ec03fb3bff3bfecb8fdb58f54d7fd82b89dbd9cdecb0caebd7964977b15f177",
+          "bytes": 4471728,
+          "source": "8894d1b70d74a4455dcd1d483adc703c66907617f1f4395af66fc6e082c5df88"
+        },
+        "landing": {
+          "sha256": "0df6b96e01811631c9050db219bb8416fccad20a76a77c26b8746e9b90b91456",
+          "bytes": 5894153,
+          "source": "92f2dbd203f09c1d933a4ed83bf0396c8186d25a9cbdd6a8a6b2ffa6ce97ef98"
+        }
+      },
+      "checks": {
+        "embedding": "passed",
+        "dynamicSSR": "passed",
+        "async": "passed",
+        "hydration": "passed",
+        "navigation": "passed",
+        "dependencies": "passed",
+        "oneFile": "passed",
+        "shop": "passed",
+        "persistence": "passed",
+        "regression": "passed",
+        "soak": "passed",
+        "reproducibility": "passed",
+        "syscallAudit": "passed",
+        "pristineHost": "passed",
+        "nativeHardware": "passed",
+        "legacyAdaptersOnTarget": "unrun"
+      },
+      "regressionScope": "Isolated app, browser, transport, persistence and failure regression checks",
+      "endurance": [
+        {
+          "path": "linux/sustained-arm64-mixed.soak.json",
+          "workers": 8,
+          "count": 80736,
+          "seconds": 1830,
+          "errors": 0,
+          "timeouts": 0,
+          "faults": 61
+        }
+      ]
+    },
+    "linux-x64": {
+      "environment": "Linux amd64 container under Rosetta on arm64 Docker Desktop, scratch with bookworm libraries",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "files": {
+        "starter": {
+          "sha256": "98fa2ab0312cb0cbfadb9a79cfb26a928f4a53ff1e5b6c499a792e39e87d0b0f",
+          "bytes": 4668889,
+          "source": "835e764ae4f824bd90fe3fa404813500b41f3d5c88a628640579be0869018ceb"
+        },
+        "dynamic-hello": {
+          "sha256": "e6aada0df0aa9ab5d9caa5c83ad7bbaca9a6efad5c58e2384b1d4e10f1038b89",
+          "bytes": 4668179,
+          "source": "518c0644c1bba278d76b810b8d32478052b7c44b794f0fb534ea6367ded5cf10"
+        },
+        "greetings-full": {
+          "sha256": "c790ec6e27031c03b05d225efa16320d79c8160077aa8d10f09d37d467ae5cc4",
+          "bytes": 6783750,
+          "source": "7b7433e9cca18427e3c4787dfe437c3b7b59f47c726d4a62df1f3385f2911521"
+        },
+        "record-shop": {
+          "sha256": "ec1501ecf440cc3816fcd79ca7d1d62f269adb43e6267abc145aab9363a03d3b",
+          "bytes": 4978739,
+          "source": "b0ca34f0490c03ff4e804b5d7c2f45300912fceed51db13d36d4801a83b1fbcb"
+        },
+        "docs": {
+          "sha256": "21954a992d254600261f9b1880e5a5a08c795eea0c05c5851a1d998fc2f18fab",
+          "bytes": 4902745,
+          "source": "55d13a5bf188ce67946af8331542fa7de557f7d1d27d6bb8b48a1e2df6453988"
+        },
+        "stress": {
+          "sha256": "38aae33f379144ffb29044595359f9b2b8979994e3e4dc7f53266b564cb2a575",
+          "bytes": 4692326,
+          "source": "8894d1b70d74a4455dcd1d483adc703c66907617f1f4395af66fc6e082c5df88"
+        },
+        "landing": {
+          "sha256": "2030653d3c9257052e602751ba781e092b099583d95bde1883bd51559be6e451",
+          "bytes": 6114751,
+          "source": "92f2dbd203f09c1d933a4ed83bf0396c8186d25a9cbdd6a8a6b2ffa6ce97ef98"
+        }
+      },
+      "checks": {
+        "embedding": "passed",
+        "dynamicSSR": "passed",
+        "async": "passed",
+        "hydration": "passed",
+        "navigation": "passed",
+        "dependencies": "passed",
+        "oneFile": "passed",
+        "shop": "passed",
+        "persistence": "passed",
+        "regression": "passed",
+        "soak": "passed",
+        "reproducibility": "passed",
+        "syscallAudit": "passed",
+        "pristineHost": "passed",
+        "nativeHardware": "unrun",
+        "legacyAdaptersOnTarget": "unrun"
+      },
+      "regressionScope": "Isolated app, browser, transport, persistence and failure regression checks",
+      "endurance": [
+        {
+          "path": "linux/sustained-x64-mixed.soak.json",
+          "workers": 8,
+          "count": 80654,
+          "seconds": 1830,
+          "errors": 0,
+          "timeouts": 0,
+          "faults": 61
+        }
+      ]
+    }
+  },
+  "tests": {
+    "unit": 34,
+    "harness": 8,
+    "standalone": 23,
+    "groups": 38,
+    "installedChecks": 70,
+    "watcherSaves": 320
+  },
+  "assets": {
+    "files": 402,
+    "gzip": 204
+  },
+  "crossArchitectureRelocation": "passed",
+  "previousRelease": "passed",
+  "originalArchiveGuardOnModifiedTree": "failed as expected",
+  "releaseBenchmarks": "unrun",
+  "earlierAttempts": "before-budget, before-watcher, before-cli and PROGRESS.md",
+  "evidence": {
+    "release-final/release.json": "12ed08d8d9230b276f820a36bf54d33f0b0d325396049f979b8d603245a754cd",
+    "verify-final/verification.json": "6ae5827b36495171f00f4d069af44030643364eacd567202eca578e632639fc8",
+    "native/packages-shipped.json": "442580ece924821f9cb2ac900bd11b97245c89f70a6e8f84339f513bc7467a0d",
+    "native/cpu-a/build.json": "6e7da8012d0940bbc0ea453b9b1db6ef7b0b0475c83c3cb031de95798f1f2d0a",
+    "native/cpu-b/build.json": "c021505492cd86e727cdd6679b93131a0fbbe4faaf473bd0693580548d5e81ea",
+    "walkthrough-shipped.json": "81f5a72b85966fe7214e0873770fb3d7004b24b87a0030c7b91865bf0fd0966b",
+    "container-final.json": "902c8dcf6187424b61759d48fb7405911911c31a54f7ef822b0a29019665eeb4",
+    "relocate-01.json": "f30f6bd8c0a47f1795a2d5f34da4407bca5b57eab93224df0c5ef8ebdd875ee1",
+    "regression-trial-b/archive-924a60b.json": "3f6224ac9ccc789ab936fcbbd1f3bdfd4811cdbba0d3b7c4454574fe1731e817",
+    "regression-trial-b/archive-guard.json": "846eac96160f4f9031f2fceabb530ff57c99bd9e28a29d05726dc068df138914",
+    "watch-after-02.json": "45a8e4a8bd0d190f63826e7c37653ea9309c74dac1912c7bc179aaea757ec065",
+    "watch-shipped.json": "ff23aa8ab95213c019e13da6937eb589a02880cee0cb3d9fdf89b82df9e4f84d",
+    "release-final/darwin-arm64-starter.json": "9859f8983778e468c739b09fdb048cc766e400927618e6b040d98188b489a53f",
+    "verify-final/starter.json": "f6662fb38da2df8c32bf10e6d63d59051fea67c09d314a4c6cb21d3d8560f3f6",
+    "release-final/darwin-arm64-dynamic-hello.json": "5c2b00453634e4855d6f22dde8fc8fde721362fcc60643435eeba9927c011a8e",
+    "verify-final/hello.json": "b931d4e584e48b7b0979d003bc4d89ae2db1bf145cecfe4ace20ef83be2ddd9a",
+    "release-final/darwin-arm64-greetings-full.json": "5d323614846d3719cad5405ec59b57611ed4e7e17482a502e350000239cbce02",
+    "verify-final/greetings.json": "ba39d96ad0c66bb716be2ecc6617ac592251fcd2246d838fa96f399498d826b6",
+    "release-final/darwin-arm64-record-shop.json": "7580500c6afeb150f86febdf0d015f1bb664bb298393e4ece4915dd9812a91f4",
+    "verify-final/shop.json": "0460723f698291a290131c825245968d654bcd71dc0c27d281ce0507911319e2",
+    "release-final/darwin-arm64-docs.json": "19f0781771213d593d3c72325b87b85ffc2e4867893954d4f1765e39653b82b3",
+    "verify-final/docs.json": "b4f1ece8add3733630c7ddb3ab3812402dacf2f43a0afe1f9f572507aa660bd5",
+    "release-final/darwin-arm64-stress.json": "8b27b0f6c1b070b76aa3cd996add3f4f7df6726a451073b196499a7ad9eb0d9f",
+    "release-final/darwin-arm64-landing.json": "5d4d7f91d644444831215301af1d1235b6051d3ef8cb248ad65acbaddfd1b4f7",
+    "verify-final/landing.json": "b7c52e713f678230fb3200b3bf64634cb4cd069ebe3a38895e510b2ef29762ab",
+    "verify-final/cache.json": "34a56832fd76d6fc0ebf3e9dae167e030a9b7f1b2d496bab4cea6ee3dd65e468",
+    "verify-final/https.json": "eabfe4a84de3008bf1ca56efc4756d8d67a096562878bf4e83ae3911966e0a1c",
+    "verify-final/lifecycle.json": "aada7dda9b070deee6034ce76a222e2e8e156afe4aac4a185822f34064afe55b",
+    "verify-final/budget.json": "d70d19d8d2071db856ae44f97362dd32a516b529bcb3aec9a642071df6463809",
+    "verify-final/transport.json": "c23b58e79e34b85bb62279630130d622bb94956e01796057326b8b4857d4e2de",
+    "verify-final/parallel.json": "22c36bb5882dfd0de571814f5c7579d7a097f4b8fb9ab5883625a43e57e5b52b",
+    "verify-final/sandbox.json": "042ce10ae11aabde7e9a1e389e35c57be6dd431f86e0eabd888b2c5f0a4927a7",
+    "verify-final/integrity.json": "fe9b8a0b3b170efa05681cef1145f7e879cc093db43038a4f450ec62767c65c1",
+    "release-final/record-shop-trace.json": "20467f68ce3d084e96b1de8441dd8389cb041ab0c6049acc46913967d51f7ff8",
+    "release-final/dynamic-hello-trace.json": "3ba79bc0c1626db15c13a44a2d1c400e29829cf56b91a1ebb7575a4473bfbe8e",
+    "release-final/linux-arm64-starter.json": "9c7e4c8be5994d951ce1e2677c35d7de4b412e8c450251f8fb161cedab2d1216",
+    "verify-final/linux-arm64-starter.json": "3ffa94dfce15176905109562a392aa481cf4a2e7c23036c2e3f1b96ff9ca1790",
+    "verify-final/linux-arm64-starter.browser.json": "93699dbde092b16f81ddca953ff0cda5ea62af1a530633cdac0b8888167d609f",
+    "release-final/linux-arm64-dynamic-hello.json": "a8ca4db823d41858b0480301a94176dc36221a82da4218bf0aca14652aa752eb",
+    "verify-final/linux-arm64-dynamic-hello.json": "71acd10b80834cbd469e2d0ca5b4dada7223bd0d1253efc8a2bbac8e2e369c1f",
+    "verify-final/linux-arm64-dynamic-hello.browser.json": "ceba24aa8390b8c13ffb61e537dde45db219e07213d04700f60ebd0cf201cae4",
+    "release-final/linux-arm64-greetings-full.json": "557dc1ead5786d40b4105e87d4e56dc5da00ce7342bed000940e05c6fa8b75ed",
+    "verify-final/linux-arm64-greetings-full.json": "9b5124080c898acf0139fcef6492f2b8fdce2cfddcd8d0278b9ba573779c4190",
+    "verify-final/linux-arm64-greetings-full.browser.json": "b1ef0cd4c7bbfb8cb7c0ed45039a67de00673a6ff664c9bbe5779bd072dcdee4",
+    "release-final/linux-arm64-record-shop.json": "205ad7dd87135fa841eb973914b5085a4418d1283f036c1c0012a3ed9fa2d84c",
+    "verify-final/linux-arm64-record-shop.json": "8ea7de3392be09f41b104d03bdd8b2b2085f838968ab19b65432f9684c8b46e5",
+    "verify-final/linux-arm64-record-shop.browser.json": "9841636218df94df86edd89c337038f5f755262d702a0a0ba53b12294f809b4e",
+    "release-final/linux-arm64-docs.json": "9fec5fedd282b883510d67006a52794ea0e481ab49b10c4e3ad2117f5300d612",
+    "verify-final/linux-arm64-docs.json": "05c0c9960054f442250ac4b3608acb4e8eeb62ccd0d7cb7345778c5e0dfa3cdd",
+    "verify-final/linux-arm64-docs.browser.json": "3df49d9ef67a71b375704a2badec71ba5ee401da93a7a81fff2894dfde6f7fd4",
+    "release-final/linux-arm64-stress.json": "465cc628057096e6f9d9626fe79318b72ca8d3f3f749ae72f3c1119cec450219",
+    "verify-final/linux-arm64-stress.json": "99d227d1732c191b358509a753a2bcc9ad653ed9ecf2c8349c7d02dd6cd41bb4",
+    "release-final/linux-arm64-landing.json": "55173193f79a6833c04a39fb0ddea7a196756aa94541886fe5af9eaf7c2db4b0",
+    "verify-final/linux-arm64-landing.json": "b461ca122336ac5895527d63fc7e1f6fa3135ce25abf732d617badeef4ace42b",
+    "verify-final/linux-arm64-landing.browser.json": "92f7a47fc8ff64e75cc47ccab2b553443fc8b22de7c9eabc39c755994b5788a5",
+    "verify-final/linux-arm64-syscalls.json": "4c48fbe7a761e1f10d75e477cf99ab88de82c0c5b21e61b6f3ed2e3db2e61bda",
+    "verify-final/linux-arm64-failures.json": "a244e410dde6e5555b731ced943582ebfa49c5e3751df9d25145c2ad419b2d61",
+    "verify-final/linux-arm64-pool.json": "88f3d6466e518d87a63e49a6b35c581ba5770cdf55ff0d33c9ae7bd28937bf71",
+    "release-final/linux-x64-starter.json": "30c940b8934ec1207f3745a24d13ea633eeaad4fd7744e886cdd4dd3480172a5",
+    "verify-final/linux-x64-starter.json": "ac370b78d2fdb2c4660a88d27d0af121dae526e271cce8dc2eba96a6f9996c1d",
+    "verify-final/linux-x64-starter.browser.json": "1f473c14cc434b90916d1801e8a59fed002d5b7249f8d9de349da986e096af54",
+    "release-final/linux-x64-dynamic-hello.json": "c88f27a7ad98bd65a619d7f619325da6534880b78feb1e38e64bdbe9ebb7500e",
+    "verify-final/linux-x64-dynamic-hello.json": "3c3310d7ab2c7a22151fb0275e343041c6bd661ecea0eb8cf8bd4192f45cf4aa",
+    "verify-final/linux-x64-dynamic-hello.browser.json": "0c6e2b09b68d89debb90606b95fb35c6730b8c0ce93f8bfd23d78b7f4ec9aecb",
+    "release-final/linux-x64-greetings-full.json": "0be1cd244309e9bed259e936a2063015a6a5ec987c0a7c136b230d8a49626deb",
+    "verify-final/linux-x64-greetings-full.json": "a2bbd336735c617b88eeb826d6958325f06c4682bf34bfd2ae973473ca8bd0d8",
+    "verify-final/linux-x64-greetings-full.browser.json": "aeb571c1b36ce11aaa594be1c4db518122072e9815e568cd23bf368bb2dd033d",
+    "release-final/linux-x64-record-shop.json": "21aeea81871f7f1f4e63113acd5d87196d11b4d5b4306325df7c792b3ca79d23",
+    "verify-final/linux-x64-record-shop.json": "f7825c7160beae55c9e2e30212f238141647bc78be028d54eddff566b4c0ab03",
+    "verify-final/linux-x64-record-shop.browser.json": "725b88eaddb4642e073636b0b716ad220d5bec1e102b5d9341fa61e4b857826e",
+    "release-final/linux-x64-docs.json": "1afda09dcd7b9c05ae8802434f871a35066fa3dab980ac37836baad6f84a4547",
+    "verify-final/linux-x64-docs.json": "0ae170872074a0f650ba05ee8cf8ef4530e8461d9909f6cace8cf7e2b6510237",
+    "verify-final/linux-x64-docs.browser.json": "2fae17313bf19687e75b28318961e3b72e72b52a486a9c91785d90403dc61850",
+    "release-final/linux-x64-stress.json": "d3a7ba6137448a503199fcdfceba6eeb60bd1f3114c1b5ac832588c001b42e15",
+    "verify-final/linux-x64-stress.json": "c4b130bc341cecde8d04e7d104d02c0bfd65bfea19bcf46a3a8e7e93b4434f0c",
+    "release-final/linux-x64-landing.json": "7e13e25d1cc600cafb704a23e8e31e85a559d0ed5d6ca72b04e7a859087b8d74",
+    "verify-final/linux-x64-landing.json": "889f5411b04592af3b34b345839673de7b0eed4ea3837f43da17e0acdb3fe50c",
+    "verify-final/linux-x64-landing.browser.json": "b2ed00fa4be07d995e2ec7d18c1492e5eef11db6c16b8cbd72bb62c201e5a94f",
+    "verify-final/linux-x64-syscalls.json": "d871427c3e2f0ed6d68a3dcea2446992b994745e02658564a56e83682b58a8f3",
+    "verify-final/linux-x64-failures.json": "d818932123cb3524d12b18aa5b83e15bd6f1f58303d7c5038d9574967d65ab5d",
+    "verify-final/linux-x64-pool.json": "fcc5c8000c7ce0c468e643b7c47f94597b4379fb301f4836a124983e36513fdc"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "tag": "fresh-copy-01",
+  "started": "2026-12-24T15:57:17.635Z",
+  "node": "v22.18.0",
+  "before": [
+    "npm"
+  ],
+  "source": {
+    "package.json": "4dc8c6b4b1869b322c4fd2c5c655c3ecf1deb496b593f0f6f612b99481cbfe0f",
+    "package-lock.json": "56e8dd9e933b4460b585054a14abdeba0471f2536fee3e9fff3ff230a0a5a72c",
+    "tools/restore.mjs": "4975ee0f6a42e1db4ed73aa540d8065f5c33e58f23291c12204d2d4314c44480",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "standalone/examples/drizzle/pack.mjs": "4126f6e096453933824fb59a1fface4882589616fa9be0469a5d227b827a8cbf",
+    "standalone/examples/drizzle/standalone.mjs": "ea3a7abd77b32ae608aeab7f8d29aaa27a21e91774e6b4c2cb435de7d707f1b2",
+    "standalone/artifacts/drizzle/SHA256SUMS": "7cb4a5d6429e344ba434e39963a49da751f3689d5aa0244c6a75377dd5a9031a",
+    "standalone/artifacts/vessel/SHA256SUMS": "3c8ed5f2e15dc06a41381d69a611e404529cee5d26927a91295a87283771e8d2",
+    "standalone/evidence/vessel/examples/drizzle-binaries.json": "476cd5530368b4f1a07117bc763236d7eb81a19079917d8ffd61672df64dfb1c",
+    "standalone/evidence/vessel/examples/drizzle-pack.json": "46b0e08fd28600291dde7b27eeafc73dd64f20665db949298f406dd48e8eae91",
+    "tests/assets.test.mjs": "4282f8baca09f7df851172d4574ea00d7cddab2112b6078814f210b1759b6f39",
+    "tests/compiler.test.mjs": "f9ba59b2ce4e9c27733d1d69393bee4f0f16f0358cccf0026101a5a0ec07ca89",
+    "tests/data.test.mjs": "2e30cba05c80f461a704bdbf61f735a27fb5983f45e0e9505307253076295868",
+    "tests/measure-files.test.mjs": "c37b3452a4e079b0331225e4598bdbf240c993e4ae09e05de5eb5931fd1cf0e4",
+    "tests/routing.test.mjs": "62a8cf2a88f59a7c795e51945d23ba0e8ab6bbda1026ea547c22b63edc3b9e89",
+    "standalone/vessel/clean-rebuild.mjs": "4d0e60b252621a0a700f2e7234de77e9307a597c2b4dd4af5c0cdf8e4c6e454d",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/vessel/repack.mjs": "f149949ac31a03921e0ebd47d9515675f7f5bccd5f151359f4f1c0fb330bd1ed",
+    "standalone/vessel/abi.mjs": "fce5625d9f631fd8f02eb23c6880de1adcfb314a2efe7250fe0aa241f9e2476e",
+    "standalone/vessel/release.mjs": "1fb77256c894952795af76210ba8f7c29786df384209ba4b300ffb661eb3a1e2",
+    "standalone/vessel/pack.mjs": "73b35e7ac7dd7b44fe1a912bdca3a318e611411bdc12e393044254780e21a18a"
+  },
+  "git": false,
+  "nativeBuildCache": false,
+  "runs": [
+    {
+      "argv": [
+        "npm",
+        "test"
+      ],
+      "start": "2026-12-24T15:57:17.639Z",
+      "end": "2026-12-24T15:57:20.482Z",
+      "tests": {
+        "tests": 34,
+        "pass": 34,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    {
+      "argv": [
+        "npm",
+        "run",
+        "pack:vessel",
+        "--",
+        "fresh-copy-01-archives"
+      ],
+      "start": "2026-12-24T15:57:20.482Z",
+      "end": "2026-12-24T15:57:26.978Z"
+    },
+    {
+      "argv": [
+        "node",
+        "standalone/vessel/release.mjs",
+        "fresh-copy-01-apps",
+        "fresh-copy-01-archives",
+        "all",
+        "all",
+        "2"
+      ],
+      "start": "2026-12-24T15:57:26.979Z",
+      "end": "2026-12-24T15:59:20.793Z"
+    },
+    {
+      "argv": [
+        "node",
+        "standalone/vessel/release.mjs",
+        "fresh-copy-01-apps",
+        "--check"
+      ],
+      "start": "2026-12-24T15:59:20.793Z",
+      "end": "2026-12-24T15:59:22.075Z"
+    },
+    {
+      "argv": [
+        "node",
+        "standalone/vessel/abi.mjs",
+        "fresh-copy-01-apps"
+      ],
+      "start": "2026-12-24T15:59:22.076Z",
+      "end": "2026-12-24T15:59:22.916Z"
+    },
+    {
+      "argv": [
+        "node",
+        "standalone/examples/drizzle/pack.mjs",
+        "--rebuild"
+      ],
+      "start": "2026-12-24T15:59:22.916Z",
+      "end": "2026-12-24T15:59:24.635Z"
+    },
+    {
+      "argv": [
+        "node",
+        "standalone/examples/drizzle/standalone.mjs",
+        "--rebuild"
+      ],
+      "start": "2026-12-24T15:59:24.635Z",
+      "end": "2026-12-24T15:59:30.362Z"
+    }
+  ],
+  "passed": true,
+  "result": {
+    "packages": {
+      "SHA256SUMS": "2c086cf5fdf2caf8fa6a07f764c4dda30acffc7ce29ead318a405b4df8e60e8f",
+      "create-vessel-0.2.0-alpha.1.tgz": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed",
+      "manifest.json": "70b57c0ef0f5051af25d11daf139e54edfbe3420adcf6bd11d5a32e1fd7e8015",
+      "vesseljs-0.2.0-alpha.1.tgz": "5394705c642034f2a1e1b9447c43e55fa77f6c999d13a29222a9bdc110feff29"
+    },
+    "archives": "06c4d0c758e7a8e9052bb20f498f5bb7142c1090075cf9572e6d430942959706",
+    "checksum": "3c8ed5f2e15dc06a41381d69a611e404529cee5d26927a91295a87283771e8d2",
+    "abi": "a9ec3767ebf47dc06764e1470d92cbced55b8fd8678d5c9ca879ddb3f0187fb4",
+    "release": "adbedb7f268a8947b00e7633b98d141afcb2ccffeea9f08fc673f94cac526783",
+    "builds": 48,
+    "appCount": 8,
+    "targets": [
+      "darwin-arm64",
+      "linux-arm64",
+      "linux-x64"
+    ]
+  },
+  "ended": "2026-12-24T15:59:32.258Z"
+}

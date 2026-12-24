@@ -1,0 +1,917 @@
+{
+  "tag": "backlog-shop-mac-test-01",
+  "target": "darwin-arm64",
+  "plan": {
+    "mode": "test",
+    "target": "darwin-arm64",
+    "exe": {
+      "release": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+      "queue": "e07b513b2b48c86a9994312bd2396c66e1e08c037b965cf6636d50f7c781078f"
+    },
+    "lanes": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        32
+      ],
+      [
+        4,
+        32
+      ]
+    ],
+    "rounds": 1,
+    "blocks": [
+      {
+        "index": 0,
+        "round": 0,
+        "clients": 1,
+        "workers": 1,
+        "id": "release"
+      },
+      {
+        "index": 1,
+        "round": 0,
+        "clients": 1,
+        "workers": 1,
+        "id": "queue"
+      },
+      {
+        "index": 2,
+        "round": 0,
+        "clients": 4,
+        "workers": 1,
+        "id": "queue"
+      },
+      {
+        "index": 3,
+        "round": 0,
+        "clients": 4,
+        "workers": 1,
+        "id": "release"
+      },
+      {
+        "index": 4,
+        "round": 0,
+        "clients": 32,
+        "workers": 1,
+        "id": "release"
+      },
+      {
+        "index": 5,
+        "round": 0,
+        "clients": 32,
+        "workers": 1,
+        "id": "queue"
+      },
+      {
+        "index": 6,
+        "round": 0,
+        "clients": 32,
+        "workers": 4,
+        "id": "queue"
+      },
+      {
+        "index": 7,
+        "round": 0,
+        "clients": 32,
+        "workers": 4,
+        "id": "release"
+      }
+    ],
+    "warmup": 640,
+    "count": 1280,
+    "active": 1280
+  },
+  "blocks": [
+    {
+      "index": 0,
+      "round": 0,
+      "clients": 1,
+      "workers": 1,
+      "id": "release",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.0285,
+          "p50": 0.09425,
+          "p95": 0.21475,
+          "p99": 0.30388,
+          "max": 1.81579,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.03521,
+          "p50": 0.103,
+          "p95": 0.22658,
+          "p99": 0.32446,
+          "max": 1.84038,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 317,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256,
+          "miss": 3
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02242,
+          "p50": 1.98383,
+          "p95": 2.473,
+          "p99": 3.89133,
+          "max": 4.05092,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02812,
+          "p50": 1.99287,
+          "p95": 2.48246,
+          "p99": 3.89908,
+          "max": 4.05837,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 7598.91772,
+      "cpu": 91.01572,
+      "busy": 29.11392,
+      "rss": 51.64063
+    },
+    {
+      "index": 1,
+      "round": 0,
+      "clients": 1,
+      "workers": 1,
+      "id": "queue",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02658,
+          "p50": 0.08963,
+          "p95": 0.23496,
+          "p99": 0.31258,
+          "max": 3.651,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.03187,
+          "p50": 0.09771,
+          "p95": 0.24538,
+          "p99": 0.34075,
+          "max": 3.66075,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 317,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256,
+          "miss": 3
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02129,
+          "p50": 2.07708,
+          "p95": 2.69583,
+          "p99": 5.21942,
+          "max": 5.5405,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02592,
+          "p50": 2.08287,
+          "p95": 2.70167,
+          "p99": 5.22517,
+          "max": 5.54587,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 7540.32306,
+      "cpu": 96.07434,
+      "busy": 30.08475,
+      "rss": 51.76563
+    },
+    {
+      "index": 2,
+      "round": 0,
+      "clients": 4,
+      "workers": 1,
+      "id": "queue",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02113,
+          "p50": 0.236,
+          "p95": 0.46117,
+          "p99": 0.57483,
+          "max": 0.78579,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02533,
+          "p50": 0.24142,
+          "p95": 0.46529,
+          "p99": 0.58317,
+          "max": 0.79558,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02121,
+          "p50": 2.04354,
+          "p95": 2.56612,
+          "p99": 2.68896,
+          "max": 3.01221,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02617,
+          "p50": 2.04842,
+          "p95": 2.57262,
+          "p99": 2.69504,
+          "max": 3.01663,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 15619.65362,
+      "cpu": 90.90977,
+      "busy": 30.70175,
+      "rss": 48.04688
+    },
+    {
+      "index": 3,
+      "round": 0,
+      "clients": 4,
+      "workers": 1,
+      "id": "release",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02242,
+          "p50": 0.23096,
+          "p95": 0.42229,
+          "p99": 0.5235,
+          "max": 0.70996,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02725,
+          "p50": 0.23579,
+          "p95": 0.43054,
+          "p99": 0.53754,
+          "max": 0.71787,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02154,
+          "p50": 1.94725,
+          "p95": 2.65137,
+          "p99": 4.00646,
+          "max": 4.78863,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02612,
+          "p50": 1.95308,
+          "p95": 2.65658,
+          "p99": 4.01108,
+          "max": 4.79533,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 16085.23566,
+      "cpu": 81.39268,
+      "busy": 42.34234,
+      "rss": 48.23438
+    },
+    {
+      "index": 4,
+      "round": 0,
+      "clients": 32,
+      "workers": 1,
+      "id": "release",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02125,
+          "p50": 2.0815,
+          "p95": 2.81821,
+          "p99": 3.11217,
+          "max": 3.27437,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02525,
+          "p50": 2.0865,
+          "p95": 2.82308,
+          "p99": 3.11767,
+          "max": 3.27954,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02137,
+          "p50": 1.82954,
+          "p95": 2.42962,
+          "p99": 2.68163,
+          "max": 3.21887,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02546,
+          "p50": 1.83458,
+          "p95": 2.43538,
+          "p99": 2.68704,
+          "max": 3.22404,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 15996.46678,
+      "cpu": 91.36221,
+      "busy": 35.96491,
+      "rss": 49.04688
+    },
+    {
+      "index": 5,
+      "round": 0,
+      "clients": 32,
+      "workers": 1,
+      "id": "queue",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02125,
+          "p50": 1.98413,
+          "p95": 2.47662,
+          "p99": 2.60554,
+          "max": 2.72454,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02546,
+          "p50": 1.98933,
+          "p95": 2.48208,
+          "p99": 2.61062,
+          "max": 2.75388,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02112,
+          "p50": 1.891,
+          "p95": 2.37525,
+          "p99": 2.70921,
+          "max": 2.92108,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02517,
+          "p50": 1.89629,
+          "p95": 2.38037,
+          "p99": 2.715,
+          "max": 2.92642,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 17129.99053,
+      "cpu": 85.59411,
+      "busy": 24.27184,
+      "rss": 48.42188
+    },
+    {
+      "index": 6,
+      "round": 0,
+      "clients": 32,
+      "workers": 4,
+      "id": "queue",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02396,
+          "p50": 0.68129,
+          "p95": 3.31758,
+          "p99": 6.86142,
+          "max": 8.19625,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02975,
+          "p50": 0.68596,
+          "p95": 3.32225,
+          "p99": 6.87021,
+          "max": 8.20671,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.025,
+          "p50": 0.58996,
+          "p95": 3.92238,
+          "p99": 5.71458,
+          "max": 6.23767,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02954,
+          "p50": 0.59438,
+          "p95": 3.92696,
+          "p99": 5.71971,
+          "max": 6.24317,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 24380.81771,
+      "cpu": 158.51547,
+      "busy": 47.36842,
+      "rss": 76.25
+    },
+    {
+      "index": 7,
+      "round": 0,
+      "clients": 32,
+      "workers": 4,
+      "id": "release",
+      "timed": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02517,
+          "p50": 0.57033,
+          "p95": 4.15167,
+          "p99": 4.87558,
+          "max": 5.56954,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.02996,
+          "p50": 0.57479,
+          "p95": 4.15675,
+          "p99": 4.87987,
+          "max": 5.57608,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "recovery": {
+        "count": 1280,
+        "counts": {
+          "catalog": 64,
+          "detail": 64,
+          "cover": 128,
+          "search": 128,
+          "detail-nav": 128,
+          "pick": 128,
+          "saved-nav": 128,
+          "api": 128,
+          "saved": 128,
+          "guest": 128,
+          "catalog-nav": 64,
+          "signed-detail": 64
+        },
+        "cache": {
+          "hit": 320,
+          "none": 512,
+          "bypass": 192,
+          "fresh": 256
+        },
+        "reused": 1280,
+        "ttfb": {
+          "n": 1280,
+          "min": 0.02763,
+          "p50": 0.80075,
+          "p95": 4.20892,
+          "p99": 5.18429,
+          "max": 6.11021,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "completion": {
+          "n": 1280,
+          "min": 0.03183,
+          "p50": 0.80533,
+          "p95": 4.21308,
+          "p99": 5.19004,
+          "max": 6.1205,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "rate": 25291.00462,
+      "cpu": 154.66585,
+      "busy": 48.48485,
+      "rss": 76.67188
+    }
+  ],
+  "run": "e0ef8222cebe087ae57c5883a8d3d28933da5c086541beac3270abf9abd2a14e",
+  "requests": 10240,
+  "active": 10240,
+  "errors": 0,
+  "columns": [
+    "startMs",
+    "kind",
+    "status",
+    "ttfbMs",
+    "headersMs",
+    "completionMs",
+    "bytes",
+    "cache",
+    "reused"
+  ],
+  "settings": {
+    "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms",
+    "os": "25.6.0",
+    "node": "v22.18.0",
+    "model": "Apple M4 Pro",
+    "cores": 14,
+    "load": [
+      4.3154296875,
+      6.44091796875,
+      6.3740234375
+    ],
+    "uid": 501,
+    "power": "Now drawing from 'AC Power'"
+  }
+}

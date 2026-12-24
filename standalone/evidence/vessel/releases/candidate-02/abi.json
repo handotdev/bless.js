@@ -1,0 +1,207 @@
+{
+  "tag": "candidate-02",
+  "driver": "fce5625d9f631fd8f02eb23c6880de1adcfb314a2efe7250fe0aa241f9e2476e",
+  "release": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb",
+  "machines": {
+    "darwin-arm64": {
+      "format": "Mach-O 64-bit",
+      "arch": "arm64",
+      "minimum": "15.0.0",
+      "sdk": "26.0.0",
+      "signature": "embedded",
+      "linked": [
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libz.1.dylib",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration",
+        "/System/Library/Frameworks/Security.framework/Versions/A/Security"
+      ],
+      "link": "60125af5629111b7ff4638d76dbcfadfd93d615af1a127f164ab01911d62cf98",
+      "inputs": [
+        "libbridge.a",
+        "libcurl.a",
+        "libmbedtls.a",
+        "libmbedx509.a",
+        "libtemporal.a",
+        "libtfpsacrypto.a",
+        "libv8.a",
+        "libvm.a"
+      ],
+      "hashes": {
+        "starter": "80aabf373f2be160b97f97b2f72909b45ebca165e0924df23265c32db2c61994",
+        "dynamic-hello": "519a44d2f64ce056b352c2f8a65f2455fed14372f36008b382ac7fcd7a857418",
+        "greetings-full": "d98d185231561fb4a08c82e4838c2aea5444c89717339f4858c05b22930c3d3e",
+        "record-shop": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+        "stress": "845d9e68d19c6c6d16253b0b796399ec4e2f273d07151d21dcde97ba3bbde6eb",
+        "landing": "6ed2e3813136e82b03e2b8efeac4a823879e83beae43aaa7e4ca1f044f6c4e10",
+        "label-maker": "c1bfdd76f4565c784a808af3ee8eba65697ca3aab368af700e3efd63b4580f6b",
+        "crate": "8623d380fbaa92a71d0e96eec6d7985ba1ac77d5e2baf527b33c1ed6777ce973"
+      }
+    },
+    "linux-arm64": {
+      "format": "ELF64 little endian",
+      "arch": "aarch64",
+      "loader": "/lib/ld-linux-aarch64.so.1",
+      "linked": [
+        "libm.so.6",
+        "libz.so.1",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "highest": {
+        "GLIBC": "GLIBC_2.34",
+        "GLIBCXX": "GLIBCXX_3.4.30",
+        "GCC": "GCC_4.2.0",
+        "ZLIB": "ZLIB_1.2.3.4"
+      },
+      "requirements": {
+        "libm.so.6": [
+          "GLIBC_2.17",
+          "GLIBC_2.27",
+          "GLIBC_2.29"
+        ],
+        "libz.so.1": [
+          "ZLIB_1.2.0",
+          "ZLIB_1.2.3.4"
+        ],
+        "libstdc++.so.6": [
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.19",
+          "GLIBCXX_3.4.22",
+          "GLIBCXX_3.4.30"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.25",
+          "GLIBC_2.27",
+          "GLIBC_2.28",
+          "GLIBC_2.30",
+          "GLIBC_2.32",
+          "GLIBC_2.33",
+          "GLIBC_2.34"
+        ],
+        "ld-linux-aarch64.so.1": [
+          "GLIBC_2.17"
+        ]
+      },
+      "link": "dbcee700273eae66666dcd2593f0c982079544a8383fa90a77f6cbbf8d74c468",
+      "inputs": [
+        "libtemporal.a",
+        "libv8.a",
+        "sqlite3.o",
+        "libcurl.a",
+        "libmbedcrypto.a",
+        "libmbedtls.a",
+        "libmbedx509.a",
+        "libtfpsacrypto.a",
+        "link.map"
+      ],
+      "hashes": {
+        "starter": "2a09eebcab556c9da650423b2372b16d6f4f48050e0804f7b4e9cb362f61636b",
+        "dynamic-hello": "be83bc5890f77da597617d571ca0ef48f3b5a862cf06b19f1cfb727bb94e6623",
+        "greetings-full": "9f7ab80fcbc4ccc5b7ec3b6daa0c70866fa1bc813ee900327231b8ff0d35318a",
+        "record-shop": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+        "stress": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+        "landing": "289283ca37b373a3aaf365252cf32543f67702652e7063a3ec5cfa4b39fceff8",
+        "label-maker": "83dbbc2e7077320cb6f4bba11fc7eef84822a082f0bc55955fc281b69829bb98",
+        "crate": "6dc8654463e7edd67f70c0f1d68b555d41fbb842d4e1acff4f6cc3b35dac4ae3"
+      }
+    },
+    "linux-x64": {
+      "format": "ELF64 little endian",
+      "arch": "x86_64",
+      "loader": "/lib64/ld-linux-x86-64.so.2",
+      "linked": [
+        "libm.so.6",
+        "libz.so.1",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "highest": {
+        "GLIBC": "GLIBC_2.34",
+        "GLIBCXX": "GLIBCXX_3.4.30",
+        "GCC": "GCC_4.2.0",
+        "ZLIB": "ZLIB_1.2.3.4"
+      },
+      "requirements": {
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27",
+          "GLIBC_2.29"
+        ],
+        "libz.so.1": [
+          "ZLIB_1.2.0",
+          "ZLIB_1.2.3.4"
+        ],
+        "libstdc++.so.6": [
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.19",
+          "GLIBCXX_3.4.22",
+          "GLIBCXX_3.4.30"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4",
+          "GLIBC_2.7",
+          "GLIBC_2.9",
+          "GLIBC_2.14",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.25",
+          "GLIBC_2.27",
+          "GLIBC_2.28",
+          "GLIBC_2.30",
+          "GLIBC_2.32",
+          "GLIBC_2.33",
+          "GLIBC_2.34"
+        ],
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3"
+        ]
+      },
+      "link": "53729b67cadf56a281188a5f8cb053a4e667bcc509ac24984b1a386f4eef6289",
+      "inputs": [
+        "libtemporal.a",
+        "libv8.a",
+        "sqlite3.o",
+        "libcurl.a",
+        "libmbedcrypto.a",
+        "libmbedtls.a",
+        "libmbedx509.a",
+        "libtfpsacrypto.a",
+        "link.map"
+      ],
+      "hashes": {
+        "starter": "5dc0c28fd79b42104d9ee824132b6d05c37a40cfebda10237278d0cf758fae97",
+        "dynamic-hello": "0bfe1573b6774ce018c64dce28d2614903acfc7d68ad5f5527480055307cde5b",
+        "greetings-full": "309c5034827b2e2f65167c637f046fc1973edd1dacbd850cf2a919be1797b80b",
+        "record-shop": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+        "stress": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+        "landing": "7a1edf9c42c1f7577a0dd8d2566f9268b27c02884b3b3da91782343ecf5d540f",
+        "label-maker": "09976ca08c9f83e68968cb21328c95082cd7c3ec91c3efa359b714a08d343234",
+        "crate": "46f1a10172dd260b38781b94962f75549cf72c827c4f2446e1f67a83fc1b69ae"
+      }
+    }
+  }
+}

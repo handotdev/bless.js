@@ -1,0 +1,197 @@
+{
+  "tag": "linux-arm-pilot-03",
+  "pack": "universal-02",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "platform": "linux/arm64",
+  "toolchain": {
+    "version": "26.15.1",
+    "archive": "node-v26.15.1-linux-arm64.tar.gz",
+    "sha256": "445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+  },
+  "test": {
+    "mode": "probe",
+    "arms": [
+      "vessel",
+      "node",
+      "blood",
+      "two"
+    ],
+    "rounds": 1,
+    "samples": 1024,
+    "warmup": 128,
+    "idleMs": 200,
+    "pages": 100,
+    "coldRounds": 0,
+    "lanes": [
+      [
+        "ssr",
+        1
+      ],
+      [
+        "ssr",
+        32
+      ],
+      [
+        "json",
+        32
+      ],
+      [
+        "static",
+        32
+      ]
+    ]
+  },
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--platform",
+    "linux/arm64",
+    "--read-only",
+    "--network",
+    "none",
+    "--tmpfs",
+    "/tmp:rw,exec,nosuid,nodev,size=4294967296,mode=1777",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--pids-limit",
+    "512",
+    "--user",
+    "65532:65532",
+    "--mount",
+    "type=bind,source=<input>,target=/input,readonly",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "sh",
+    "-ec",
+    "cd /tmp && tar -xzf /input/node-v26.15.1-linux-arm64.tar.gz && export LD_LIBRARY_PATH=/tmp/node-v26.15.1-linux-arm64/lib && cp /input/libatomic.so.1 \"$LD_LIBRARY_PATH\"/libatomic.so.1 && export PATH=/tmp/node-v26.15.1-linux-arm64/bin:/usr/bin:/bin && exec node /input/standalone/frameworks/linux-worker.mjs"
+  ],
+  "source": {
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+    "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+    "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+    "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+    "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+    "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+    "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+    "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+    "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+    "standalone/frameworks/setup.mjs": "1ef988148f8040d2c95ac07aa5590e0da82608c88c7b820a49b3c698d1cd628a",
+    "standalone/frameworks/vessel.mjs": "d0da550c43925bb9fbec7a2e6c8c0fa8d5d416027eaa3a2875adcd84174249b3",
+    "standalone/frameworks/collect.mjs": "c23140843bcb402b43fa8b0aa43edbc8d6a88edc019f2114e378f484951e2fb6",
+    "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+    "standalone/frameworks/server.mjs": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "standalone/frameworks/projects.mjs": "62a969468bbc9b7c85e7e3762118271d1ecb6d7a61b9582e195cf5c3c85e6a49",
+    "standalone/frameworks/test-app.mjs": "17485a5a9ef9c51de302e194f4afe1fdad6f2ebd3eccc00bb82a39e6bd7fcf4f",
+    "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d",
+    "standalone/frameworks/linux.mjs": "b9508041f1ba637f46dce4be8a0d0cbd008aa45ca7538015edc25cc1769f26d1",
+    "standalone/frameworks/linux-inputs.mjs": "068d50c5a1616b8bcf0ea36854d9b20868e78abcdeaab70ba70537802104aa58",
+    "standalone/frameworks/linux-worker.mjs": "53650ce69d993c85d7d05c899f4367d0f855e6b1ec6ce55ebace76c42c9e1d0e",
+    "standalone/frameworks/trials.mjs": "e97907c594c8527061ecd4e5e9bacdcf206be9c064b9a7b117e00edfe382325b",
+    "standalone/frameworks/replay.mjs": "a997cd219751536642094b5cb3cd9da3651838f1f119e821c3c2163e36f796bb",
+    "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+    "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+    "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+    "bench/next/package.json": "0299cd36c242b4c72bf9d32c457f00c6f1c56821bafe4e8186dd97ffe8af6dde"
+  },
+  "host": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    }
+  },
+  "apps": {},
+  "checks": [],
+  "power": [],
+  "processes": [],
+  "http": [],
+  "browser": [],
+  "passed": false,
+  "prepared": "2026-12-24T10:00:21.253Z",
+  "docker": "linux/aarch64 14 8321150976",
+  "identity": {
+    "generator": "dd8091703ca5e20f4947285ae9f7f06370d03a645b27e594092fe490807f26a1",
+    "archive": "03ec956bea48e7bf2246fa46b67b6c9b9cfe7cdb83677940b24bed25dd78e3cd",
+    "host": "66391ea80202d863cfa29ede1eef14f77f35184446fce53f6137d1a30d112497",
+    "locks": {
+      "vessel": "d4a121fdf621e2cc8634845ba57fe0ab0d3df99f6eb50a0104583cc16447aaae",
+      "next": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+      "router": "e45fc8bea96330e6915a0961f8b6cd0e17599717427f5e14673a516520c55710",
+      "start": "91e595e76d6abc1441655b791fd0738c1b174ca27200f04314c24440dde93604"
+    },
+    "blobs": 239,
+    "keys": "4711d0c10c570506d08187d2089eb9585145a897fd8038441bcbec0a3255b829",
+    "atomic": {
+      "name": "libatomic.so.1",
+      "package": "libatomic1:arm64\t12.2.0-14+deb12u1",
+      "sha256": "c90c21008853899dfa102eeaa43b703c2bf41553dd56b13aac6da2803d5884b7"
+    },
+    "included": {
+      "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+      "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+      "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+      "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+      "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+      "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+      "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+      "bench/next/package.json": "0299cd36c242b4c72bf9d32c457f00c6f1c56821bafe4e8186dd97ffe8af6dde",
+      "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+      "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+      "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+      "standalone/frameworks/linux-worker.mjs": "53650ce69d993c85d7d05c899f4367d0f855e6b1ec6ce55ebace76c42c9e1d0e",
+      "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d"
+    }
+  },
+  "request": "494efa803b1320c8747c7ec92fa7b4f2c9964c7ebee0aabe0a6cb89c5b811ec5",
+  "icon": "da13b708876b0eb3a486818d4592e19bfd7e18324614add5b053d36565890128",
+  "before": {
+    "at": "2026-12-24T10:00:21.900Z",
+    "load": [
+      17.04638671875,
+      16.4462890625,
+      23.06591796875
+    ],
+    "totals": [
+      21528075980,
+      27722365690
+    ]
+  },
+  "after": {
+    "at": "2026-12-24T10:00:23.053Z",
+    "load": [
+      17.04638671875,
+      16.4462890625,
+      23.06591796875
+    ],
+    "totals": [
+      21528084710,
+      27722381730
+    ]
+  },
+  "hostBusy": 45.57357,
+  "failure": "Error: Worker failed (1) node:fs:627\n    return binding.readFileUtf8(path, stringToFlags(options.flag));\n                   ^\n\nError: ENOTDIR: not a directory, open '/sys/class/net/bonding_masters/flags'\n    at readFileSync (node:fs:627:20)\n    at text (file:///input/standalone/frameworks/linux-worker.mjs:22:47)\n    at file:///input/standalone/frameworks/linux-worker.mjs:33:75\n    at Array.map (<anonymous>)\n    at file:///input/standalone/frameworks/linux-worker.mjs:33:45\n    at ModuleJobSync.run (node:internal/modules/esm/module_job:679:46)\n    at node:internal/modules/run_main:199:19\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  errno: -20,\n  code: 'ENOTDIR',\n  syscall: 'open',\n  path: '/sys/class/net/bonding_masters/flags'\n}\n\nNode.js v26.15.1\n\n    at collect (file:///Users/han/Desktop/fun/.work/standalone/bless/standalone/frameworks/linux.mjs:122:43)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///Users/han/Desktop/fun/.work/standalone/bless/standalone/frameworks/linux.mjs:189:29",
+  "finished": "2026-12-24T10:00:23.053Z"
+}

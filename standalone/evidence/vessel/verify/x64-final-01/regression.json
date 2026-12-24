@@ -1,0 +1,225 @@
+{
+  "files": {
+    "standalone/container/regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "standalone/tests/integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+    "standalone/tests/parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+    "standalone/tests/cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+    "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "standalone/tests/lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+    "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "standalone/artifacts/vessel/linux-x64/record-shop": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+    "standalone/artifacts/vessel/linux-x64/stress": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718"
+  },
+  "checks": [
+    {
+      "name": "integrity",
+      "started": "2026-12-24T10:06:23.824Z",
+      "file": "standalone/artifacts/vessel/linux-x64/record-shop",
+      "sha256": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+      "args": [
+        "standalone/tests/integrity.mjs",
+        "/input/standalone/artifacts/vessel/linux-x64/record-shop",
+        "integrity.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ version Vessel standalone: unsupported or missing executable format version. Rebuild with vessel build --standalone.\n✓ checksum Vessel standalone: payload checksum mismatch. Rebuild with vessel build --standalone.\n✓ dimensions Vessel standalone: invalid payload dimensions. Rebuild with vessel build --standalone.\n✓ item Vessel standalone: invalid item length. Rebuild with vessel build --standalone.\n✓ truncated Vessel standalone: truncated executable. Rebuild with vessel build --standalone.",
+      "result": {
+        "at": "2026-12-24T10:06:24.167Z",
+        "sha256": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+        "platform": "linux",
+        "arch": "x64",
+        "cases": {
+          "version": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: unsupported or missing executable format version. Rebuild with vessel build --standalone."
+          },
+          "checksum": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: payload checksum mismatch. Rebuild with vessel build --standalone."
+          },
+          "dimensions": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: invalid payload dimensions. Rebuild with vessel build --standalone."
+          },
+          "item": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: invalid item length. Rebuild with vessel build --standalone."
+          },
+          "truncated": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: truncated executable. Rebuild with vessel build --standalone."
+          }
+        },
+        "passed": true
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:24.793Z"
+    },
+    {
+      "name": "parallel",
+      "started": "2026-12-24T10:06:24.897Z",
+      "file": "standalone/artifacts/vessel/linux-x64/record-shop",
+      "sha256": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+      "args": [
+        "standalone/tests/parallel.mjs",
+        "/input/standalone/artifacts/vessel/linux-x64/record-shop",
+        "parallel.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "{\n  started: 2026-12-24T10:06:25.233Z,\n  workers: 8,\n  platform: 'linux',\n  arch: 'x64',\n  sha256: '1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c',\n  rounds: 20,\n  requests: 1280,\n  passed: true,\n  inMemory: 'one worker supported, pooled use rejected explicitly',\n  finished: 2026-12-24T10:07:03.742Z\n}\n\n(node:29) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)",
+      "result": {
+        "started": "2026-12-24T10:06:25.233Z",
+        "workers": 8,
+        "platform": "linux",
+        "arch": "x64",
+        "sha256": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+        "rounds": 20,
+        "requests": 1280,
+        "passed": true,
+        "inMemory": "one worker supported, pooled use rejected explicitly",
+        "finished": "2026-12-24T10:07:03.742Z"
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:07:03.772Z"
+    },
+    {
+      "name": "cache",
+      "started": "2026-12-24T10:07:03.876Z",
+      "file": "standalone/artifacts/vessel/linux-x64/stress",
+      "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+      "args": [
+        "standalone/tests/cache.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-x64/stress",
+        "--out=cache.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ 1 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 1 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 1 workers prevented an older in-flight result from undoing a later invalidation\n✓ 1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 1 workers expired data and evicted old entries after the cache reached capacity\n✓ 8 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 8 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 8 workers prevented an older in-flight result from undoing a later invalidation\n✓ 8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 8 workers expired data and evicted old entries after the cache reached capacity",
+      "result": {
+        "at": "2026-12-24T10:07:04.252Z",
+        "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+        "cases": [
+          "1 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "1 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "1 workers prevented an older in-flight result from undoing a later invalidation",
+          "1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "1 workers expired data and evicted old entries after the cache reached capacity",
+          "8 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "8 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "8 workers prevented an older in-flight result from undoing a later invalidation",
+          "8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "8 workers expired data and evicted old entries after the cache reached capacity"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:07:11.671Z"
+    },
+    {
+      "name": "transport",
+      "started": "2026-12-24T10:07:11.777Z",
+      "file": "standalone/artifacts/vessel/linux-x64/stress",
+      "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+      "args": [
+        "standalone/tests/transport.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-x64/stress",
+        "--out=transport.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ 100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip\n✓ Over-limit headers and bodies, invalid length and unknown expectation refused with recovery\n✓ GET and HEAD agree on gzip and identity lengths for static and dynamic content\n✓ Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream\n✓ An exception after the first chunk truncated only that stream, with successful subsequent requests\n✓ Incomplete request timed out without blocking other clients\n✓ An expired stream closed without another status line or a false end-of-stream marker\n✓ At 256 live clients Blood rejected excess load with 503 and recovered as slots opened",
+      "result": {
+        "at": "2026-12-24T10:07:12.109Z",
+        "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+        "cases": [
+          "100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip",
+          "Over-limit headers and bodies, invalid length and unknown expectation refused with recovery",
+          "GET and HEAD agree on gzip and identity lengths for static and dynamic content",
+          "Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream",
+          "An exception after the first chunk truncated only that stream, with successful subsequent requests",
+          "Incomplete request timed out without blocking other clients",
+          "An expired stream closed without another status line or a false end-of-stream marker",
+          "At 256 live clients Blood rejected excess load with 503 and recovered as slots opened"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:07:23.212Z"
+    },
+    {
+      "name": "lifecycle",
+      "started": "2026-12-24T10:07:23.318Z",
+      "file": "standalone/artifacts/vessel/linux-x64/stress",
+      "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+      "args": [
+        "standalone/tests/lifecycle.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-x64/stress",
+        "--out=lifecycle.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness\n✓ Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM\n✓ Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards\n✓ CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived\n✓ An unresolved API was aborted at the application deadline while later API requests succeeded\n✓ 1 workers drained 12 in-flight responses before shutdown\n✓ 8 workers drained 12 in-flight responses before shutdown\n✓ Long-running request did not prevent the two-second shutdown cutoff",
+      "result": {
+        "at": "2026-12-24T10:07:23.634Z",
+        "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+        "cases": [
+          "CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness",
+          "Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM",
+          "Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards",
+          "CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived",
+          "An unresolved API was aborted at the application deadline while later API requests succeeded",
+          "1 workers drained 12 in-flight responses before shutdown",
+          "8 workers drained 12 in-flight responses before shutdown",
+          "Long-running request did not prevent the two-second shutdown cutoff"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:07:46.045Z"
+    },
+    {
+      "name": "budget",
+      "started": "2026-12-24T10:07:46.149Z",
+      "file": "standalone/artifacts/vessel/linux-x64/stress",
+      "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+      "args": [
+        "standalone/tests/budget.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-x64/stress",
+        "--out=budget.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "[\n  { paused: true, status: 200, ms: 3508, completedLoop: true },\n  { paused: false, status: 504, ms: 1534, completedLoop: false }\n]",
+      "result": {
+        "started": "2026-12-24T10:07:46.487Z",
+        "target": "linux-x64",
+        "sha256": "4654f45b0c817d219653c395af32a250aae45b0b019de2f120d3b01dffe1a718",
+        "source": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+        "passed": true,
+        "turns": [
+          {
+            "paused": true,
+            "status": 200,
+            "ms": 3508,
+            "completedLoop": true
+          },
+          {
+            "paused": false,
+            "status": 504,
+            "ms": 1534,
+            "completedLoop": false
+          }
+        ],
+        "pausedMs": 2453,
+        "finished": "2026-12-24T10:07:52.038Z"
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:07:52.067Z"
+    }
+  ],
+  "node": "v22.18.0",
+  "kernel": "6.12.76-linuxkit",
+  "target": "linux-x64"
+}

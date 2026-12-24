@@ -1,0 +1,1532 @@
+{
+  "started": "2026-12-24T00:51:33.491Z",
+  "node": "v22.18.0",
+  "npm": "10.9.3",
+  "command": [
+    "--confirm",
+    "--label=final",
+    "--repeat",
+    "--trace",
+    "--landing=<site>",
+    "--targets=darwin-arm64,linux-arm64,linux-x64"
+  ],
+  "generator": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+  "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "hosts": [
+    {
+      "target": "darwin-arm64",
+      "sha256": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "blood": "0.0.19",
+      "js": "QuickJS-NG 0.18.0",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2"
+    },
+    {
+      "target": "linux-arm64",
+      "sha256": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "blood": "0.0.19",
+      "js": "QuickJS-NG 0.18.0",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2"
+    },
+    {
+      "target": "linux-x64",
+      "sha256": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "blood": "0.0.19",
+      "js": "QuickJS-NG 0.18.0",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2"
+    }
+  ],
+  "apps": [
+    "starter",
+    "dynamic-hello",
+    "greetings-full",
+    "record-shop",
+    "docs",
+    "stress",
+    "landing"
+  ],
+  "targets": [
+    "darwin-arm64",
+    "linux-arm64",
+    "linux-x64"
+  ],
+  "builds": [
+    {
+      "name": "starter",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1526,
+      "wallMs": 1989,
+      "buildMs": 1341,
+      "bytes": 4165696,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "9f8017d311e3b55b4fdb4e145a687e657cde4cc72580e3589293a6ddcc2f2207"
+      },
+      "compressed": 2040176,
+      "sha256": "d51edd1117bd72791e917b0f9a317dbea2466f18bb1bfb6d08cd3f39516229a1",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 529626962,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "starter",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1526,
+      "wallMs": 1395,
+      "buildMs": 1067,
+      "bytes": 4448291,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "377d8374545945a22e6f510a8b47aabdb0ab9641852b0c3c2989aaa9194a0ca0"
+      },
+      "compressed": 2214374,
+      "sha256": "e2c32be9ac21abbf44be3a39f427c0a2ea776fee8376486945857ad95e80781a",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1910299790,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "starter",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1526,
+      "wallMs": 1217,
+      "buildMs": 864,
+      "bytes": 4668889,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "b8a773cbcf8e4cf54eda12bea34e9ee07d0feaedb7b3b30a77a1ac682c932dd0"
+      },
+      "compressed": 2270841,
+      "sha256": "3584e3bfbeac08b8f74abead15c711800896502d62202e7047f5753659dda293",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 3880833763,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1714,
+      "wallMs": 2371,
+      "buildMs": 1584,
+      "bytes": 4164976,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "1259d8b2e28163e3b44839bd4900020e66e8f07851719ee617f825da2c2f782e"
+      },
+      "compressed": 2038154,
+      "sha256": "6ca8d7b46176d6ef010664527b9bb4b5a4a231020dc014fb0c4f94d878629607",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 2126352442,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1714,
+      "wallMs": 1658,
+      "buildMs": 1307,
+      "bytes": 4447581,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "788512a9e82ed5eeb13799ea595094e2fb3b5ff40bb2681138abd6963e1932eb"
+      },
+      "compressed": 2212478,
+      "sha256": "a01dc69d02e769805f2c90b7bc1e91750aaf0c4afec30adb68802a4e9852c648",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1093153976,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1714,
+      "wallMs": 1115,
+      "buildMs": 781,
+      "bytes": 4668179,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "a4c16b4159ff63b43c6a26e85a0b4ff60681ff42585f9acc2bf730ebcf1c12ee"
+      },
+      "compressed": 2268909,
+      "sha256": "5b83b0965af2d3edc88613dd5f62fe11d0580d8cae8271e34413f05987dafdd0",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2254245360,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "greetings-full",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 1158,
+      "wallMs": 2585,
+      "buildMs": 1665,
+      "bytes": 6284688,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "a50316b7f02fabbef0e181f3e155e1d54b248f8b844886f80f24c59e292b56d6"
+      },
+      "compressed": 2258198,
+      "sha256": "61887b1645dfa0788b562cdaa75c4b7c4c8e1ed40b9cc3ee9fe39f30723accf3",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 1873420705,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "greetings-full",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 1158,
+      "wallMs": 1684,
+      "buildMs": 1341,
+      "bytes": 6563152,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "9e2bf6eddaaa75a47ab0b6c348a43222ae008f851e76902bf60f5a4c02c8fded"
+      },
+      "compressed": 2429339,
+      "sha256": "34b950c153858c8de3fe76711f6966085c2498e3d5ae322bd94a673a5b027d41",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 4199884590,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "greetings-full",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 1158,
+      "wallMs": 1367,
+      "buildMs": 928,
+      "bytes": 6783750,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "05df1793315202d64457feb5b5605567206d11e6c2b80a63eae726f266daf1c8"
+      },
+      "compressed": 2485202,
+      "sha256": "7d21cc22b91d6a4c8c625d93bac3301157ebe40292c5bf0af3c72bd9d345b8b9",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 3151242508,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "record-shop",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 820,
+      "wallMs": 2616,
+      "buildMs": 1833,
+      "bytes": 4476144,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "6366b52bcd62c406d4bde9d642e84a9639d27a1327916dbdaf72ea2029fe8b5e"
+      },
+      "compressed": 2226982,
+      "sha256": "62cc61add13553c3a06e8bfd5f0a51bfabefb83c6b123082e92a8de80b7a8658",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 2729628068,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "record-shop",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 820,
+      "wallMs": 1818,
+      "buildMs": 1372,
+      "bytes": 4758141,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "22659aaaec9b1cc83fb8f1a8bca04a445db2827baa88930e7570f4350fc2aa6a"
+      },
+      "compressed": 2400313,
+      "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1893746486,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "record-shop",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 820,
+      "wallMs": 1153,
+      "buildMs": 883,
+      "bytes": 4978739,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "99ee155552c119ee0fe930caf586bdd2269f103491d830083d6cbe1d5eea43eb"
+      },
+      "compressed": 2455917,
+      "sha256": "5ab0aaccc6275ce7ac187ad689903e4861fc0b660a70c4b7bc0681af4ab53483",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 1543366885,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "docs",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1620,
+      "wallMs": 2880,
+      "buildMs": 2046,
+      "bytes": 4400000,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "877523c2b65cca8fab5b64818cd21515903bd25048d7e033a5d5855b8513f268"
+      },
+      "compressed": 2169714,
+      "sha256": "8d1e3b520334baa59b89cd679c25e67e4a55fce1a63ee543faac74ef4df69176",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 4208751474,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "docs",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1620,
+      "wallMs": 1329,
+      "buildMs": 1065,
+      "bytes": 4682147,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "d4680832b5df00fe501cd6ffc5c19603ed0984fd50d25c77b7fe2e90cfea0d3e"
+      },
+      "compressed": 2344308,
+      "sha256": "38043f4a80f67babc16d2d56b7de8b3de13d3880601b42c8b946b940679b8764",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 189400118,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "docs",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1620,
+      "wallMs": 1570,
+      "buildMs": 1277,
+      "bytes": 4902745,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "005b9c007ab3e2459b11da9b205faaa9799f7a23a5b07c4fb6673c8ca39c7917"
+      },
+      "compressed": 2400366,
+      "sha256": "bec434df51d67e00961e48a0825a7c22254a2bff35982a4c0ed37f3373cc813a",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2509931040,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "stress",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1613,
+      "wallMs": 1998,
+      "buildMs": 1278,
+      "bytes": 4189200,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "308024a596f2d45ab19bfc50aedf2b5881e82c562a8beaa88bfedd3e169cc309"
+      },
+      "compressed": 2036757,
+      "sha256": "94ff8569039d69325ea4cd2fe97837ae2dceffd81f221794331a10a11c26c8cd",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 4257554520,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "stress",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1613,
+      "wallMs": 918,
+      "buildMs": 652,
+      "bytes": 4471728,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "5527ae986a3dcce22c378f11150ff2cec1da6c9e002fc42245fa76af050bcc6f"
+      },
+      "compressed": 2211906,
+      "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 3415453362,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "stress",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1613,
+      "wallMs": 1162,
+      "buildMs": 719,
+      "bytes": 4692326,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "fc1356da045ac461ea14dc70eee19a8753bc9b0121584d3912cab72e6fdcbba1"
+      },
+      "compressed": 2267645,
+      "sha256": "d5ed27e603afb5b8e93b52b5b426cb253db95d345bc7f06c3068bea6dc46ac6c",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2819414590,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "landing",
+      "pass": 1,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 1408,
+      "wallMs": 2199,
+      "buildMs": 1589,
+      "bytes": 5614368,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "d20a2f8821863ae2595961dc2f64dc64ee17a7751a67be8a71e32a4e7bd1247c"
+      },
+      "compressed": 3391238,
+      "sha256": "95868fde8f110c2e02754390215a9d45ea63da086619d81361c11d2a1396b85d",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 1550481653,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    },
+    {
+      "name": "landing",
+      "pass": 1,
+      "target": "linux-arm64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 1408,
+      "wallMs": 1201,
+      "buildMs": 923,
+      "bytes": 5894153,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "de1b213f584ae5d3c538d058a54d595089420c87dd66c0358e3175226d807475"
+      },
+      "compressed": 3563253,
+      "sha256": "c830c1a6bebaba9fa50f51b660d65333f736c57d7872d8b978dd57591789b40d",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 2608628257,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    },
+    {
+      "name": "landing",
+      "pass": 1,
+      "target": "linux-x64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 1408,
+      "wallMs": 1773,
+      "buildMs": 1499,
+      "bytes": 6114751,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "8c37244666c056e97ecca9ce3df7a644d2f74327f559efa7affeebe4a0364c99"
+      },
+      "compressed": 3618209,
+      "sha256": "32494c69232de94f45cdf38d971cfd12f2f724e2c0e68bf1fabbe829e9f0072d",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 1734308162,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    },
+    {
+      "name": "starter",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1562,
+      "wallMs": 2440,
+      "buildMs": 1476,
+      "bytes": 4165696,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "9f8017d311e3b55b4fdb4e145a687e657cde4cc72580e3589293a6ddcc2f2207"
+      },
+      "compressed": 2040176,
+      "sha256": "d51edd1117bd72791e917b0f9a317dbea2466f18bb1bfb6d08cd3f39516229a1",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 529626962,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "starter",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1562,
+      "wallMs": 936,
+      "buildMs": 662,
+      "bytes": 4448291,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "377d8374545945a22e6f510a8b47aabdb0ab9641852b0c3c2989aaa9194a0ca0"
+      },
+      "compressed": 2214374,
+      "sha256": "e2c32be9ac21abbf44be3a39f427c0a2ea776fee8376486945857ad95e80781a",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1910299790,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "starter",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 7,
+        "sha256": "c3212fc61cba7710ee1b90d9b534b25445406ae7bcf96974d7d20a91e173ce32"
+      },
+      "installMs": 1562,
+      "wallMs": 1172,
+      "buildMs": 857,
+      "bytes": 4668889,
+      "payloadChecks": {
+        "publicFiles": 7,
+        "compressed": 4,
+        "serverMarker": "not applicable",
+        "serverSha256": "e732b91ebcee9bd289e2aefa42a18044e86728923dab531ab0754b23a599398e",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "b8a773cbcf8e4cf54eda12bea34e9ee07d0feaedb7b3b30a77a1ac682c932dd0"
+      },
+      "compressed": 2270841,
+      "sha256": "3584e3bfbeac08b8f74abead15c711800896502d62202e7047f5753659dda293",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 3880833763,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 767,
+        "server": 257072,
+        "licenses": 93796,
+        "assets": 232345,
+        "compressed": 73622
+      },
+      "routes": 1,
+      "files": 7
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1855,
+      "wallMs": 2191,
+      "buildMs": 1431,
+      "bytes": 4164976,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "1259d8b2e28163e3b44839bd4900020e66e8f07851719ee617f825da2c2f782e"
+      },
+      "compressed": 2038154,
+      "sha256": "6ca8d7b46176d6ef010664527b9bb4b5a4a231020dc014fb0c4f94d878629607",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 2126352442,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1855,
+      "wallMs": 2158,
+      "buildMs": 1807,
+      "bytes": 4447581,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "788512a9e82ed5eeb13799ea595094e2fb3b5ff40bb2681138abd6963e1932eb"
+      },
+      "compressed": 2212478,
+      "sha256": "a01dc69d02e769805f2c90b7bc1e91750aaf0c4afec30adb68802a4e9852c648",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1093153976,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "dynamic-hello",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 8,
+        "sha256": "4b1ecfabacecb10b1d43c7f4990635a8dc4a63247c86f2c7f4438106edbe5e0a"
+      },
+      "installMs": 1855,
+      "wallMs": 1735,
+      "buildMs": 1365,
+      "bytes": 4668179,
+      "payloadChecks": {
+        "publicFiles": 11,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "a4c16b4159ff63b43c6a26e85a0b4ff60681ff42585f9acc2bf730ebcf1c12ee"
+      },
+      "compressed": 2268909,
+      "sha256": "5b83b0965af2d3edc88613dd5f62fe11d0580d8cae8271e34413f05987dafdd0",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2254245360,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 1286,
+        "server": 258478,
+        "licenses": 93796,
+        "assets": 231327,
+        "compressed": 71987
+      },
+      "routes": 2,
+      "files": 11
+    },
+    {
+      "name": "greetings-full",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 2041,
+      "wallMs": 2889,
+      "buildMs": 2204,
+      "bytes": 6284688,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "a50316b7f02fabbef0e181f3e155e1d54b248f8b844886f80f24c59e292b56d6"
+      },
+      "compressed": 2258198,
+      "sha256": "61887b1645dfa0788b562cdaa75c4b7c4c8e1ed40b9cc3ee9fe39f30723accf3",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 1873420705,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "greetings-full",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 2041,
+      "wallMs": 1939,
+      "buildMs": 1524,
+      "bytes": 6563152,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "9e2bf6eddaaa75a47ab0b6c348a43222ae008f851e76902bf60f5a4c02c8fded"
+      },
+      "compressed": 2429339,
+      "sha256": "34b950c153858c8de3fe76711f6966085c2498e3d5ae322bd94a673a5b027d41",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 4199884590,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "greetings-full",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 19,
+        "sha256": "769123cc4b53c0e0483aa4732ad39783ecbe2c6a08330e52701a12b0f3325668"
+      },
+      "installMs": 2041,
+      "wallMs": 1891,
+      "buildMs": 1357,
+      "bytes": 6783750,
+      "payloadChecks": {
+        "publicFiles": 18,
+        "compressed": 3,
+        "serverMarker": "present only on server",
+        "serverSha256": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+        "noticesSha256": "24646b40daa4f1f273e448b08e3eac4940f0ff8c9915c2e0bf1684562bc6ce5e",
+        "contentSha256": "05df1793315202d64457feb5b5605567206d11e6c2b80a63eae726f266daf1c8"
+      },
+      "compressed": 2485202,
+      "sha256": "7d21cc22b91d6a4c8c625d93bac3301157ebe40292c5bf0af3c72bd9d345b8b9",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 3151242508,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 2295,
+        "server": 269075,
+        "licenses": 95987,
+        "assets": 2332202,
+        "compressed": 72677
+      },
+      "routes": 7,
+      "files": 18
+    },
+    {
+      "name": "record-shop",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 1228,
+      "wallMs": 3262,
+      "buildMs": 2409,
+      "bytes": 4476144,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "6366b52bcd62c406d4bde9d642e84a9639d27a1327916dbdaf72ea2029fe8b5e"
+      },
+      "compressed": 2226982,
+      "sha256": "62cc61add13553c3a06e8bfd5f0a51bfabefb83c6b123082e92a8de80b7a8658",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 2729628068,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "record-shop",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 1228,
+      "wallMs": 2197,
+      "buildMs": 1795,
+      "bytes": 4758141,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "22659aaaec9b1cc83fb8f1a8bca04a445db2827baa88930e7570f4350fc2aa6a"
+      },
+      "compressed": 2400313,
+      "sha256": "4c7a195a3ad2e02bf1afe8630e4a0508a880ea86125c5f8eba2c96f93d4f4373",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 1893746486,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "record-shop",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 38,
+        "sha256": "8ec8a71f0e670158a22c5d4eaae3242effd76329365e33f1dad5d508b49dd5bd"
+      },
+      "installMs": 1228,
+      "wallMs": 2969,
+      "buildMs": 2626,
+      "bytes": 4978739,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 26,
+        "serverMarker": "present only on server",
+        "serverSha256": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "99ee155552c119ee0fe930caf586bdd2269f103491d830083d6cbe1d5eea43eb"
+      },
+      "compressed": 2455917,
+      "sha256": "5ab0aaccc6275ce7ac187ad689903e4861fc0b660a70c4b7bc0681af4ab53483",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 1543366885,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 3717,
+        "server": 285504,
+        "licenses": 93796,
+        "assets": 468890,
+        "compressed": 115298
+      },
+      "routes": 7,
+      "files": 33
+    },
+    {
+      "name": "docs",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1849,
+      "wallMs": 4313,
+      "buildMs": 3711,
+      "bytes": 4400000,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "877523c2b65cca8fab5b64818cd21515903bd25048d7e033a5d5855b8513f268"
+      },
+      "compressed": 2169714,
+      "sha256": "8d1e3b520334baa59b89cd679c25e67e4a55fce1a63ee543faac74ef4df69176",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 4208751474,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "docs",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1849,
+      "wallMs": 2729,
+      "buildMs": 2370,
+      "bytes": 4682147,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "d4680832b5df00fe501cd6ffc5c19603ed0984fd50d25c77b7fe2e90cfea0d3e"
+      },
+      "compressed": 2344308,
+      "sha256": "38043f4a80f67babc16d2d56b7de8b3de13d3880601b42c8b946b940679b8764",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 189400118,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "docs",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 27,
+        "sha256": "cd7add95aab9e51c0f295f46d69118bb35f67c882bb89b2478054fce357846d1"
+      },
+      "installMs": 1849,
+      "wallMs": 2149,
+      "buildMs": 1595,
+      "bytes": 4902745,
+      "payloadChecks": {
+        "publicFiles": 24,
+        "compressed": 15,
+        "serverMarker": "not applicable",
+        "serverSha256": "f6c4526563ab338c3677c09edc0d946754f62867b55583dade4f7a9ac1c463f9",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "005b9c007ab3e2459b11da9b205faaa9799f7a23a5b07c4fb6673c8ca39c7917"
+      },
+      "compressed": 2400366,
+      "sha256": "bec434df51d67e00961e48a0825a7c22254a2bff35982a4c0ed37f3373cc813a",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2509931040,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 2689,
+        "server": 327445,
+        "licenses": 93796,
+        "assets": 367827,
+        "compressed": 99562
+      },
+      "routes": 3,
+      "files": 24
+    },
+    {
+      "name": "stress",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1309,
+      "wallMs": 2254,
+      "buildMs": 1454,
+      "bytes": 4189200,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "308024a596f2d45ab19bfc50aedf2b5881e82c562a8beaa88bfedd3e169cc309"
+      },
+      "compressed": 2036757,
+      "sha256": "94ff8569039d69325ea4cd2fe97837ae2dceffd81f221794331a10a11c26c8cd",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 4257554520,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "stress",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1309,
+      "wallMs": 1255,
+      "buildMs": 932,
+      "bytes": 4471728,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "5527ae986a3dcce22c378f11150ff2cec1da6c9e002fc42245fa76af050bcc6f"
+      },
+      "compressed": 2211906,
+      "sha256": "70949323cf369289e5569d3a53c10755da846252583a49c6a694c4e154d171b3",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 3415453362,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "stress",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 10,
+        "sha256": "79bdf0047cc4218561b19530ee2c5f1bd684d0e551d4ad1a9cf940924f524ef5"
+      },
+      "installMs": 1309,
+      "wallMs": 1316,
+      "buildMs": 931,
+      "bytes": 4692326,
+      "payloadChecks": {
+        "publicFiles": 8,
+        "compressed": 2,
+        "serverMarker": "not applicable",
+        "serverSha256": "7dbba8c1b87263d2a359e3c982bf50db1706b2f861a94af95f94c58af9451d2d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "fc1356da045ac461ea14dc70eee19a8753bc9b0121584d3912cab72e6fdcbba1"
+      },
+      "compressed": 2267645,
+      "sha256": "d5ed27e603afb5b8e93b52b5b426cb253db95d345bc7f06c3068bea6dc46ac6c",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 2819414590,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 1086,
+        "server": 260937,
+        "licenses": 93796,
+        "assets": 253663,
+        "compressed": 71562
+      },
+      "routes": 6,
+      "files": 8
+    },
+    {
+      "name": "landing",
+      "pass": 2,
+      "target": "darwin-arm64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 996,
+      "wallMs": 2057,
+      "buildMs": 1488,
+      "bytes": 5614368,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "d20a2f8821863ae2595961dc2f64dc64ee17a7751a67be8a71e32a4e7bd1247c"
+      },
+      "compressed": 3391238,
+      "sha256": "95868fde8f110c2e02754390215a9d45ea63da086619d81361c11d2a1396b85d",
+      "host": "4777b1d23dc8cca021b6e52da4b07eb3baeb8a9cd06b10ea613f9eb7683cf063",
+      "payload": 1550481653,
+      "hostBytes": 3480976,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    },
+    {
+      "name": "landing",
+      "pass": 2,
+      "target": "linux-arm64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 996,
+      "wallMs": 1932,
+      "buildMs": 1629,
+      "bytes": 5894153,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "de1b213f584ae5d3c538d058a54d595089420c87dd66c0358e3175226d807475"
+      },
+      "compressed": 3563253,
+      "sha256": "c830c1a6bebaba9fa50f51b660d65333f736c57d7872d8b978dd57591789b40d",
+      "host": "3935f5dedf225aed2088f444cee678ec2499c3916badba5d8cf3ec90141ab67a",
+      "payload": 2608628257,
+      "hostBytes": 3789904,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    },
+    {
+      "name": "landing",
+      "pass": 2,
+      "target": "linux-x64",
+      "source": {
+        "count": 29,
+        "sha256": "de817cc4cbfb05a222d79c351722eac51ee6819a6578fb06e7f16ed97fe9e89b"
+      },
+      "installMs": 996,
+      "wallMs": 1707,
+      "buildMs": 1415,
+      "bytes": 6114751,
+      "payloadChecks": {
+        "publicFiles": 33,
+        "compressed": 16,
+        "serverMarker": "not applicable",
+        "serverSha256": "e501418ec4c8c7c77f5b55817fd1eca76ce3ce83cbad4389e0010b7c4453d93d",
+        "noticesSha256": "7de44c1994b2623ba84f38a6f6f516396afb04be4f71983317424ca6bfcf4caa",
+        "contentSha256": "8c37244666c056e97ecca9ce3df7a644d2f74327f559efa7affeebe4a0364c99"
+      },
+      "compressed": 3618209,
+      "sha256": "32494c69232de94f45cdf38d971cfd12f2f724e2c0e68bf1fabbe829e9f0072d",
+      "host": "93584941b7c3fdf81932950132c8ded5961389a98ce0948998307ca4f593d404",
+      "payload": 1734308162,
+      "hostBytes": 4010504,
+      "sizes": {
+        "routes": 3640,
+        "server": 280321,
+        "licenses": 93796,
+        "assets": 1618513,
+        "compressed": 107000
+      },
+      "routes": 3,
+      "files": 33
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T00:53:29.454Z"
+}

@@ -1,0 +1,49 @@
+{
+  "tag": "os-x64-final-01",
+  "target": "linux-x64",
+  "run": "local",
+  "hosts": "release-01",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "sha": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+  "allowNetwork": true,
+  "platform": "linux/amd64",
+  "source": "b13e273df8bba27f2ad5c40d8a4b201297f07c590f435ff5f3e0511106eccaa4",
+  "recipe": "f59ab8adc2111a56de5a2381b96646318ebf291ea8396b1900f6e83717eed441",
+  "compiler": "c1df34b35a43ba4f6f593ea28da003f79c2e38c5fc5549d8f11c4f0a9e7915ba",
+  "started": "2026-12-24T10:04:40.389Z",
+  "passed": true,
+  "command": [
+    "docker",
+    "build",
+    "--platform",
+    "linux/amd64",
+    "--progress=plain",
+    "--output",
+    "type=local,dest=<tmp>/out",
+    "<tmp>/input"
+  ],
+  "records": {
+    "runtime.ldd": "4742c32560403bc1915ae68818c3ae02aa80225dcdcbc0e12f5bccc7a6df1172",
+    "audit.ldd": "a3c1d2e79db93d2753a2a3ede463bddecf8c79582a59c0b2afc8c3a0898a887d",
+    "packages.txt": "084b8b74d02e9ab68036719acbede082f818a3dc96bb2853b55b68744fe846c2",
+    "elf.txt": "ce01e9aaf907256b47b7dcdc9cee286159f79ddcf7729c6c7c776457b2317c04"
+  },
+  "runtime": {
+    "lib/x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "lib/x86_64-linux-gnu/libgcc_s.so.1": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e",
+    "lib/x86_64-linux-gnu/libm.so.6": "a0f8308a939c2ec794ad21a5994f1ae65109834e79ba96ddb2e4415091054fe2",
+    "lib/x86_64-linux-gnu/libstdc++.so.6": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4",
+    "lib/x86_64-linux-gnu/libz.so.1": "7e2a72b4c4b38c61e6962de6e3f4a5e9ae692e732c68deead10a7ce2135a7f68",
+    "lib64/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd"
+  },
+  "audit": {
+    "lib/x86_64-linux-gnu/libc.so.6": "88070ddfe757b6cfbc03185317c49cae60028f4fca12d17a3fcc2a224ce8712b",
+    "lib/x86_64-linux-gnu/liblzma.so.5": "aaead752b2f290547267341891424f17244d86a95202c3f3a41cc75c77d76821",
+    "lib/x86_64-linux-gnu/libunwind-ptrace.so.0": "cb8ab3f0e63b0fa826c1002a91ba3d7f055940b0be3f4092e24834b3cadba020",
+    "lib/x86_64-linux-gnu/libunwind-x86_64.so.8": "04bd8928ff2105c4c86f01755b9cfbe5414f16115d6f1f3b3c98ec3d9aa8ccb2",
+    "lib/x86_64-linux-gnu/libunwind.so.8": "c66c0e877d919d0cea417cb58372884c00e529f13a9ddf78b9760a16a887dba0",
+    "lib64/ld-linux-x86-64.so.2": "d333bf967c0aeddd2acf189144c7adbfc0ebcc75e41a65309c94a6e4d2cf67cd",
+    "strace": "aebaf212ce84a12208c5fa25f08c892029e6f6949b778da55e071ac145404a1e"
+  },
+  "ended": "2026-12-24T10:04:41.763Z"
+}

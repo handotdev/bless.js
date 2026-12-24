@@ -1,0 +1,951 @@
+{
+  "tag": "hmr-hints-01",
+  "pack": "universal-02",
+  "test": {
+    "mode": "smoke",
+    "rounds": 1,
+    "edits": 3,
+    "arms": [
+      "normal",
+      "preload",
+      "import"
+    ],
+    "pages": 100
+  },
+  "started": "2026-12-24T09:45:17.642Z",
+  "source": {
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+    "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+    "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+    "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+    "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+    "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+    "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+    "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+    "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+    "standalone/frameworks/setup.mjs": "1ef988148f8040d2c95ac07aa5590e0da82608c88c7b820a49b3c698d1cd628a",
+    "standalone/frameworks/vessel.mjs": "d0da550c43925bb9fbec7a2e6c8c0fa8d5d416027eaa3a2875adcd84174249b3",
+    "standalone/frameworks/collect.mjs": "c23140843bcb402b43fa8b0aa43edbc8d6a88edc019f2114e378f484951e2fb6",
+    "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+    "standalone/frameworks/server.mjs": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "standalone/frameworks/projects.mjs": "62a969468bbc9b7c85e7e3762118271d1ecb6d7a61b9582e195cf5c3c85e6a49",
+    "standalone/frameworks/test-app.mjs": "17485a5a9ef9c51de302e194f4afe1fdad6f2ebd3eccc00bb82a39e6bd7fcf4f",
+    "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d",
+    "standalone/frameworks/hmr.mjs": "3bddb9c28a3a016cfedb6b50c3fe03d854cfb60761855089d46e4ea6794f449d",
+    "standalone/frameworks/dev.mjs": "29f826bf4c3051f345b360a32860ab938d4cc0bb17aa12e2b5779c309875f4ad",
+    "standalone/vessel/refresh.mjs": "7f2a4308993bb70bf1eeba2eda9d3cde2561b3d2e056ef52a1b727e0e68f0e91"
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    }
+  },
+  "rows": [
+    {
+      "arm": "vessel",
+      "argv": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "dev",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "63214"
+      ],
+      "port": 63214,
+      "ready": 1032.88333,
+      "html": 1076.58412,
+      "click": 1118.75688,
+      "serial": "5bde31cc-21b5-4552-9833-e117ac5a1e89",
+      "style": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "button": "Picks 1",
+      "samples": [
+        {
+          "i": 1,
+          "elapsed": 33.51258,
+          "start": {
+            "at": "2026-12-24T09:45:22.222Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521029560,
+              27709819480
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:22.258Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521029800,
+              27709819990
+            ]
+          }
+        },
+        {
+          "i": 2,
+          "elapsed": 27.13371,
+          "start": {
+            "at": "2026-12-24T09:45:22.379Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521030760,
+              27709821700
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:22.408Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521030920,
+              27709822090
+            ]
+          }
+        },
+        {
+          "i": 3,
+          "elapsed": 26.86983,
+          "start": {
+            "at": "2026-12-24T09:45:22.529Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521031830,
+              27709823780
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:22.558Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521031990,
+              27709824180
+            ]
+          }
+        }
+      ],
+      "documents": [
+        "/records/blue-hour"
+      ],
+      "announced": "✦ Vessel · dev · blood\n  http://127.0.0.1:63214\n",
+      "log": "✦ Vessel · dev · blood\n  http://127.0.0.1:63214\n  Updated in 10 ms\n  Updated in 8 ms\n  Updated in 9 ms\n",
+      "id": "normal",
+      "index": 0,
+      "start": {
+        "at": "2026-12-24T09:45:20.553Z",
+        "load": [
+          17.4443359375,
+          22.4912109375,
+          35.63720703125
+        ],
+        "totals": [
+          21521020040,
+          27709796310
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T09:45:22.794Z",
+        "load": [
+          17.4443359375,
+          22.4912109375,
+          35.63720703125
+        ],
+        "totals": [
+          21521033740,
+          27709827460
+        ]
+      },
+      "trace": [
+        {
+          "route": false,
+          "bytes": 51,
+          "fetched": [
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.7999999523162842,
+              "end": 3,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-4AFAMVSA.js",
+              "start": 3.3999998569488525,
+              "end": 4,
+              "n": 550
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-QNJ5GUFM.js",
+              "start": 4.199999809265137,
+              "end": 4.699999809265137,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-29467109c3088fd0.json",
+              "start": 5.099999904632568,
+              "end": 5.5,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": false,
+          "bytes": 51,
+          "fetched": [
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.5999999046325684,
+              "end": 2.700000047683716,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-PTHYNHBB.js",
+              "start": 3.0999999046325684,
+              "end": 3.5999999046325684,
+              "n": 550
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-WI2FWXRW.js",
+              "start": 3.799999952316284,
+              "end": 4.299999952316284,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-4701ee9e9dd031e6.json",
+              "start": 4.700000047683716,
+              "end": 5.099999904632568,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": false,
+          "bytes": 51,
+          "fetched": [
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.39999985694885254,
+              "end": 2.3999998569488525,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-NEA4MH3D.js",
+              "start": 2.700000047683716,
+              "end": 3.0999999046325684,
+              "n": 550
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-JOX4UVGA.js",
+              "start": 3.299999952316284,
+              "end": 3.700000047683716,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-bd7ef1f18bb346b1.json",
+              "start": 4.099999904632568,
+              "end": 4.599999904632568,
+              "n": 4159
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "argv": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "dev",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "63233"
+      ],
+      "port": 63233,
+      "ready": 207.10604,
+      "html": 235.30317,
+      "click": 291.57421,
+      "serial": "92b0b551-7eab-4b36-a00b-43ef239e4f95",
+      "style": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "button": "Picks 1",
+      "samples": [
+        {
+          "i": 1,
+          "elapsed": 40.95637,
+          "start": {
+            "at": "2026-12-24T09:45:23.563Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521038430,
+              27709838210
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:23.606Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521038640,
+              27709838790
+            ]
+          }
+        },
+        {
+          "i": 2,
+          "elapsed": 42.65562,
+          "start": {
+            "at": "2026-12-24T09:45:23.727Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521039320,
+              27709840470
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:23.772Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521039530,
+              27709841080
+            ]
+          }
+        },
+        {
+          "i": 3,
+          "elapsed": 27.17796,
+          "start": {
+            "at": "2026-12-24T09:45:23.893Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521040490,
+              27709842760
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:23.921Z",
+            "load": [
+              17.4443359375,
+              22.4912109375,
+              35.63720703125
+            ],
+            "totals": [
+              21521040710,
+              27709843150
+            ]
+          }
+        }
+      ],
+      "documents": [
+        "/records/blue-hour"
+      ],
+      "announced": "✦ Vessel · dev · blood\n  http://127.0.0.1:63233\n",
+      "log": "✦ Vessel · dev · blood\n  http://127.0.0.1:63233\n  Updated in 11 ms\n  Updated in 8 ms\n  Updated in 7 ms\n",
+      "id": "preload",
+      "index": 0,
+      "start": {
+        "at": "2026-12-24T09:45:22.795Z",
+        "load": [
+          17.4443359375,
+          22.4912109375,
+          35.63720703125
+        ],
+        "totals": [
+          21521033740,
+          27709827460
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T09:45:24.162Z",
+        "load": [
+          17.4443359375,
+          22.4912109375,
+          35.63720703125
+        ],
+        "totals": [
+          21521042620,
+          27709846500
+        ]
+      },
+      "trace": [
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-G6RNUM42.js",
+              "start": 0.40000009536743164,
+              "end": 1.5,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 1,
+              "end": 3.799999952316284,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-IPEXYQAY.js",
+              "start": 4.299999952316284,
+              "end": 4.799999952316284,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-bd3e7b2ad1f1816f.json",
+              "start": 5.200000047683716,
+              "end": 5.799999952316284,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-LRTMMHYI.js",
+              "start": 0.39999985694885254,
+              "end": 0.8999998569488525,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.5,
+              "end": 2.8999998569488525,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-2MMWDJU7.js",
+              "start": 3.299999952316284,
+              "end": 4,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-52228ff78b8806f8.json",
+              "start": 4.599999904632568,
+              "end": 5.200000047683716,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-QAVF6YRT.js",
+              "start": 0.2999999523162842,
+              "end": 0.9000000953674316,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.5,
+              "end": 2,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-IKZUWN7H.js",
+              "start": 2.299999952316284,
+              "end": 2.799999952316284,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-3bec47588181b254.json",
+              "start": 3.1000001430511475,
+              "end": 3.5,
+              "n": 4159
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "argv": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "dev",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "63250"
+      ],
+      "port": 63250,
+      "ready": 211.62304,
+      "html": 238.97788,
+      "click": 307.40392,
+      "serial": "61a23190-51ed-49fb-ac5d-75bb707adff5",
+      "style": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "button": "Picks 1",
+      "samples": [
+        {
+          "i": 1,
+          "elapsed": 24.88067,
+          "start": {
+            "at": "2026-12-24T09:45:24.927Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521048040,
+              27709857120
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:24.954Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521048180,
+              27709857520
+            ]
+          }
+        },
+        {
+          "i": 2,
+          "elapsed": 28.61283,
+          "start": {
+            "at": "2026-12-24T09:45:25.074Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521049330,
+              27709859210
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:25.104Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521049560,
+              27709859630
+            ]
+          }
+        },
+        {
+          "i": 3,
+          "elapsed": 26.45367,
+          "start": {
+            "at": "2026-12-24T09:45:25.225Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521050650,
+              27709861330
+            ]
+          },
+          "end": {
+            "at": "2026-12-24T09:45:25.254Z",
+            "load": [
+              18.68994140625,
+              22.66552734375,
+              35.62158203125
+            ],
+            "totals": [
+              21521050810,
+              27709861720
+            ]
+          }
+        }
+      ],
+      "documents": [
+        "/records/blue-hour"
+      ],
+      "announced": "✦ Vessel · dev · blood\n  http://127.0.0.1:63250\n",
+      "log": "✦ Vessel · dev · blood\n  http://127.0.0.1:63250\n  Updated in 9 ms\n  Updated in 8 ms\n  Updated in 9 ms\n",
+      "id": "import",
+      "index": 0,
+      "start": {
+        "at": "2026-12-24T09:45:24.163Z",
+        "load": [
+          17.4443359375,
+          22.4912109375,
+          35.63720703125
+        ],
+        "totals": [
+          21521042620,
+          27709846510
+        ]
+      },
+      "end": {
+        "at": "2026-12-24T09:45:25.493Z",
+        "load": [
+          18.68994140625,
+          22.66552734375,
+          35.62158203125
+        ],
+        "totals": [
+          21521052600,
+          27709865100
+        ]
+      },
+      "trace": [
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-5645KKSC.js",
+              "start": 0.40000009536743164,
+              "end": 1.5,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 1,
+              "end": 3.299999952316284,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-EFDEIDW4.js",
+              "start": 1.7000000476837158,
+              "end": 3.299999952316284,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-e554bc65861a1911.json",
+              "start": 3.700000047683716,
+              "end": 4.200000047683716,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-LAFDKVFO.js",
+              "start": 0.2999999523162842,
+              "end": 1,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.5,
+              "end": 2.5,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-4W532FQM.js",
+              "start": 1.2000000476837158,
+              "end": 2.6000001430511475,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-0949d7ade7b33ec7.json",
+              "start": 3,
+              "end": 3.6000001430511475,
+              "n": 4159
+            }
+          ]
+        },
+        {
+          "route": true,
+          "bytes": 178,
+          "fetched": [
+            {
+              "kind": "script",
+              "path": "/_bless/r9698c3fad4ada143-5GOFZ2NS.js",
+              "start": 0.40000009536743164,
+              "end": 1.2000000476837158,
+              "n": 550
+            },
+            {
+              "kind": "fetch",
+              "path": "/records/blue-hour",
+              "start": 0.7000000476837158,
+              "end": 3.6000001430511475,
+              "n": 796
+            },
+            {
+              "kind": "script",
+              "path": "/_bless/c-AVYQAJFF.js",
+              "start": 1.6000001430511475,
+              "end": 3.6000001430511475,
+              "n": 3171
+            },
+            {
+              "kind": "fetch",
+              "path": "/_bless/routes-224f9326949631b2.json",
+              "start": 4.300000190734863,
+              "end": 5.300000190734863,
+              "n": 4159
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "inputs": {
+    "normal": {
+      "src/client.mjs": "bc94748f694c3e8d98ad67e912e5d8b2686f1ab3002d8c8b6f468bf7f10b7d1e",
+      "src/dev.mjs": "540d1828492c211a3655e2a019189bc8f8be3140637e02f434b168760c229e00"
+    },
+    "preload": {
+      "src/client.mjs": "1fbf6a8e5697bff9ff52c9b1999e14462a138866ee278937cc45b98c6e452e26",
+      "src/dev.mjs": "67c2720bdac6d470eefdd3a9f8f889dcbb57d5cb0ede8fcc652a232e0529fd0a"
+    },
+    "import": {
+      "src/client.mjs": "0df3e43f79ab079f941145b31cc9712a764f1de8d2ac3fc3f9cbc831169b4944",
+      "src/dev.mjs": "67c2720bdac6d470eefdd3a9f8f889dcbb57d5cb0ede8fcc652a232e0529fd0a"
+    }
+  },
+  "passed": true,
+  "browserDriver": "f2081ef309558c2af5a4bf6793dc59e1064c6db2e98cc58b9cef88301cb14480",
+  "app": {
+    "id": "vessel",
+    "pack": "universal-02",
+    "source": {
+      "pages": 100,
+      "api": 1,
+      "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+    },
+    "inputs": {
+      "api/pulse/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "archive/[slug]/page.tsx": "4f37740913368b87556ffb7e7befa2293d4636542399dbe3fe78426d5a889079",
+      "catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "layout.tsx": "e9fc991bae809409cbb2b81ec7b29e30885d7608abe2a94818df35061b237d4e",
+      "page.tsx": "23453709f7401fae53e3efc561cc85ba95c83a1739660c488bd46dbd8bff6803",
+      "records/[slug]/page.tsx": "b4d537503a2eb86a42c1456f7ce047745883d64efc94f07b66d18866defb2d3a",
+      "sets/r0001/page.tsx": "d157dffe8c9878e47a2871d2371be59517a318e5c334a896d653b8b42d3d0364",
+      "sets/r0002/page.tsx": "1d65be2527a3b2d199a8821a32d58f6583168fd6312653bd4ee03111d11c39d8",
+      "sets/r0003/page.tsx": "62b88576f37a1916566893234d17d958a18b13e60ba4e0810f0bd6542eea9542",
+      "sets/r0004/page.tsx": "7fa9c04ee3278c4f63af2a51bc9a331c4b07b66a9c680748ad32ca62328a92dd",
+      "sets/r0005/page.tsx": "11206e87a330f00327f423f9b87c8b928ed2dd9068cda5c592671c6dd94b3de9",
+      "sets/r0006/page.tsx": "c591794b811d8340d41260530c23fe67c4c567117437c5aa7194db11b9006125",
+      "sets/r0007/page.tsx": "466c2a07befd3f47be395989e4b76e89ee8264983dbfa61cc0605da4341a29e9",
+      "sets/r0008/page.tsx": "1d93494f41b02fc7e549a226aaf355834e180561aa42057f50d771497173e459",
+      "sets/r0009/page.tsx": "eb3d77d3cfb30ba166e48d0be9250592b3d2a7b7b7fa0a40dac80c308ee8a5e1",
+      "sets/r0010/page.tsx": "795a5f83512f80b2b5cb873a52b8bfb3fc32e1eb0f372a0bc03d1e7711cab58e",
+      "sets/r0011/page.tsx": "91dac41a163075043cc2f442631c40fd23f28c601555a18f9627220a93c0e2f5",
+      "sets/r0012/page.tsx": "f1fe0ac0542f255aa9260d0eb39c92ab49527cf86f093145c7ea4c77501544a6",
+      "sets/r0013/page.tsx": "5d99b50f2f1cd3be2d5255d68ba69f1b1f83b646defad5cd92284e2845ea4857",
+      "sets/r0014/page.tsx": "57ade91a40eecaf1abbb1e3f496ada15717525ce4f662ffdf94f04d4dedcb023",
+      "sets/r0015/page.tsx": "4d2e594e5d70cc748f8e27916f02c1dd38281f2fa2aec147369155ba8a0d80ef",
+      "sets/r0016/page.tsx": "4def15b5612a4857c8fd9a0959f291f7c781056c031dd423894481a920b0b746",
+      "sets/r0017/page.tsx": "44b68083d2f453de446495e9b5804c99a88e7d7ac9f17096f13644bca3d63b1c",
+      "sets/r0018/page.tsx": "e2e25ea6b19f999e6c2c892decf27ece815df29ab628cbb9b71696267cf71e67",
+      "sets/r0019/page.tsx": "fb448fa0d19ce4d83413e2e9104f67d61b1cc9898662aab13c6f844759ecfc0b",
+      "sets/r0020/page.tsx": "9dd5777fc4291c9180ce3175fc7f2a03d0c08a1344b481916786d7f8981d6879",
+      "sets/r0021/page.tsx": "d175951aca865cda8311d0f509499989fb92cad42f2897c9f463f2b51031e853",
+      "sets/r0022/page.tsx": "1d1bac3f589eaa44fa088ac96f63cbcd9f18f33794985c56292969d1fcdc9ceb",
+      "sets/r0023/page.tsx": "767afc318cfb89fce7153e6490ec0cc21f2050028cd6759ecfd82b189bbfe932",
+      "sets/r0024/page.tsx": "f97e90fe845289d4dff7a90683de0950b4d78484e9af0a283cca17d10e7cfe2c",
+      "sets/r0025/page.tsx": "3f1926f1206b24214a349fd93221554824f8256159232606518bfcca97aa9f62",
+      "sets/r0026/page.tsx": "a0b1fa62acf7ed67eec64b03165bf267b1e23b3568b79598b6907274756d06a1",
+      "sets/r0027/page.tsx": "1ae9a00993a18cfd9681b9eb5743caae122dbf8a6b757c2ca522c00dd96dd749",
+      "sets/r0028/page.tsx": "87582c30a29717d57046bb4c2796f830a2120f6749d7e8fa5576d27e7ede12c9",
+      "sets/r0029/page.tsx": "2383c02075cad29cc2fc8335da249379b46362ef582c288d9158454d2d409034",
+      "sets/r0030/page.tsx": "1227dfcdad7aee9cd77a42b7ca424c8cfe854f185b0984e34efc78e6df4bc278",
+      "sets/r0031/page.tsx": "db269f36d625087e3e8f9dd1c3af9ec348f3e569651e9ae6cdbb10279eeddeb7",
+      "sets/r0032/page.tsx": "71b66ee35bc247b1221a82d5f2dc0ba0b27ae3f9e8e7cd77022014a4dfd33d83",
+      "sets/r0033/page.tsx": "f1c2d56ef28217162f17839c8b444d67bc45891f138983d61ab236aff31367e6",
+      "sets/r0034/page.tsx": "9d7f613b0c4ba849ceeb2e3ae5ea2bef89805c1f4cfc076fae5df86336eb3438",
+      "sets/r0035/page.tsx": "ed36ea56232a656f26f6a4cb7d8ead9d2d19445cffaebec582ea84967f84e65d",
+      "sets/r0036/page.tsx": "754884bb7a77fb1f8d209b6ee056ff8acf77f810213baa8e74955467288333fb",
+      "sets/r0037/page.tsx": "a3d58eb36292214255796ac5e4aeabf85a0740c517f7b1e6d2d144b423c9cd88",
+      "sets/r0038/page.tsx": "e35c1731100e1216b742c5768084c513c94da6744cf779ed27c3b6e0ac6d1433",
+      "sets/r0039/page.tsx": "035bd68998973e22d5631140da623f1f9da03a1ea752d7d28a2adcefb85f03ef",
+      "sets/r0040/page.tsx": "42db3331aeaedaa049c9ac0a5ab3c6823819da9ef7e115a0a9a40fb41888d263",
+      "sets/r0041/page.tsx": "b9ae0847b87c53f8603a9dd34c956a7cfb7bce27763a2ac3860bc91ef0107428",
+      "sets/r0042/page.tsx": "e85ba8ae1bb79ecaa445855ad8a72d32384a64524e003fd16a91c1628a4c3bd7",
+      "sets/r0043/page.tsx": "07b7ec3aed6bb6189fb2f717cf0e5741c75ceedcd35adc7decaba4bbddff2b7b",
+      "sets/r0044/page.tsx": "3cf22c3e8c3321f25c878e3428f4a9e8d885ab954190cb0a995dd3b5712d98d7",
+      "sets/r0045/page.tsx": "d4ffe23264e38fa13d84c5918cd23f514850164552c2cf746ff215db1bb579eb",
+      "sets/r0046/page.tsx": "1b9727075758d00f5b9033aaacf053e8ba06a32144558e3930c444946dff502f",
+      "sets/r0047/page.tsx": "524e853be90d3ef9c5ad00edc8e1e4c8a3e280c06fe36da509b923b23896ef98",
+      "sets/r0048/page.tsx": "fac9e98e6c521dc5380b4e179d69c311c7c7f251b1185a33a5d7a31feeedb5f4",
+      "sets/r0049/page.tsx": "b4194e9f23f73f6b7408783c1790dbe1b1553bdc867c3ed018d121343aace82f",
+      "sets/r0050/page.tsx": "dd022246c9a6a5c551f9ce69b4ccef7bebc61c5f322d8f35939f840720404dbf",
+      "sets/r0051/page.tsx": "d0f121cc740a0e714de9edb88efdf57f8b06374beb796866210bc70c9a1a117e",
+      "sets/r0052/page.tsx": "7acd7aadd2193f198f92bdafaed7b7fd8c105c183b4e1433cc79eb21076d9ef4",
+      "sets/r0053/page.tsx": "0e0de73178ffa2300f43e2efe3f36591bc9014aebc44f166fa77c107d47fa0d7",
+      "sets/r0054/page.tsx": "a4ea4ecc61491b1af0354d83441908342ac854e4ae33faf56ea89206c50a0564",
+      "sets/r0055/page.tsx": "63e2fa9ba25df00f98e39854aedb0cf38e27ae8c22658d558d7c362aea332eb8",
+      "sets/r0056/page.tsx": "d81b920168f862c16a6a6476fa1ba9f4925b37915825e8577db6d3203c91be4a",
+      "sets/r0057/page.tsx": "cb34ece6115e592a9da1e7a542ae6cfec823a47d9e88a1aea252de040d1e69fc",
+      "sets/r0058/page.tsx": "3d8c2c08c8efdefcd9c55704f30809624eda91d1ed45be79e0e039d11a7d71e3",
+      "sets/r0059/page.tsx": "3e5e9ab00db76f10b44edc9503e27188e09d5795daac614ae40898c91fdca7d7",
+      "sets/r0060/page.tsx": "880705baeefca2914a7eb6047a7f5778365301794e2d9c88b7d1809e0339a824",
+      "sets/r0061/page.tsx": "3220ec3ed712b6c571fb9795628faea3f48b3405b3216e993f891e6f0051ef3d",
+      "sets/r0062/page.tsx": "f23a96727fbbddf46c63b75e443bae02b1fea0baaf848d0e77e69e36424dd5ab",
+      "sets/r0063/page.tsx": "75d5410ff8f0206e1c3be987323fed7f1cac1a54c6c69a27e42c05168c0ac2f1",
+      "sets/r0064/page.tsx": "fd294acc57befbd8ea8577364df29c1748c91cf449ae0edef34b6d182d92dae8",
+      "sets/r0065/page.tsx": "edbff63849b785560cc63f14a070c2f66e3a8d316320ffa77077a6aec3f38c55",
+      "sets/r0066/page.tsx": "5d64aab108c37ef044fe0b7827ff4beec6acf8ab5ab5a1c0e3bbb302787aac4a",
+      "sets/r0067/page.tsx": "77abc0085d98550e1a90435cee50ea17833903736f2d5b0c156f052f50f8d429",
+      "sets/r0068/page.tsx": "4a42609e0640d4ae46595828b3282dba6c5ccdf72acb03ee156647038b15c8f4",
+      "sets/r0069/page.tsx": "d42a0028a99e7d9197e252ec08ad5891be1c34e34fd4baf69fafd0705b61ea06",
+      "sets/r0070/page.tsx": "eaaae91bc3040e0f795f62609caa4dc161e91d661404f8a53d948dac5cf9ca67",
+      "sets/r0071/page.tsx": "fbb7886f8cf63034e10320a538e49a5dca377c24abf513ed882740bcab8b7faa",
+      "sets/r0072/page.tsx": "4bb2a0fd9d36b4b0a41375dcacfd985ff1ca57edcdd06dee1403158ab1860372",
+      "sets/r0073/page.tsx": "7b2a6714ef63618295026e22861617c665619b9b4594e7297607354615d3a354",
+      "sets/r0074/page.tsx": "001bbea2c76a2b2e32eccc2703556e9d4da2e787b66cde7d1e8fa6b25db860d9",
+      "sets/r0075/page.tsx": "b36baf9f2e2efb85a1706b017230b3d4d28120168574b7cfe898807f339cbca8",
+      "sets/r0076/page.tsx": "8edce49fe799563566acdb8338a2f1c19fe4045307fa178450cf28a145d360ef",
+      "sets/r0077/page.tsx": "271d0a0973e69a992f55511574ac0dcea73c9376365b387ee376785e43554e38",
+      "sets/r0078/page.tsx": "0d677ecfce2d185f97d19a434c34247b9223daf4e599e66ccfdd6577a5764667",
+      "sets/r0079/page.tsx": "50dd470c5c74be132d6b04f484b76779bb7cc2ffb8c3bbffb1bd49bd072fe838",
+      "sets/r0080/page.tsx": "abbd4f6971a4016e5cb5e5bcfd84c3232c48ca9229b5f75e57596adcc4daa74d",
+      "sets/r0081/page.tsx": "8e72d462bc389a45b01904250cee915bb63dd47554d1307525a92a8517b7ea5c",
+      "sets/r0082/page.tsx": "c8105dd48b81fc9d8ccac6e3dc2b555a0de492c8720f18747f08542c919f7482",
+      "sets/r0083/page.tsx": "1f3e218f943151f84f607b6b659a28832b4a2709520b7244748e086802fada55",
+      "sets/r0084/page.tsx": "8324220c98a493b4266edc60f62f669dec10c9692cb79cd989d78ee049de99e3",
+      "sets/r0085/page.tsx": "7b817dd46c0de0fe2aa07f29e3918fb18b8469835b5069a7e17a87ad3cbc235b",
+      "sets/r0086/page.tsx": "1889ae4cf8cc782887731e680ec1d68dd9ff8886610f2b5884e81e9ed5d4e3cd",
+      "sets/r0087/page.tsx": "c46f101cf081bf3e8cc93086926f5764f0a8153ab39d711fed96d056bbc5d1db",
+      "sets/r0088/page.tsx": "00627958ccf8214f2a13da6213b738e5e342ff5de81febaadbb5e6a448f07840",
+      "sets/r0089/page.tsx": "984094c1cf7301fe1fdb4f8a3fbacdec5f700beeb66ca9951152042cb32d8104",
+      "sets/r0090/page.tsx": "45c9af691e8ca5b8189cc431f57a66936cec1ad72bccef8e75713a587f953ef5",
+      "sets/r0091/page.tsx": "af27efb8d4be6ad1834cfd24caabd567713d70b45118a245b2bf8ce11ddcbcb8",
+      "sets/r0092/page.tsx": "449c86bfa9cd26505ec464f73a61852bf9a7cddfa21b8cb45c452c03dd038901",
+      "sets/r0093/page.tsx": "83e942cf764cc88ab455224b9d17834cd3f799a74fbcbeb27c67c22b94e5c9d6",
+      "sets/r0094/page.tsx": "591c0a1192d62890cd0bad48d40d6020171ef3073deb483c2239f659f7fe8418",
+      "sets/r0095/page.tsx": "85a3291ad01064c241991d54b7da2b85cf906e6f6e2c7205a07adafb8854652f",
+      "sets/r0096/page.tsx": "ccac9b45f132795e2f2d9f936f409fed013f63d218b6b8650c89dbd38383b52b",
+      "sets/r0097/page.tsx": "a2f4b55117aa8e5aaa81d7b2c0b428cef6eed0cca853f74cbbe19983c6d779e0",
+      "style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "view.tsx": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9"
+    },
+    "icon": "da13b708876b0eb3a486818d4592e19bfd7e18324614add5b053d36565890128",
+    "installMs": 1793.4818329999998,
+    "versions": {
+      "vesseljs": "0.2.0-alpha.1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "esbuild": "0.28.2"
+    },
+    "edit": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+    "lock": "f4a6fb8a564718b7133904ff65fcff6c49503cbcf8d1c6c0c2680ba933c8ce15",
+    "archive": "03ec956bea48e7bf2246fa46b67b6c9b9cfe7cdb83677940b24bed25dd78e3cd",
+    "generator": "dd8091703ca5e20f4947285ae9f7f06370d03a645b27e594092fe490807f26a1",
+    "pinned": "a0c14a7ba94e6f54f9968ccb9e87a1f4bf42616e20112db1a84fecaaebab6288"
+  },
+  "chrome": "159.0.8154.113",
+  "ended": "2026-12-24T09:45:25.565Z"
+}

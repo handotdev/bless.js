@@ -1,0 +1,593 @@
+{
+  "tag": "build-clock-test-01",
+  "started": "2026-12-24T11:42:52.574Z",
+  "source": {
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+    "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+    "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+    "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+    "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+    "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+    "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+    "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+    "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+    "standalone/frameworks/setup.mjs": "1ef988148f8040d2c95ac07aa5590e0da82608c88c7b820a49b3c698d1cd628a",
+    "standalone/frameworks/vessel.mjs": "d0da550c43925bb9fbec7a2e6c8c0fa8d5d416027eaa3a2875adcd84174249b3",
+    "standalone/frameworks/collect.mjs": "c23140843bcb402b43fa8b0aa43edbc8d6a88edc019f2114e378f484951e2fb6",
+    "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+    "standalone/frameworks/server.mjs": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "standalone/frameworks/projects.mjs": "62a969468bbc9b7c85e7e3762118271d1ecb6d7a61b9582e195cf5c3c85e6a49",
+    "standalone/frameworks/test-app.mjs": "17485a5a9ef9c51de302e194f4afe1fdad6f2ebd3eccc00bb82a39e6bd7fcf4f",
+    "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d",
+    "standalone/frameworks/build-clock.mjs": "c2640044c6c562d10f5c9831382d951cfee587eaf314e669261ac522b2ebed3d",
+    "standalone/evidence/bench/vessel-builds-01/run.json": "1c82d1105a0a2e5214ff3f54f9ea7ae4aa13523c13f3d339890c7870995e7c34"
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    }
+  },
+  "test": {
+    "mode": "test",
+    "rounds": 1,
+    "phases": [
+      "clean",
+      "repeat",
+      "edit",
+      "restore"
+    ],
+    "pages": 100,
+    "programs": {
+      "npm": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "direct": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "build",
+        "--standalone"
+      ]
+    }
+  },
+  "power": [
+    {
+      "at": "2026-12-24T11:42:54.018Z",
+      "source": "AC Power"
+    }
+  ],
+  "blocks": [
+    {
+      "i": 0,
+      "id": "npm",
+      "phase": "clean",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "ms": 1944.363,
+      "first": 345.7005,
+      "printed": 1934.41575,
+      "exit": 1944.29621,
+      "log": "commands/0-npm-clean.txt",
+      "sha": "544df9493806f61320f6c172f9d67a25b3aebf6c919f550c2d4d803c5ca04b40",
+      "stderr": "",
+      "inside": 862,
+      "before": {
+        "at": "2026-12-24T11:42:54.056Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590220200,
+          27808083020
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:56.001Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590239190,
+          27808110090
+        ]
+      },
+      "busy": 29.84854
+    },
+    {
+      "i": 0,
+      "id": "npm",
+      "phase": "repeat",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "ms": 824.14467,
+      "first": 91.2745,
+      "printed": 816.62292,
+      "exit": 824.10621,
+      "log": "commands/0-npm-repeat.txt",
+      "sha": "0007c509c1d83497447d01c1dcadf353c8794b91d6b6a8996c135ea88f2095c9",
+      "stderr": "",
+      "inside": 573,
+      "before": {
+        "at": "2026-12-24T11:42:56.020Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590239430,
+          27808110400
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:56.845Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590246330,
+          27808121860
+        ]
+      },
+      "busy": 39.79058
+    },
+    {
+      "i": 0,
+      "id": "npm",
+      "phase": "edit",
+      "sha256": "fde4da274aef524721d6363f721c32a4dae48b7fbcb6beeff55a0e8ee606de4e",
+      "view": "59795ec738e9c01da82cbff61437e0f9bc6515cb9d2b62da0b57e1110987b2a1",
+      "command": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "ms": 830.99708,
+      "first": 91.82096,
+      "printed": 823.58746,
+      "exit": 830.97604,
+      "log": "commands/0-npm-edit.txt",
+      "sha": "058ce155bd8ff11550125fe5b4ee55f95e174ef884705b0b19bd17e4cb60a5fe",
+      "stderr": "",
+      "inside": 611,
+      "before": {
+        "at": "2026-12-24T11:42:56.865Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590246520,
+          27808122200
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:57.696Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590253960,
+          27808133680
+        ]
+      },
+      "busy": 35.19164
+    },
+    {
+      "i": 0,
+      "id": "npm",
+      "phase": "restore",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "ms": 826.13587,
+      "first": 95.63767,
+      "printed": 818.37221,
+      "exit": 826.11267,
+      "log": "commands/0-npm-restore.txt",
+      "sha": "8ca74d62e4b3a4bafc6dc1a336b04b28feec8d422850007b684f9cef303eeff5",
+      "stderr": "",
+      "inside": 607,
+      "before": {
+        "at": "2026-12-24T11:42:57.715Z",
+        "load": [
+          3.50830078125,
+          3.83203125,
+          4.5859375
+        ],
+        "totals": [
+          21590254140,
+          27808134000
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:58.541Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590261150,
+          27808145490
+        ]
+      },
+      "busy": 38.99043
+    },
+    {
+      "i": 0,
+      "id": "direct",
+      "phase": "clean",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "build",
+        "--standalone"
+      ],
+      "ms": 706.73546,
+      "first": 702.388,
+      "printed": 702.39717,
+      "exit": 706.71654,
+      "log": "commands/0-direct-clean.txt",
+      "sha": "454f8cfddd035e4d9293c8f424a05500ad34c73fc1a04543e5e01c16dc729568",
+      "stderr": "",
+      "inside": 609,
+      "before": {
+        "at": "2026-12-24T11:42:58.578Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590261460,
+          27808145970
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:59.285Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590268200,
+          27808155830
+        ]
+      },
+      "busy": 31.643
+    },
+    {
+      "i": 0,
+      "id": "direct",
+      "phase": "repeat",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "build",
+        "--standalone"
+      ],
+      "ms": 651.04533,
+      "first": 645.91096,
+      "printed": 645.91962,
+      "exit": 650.97842,
+      "log": "commands/0-direct-repeat.txt",
+      "sha": "8b46009e1934b4ddc5a1af0d262d52adb956da7d57cf2fbe6b2fd48201122648",
+      "stderr": "",
+      "inside": 542,
+      "before": {
+        "at": "2026-12-24T11:42:59.304Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590268430,
+          27808156100
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:42:59.955Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590274310,
+          27808165170
+        ]
+      },
+      "busy": 35.17089
+    },
+    {
+      "i": 0,
+      "id": "direct",
+      "phase": "edit",
+      "sha256": "fde4da274aef524721d6363f721c32a4dae48b7fbcb6beeff55a0e8ee606de4e",
+      "view": "59795ec738e9c01da82cbff61437e0f9bc6515cb9d2b62da0b57e1110987b2a1",
+      "command": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "build",
+        "--standalone"
+      ],
+      "ms": 801.87917,
+      "first": 797.13046,
+      "printed": 797.14179,
+      "exit": 801.84912,
+      "log": "commands/0-direct-edit.txt",
+      "sha": "f18757ea08b408927ed08765f8375a13efedf1ee99d40ff1b4bf7eee5c9c650f",
+      "stderr": "",
+      "inside": 692,
+      "before": {
+        "at": "2026-12-24T11:42:59.975Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590274430,
+          27808165440
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:43:00.777Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590280140,
+          27808176590
+        ]
+      },
+      "busy": 48.78924
+    },
+    {
+      "i": 0,
+      "id": "direct",
+      "phase": "restore",
+      "sha256": "c993423af9a43690ea2f301b53cf19bfdedc5e1d5a1402dc9b4daf6e694cf8fa",
+      "view": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+      "command": [
+        "node",
+        "node_modules/vesseljs/bin/vessel.mjs",
+        "build",
+        "--standalone"
+      ],
+      "ms": 832.18296,
+      "first": 826.20908,
+      "printed": 826.21592,
+      "exit": 832.15592,
+      "log": "commands/0-direct-restore.txt",
+      "sha": "57696ce3802d847f162be2e8ce3d43e4307662d1804b732b43c96ec69d5d8d05",
+      "stderr": "",
+      "inside": 719,
+      "before": {
+        "at": "2026-12-24T11:43:00.798Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590280300,
+          27808176890
+        ]
+      },
+      "after": {
+        "at": "2026-12-24T11:43:01.630Z",
+        "load": [
+          3.46728515625,
+          3.81787109375,
+          4.576171875
+        ],
+        "totals": [
+          21590286890,
+          27808188370
+        ]
+      },
+      "busy": 42.59582
+    }
+  ],
+  "passed": true,
+  "old": {
+    "group": "vessel-builds-01",
+    "sha": "1c82d1105a0a2e5214ff3f54f9ea7ae4aa13523c13f3d339890c7870995e7c34",
+    "samples": 32
+  },
+  "input": {
+    "id": "vessel",
+    "pack": "local",
+    "source": {
+      "pages": 100,
+      "api": 1,
+      "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e"
+    },
+    "inputs": {
+      "api/pulse/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "archive/[slug]/page.tsx": "4f37740913368b87556ffb7e7befa2293d4636542399dbe3fe78426d5a889079",
+      "catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "layout.tsx": "e9fc991bae809409cbb2b81ec7b29e30885d7608abe2a94818df35061b237d4e",
+      "page.tsx": "23453709f7401fae53e3efc561cc85ba95c83a1739660c488bd46dbd8bff6803",
+      "records/[slug]/page.tsx": "b4d537503a2eb86a42c1456f7ce047745883d64efc94f07b66d18866defb2d3a",
+      "sets/r0001/page.tsx": "d157dffe8c9878e47a2871d2371be59517a318e5c334a896d653b8b42d3d0364",
+      "sets/r0002/page.tsx": "1d65be2527a3b2d199a8821a32d58f6583168fd6312653bd4ee03111d11c39d8",
+      "sets/r0003/page.tsx": "62b88576f37a1916566893234d17d958a18b13e60ba4e0810f0bd6542eea9542",
+      "sets/r0004/page.tsx": "7fa9c04ee3278c4f63af2a51bc9a331c4b07b66a9c680748ad32ca62328a92dd",
+      "sets/r0005/page.tsx": "11206e87a330f00327f423f9b87c8b928ed2dd9068cda5c592671c6dd94b3de9",
+      "sets/r0006/page.tsx": "c591794b811d8340d41260530c23fe67c4c567117437c5aa7194db11b9006125",
+      "sets/r0007/page.tsx": "466c2a07befd3f47be395989e4b76e89ee8264983dbfa61cc0605da4341a29e9",
+      "sets/r0008/page.tsx": "1d93494f41b02fc7e549a226aaf355834e180561aa42057f50d771497173e459",
+      "sets/r0009/page.tsx": "eb3d77d3cfb30ba166e48d0be9250592b3d2a7b7b7fa0a40dac80c308ee8a5e1",
+      "sets/r0010/page.tsx": "795a5f83512f80b2b5cb873a52b8bfb3fc32e1eb0f372a0bc03d1e7711cab58e",
+      "sets/r0011/page.tsx": "91dac41a163075043cc2f442631c40fd23f28c601555a18f9627220a93c0e2f5",
+      "sets/r0012/page.tsx": "f1fe0ac0542f255aa9260d0eb39c92ab49527cf86f093145c7ea4c77501544a6",
+      "sets/r0013/page.tsx": "5d99b50f2f1cd3be2d5255d68ba69f1b1f83b646defad5cd92284e2845ea4857",
+      "sets/r0014/page.tsx": "57ade91a40eecaf1abbb1e3f496ada15717525ce4f662ffdf94f04d4dedcb023",
+      "sets/r0015/page.tsx": "4d2e594e5d70cc748f8e27916f02c1dd38281f2fa2aec147369155ba8a0d80ef",
+      "sets/r0016/page.tsx": "4def15b5612a4857c8fd9a0959f291f7c781056c031dd423894481a920b0b746",
+      "sets/r0017/page.tsx": "44b68083d2f453de446495e9b5804c99a88e7d7ac9f17096f13644bca3d63b1c",
+      "sets/r0018/page.tsx": "e2e25ea6b19f999e6c2c892decf27ece815df29ab628cbb9b71696267cf71e67",
+      "sets/r0019/page.tsx": "fb448fa0d19ce4d83413e2e9104f67d61b1cc9898662aab13c6f844759ecfc0b",
+      "sets/r0020/page.tsx": "9dd5777fc4291c9180ce3175fc7f2a03d0c08a1344b481916786d7f8981d6879",
+      "sets/r0021/page.tsx": "d175951aca865cda8311d0f509499989fb92cad42f2897c9f463f2b51031e853",
+      "sets/r0022/page.tsx": "1d1bac3f589eaa44fa088ac96f63cbcd9f18f33794985c56292969d1fcdc9ceb",
+      "sets/r0023/page.tsx": "767afc318cfb89fce7153e6490ec0cc21f2050028cd6759ecfd82b189bbfe932",
+      "sets/r0024/page.tsx": "f97e90fe845289d4dff7a90683de0950b4d78484e9af0a283cca17d10e7cfe2c",
+      "sets/r0025/page.tsx": "3f1926f1206b24214a349fd93221554824f8256159232606518bfcca97aa9f62",
+      "sets/r0026/page.tsx": "a0b1fa62acf7ed67eec64b03165bf267b1e23b3568b79598b6907274756d06a1",
+      "sets/r0027/page.tsx": "1ae9a00993a18cfd9681b9eb5743caae122dbf8a6b757c2ca522c00dd96dd749",
+      "sets/r0028/page.tsx": "87582c30a29717d57046bb4c2796f830a2120f6749d7e8fa5576d27e7ede12c9",
+      "sets/r0029/page.tsx": "2383c02075cad29cc2fc8335da249379b46362ef582c288d9158454d2d409034",
+      "sets/r0030/page.tsx": "1227dfcdad7aee9cd77a42b7ca424c8cfe854f185b0984e34efc78e6df4bc278",
+      "sets/r0031/page.tsx": "db269f36d625087e3e8f9dd1c3af9ec348f3e569651e9ae6cdbb10279eeddeb7",
+      "sets/r0032/page.tsx": "71b66ee35bc247b1221a82d5f2dc0ba0b27ae3f9e8e7cd77022014a4dfd33d83",
+      "sets/r0033/page.tsx": "f1c2d56ef28217162f17839c8b444d67bc45891f138983d61ab236aff31367e6",
+      "sets/r0034/page.tsx": "9d7f613b0c4ba849ceeb2e3ae5ea2bef89805c1f4cfc076fae5df86336eb3438",
+      "sets/r0035/page.tsx": "ed36ea56232a656f26f6a4cb7d8ead9d2d19445cffaebec582ea84967f84e65d",
+      "sets/r0036/page.tsx": "754884bb7a77fb1f8d209b6ee056ff8acf77f810213baa8e74955467288333fb",
+      "sets/r0037/page.tsx": "a3d58eb36292214255796ac5e4aeabf85a0740c517f7b1e6d2d144b423c9cd88",
+      "sets/r0038/page.tsx": "e35c1731100e1216b742c5768084c513c94da6744cf779ed27c3b6e0ac6d1433",
+      "sets/r0039/page.tsx": "035bd68998973e22d5631140da623f1f9da03a1ea752d7d28a2adcefb85f03ef",
+      "sets/r0040/page.tsx": "42db3331aeaedaa049c9ac0a5ab3c6823819da9ef7e115a0a9a40fb41888d263",
+      "sets/r0041/page.tsx": "b9ae0847b87c53f8603a9dd34c956a7cfb7bce27763a2ac3860bc91ef0107428",
+      "sets/r0042/page.tsx": "e85ba8ae1bb79ecaa445855ad8a72d32384a64524e003fd16a91c1628a4c3bd7",
+      "sets/r0043/page.tsx": "07b7ec3aed6bb6189fb2f717cf0e5741c75ceedcd35adc7decaba4bbddff2b7b",
+      "sets/r0044/page.tsx": "3cf22c3e8c3321f25c878e3428f4a9e8d885ab954190cb0a995dd3b5712d98d7",
+      "sets/r0045/page.tsx": "d4ffe23264e38fa13d84c5918cd23f514850164552c2cf746ff215db1bb579eb",
+      "sets/r0046/page.tsx": "1b9727075758d00f5b9033aaacf053e8ba06a32144558e3930c444946dff502f",
+      "sets/r0047/page.tsx": "524e853be90d3ef9c5ad00edc8e1e4c8a3e280c06fe36da509b923b23896ef98",
+      "sets/r0048/page.tsx": "fac9e98e6c521dc5380b4e179d69c311c7c7f251b1185a33a5d7a31feeedb5f4",
+      "sets/r0049/page.tsx": "b4194e9f23f73f6b7408783c1790dbe1b1553bdc867c3ed018d121343aace82f",
+      "sets/r0050/page.tsx": "dd022246c9a6a5c551f9ce69b4ccef7bebc61c5f322d8f35939f840720404dbf",
+      "sets/r0051/page.tsx": "d0f121cc740a0e714de9edb88efdf57f8b06374beb796866210bc70c9a1a117e",
+      "sets/r0052/page.tsx": "7acd7aadd2193f198f92bdafaed7b7fd8c105c183b4e1433cc79eb21076d9ef4",
+      "sets/r0053/page.tsx": "0e0de73178ffa2300f43e2efe3f36591bc9014aebc44f166fa77c107d47fa0d7",
+      "sets/r0054/page.tsx": "a4ea4ecc61491b1af0354d83441908342ac854e4ae33faf56ea89206c50a0564",
+      "sets/r0055/page.tsx": "63e2fa9ba25df00f98e39854aedb0cf38e27ae8c22658d558d7c362aea332eb8",
+      "sets/r0056/page.tsx": "d81b920168f862c16a6a6476fa1ba9f4925b37915825e8577db6d3203c91be4a",
+      "sets/r0057/page.tsx": "cb34ece6115e592a9da1e7a542ae6cfec823a47d9e88a1aea252de040d1e69fc",
+      "sets/r0058/page.tsx": "3d8c2c08c8efdefcd9c55704f30809624eda91d1ed45be79e0e039d11a7d71e3",
+      "sets/r0059/page.tsx": "3e5e9ab00db76f10b44edc9503e27188e09d5795daac614ae40898c91fdca7d7",
+      "sets/r0060/page.tsx": "880705baeefca2914a7eb6047a7f5778365301794e2d9c88b7d1809e0339a824",
+      "sets/r0061/page.tsx": "3220ec3ed712b6c571fb9795628faea3f48b3405b3216e993f891e6f0051ef3d",
+      "sets/r0062/page.tsx": "f23a96727fbbddf46c63b75e443bae02b1fea0baaf848d0e77e69e36424dd5ab",
+      "sets/r0063/page.tsx": "75d5410ff8f0206e1c3be987323fed7f1cac1a54c6c69a27e42c05168c0ac2f1",
+      "sets/r0064/page.tsx": "fd294acc57befbd8ea8577364df29c1748c91cf449ae0edef34b6d182d92dae8",
+      "sets/r0065/page.tsx": "edbff63849b785560cc63f14a070c2f66e3a8d316320ffa77077a6aec3f38c55",
+      "sets/r0066/page.tsx": "5d64aab108c37ef044fe0b7827ff4beec6acf8ab5ab5a1c0e3bbb302787aac4a",
+      "sets/r0067/page.tsx": "77abc0085d98550e1a90435cee50ea17833903736f2d5b0c156f052f50f8d429",
+      "sets/r0068/page.tsx": "4a42609e0640d4ae46595828b3282dba6c5ccdf72acb03ee156647038b15c8f4",
+      "sets/r0069/page.tsx": "d42a0028a99e7d9197e252ec08ad5891be1c34e34fd4baf69fafd0705b61ea06",
+      "sets/r0070/page.tsx": "eaaae91bc3040e0f795f62609caa4dc161e91d661404f8a53d948dac5cf9ca67",
+      "sets/r0071/page.tsx": "fbb7886f8cf63034e10320a538e49a5dca377c24abf513ed882740bcab8b7faa",
+      "sets/r0072/page.tsx": "4bb2a0fd9d36b4b0a41375dcacfd985ff1ca57edcdd06dee1403158ab1860372",
+      "sets/r0073/page.tsx": "7b2a6714ef63618295026e22861617c665619b9b4594e7297607354615d3a354",
+      "sets/r0074/page.tsx": "001bbea2c76a2b2e32eccc2703556e9d4da2e787b66cde7d1e8fa6b25db860d9",
+      "sets/r0075/page.tsx": "b36baf9f2e2efb85a1706b017230b3d4d28120168574b7cfe898807f339cbca8",
+      "sets/r0076/page.tsx": "8edce49fe799563566acdb8338a2f1c19fe4045307fa178450cf28a145d360ef",
+      "sets/r0077/page.tsx": "271d0a0973e69a992f55511574ac0dcea73c9376365b387ee376785e43554e38",
+      "sets/r0078/page.tsx": "0d677ecfce2d185f97d19a434c34247b9223daf4e599e66ccfdd6577a5764667",
+      "sets/r0079/page.tsx": "50dd470c5c74be132d6b04f484b76779bb7cc2ffb8c3bbffb1bd49bd072fe838",
+      "sets/r0080/page.tsx": "abbd4f6971a4016e5cb5e5bcfd84c3232c48ca9229b5f75e57596adcc4daa74d",
+      "sets/r0081/page.tsx": "8e72d462bc389a45b01904250cee915bb63dd47554d1307525a92a8517b7ea5c",
+      "sets/r0082/page.tsx": "c8105dd48b81fc9d8ccac6e3dc2b555a0de492c8720f18747f08542c919f7482",
+      "sets/r0083/page.tsx": "1f3e218f943151f84f607b6b659a28832b4a2709520b7244748e086802fada55",
+      "sets/r0084/page.tsx": "8324220c98a493b4266edc60f62f669dec10c9692cb79cd989d78ee049de99e3",
+      "sets/r0085/page.tsx": "7b817dd46c0de0fe2aa07f29e3918fb18b8469835b5069a7e17a87ad3cbc235b",
+      "sets/r0086/page.tsx": "1889ae4cf8cc782887731e680ec1d68dd9ff8886610f2b5884e81e9ed5d4e3cd",
+      "sets/r0087/page.tsx": "c46f101cf081bf3e8cc93086926f5764f0a8153ab39d711fed96d056bbc5d1db",
+      "sets/r0088/page.tsx": "00627958ccf8214f2a13da6213b738e5e342ff5de81febaadbb5e6a448f07840",
+      "sets/r0089/page.tsx": "984094c1cf7301fe1fdb4f8a3fbacdec5f700beeb66ca9951152042cb32d8104",
+      "sets/r0090/page.tsx": "45c9af691e8ca5b8189cc431f57a66936cec1ad72bccef8e75713a587f953ef5",
+      "sets/r0091/page.tsx": "af27efb8d4be6ad1834cfd24caabd567713d70b45118a245b2bf8ce11ddcbcb8",
+      "sets/r0092/page.tsx": "449c86bfa9cd26505ec464f73a61852bf9a7cddfa21b8cb45c452c03dd038901",
+      "sets/r0093/page.tsx": "83e942cf764cc88ab455224b9d17834cd3f799a74fbcbeb27c67c22b94e5c9d6",
+      "sets/r0094/page.tsx": "591c0a1192d62890cd0bad48d40d6020171ef3073deb483c2239f659f7fe8418",
+      "sets/r0095/page.tsx": "85a3291ad01064c241991d54b7da2b85cf906e6f6e2c7205a07adafb8854652f",
+      "sets/r0096/page.tsx": "ccac9b45f132795e2f2d9f936f409fed013f63d218b6b8650c89dbd38383b52b",
+      "sets/r0097/page.tsx": "a2f4b55117aa8e5aaa81d7b2c0b428cef6eed0cca853f74cbbe19983c6d779e0",
+      "style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "view.tsx": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9"
+    },
+    "icon": "da13b708876b0eb3a486818d4592e19bfd7e18324614add5b053d36565890128",
+    "installMs": 1111.130958,
+    "versions": {
+      "vesseljs": "0.2.0-alpha.1",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "esbuild": "0.28.2"
+    },
+    "edit": "4acfafb89653ea6a43444cb76e786c65c198a95df679a24af43d716e8cef44d9",
+    "lock": "2cece7baf12edd474efd99a44aba04e251a29587dd478ce3963f06fac4e749e2",
+    "archive": "5394705c642034f2a1e1b9447c43e55fa77f6c999d13a29222a9bdc110feff29",
+    "generator": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed",
+    "pinned": "a0c14a7ba94e6f54f9968ccb9e87a1f4bf42616e20112db1a84fecaaebab6288"
+  },
+  "ended": "2026-12-24T11:43:01.649Z"
+}

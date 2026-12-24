@@ -1,0 +1,70 @@
+{
+  "tag": "link-matrix-final-01",
+  "pack": "universal-03",
+  "started": "2026-12-24T10:01:59.920Z",
+  "framework": "5394705c642034f2a1e1b9447c43e55fa77f6c999d13a29222a9bdc110feff29",
+  "source": {
+    "standalone/vessel/link-check.mjs": "1f9468458818e13964c734d74397c7cba66af12f12e14cc456250912fe81713a",
+    "standalone/vessel/create.mjs": "286835c21dcdf2cff58d76383bffdf7be62bbb2b4369d83219b27cdfeb34925e",
+    "standalone/vessel/resolver.mjs": "f1203f61b65a03a5129ee0f3dbbb8255203b50bb8252e2d32a3715d4d5bf12fb",
+    "standalone/vessel/compiler.mjs": "89f53ad5f6060a23698ca0db2402ca6d94c4d6b8516cbb8830a9db7978fc67ae",
+    "standalone/evidence/vessel/call01/link-baseline.txt": "f2c2b972c16359fe724717a8289b8d49b53da1b8ff2ff7ab77c8d0d61bc35d16"
+  },
+  "checks": [
+    {
+      "name": "conditional exports, internal JSX, CSS, same-named packages and literal FS",
+      "status": "same",
+      "source": "b88f81b40186600075d77fe427c588b32cf4faded1d2ca72698d706896e43098",
+      "inputs": "d8463fe762aa1e1ef0a280091d054fbac3a935492e1970c537169dc04990722b",
+      "notices": "f2ad11c0a6999182d935a859375345f561ed34f4c4da8aff5848d13601f501bc"
+    },
+    {
+      "name": "changed TypeScript paths, package and text",
+      "status": "same",
+      "source": "d181470b2fa7edceb4fcd1d6ad4b105768ba444c48971da857e632276cd1c35d",
+      "inputs": "55f555e2d3fd67eb6bbf4896e41e73f598d7fb29fa18f85f4a436c21e18958e5",
+      "notices": "0edd227592630723fe0baeb11b3eea5dd1107431dca3400829fb787fad9e52de"
+    },
+    {
+      "name": "nested package scopes and side effect policy",
+      "status": "same",
+      "source": "d181470b2fa7edceb4fcd1d6ad4b105768ba444c48971da857e632276cd1c35d",
+      "inputs": "55f555e2d3fd67eb6bbf4896e41e73f598d7fb29fa18f85f4a436c21e18958e5",
+      "notices": "0edd227592630723fe0baeb11b3eea5dd1107431dca3400829fb787fad9e52de"
+    },
+    {
+      "name": "unsupported builtin",
+      "status": "rejected",
+      "message": "Cannot build a standalone executable.\napp/b/take-3/page.tsx → app/b/take-3/leaf.server.ts:1:29 — Unsupported Node import \"node:child_process\". Use a Web API or a portable package.\nFor Node-only dependencies use vessel build and vessel start --engine node."
+    },
+    {
+      "name": "native addon",
+      "status": "rejected",
+      "message": "Cannot build a standalone executable.\napp/b/take-3/page.tsx → app/b/take-3/leaf.server.ts:1:20 — Native addon \"./volume.node\" requires Node. Choose a pure JavaScript replacement.\nFor Node-only dependencies use vessel build and vessel start --engine node."
+    },
+    {
+      "name": "dynamic module",
+      "status": "rejected",
+      "message": "Cannot build a standalone executable.\napp/b/take-3/page.tsx → app/b/take-3/leaf.server.ts — Line 1 uses a dynamic module path. Replace it with a map of literal import() calls.\nFor Node-only dependencies use vessel build and vessel start --engine node."
+    },
+    {
+      "name": "unsupported FS operation",
+      "status": "rejected",
+      "message": "Cannot build a standalone executable.\napp/b/take-3/page.tsx → app/b/take-3/leaf.server.ts — Use readFile(\"lib/records.json\", \"utf8\") with two literal strings so Vessel can include the file.\nFor Node-only dependencies use vessel build and vessel start --engine node."
+    },
+    {
+      "name": "unresolved dependency",
+      "status": "rejected",
+      "message": "Cannot build a standalone executable.\napp/b/take-3/page.tsx → app/b/take-3/leaf.server.ts:1:20 — Could not resolve \"not-installed-here\"\nFor Node-only dependencies use vessel build and vessel start --engine node."
+    },
+    {
+      "name": "repaired import after five rejected builds",
+      "status": "same",
+      "source": "7da944db93db6119ea00683ff60b191fcf804b7c3f1a1a010b93f72d3df4d849",
+      "inputs": "50bf944f4d0acb077e8922f062530959ba0369e16d911b95985a25d812c4e91d",
+      "notices": "0edd227592630723fe0baeb11b3eea5dd1107431dca3400829fb787fad9e52de"
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T10:02:25.076Z"
+}

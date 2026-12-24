@@ -1,0 +1,57 @@
+{
+  "at": "2026-12-24T00:03:44.395Z",
+  "release": "final",
+  "example": "dynamic-hello",
+  "recipe": "a44a327d1971a8286804fd6f8eafe400442f31617c416a4fe70e7adc0b9f6331",
+  "targets": [
+    {
+      "platform": "linux/arm64",
+      "port": "8080",
+      "image": "sha256:cd7013417198512a924dde18a36d99c80d8aac70a783ad6ba62e5af546461d2d",
+      "sha256": "0b309eab0bfd8ffeaa38835e3f12b9f131b59ec1823efe65d01ba47700f43005",
+      "files": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/aarch64-linux-gnu/libc.so.6",
+        "lib/aarch64-linux-gnu/libm.so.6",
+        "lib/aarch64-linux-gnu/libz.so.1",
+        "lib/ld-linux-aarch64.so.1"
+      ],
+      "result": {
+        "count": 2,
+        "distinct": true
+      },
+      "exit": 0
+    },
+    {
+      "platform": "linux/amd64",
+      "port": "8123",
+      "image": "sha256:04ac371aa0e7cf4a5652a1c4e55e66e9124ea1061f99073a751ce051e4bb0e83",
+      "sha256": "e6aada0df0aa9ab5d9caa5c83ad7bbaca9a6efad5c58e2384b1d4e10f1038b89",
+      "files": [
+        ".dockerenv",
+        "app",
+        "dev/console",
+        "etc/hostname",
+        "etc/hosts",
+        "etc/mtab",
+        "etc/resolv.conf",
+        "lib/x86_64-linux-gnu/libc.so.6",
+        "lib/x86_64-linux-gnu/libm.so.6",
+        "lib/x86_64-linux-gnu/libz.so.1",
+        "lib64/ld-linux-x86-64.so.2"
+      ],
+      "result": {
+        "count": 2,
+        "distinct": true
+      },
+      "exit": 0
+    }
+  ],
+  "passed": true
+}

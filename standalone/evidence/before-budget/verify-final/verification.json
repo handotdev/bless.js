@@ -1,0 +1,665 @@
+{
+  "started": "2026-12-23T23:46:42.448Z",
+  "local": "darwin-arm64",
+  "node": "v22.18.0",
+  "release": "final",
+  "command": [
+    "--label=final",
+    "--linux"
+  ],
+  "sections": [
+    "source",
+    "local",
+    "linux-arm64",
+    "linux-x64"
+  ],
+  "sources": {
+    "standalone/evidence/release-final/release.json": "93bc68ba4e99c9fe56087fac710e8913aa1dc4465e6faf4b48bbbd0dd5a76466",
+    "tools/packed.mjs": "176a83a291191507dc5ad2c127fbd6466e2c70670d9c293dd10e7e8e348c68bd",
+    "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+    "standalone/tests/extras.mjs": "ead87caada25e847e4d153683946e8410014c7de19da9bd40fa42f7988ce912b",
+    "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+    "standalone/tests/cache.mjs": "3864cd10e1154f75badf98c853c53a8e070c02ab5c98393ddff3c2b3ba0742cc",
+    "standalone/tests/lifecycle.mjs": "173b54ad34f69070f64e98ade2308d13a16cd1d641e90d0d141dfd16c1d1d3d4",
+    "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "standalone/tests/integrity.mjs": "f6077802fcfe05a0f9aa879c1c53c51acb6bb7dde93bae23f699561902337963",
+    "standalone/tests/parallel.mjs": "d62f3aba46bf419d852c7eb12bff8388c9c5ec9193feabe810e10e50b319832b",
+    "standalone/container/mac.mjs": "98d59cdbfa2ba4e6dd661a9d14257fbd322812510d2c4f72aa94d0190af4d8f3",
+    "standalone/container/isolate.mjs": "a1356ef4daba1a9bf478b974adccb57538052fe09463cb8f8347ed30b633890a",
+    "standalone/container/failures.mjs": "068d8fe2220ea7167260c035480351c74a96a550ac720844508efb608e1ac14a"
+  },
+  "executables": {
+    "darwin-arm64/starter": "e12f78c5936b3f049f757eb8cada7781d9abba311afeb3f8e8601391773bfb70",
+    "darwin-arm64/dynamic-hello": "0ee3a19e6a21c10fd69cc3d89c46c00963fb1c88d2870354f1a2bcd3bebd06b3",
+    "darwin-arm64/greetings-full": "639e92962865f252ed0e34eb25b61b0d8f1bd866672d3be5a613787f1f2a06ab",
+    "darwin-arm64/record-shop": "0df9c794393ff0e9404f782de1e4dd857882a283cde10b37d4aca29177db9510",
+    "darwin-arm64/docs": "77da41aee2aec5b48f51006aae829dc12059210b74f5f7fc421aca27e3d49003",
+    "darwin-arm64/stress": "b0d357ff98a5ab2aebb960baa39558d166f1a292254b5aa1a3a4d94d232fc68d",
+    "darwin-arm64/landing": "f30562b5bb39ae5eba71198e480fa60c76750c1d6b67028be8d5d5511e80d419",
+    "linux-arm64/starter": "7f4116401ce242e53f382c60477c752cf9aa98f27a51f884ff70e89e8d7436ce",
+    "linux-arm64/dynamic-hello": "d49ad585d1757ee550e0be0413542d2bd3125ef4dc25d7fbb6abedbacd9dade7",
+    "linux-arm64/greetings-full": "83d5daa94994b1ff356da97214270d245cf94a78929fa694c44900add088f442",
+    "linux-arm64/record-shop": "d7713d64f1e5e1dc325a8ce3ff5e4fcafca40f80cb16ca9073d8f1d8d09cb1fb",
+    "linux-arm64/docs": "f967b17006595d4dc03762c2173fd5a95d3542a6576a95e24c50727ee8188079",
+    "linux-arm64/stress": "5b70cb272e10da58960a2cf8af3979e12d31472426718bf3fef4ab61a2e66a3a",
+    "linux-arm64/landing": "84601f6fa740d7b03c6c7ef995e7e6f31a4499dcd767e5a8a76d908488035da6",
+    "linux-x64/starter": "eb9155d2fe6ebac4c1fb0446a8ba7d5433456606796593b4873bdca009ef8cf9",
+    "linux-x64/dynamic-hello": "caa678513b4fbbe037002355db05e0264a97c05cef06e99e8b40a707604e79a7",
+    "linux-x64/greetings-full": "bdf5278275006bfb04878c5e77934393c2b541564e5637857772bbb38d003b67",
+    "linux-x64/record-shop": "a49b6adf8f57ef5163e0d411a19f33d284dedd11c46dc60c242460fb97639efd",
+    "linux-x64/docs": "e75e3695cabbf8aae091a539911345b0f125c1c44953e9157fef9d3b050f37c9",
+    "linux-x64/stress": "de78304d0262c7ba41fda62e4e24a4078577bb62d8796c2567cc06b99db0edd9",
+    "linux-x64/landing": "e5de357c740df89ce6bf4293d670136c70c85282f39bc8079b7fe8713baa4795"
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "started": "2026-12-23T23:46:42.679Z",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "log": "unit.txt",
+      "ms": 3593,
+      "code": 0,
+      "signal": null,
+      "logSha256": "eff876fcd00284aaf975b052509e9e7cd6ef2a6cb5f0d5e61d059a678ab433ce",
+      "tests": 34
+    },
+    {
+      "id": "harness",
+      "started": "2026-12-23T23:46:46.272Z",
+      "command": [
+        "node",
+        "--test",
+        "bench/harness.test.mjs"
+      ],
+      "log": "harness.txt",
+      "ms": 117,
+      "code": 0,
+      "signal": null,
+      "logSha256": "4de0f85ed60f41cbbb6d6ca4b35cabca3fb900bf19b35e1e323ea50e520917cf",
+      "tests": 8
+    },
+    {
+      "id": "standalone",
+      "started": "2026-12-23T23:46:46.389Z",
+      "command": [
+        "npm",
+        "run",
+        "test:standalone"
+      ],
+      "log": "standalone.txt",
+      "ms": 9174,
+      "code": 0,
+      "signal": null,
+      "logSha256": "b89d9e61147878a4ccfe058f0e004f35b273a2598339691336945da2c26c42a4",
+      "tests": 23
+    },
+    {
+      "id": "packed",
+      "started": "2026-12-23T23:46:55.564Z",
+      "command": [
+        "node",
+        "tools/packed.mjs",
+        "--standalone"
+      ],
+      "log": "packed.txt",
+      "ms": 67271,
+      "code": 0,
+      "signal": null,
+      "logSha256": "c4c1c51f6aa23c6b95bcb0507f49399c4457de275ca91c64f740951335881d59"
+    },
+    {
+      "id": "hello",
+      "started": "2026-12-23T23:48:02.835Z",
+      "command": [
+        "node",
+        "standalone/tests/browser.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/dynamic-hello",
+        "--out=standalone/evidence/verify-final/hello.json",
+        "--hello"
+      ],
+      "log": "hello.txt",
+      "ms": 2388,
+      "code": 0,
+      "signal": null,
+      "logSha256": "277231e24a616f237a7fe32a2c3c7152e6ce9e2340e717f2c7326baba9fb48b8"
+    },
+    {
+      "id": "greetings",
+      "started": "2026-12-23T23:48:05.224Z",
+      "command": [
+        "node",
+        "standalone/tests/browser.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/greetings-full",
+        "--out=standalone/evidence/verify-final/greetings.json"
+      ],
+      "log": "greetings.txt",
+      "ms": 2501,
+      "code": 0,
+      "signal": null,
+      "logSha256": "c96a888e1ea82b286f0c88a149daa844281ccded9a57b5b6171ee8b816ad8d93"
+    },
+    {
+      "id": "shop",
+      "started": "2026-12-23T23:48:07.726Z",
+      "command": [
+        "node",
+        "standalone/tests/shop.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/record-shop",
+        "--out=standalone/evidence/verify-final/shop.json"
+      ],
+      "log": "shop.txt",
+      "ms": 5015,
+      "code": 0,
+      "signal": null,
+      "logSha256": "3f39389a53c3f3f0536e36b17c1ab8468ed08c5f274823fd241ed991f5dca9b4"
+    },
+    {
+      "id": "starter",
+      "started": "2026-12-23T23:48:12.742Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/starter",
+        "--out=standalone/evidence/verify-final/starter.json",
+        "--app=starter"
+      ],
+      "log": "starter.txt",
+      "ms": 1832,
+      "code": 0,
+      "signal": null,
+      "logSha256": "44af4605556ba7a8ed46f11bcbc4efe524eea29bdcbd7ad82db8ee2b76e8f29c"
+    },
+    {
+      "id": "docs",
+      "started": "2026-12-23T23:48:14.574Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/docs",
+        "--out=standalone/evidence/verify-final/docs.json",
+        "--app=docs"
+      ],
+      "log": "docs.txt",
+      "ms": 2277,
+      "code": 0,
+      "signal": null,
+      "logSha256": "09df33f5e6e75135dd6c46a2d51dc9419edf85a343be7e45ab5bf97c50b64065"
+    },
+    {
+      "id": "landing",
+      "started": "2026-12-23T23:48:16.852Z",
+      "command": [
+        "node",
+        "standalone/tests/extras.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/landing",
+        "--out=standalone/evidence/verify-final/landing.json",
+        "--app=landing"
+      ],
+      "log": "landing.txt",
+      "ms": 2607,
+      "code": 0,
+      "signal": null,
+      "logSha256": "9fcfc09bd7ffe91a88911b64f02bf69a69c5d56173626d045330f0fb54f5de81"
+    },
+    {
+      "id": "https",
+      "started": "2026-12-23T23:48:19.460Z",
+      "command": [
+        "node",
+        "standalone/tests/https.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/https.json"
+      ],
+      "log": "https.txt",
+      "ms": 847,
+      "code": 0,
+      "signal": null,
+      "logSha256": "d0654487418a6d13a0eb2f3636932362c0b3aed74bfaffbe870482aaa9ea2d9b"
+    },
+    {
+      "id": "cache",
+      "started": "2026-12-23T23:48:20.307Z",
+      "command": [
+        "node",
+        "standalone/tests/cache.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/cache.json"
+      ],
+      "log": "cache.txt",
+      "ms": 5150,
+      "code": 0,
+      "signal": null,
+      "logSha256": "87e0eaf56ddb41f87957624261d4aea3d8fc12e98e591e0d4bd77185c5495611"
+    },
+    {
+      "id": "lifecycle",
+      "started": "2026-12-23T23:48:25.458Z",
+      "command": [
+        "node",
+        "standalone/tests/lifecycle.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/lifecycle.json"
+      ],
+      "log": "lifecycle.txt",
+      "ms": 15553,
+      "code": 0,
+      "signal": null,
+      "logSha256": "96988a25b0768865939c4077321863a612e8f82a0b67ac8f15cb28a695fcfbdf"
+    },
+    {
+      "id": "transport",
+      "started": "2026-12-23T23:48:41.011Z",
+      "command": [
+        "node",
+        "standalone/tests/transport.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/stress",
+        "--out=standalone/evidence/verify-final/transport.json"
+      ],
+      "log": "transport.txt",
+      "ms": 10819,
+      "code": 0,
+      "signal": null,
+      "logSha256": "8122a8a92a16a3b5afd4bbd9f9df5f4adfe08fa0c2f4d28486a68ab505feacc8"
+    },
+    {
+      "id": "integrity",
+      "started": "2026-12-23T23:48:51.835Z",
+      "command": [
+        "node",
+        "standalone/tests/integrity.mjs",
+        "standalone/artifacts/final/darwin-arm64/record-shop",
+        "standalone/evidence/verify-final/integrity.json"
+      ],
+      "log": "integrity.txt",
+      "ms": 2366,
+      "code": 0,
+      "signal": null,
+      "logSha256": "0baf7d6676777af768f897c49bd79777b3c1d7737846bb3cb212864ae5603aca"
+    },
+    {
+      "id": "parallel",
+      "started": "2026-12-23T23:48:54.201Z",
+      "command": [
+        "node",
+        "standalone/tests/parallel.mjs",
+        "standalone/artifacts/final/darwin-arm64/record-shop",
+        "standalone/evidence/verify-final/parallel.json"
+      ],
+      "log": "parallel.txt",
+      "ms": 3744,
+      "code": 0,
+      "signal": null,
+      "logSha256": "3c1446703c529b218600b15404e1dd70eb8a335057e37932df412d06c11ecd55"
+    },
+    {
+      "id": "sandbox",
+      "started": "2026-12-23T23:48:57.945Z",
+      "command": [
+        "node",
+        "standalone/container/mac.mjs",
+        "--binary=standalone/artifacts/final/darwin-arm64/record-shop",
+        "--workers=8",
+        "--out=standalone/evidence/verify-final/sandbox.json"
+      ],
+      "log": "sandbox.txt",
+      "ms": 10599,
+      "code": 0,
+      "signal": null,
+      "logSha256": "32e3611350fab5d0a83c8b54cc039c82d4bac24200dd2dc2ae690ea59bf9fc8d"
+    },
+    {
+      "id": "linux-arm64-starter",
+      "started": "2026-12-23T23:49:08.545Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=starter",
+        "--binary=standalone/artifacts/final/linux-arm64/starter",
+        "--out=standalone/evidence/verify-final/linux-arm64-starter.json"
+      ],
+      "log": "linux-arm64-starter.txt",
+      "ms": 4545,
+      "code": 0,
+      "signal": null,
+      "logSha256": "401569853a8cabc197e0709173911fd53266d7def1e37d7a4d860c52b8db7ad9"
+    },
+    {
+      "id": "linux-arm64-dynamic-hello",
+      "started": "2026-12-23T23:49:13.090Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=dynamic-hello",
+        "--binary=standalone/artifacts/final/linux-arm64/dynamic-hello",
+        "--out=standalone/evidence/verify-final/linux-arm64-dynamic-hello.json"
+      ],
+      "log": "linux-arm64-dynamic-hello.txt",
+      "ms": 2943,
+      "code": 0,
+      "signal": null,
+      "logSha256": "562f0170f49d064e122206b51cb888be86e171baec8a6f0d88380ee2723992f1"
+    },
+    {
+      "id": "linux-arm64-greetings-full",
+      "started": "2026-12-23T23:49:16.034Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=greetings-full",
+        "--binary=standalone/artifacts/final/linux-arm64/greetings-full",
+        "--out=standalone/evidence/verify-final/linux-arm64-greetings-full.json"
+      ],
+      "log": "linux-arm64-greetings-full.txt",
+      "ms": 4512,
+      "code": 0,
+      "signal": null,
+      "logSha256": "8df38699667cd541d848a342b351b8e40f3e51d4e81f5fad7470dac673e6f273"
+    },
+    {
+      "id": "linux-arm64-record-shop",
+      "started": "2026-12-23T23:49:20.547Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=record-shop",
+        "--binary=standalone/artifacts/final/linux-arm64/record-shop",
+        "--out=standalone/evidence/verify-final/linux-arm64-record-shop.json"
+      ],
+      "log": "linux-arm64-record-shop.txt",
+      "ms": 6667,
+      "code": 0,
+      "signal": null,
+      "logSha256": "d3bc295c1210ff21a4fa21a0ac26247fc84c0fc03e3d11901dc21b85b215b8ef"
+    },
+    {
+      "id": "linux-arm64-docs",
+      "started": "2026-12-23T23:49:27.215Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=docs",
+        "--binary=standalone/artifacts/final/linux-arm64/docs",
+        "--out=standalone/evidence/verify-final/linux-arm64-docs.json"
+      ],
+      "log": "linux-arm64-docs.txt",
+      "ms": 3010,
+      "code": 0,
+      "signal": null,
+      "logSha256": "613ef9adb73f2256cf289720274552231a63de47fc95e2c9fb5131203b733771"
+    },
+    {
+      "id": "linux-arm64-stress",
+      "started": "2026-12-23T23:49:30.225Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=stress",
+        "--binary=standalone/artifacts/final/linux-arm64/stress",
+        "--out=standalone/evidence/verify-final/linux-arm64-stress.json",
+        "--workers=4"
+      ],
+      "log": "linux-arm64-stress.txt",
+      "ms": 1737,
+      "code": 0,
+      "signal": null,
+      "logSha256": "59d31b11bf6b453af921f3c34a0d574528b0e48b4e533323f8b25e1bddc145c3"
+    },
+    {
+      "id": "linux-arm64-landing",
+      "started": "2026-12-23T23:49:31.962Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=landing",
+        "--binary=standalone/artifacts/final/linux-arm64/landing",
+        "--out=standalone/evidence/verify-final/linux-arm64-landing.json"
+      ],
+      "log": "linux-arm64-landing.txt",
+      "ms": 3349,
+      "code": 0,
+      "signal": null,
+      "logSha256": "9c65e06653792223e02ca4beddbd45ffe984819067e9f3004a5368fd99cb85db"
+    },
+    {
+      "id": "linux-arm64-pool",
+      "started": "2026-12-23T23:49:35.312Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=greetings-full",
+        "--binary=standalone/artifacts/final/linux-arm64/greetings-full",
+        "--out=standalone/evidence/verify-final/linux-arm64-pool.json",
+        "--workers=8"
+      ],
+      "log": "linux-arm64-pool.txt",
+      "ms": 3764,
+      "code": 0,
+      "signal": null,
+      "logSha256": "8df38699667cd541d848a342b351b8e40f3e51d4e81f5fad7470dac673e6f273"
+    },
+    {
+      "id": "linux-arm64-syscalls",
+      "started": "2026-12-23T23:49:39.077Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-arm64",
+        "--app=record-shop",
+        "--binary=standalone/artifacts/final/linux-arm64/record-shop",
+        "--out=standalone/evidence/verify-final/linux-arm64-syscalls.json",
+        "--workers=8",
+        "--observe"
+      ],
+      "log": "linux-arm64-syscalls.txt",
+      "ms": 1778,
+      "code": 0,
+      "signal": null,
+      "logSha256": "0eaf1182ea3d3202f115cf6c39277b788ba4a672eb6172f636ac30dcc8a7d205"
+    },
+    {
+      "id": "linux-arm64-failures",
+      "started": "2026-12-23T23:49:40.855Z",
+      "command": [
+        "node",
+        "standalone/container/failures.mjs",
+        "linux-arm64",
+        "standalone/artifacts/final/linux-arm64/record-shop",
+        "standalone/evidence/verify-final/linux-arm64-failures.json"
+      ],
+      "log": "linux-arm64-failures.txt",
+      "ms": 6256,
+      "code": 0,
+      "signal": null,
+      "logSha256": "040168ecff9080901b4898d868c0906d1e200c4779752c3596df7cf85fc94b01"
+    },
+    {
+      "id": "linux-x64-starter",
+      "started": "2026-12-23T23:49:47.112Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=starter",
+        "--binary=standalone/artifacts/final/linux-x64/starter",
+        "--out=standalone/evidence/verify-final/linux-x64-starter.json"
+      ],
+      "log": "linux-x64-starter.txt",
+      "ms": 3444,
+      "code": 0,
+      "signal": null,
+      "logSha256": "1875e23edcd3560a2eccab55e5dda2ffdb4665a8406a6460d1fec7581169335b"
+    },
+    {
+      "id": "linux-x64-dynamic-hello",
+      "started": "2026-12-23T23:49:50.556Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=dynamic-hello",
+        "--binary=standalone/artifacts/final/linux-x64/dynamic-hello",
+        "--out=standalone/evidence/verify-final/linux-x64-dynamic-hello.json"
+      ],
+      "log": "linux-x64-dynamic-hello.txt",
+      "ms": 2894,
+      "code": 0,
+      "signal": null,
+      "logSha256": "e538cc69c88b71417ca2c894e959652899bcd633388c4a1cc91a844edc4472a8"
+    },
+    {
+      "id": "linux-x64-greetings-full",
+      "started": "2026-12-23T23:49:53.451Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=greetings-full",
+        "--binary=standalone/artifacts/final/linux-x64/greetings-full",
+        "--out=standalone/evidence/verify-final/linux-x64-greetings-full.json"
+      ],
+      "log": "linux-x64-greetings-full.txt",
+      "ms": 6178,
+      "code": 0,
+      "signal": null,
+      "logSha256": "22d90a7dca25478c2a5d7587c3432fb9cc4b5d86001f32484d5341ad4c38e30c"
+    },
+    {
+      "id": "linux-x64-record-shop",
+      "started": "2026-12-23T23:49:59.637Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=record-shop",
+        "--binary=standalone/artifacts/final/linux-x64/record-shop",
+        "--out=standalone/evidence/verify-final/linux-x64-record-shop.json"
+      ],
+      "log": "linux-x64-record-shop.txt",
+      "ms": 9559,
+      "code": 0,
+      "signal": null,
+      "logSha256": "febbada1961d80512a54ebab8f199da49780f02e870c1e452de0145f41d9654f"
+    },
+    {
+      "id": "linux-x64-docs",
+      "started": "2026-12-23T23:50:09.198Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=docs",
+        "--binary=standalone/artifacts/final/linux-x64/docs",
+        "--out=standalone/evidence/verify-final/linux-x64-docs.json"
+      ],
+      "log": "linux-x64-docs.txt",
+      "ms": 4537,
+      "code": 0,
+      "signal": null,
+      "logSha256": "579248df53f6ff143146745e2f3242f2cd92642dd0280f78dad15bb09fca2b4f"
+    },
+    {
+      "id": "linux-x64-stress",
+      "started": "2026-12-23T23:50:13.736Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=stress",
+        "--binary=standalone/artifacts/final/linux-x64/stress",
+        "--out=standalone/evidence/verify-final/linux-x64-stress.json",
+        "--workers=4"
+      ],
+      "log": "linux-x64-stress.txt",
+      "ms": 2311,
+      "code": 0,
+      "signal": null,
+      "logSha256": "5556ab8af186df99bcd3ede168d80f3481c36239f6a8e748f4b27312691c309c"
+    },
+    {
+      "id": "linux-x64-landing",
+      "started": "2026-12-23T23:50:16.047Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=landing",
+        "--binary=standalone/artifacts/final/linux-x64/landing",
+        "--out=standalone/evidence/verify-final/linux-x64-landing.json"
+      ],
+      "log": "linux-x64-landing.txt",
+      "ms": 3452,
+      "code": 0,
+      "signal": null,
+      "logSha256": "1dcdb8674af49c16bb768cf1b8b3613db66a865c5960b34077ba79b6ef9e12aa"
+    },
+    {
+      "id": "linux-x64-pool",
+      "started": "2026-12-23T23:50:19.500Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=greetings-full",
+        "--binary=standalone/artifacts/final/linux-x64/greetings-full",
+        "--out=standalone/evidence/verify-final/linux-x64-pool.json",
+        "--workers=8"
+      ],
+      "log": "linux-x64-pool.txt",
+      "ms": 4575,
+      "code": 0,
+      "signal": null,
+      "logSha256": "22d90a7dca25478c2a5d7587c3432fb9cc4b5d86001f32484d5341ad4c38e30c"
+    },
+    {
+      "id": "linux-x64-syscalls",
+      "started": "2026-12-23T23:50:24.076Z",
+      "command": [
+        "node",
+        "standalone/container/isolate.mjs",
+        "--target=linux-x64",
+        "--app=record-shop",
+        "--binary=standalone/artifacts/final/linux-x64/record-shop",
+        "--out=standalone/evidence/verify-final/linux-x64-syscalls.json",
+        "--workers=8",
+        "--observe"
+      ],
+      "log": "linux-x64-syscalls.txt",
+      "ms": 3948,
+      "code": 0,
+      "signal": null,
+      "logSha256": "0f7e3c7188b6297304de65fcebee267ed2392022a6123e9a45cd59f87ef9f84b"
+    },
+    {
+      "id": "linux-x64-failures",
+      "started": "2026-12-23T23:50:28.024Z",
+      "command": [
+        "node",
+        "standalone/container/failures.mjs",
+        "linux-x64",
+        "standalone/artifacts/final/linux-x64/record-shop",
+        "standalone/evidence/verify-final/linux-x64-failures.json"
+      ],
+      "log": "linux-x64-failures.txt",
+      "ms": 4368,
+      "code": 0,
+      "signal": null,
+      "logSha256": "22d216b26921ab861b08454b91fefed60dc0effa0aebeb96d83b348bc75eb62f"
+    }
+  ],
+  "passed": true,
+  "framework": "382443aec03480c28fca0759e1018bf7ce840e226438a8d81ff0989decde04f3",
+  "generator": "e77ca890fa932b4bceaf766a232427261cd9c9050aadb4561bb7cb9fd44002a2",
+  "finished": "2026-12-23T23:50:32.549Z"
+}

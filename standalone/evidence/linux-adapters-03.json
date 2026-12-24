@@ -1,0 +1,41 @@
+{
+  "started": "2026-12-24T00:55:29.503Z",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "platform": "linux/arm64",
+  "source": "a8882423cf75626bf88d4797961c294ce81e22eca9cd51ba63cd80fd75473b96",
+  "files": {
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "tests/lifecycle.mjs": "911aefbebdc24d31a8a1d9990eceb1103a0e85f1677faf0faafb562322c15116",
+    "tests/interrupt-at-create.mjs": "7ef32245c4dbaa1e557ed11a35c12e612edd83fffafba5fc770366eb1e64f5c6",
+    "tests/streaming.mjs": "450c26eb47f67898cf32ccfb480288c14422cb11a743299819b831c7f2381acf",
+    "tests/fixture/tsconfig.json": "9d912a8f6c39e94e396e34bc4ad636e89f8ee7d9cba5532f92a1f74d9d25eda0",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323"
+  },
+  "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "generator": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+  "passed": false,
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--platform",
+    "linux/arm64",
+    "--network",
+    "none",
+    "--pull=never",
+    "--user",
+    "65532:65532",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--mount",
+    "type=bind,source=<inputs>,target=/input,readonly",
+    "--workdir",
+    "/input",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "check.mjs",
+    "--inside"
+  ],
+  "error": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Missing expected exception.\n    at interrupt (file:///input/tests/lifecycle.mjs:63:12)\n    at async file:///input/tests/lifecycle.mjs:122:41 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: undefined,\n  expected: { code: 'ESRCH' },\n  operator: 'throws'\n}\n\nNode.js v22.18.0\nlifecycle process states immediately after driver failure [{\"id\":100,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":127,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":151,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":177,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":204,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":227,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":250,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":277,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":301,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":330,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":365,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":400,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":434,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":423},{\"id\":77,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1}]\nProcess states 500 ms later [{\"id\":100,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":127,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":151,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":177,\"name\":\"esbuild\",\"state\":\"Z\",\"parent\":1,\"group\":1},{\"id\":204,\"name\":\"es",
+  "finished": "2026-12-24T00:55:48.133Z"
+}

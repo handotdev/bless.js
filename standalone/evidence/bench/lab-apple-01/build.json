@@ -1,0 +1,107 @@
+{
+  "label": "jsc-test-01",
+  "engine": "apple",
+  "name": "macOS JavaScriptCore",
+  "source": {
+    "standalone/lab/hosts/build.mjs": "ee2ee3f70fca9723e2f3accc9b7abd2acdfc4dd8a5d0f47a659f1779544e74b4",
+    "native/src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+    "native/src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+    "native/src/http.blood": "f2c87dd4eef7baed064e4636c14d78b187c2350e37af6ac1a9f03f169ad5bf3e",
+    "standalone/native/src/embedded.blood": "0b5757f736e9273d8503b5a518e7c11f39fa7cb0990e013ccdb2af51523e41a5",
+    "standalone/native/src/server.blood": "250fa461d5fc9ef9287e086083123a7e0b5e94cd7bd76177c36d9a8bd184a8f1",
+    "standalone/native/src/static.blood": "153b311852238a1858b486798276a863be4affeecea00c09c6868f5b316be246",
+    "standalone/native/src/transport.blood": "e878b893bb745d203f586c79b2a90cb8cd5ce8af7eef163653c5ae2b8ce9d87f",
+    "standalone/native/package.blood": "97950a1834e2a1d379e89eb6359aa16d3e6ec76645bd51039d07b6ecc4af5717",
+    ".work/standalone/network/lib/libcurl.a": "c7b75592e69ace6832c00a6b77b351d81cf8c55dca658550f3653bd8c99bedb4",
+    ".work/standalone/network/lib/libmbedtls.a": "da16223f7d68c235585787bbcda1de2173528d0c2fcef33a745459749140fbbb",
+    ".work/standalone/network/lib/libmbedx509.a": "bc5dd5e16bcfd35c5434f341742c2ed31d600db5f58fa8877c0514d87eaab497",
+    ".work/standalone/network/lib/libtfpsacrypto.a": "f81c443b5d3d8c7977b98b73a16f98c56ec932e5dd2bce57006eb154c4381b2a",
+    ".work/standalone/lib/sqlite3.o": "569391a995da9f5e2f7995b032b63648d48af10c39c0a56e88043ece5859d756",
+    "standalone/lab/hosts/adapter.h": "e1f653d59c27be5df7ca4acb686b0a0e419c3aadf0a22597ee52d71478849d31",
+    "standalone/engine/database.c": "8ef66ed126652269a009ca5ebc11cae40dbce0fc66599303ded399b5340b5f9e",
+    "standalone/engine/engine.h": "17e3e5452c3f0ccf8371cd11ac53ff02f796e04962a367d13c7f46eeed343167",
+    "standalone/engine/fetch.c": "ead8f585adfb2a6b8835a2f5c7af35b930c72e56724ec6ea102fe78d86ed37ba",
+    "standalone/engine/http.c": "24b8db7811c7b9551803c106396d278ecd28f3dc2ca22d04eda2af0c7f4db5ca",
+    "standalone/engine/payload.c": "52256a18ad87c539333c0b21d348bfdc99a69e9fe0f29794aab7bab9dc678830",
+    "standalone/engine/payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49",
+    "standalone/engine/queue.c": "f594d77fa557468a7f7d6576c86b1d0d436de254fbbbdf9e9ba3a89b715a86ed",
+    "standalone/engine/requests.c": "a50ec78912a329b8c2aa552440aa150efc654d486f3665914a885a4a948c13d1",
+    "standalone/engine/shared.c": "5d96f2ea0e9ddddab25d58dc247b913deecf11db7b85e1540367c57db8e5a3e1",
+    "standalone/engine/worker.c": "754bf1b645175690f5085f2e9837d303f8c9e9fdd89b8a831aee64c8eb0d07e6",
+    "standalone/lab/hosts/conversions.c": "4408745d1319758aa1dc7bb9b52828df7f031b684288428aa70998247c4057ca",
+    "standalone/lab/hosts/apple.c": "4b574355bab60ebe92194469f1ee1f3be5945343696990b3ec5e6c5dd1af234a",
+    ".work/blood/macos-arm64/blood": "32d3a8daea9302f9bef714a485a422583c6639af40398ab4aebd96c79e736ca8",
+    "packages/blessjs/src/standalone/package.mjs": "bd7885c8a6703b64355d7bb93beb6f2c41cb8cbf4b1afa1b1b092047eec9515b"
+  },
+  "command": [
+    "jsc-test-01",
+    "apple",
+    "listening-room",
+    "dynamic-hello",
+    "record-shop",
+    "greetings-full"
+  ],
+  "cFlags": [
+    "-std=c11",
+    "-fvisibility=hidden",
+    "-fPIC",
+    "-D_GNU_SOURCE",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-isystem",
+    "./.work/standalone/network/include",
+    "-isystem",
+    "./.work/standalone/download/sqlite-amalgamation-3550000"
+  ],
+  "system": "26.6.2",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+  "host": "989568958ba97192cf77175b742c26dbc1221c1ac6ae42c26072a8f9025bc8de",
+  "libs": [
+    "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)",
+    "/usr/lib/libz.1.dylib (compatibility version 1.0.0, current version 1.2.12)",
+    "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4040.1.255)",
+    "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.0.7)",
+    "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore (compatibility version 1.0.0, current version 622.1.22)"
+  ],
+  "worker": "4884e0edf3b6a9678938a9506c4c486ee41c363146bd62ff85fea194872c682f",
+  "apps": {
+    "listening-room": {
+      "original": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+      "server": "47b2fb166aab86a6b58d6935647cb66baeb456cdd57e04e217e691f85192d666",
+      "count": 119,
+      "bytes": 3386528,
+      "hostBytes": 2563400,
+      "sha256": "dbbf356769dd6545d473288d563f74a6f43948f9b1a9170aae2694e6e7cb4b03",
+      "payload": 263472735
+    },
+    "dynamic-hello": {
+      "original": "6ca8d7b46176d6ef010664527b9bb4b5a4a231020dc014fb0c4f94d878629607",
+      "server": "c2e693b7551c73a5667deeb878421e601ed6e459229a9338d941a2a74826625f",
+      "count": 17,
+      "bytes": 3244464,
+      "hostBytes": 2563400,
+      "sha256": "5e41a479f2656ce89a1a9c2ceed1777c024679ab2bd5805ae5a66f2dce95d332",
+      "payload": 3025524777
+    },
+    "record-shop": {
+      "original": "62cc61add13553c3a06e8bfd5f0a51bfabefb83c6b123082e92a8de80b7a8658",
+      "server": "e886b846dd4b16352f91addec07c24b3a9380aefebbefcd569553c93f05d6bb6",
+      "count": 63,
+      "bytes": 3555632,
+      "hostBytes": 2563400,
+      "sha256": "7dcc2e6453087e42190a8ee9bd3ebaf40938306c9c8ccbc61d5fcf1c8d021ee2",
+      "payload": 1188708434
+    },
+    "greetings-full": {
+      "original": "61887b1645dfa0788b562cdaa75c4b7c4c8e1ed40b9cc3ee9fe39f30723accf3",
+      "server": "cddbd22c1db5ceb1d2818d131851759735618d90699e657f5b0daa746d699e18",
+      "count": 25,
+      "bytes": 5364160,
+      "hostBytes": 2563400,
+      "sha256": "25a0055ff0b0e97649ae79d0d2ff77c32e1570995cd2ea2ff92d93addb572056",
+      "payload": 2129683190
+    }
+  }
+}

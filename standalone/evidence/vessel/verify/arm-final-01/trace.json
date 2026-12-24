@@ -1,0 +1,122 @@
+{
+  "started": "2026-12-24T10:05:40.606Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "workers": 1,
+  "observe": true,
+  "quick": false,
+  "binarySha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+  "bytes": 54245462,
+  "driverSha256": "e25b7acc88c2cce7537a0cb60e053aa87d67fcbb9c90fd7e1103fe2a8de1479e",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "observer": "linux-arm64",
+  "observerSha256": "0e69fa123b3d9732645ce1ac8c89819d100f83cdc9e52a80565d9ad8e7d8cf28",
+  "container": {
+    "image": "sha256:b0d18feb391733eb0b87be19508e4ec3eb62bfb965c43271f5bf3bf4fa1788d5",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/strace",
+    "args": [
+      "-f",
+      "-qq",
+      "-o",
+      "/data/syscalls",
+      "-e",
+      "trace=%process,%file,socket,bind,listen,accept,accept4,connect,mmap",
+      "--",
+      "/bin/renamed-app",
+      "--host",
+      "127.0.0.1"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1",
+      "strace"
+    ]
+  },
+  "freshRequest": true,
+  "traceProcesses": [
+    "30232               30208               strace",
+    "30283               30232               renamed-app"
+  ],
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "new",
+    "new/catalog.sqlite",
+    "syscalls"
+  ],
+  "trace": {
+    "exec": [
+      "9     execve(\"/bin/renamed-app\", [\"/bin/renamed-app\", \"--host\", \"127.0.0.1\"], 0xffffeba33348 /* 8 vars */) = 0"
+    ],
+    "clones": [
+      "9     clone(child_stack=0xffff9bbfe680, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[10], tls=0xffff9bbff500, child_tidptr=0xffff9bbfee90) = 10",
+      "10    clone(child_stack=0xffff9b3ee680, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[11], tls=0xffff9b3ef500, child_tidptr=0xffff9b3eee90) = 11",
+      "10    clone(child_stack=0xffff9abde680, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID <unfinished ...>",
+      "10    clone(child_stack=0xffff9a3ce680, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[13], tls=0xffff9a3cf500, child_tidptr=0xffff9a3cee90) = 13"
+    ],
+    "paths": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/dev/urandom",
+      "/etc/ld.so.cache",
+      "/lib/aarch64-linux-gnu/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/aarch64-linux-gnu/libstdc++.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/tls/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/libm.so.6",
+      "/proc/self/exe",
+      "/proc/sys/vm/overcommit_memory",
+      "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq",
+      "/sys/devices/system/cpu/cpu0/tsc_freq_khz",
+      "/sys/devices/system/cpu/online"
+    ],
+    "writes": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal"
+    ],
+    "denied": [
+      "10    mkdirat(AT_FDCWD, \"/data\", 0700)  = -1 EEXIST (File exists)"
+    ],
+    "binds": [
+      "9     bind(4, {sa_family=AF_INET, sin_port=htons(8080), sin_addr=inet_addr(\"127.0.0.1\")}, 16) = 0"
+    ],
+    "connections": [],
+    "sha256": "cd2a1e488cbc8364c2b8f573bd3337e7f05893ed1c85e933b5ff0f17f8068f78"
+  },
+  "finished": "2026-12-24T10:05:43.445Z"
+}

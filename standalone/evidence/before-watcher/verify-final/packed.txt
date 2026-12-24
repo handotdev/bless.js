@@ -1,0 +1,67 @@
+  ✓ Installed runtime bytes match every packaged file · fe3ca7122720ef5edd4c6d4be8fce256db7f8aaf9eb955c09b2aec35134c4a21
+  ✓ All writing commands rejected linked output directories before modifying other files
+  ✓ Development and production refused reserved destructuring and a sibling re-export with a source chain
+  ✓ A same-size public edit changed the release ID. Reverting it restored the original ID.
+  ✓ blood dev interrupted at run directory creation and immediately restarted
+  ✓ blood start interrupted at run directory creation and immediately restarted
+  ✓ node dev interrupted at run directory creation and immediately restarted
+  ✓ node start interrupted at run directory creation and immediately restarted
+  ✓ blood dev interrupted before readiness and immediately restarted
+  ✓ node dev interrupted before readiness and immediately restarted
+  ✓ blood start interrupted before readiness and immediately restarted
+  ✓ Old listeners retained lazy pages, chunks and streamed bytes during a live rebuild. A new listener served the new build.
+  ✓ blood  Deferred page kept the layout across a new shared chunk, compiled on demand and traced the wait
+  ✓ blood  Undo and redo of a shared dependency updated both consumers with their own state preserved
+  ✓ blood  Two tabs and sixteen concurrent first visits shared compilation without reloading the active screen
+  ✓ blood  Repaired a cold server-only violation without disclosing a marker or losing compatible state
+  ✓ blood  Observed new, overwritten and removed public files plus nested layout creation and removal
+  ✓ blood  Renamed an unvisited route and navigated again without hydration errors, duplicate React or browser leakage
+  ✓ blood  Production checked unvisited types and built all 69 routes
+  ✓ node  Deferred page kept the layout across a new shared chunk, compiled on demand and traced the wait
+  ✓ node  Undo and redo of a shared dependency updated both consumers with their own state preserved
+  ✓ node  Two tabs and sixteen concurrent first visits shared compilation without reloading the active screen
+  ✓ node  Repaired a cold server-only violation without disclosing a marker or losing compatible state
+  ✓ node  Observed new, overwritten and removed public files plus nested layout creation and removal
+  ✓ node  Renamed an unvisited route and navigated again without hydration errors, duplicate React or browser leakage
+  ✓ blood  Root stylesheet and server-only JSON update the mounted page independently
+  ✓ blood  Transitive CSS, atomic replacement, CSS module edit and exact undo retain the button
+  ✓ blood  A missing then invalid input recovers on save. Retired and unused JSON trigger no extra build
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 1
+
+    at exercise (file://<repo>/tests/root-inputs.mjs:112:14)
+    at async file://<repo>/tests/root-inputs.mjs:127:41 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 1,
+  operator: 'strictEqual'
+}
+
+Node.js v22.18.0
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: tests/root-inputs.mjs
+
+1 !== 0
+
+    at file://<repo>/tools/packed.mjs:38:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:647:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v22.18.0

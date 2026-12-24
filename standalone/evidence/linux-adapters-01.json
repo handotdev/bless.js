@@ -1,0 +1,40 @@
+{
+  "started": "2026-12-24T00:53:50.582Z",
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "platform": "linux/arm64",
+  "source": "eadfa69fde6d5a751690d9596bf8a0701e29711b6604c629bf98c083705116a7",
+  "files": {
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "tests/lifecycle.mjs": "911aefbebdc24d31a8a1d9990eceb1103a0e85f1677faf0faafb562322c15116",
+    "tests/streaming.mjs": "450c26eb47f67898cf32ccfb480288c14422cb11a743299819b831c7f2381acf",
+    "tests/fixture/tsconfig.json": "9d912a8f6c39e94e396e34bc4ad636e89f8ee7d9cba5532f92a1f74d9d25eda0",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323"
+  },
+  "framework": "3768ba99392d87f20dfcaf500a38c6a094f7ec82326a893492eabb62089e0d41",
+  "generator": "35a02ba5726ffcc0563ae67c488584629c4a4c1ec2a76dbb320073ee19744986",
+  "passed": false,
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--platform",
+    "linux/arm64",
+    "--network",
+    "none",
+    "--pull=never",
+    "--user",
+    "65532:65532",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--mount",
+    "type=bind,source=<inputs>,target=/input,readonly",
+    "--workdir",
+    "/input",
+    "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+    "node",
+    "check.mjs",
+    "--inside"
+  ],
+  "error": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: The input did not match the regular expression /Interrupt at run directory creation/. Input:\n\n'node:internal/modules/esm/resolve:274\\n' +\n  '    throw new ERR_MODULE_NOT_FOUND(\\n' +\n  '          ^\\n' +\n  '\\n' +\n  \"Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/input/tests/interrupt-at-create.mjs' imported from /tmp/check-pl4Vbd/record-shop/lifecycle-pk58Iw/example/\\n\" +\n  '    at finalizeResolution (node:internal/modules/esm/resolve:274:11)\\n' +\n  '    at moduleResolve (node:internal/modules/esm/resolve:859:10)\\n' +\n  '    at defaultResolve (node:internal/modules/esm/resolve:983:11)\\n' +\n  '    at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:783:12)\\n' +\n  '    at #cachedDefaultResolve (node:internal/modules/esm/loader:707:25)\\n' +\n  '    at ModuleLoader.resolve (node:internal/modules/esm/loader:690:38)\\n' +\n  '    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:307:38)\\n' +\n  '    at onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:646:36)\\n' +\n  '    at TracingChannel.tracePromise (node:diagnostics_channel:344:14)\\n' +\n  '    at ModuleLoader.import (node:internal/modules/esm/loader:645:21) {\\n' +\n  \"  code: 'ERR_MODULE_NOT_FOUND',\\n\" +\n  \"  url: 'file:///input/tests/interrupt-at-create.mjs'\\n\" +\n  '}\\n' +\n  '\\n' +\n  'Node.js v22.18.0\\n'\n\n    at interrupt (file:///input/tests/lifecycle.mjs:55:28)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async file:///input/tests",
+  "finished": "2026-12-24T00:54:09.538Z"
+}

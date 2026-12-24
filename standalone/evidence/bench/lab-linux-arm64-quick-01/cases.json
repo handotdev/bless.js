@@ -1,0 +1,36 @@
+{
+  "started": "2026-12-24T07:20:30.117Z",
+  "name": "linux-v8-arm-01",
+  "label": "lab-linux-arm64-quick-01",
+  "target": "linux-arm64",
+  "quick": true,
+  "engine": "v8-batch",
+  "source": "09e90035622ddf52767438649af48c617e62769a2f7f2eda53cc2364ca3e92ac",
+  "recipe": "9f824b068d572883cba12156874db6995de0cb75bc91a8e349509d1500b2b7d6",
+  "drivers": {
+    "standalone/lab/hosts/clean.mjs": "b6555e14c816f12491a3e3afe4c096544223bf523351a689bf84ea7df067c411",
+    "standalone/container/isolate.mjs": "0e62b75dfad104cccedc18dfa2221e0f9f3a8102ebc8738fd1478ee45c1c389f",
+    "standalone/container/Dockerfile": "b629f2e19fb2b539deec2b0417add956df301774f03f7dc1152129b3cd6e9567",
+    "standalone/container/inspect.mjs": "bab3b7f9bf26613d0e891188e33c2cc7d2ffe8d1941d3570dfd3f994f45e264f",
+    "standalone/container/trust.mjs": "06f130bb06b233863d81c9119d18a2ebeabcb84cdf95cdd9e83bc52f7d70608d",
+    "standalone/container/loopback.mjs": "4f0593abd8323d80147368bb92d85893326af92b92fd22288d82ebc12a3fabba",
+    "standalone/tests/browser.mjs": "55e034b7594d267d87a4276af591cc5c125fa110f1d3e7280cfe96be1d01be32",
+    "standalone/tests/shop.mjs": "9f7872de4ce4c56af31e58a539a11e8b09cafa52e18b92d696c6b831bee12296",
+    "standalone/tests/helpers.mjs": "7e3086e7eede03efdffdec47b2a20a02e0ddc3e62d94d37240093fa2e4aba2df",
+    "standalone/tests/https.mjs": "2bd932c5496769808611ef3b8dc8c5bf71f01a260220116774f3ea3c4c08c19f",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5"
+  },
+  "commands": [
+    [
+      ".work/standalone/lab-linux-v8-arm-01/check-lab-linux-arm64-quick-01/isolate.mjs",
+      "--target=linux-arm64",
+      "--app=record-shop",
+      "--binary=.work/standalone/lab-linux-v8-arm-01/service/record-shop",
+      "--workers=1",
+      "--out=standalone/evidence/bench/lab-linux-arm64-quick-01/start.json",
+      "--quick"
+    ]
+  ],
+  "passed": true,
+  "finished": "2026-12-24T07:20:43.764Z"
+}

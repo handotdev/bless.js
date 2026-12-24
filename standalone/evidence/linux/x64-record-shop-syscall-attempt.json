@@ -1,0 +1,62 @@
+{
+  "started": "2026-12-23T23:35:08.218Z",
+  "target": "linux-x64",
+  "platform": "linux/amd64",
+  "app": "record-shop",
+  "workers": 8,
+  "observe": true,
+  "quick": false,
+  "binarySha256": "a49b6adf8f57ef5163e0d411a19f33d284dedd11c46dc60c242460fb97639efd",
+  "bytes": 4978291,
+  "driverSha256": "7355360f4f5f4e8bc3810473b6709f543a776bdb13ee53cbe96e4a1c71030e58",
+  "passed": false,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": true,
+  "container": {
+    "image": "sha256:447880012f386212e39b4ff80dcabbfa57c639aacf1533b760c8c5bbf91559d8",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/strace",
+    "args": [
+      "-f",
+      "-qq",
+      "-o",
+      "/data/syscalls",
+      "-e",
+      "trace=%process,%file,socket,bind,listen,accept,accept4,connect,mmap",
+      "--",
+      "/bin/renamed-app",
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/x86_64-linux-gnu/libc.so.6",
+      "lib/x86_64-linux-gnu/liblzma.so.5",
+      "lib/x86_64-linux-gnu/libm.so.6",
+      "lib/x86_64-linux-gnu/libunwind-ptrace.so.0",
+      "lib/x86_64-linux-gnu/libunwind-x86_64.so.8",
+      "lib/x86_64-linux-gnu/libunwind.so.8",
+      "lib/x86_64-linux-gnu/libz.so.1",
+      "lib64/ld-linux-x86-64.so.2",
+      "strace"
+    ]
+  },
+  "freshRequest": true,
+  "traceProcesses": [
+    "70166               70143               strace",
+    "70181               70166               renamed-app"
+  ],
+  "failure": "Expected traced exec of the application",
+  "finished": "2026-12-23T23:35:19.407Z"
+}

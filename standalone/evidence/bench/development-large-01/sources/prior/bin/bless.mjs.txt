@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util'
+import { readFileSync } from 'node:fs'
+
+const help = `✦ Bless · React without the ceremony
+
+  bless dev                       Edit a local app with React refresh
+  bless build                     Check types and build for production
+  bless start                     Serve a completed build
+  bless explain /path [--json]    Inspect a build and its last local trace
+
+  dev and start accept --port 3000, --host 127.0.0.1 and --engine blood|node.
+  Blood is the default. Use --engine node to select the direct Node adapter.`
+
+async function main() {
+  const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
+    port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
+    help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' }
+  } })
+  if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
+  if (values.help || !command || command === 'help') return console.log(help)
+  const root = process.cwd()
+  if (!['dev','build','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
+  if (command === 'explain') {
+    if (args.length !== 1) throw new Error('Provide a path. For example, bless explain /records/blue-hour')
+    const { explain } = await import('../src/explain.mjs')
+    return explain(root, args[0], values.json)
+  }
+  if (args.length || values.json) throw new Error(`Unexpected argument for bless ${command}. Run bless --help.`)
+  process.env.NODE_ENV = command === 'dev' ? 'development' : 'production'
+  if (command === 'build') {
+    const { buildApp } = await import('../src/build.mjs')
+    const result = await buildApp(root)
+    const count = result.manifest.routes.length
+    console.log(`✦ Bless · ${count} ${count === 1 ? 'route' : 'routes'} · ${result.totalMs} ms\n  Bundle ${result.bundleMs} ms and type check ${result.typeMs} ms ran in parallel.\n  Ready in .bless/build · bless start`)
+    return
+  }
+  const port = Number(values.port ?? 3000), host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Use a port from 0 to 65535.')
+  if (!['127.0.0.1','0.0.0.0'].includes(host)) throw new Error('Use --host 127.0.0.1, or 0.0.0.0 inside a container.')
+  if (!['blood','node'].includes(engine)) throw new Error('Select --engine blood or --engine node.')
+  const { serve } = await import('../src/serve.mjs')
+  await serve({ root, dev: command === 'dev', port, host, engine })
+}
+
+main().catch(error => {
+  console.error(`Bless · ${error.message}`)
+  process.exitCode = 1
+})

@@ -1,0 +1,7007 @@
+{
+  "label": "release-hosts",
+  "source": "64f7bf4daf964830dd83dab38363d0a6a133a65aaedc2679bd787e2985e125c1",
+  "quick": false,
+  "started": "2026-12-24T07:00:00.803Z",
+  "ended": "2026-12-24T07:14:47.535Z",
+  "original": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876",
+  "server": "47b2fb166aab86a6b58d6935647cb66baeb456cdd57e04e217e691f85192d666",
+  "test": {
+    "arms": [
+      "node",
+      "blood",
+      "quickjs",
+      "pool8",
+      "apple",
+      "v8",
+      "v8-batch"
+    ],
+    "rounds": 14,
+    "samples": 10000,
+    "warmup": 384,
+    "idleMs": 1000,
+    "lanes": [
+      [
+        "ssr",
+        1
+      ],
+      [
+        "ssr",
+        32
+      ],
+      [
+        "json",
+        32
+      ]
+    ]
+  },
+  "power": [
+    "AC Power"
+  ],
+  "busy": {
+    "n": 294,
+    "min": 41.00031,
+    "max": 100,
+    "median": 63.64529
+  },
+  "oneMinuteLoad": {
+    "n": 294,
+    "min": 21.65771484375,
+    "max": 149.5859375,
+    "median": 29.39478
+  },
+  "verifiedIDs": 2940196,
+  "requests": 2940000,
+  "blocks": 294,
+  "launches": [
+    {
+      "arm": "node",
+      "command": [
+        "node",
+        ".work/paired-5e7crc/release/node_modules/blessjs/bin/bless.mjs",
+        "start",
+        "--engine",
+        "node",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ],
+      "executable": null,
+      "startupRSS": {
+        "n": 14,
+        "min": 64.625,
+        "max": 65.875,
+        "median": 65.61719
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.01182,
+        "max": 0.04325,
+        "median": 0.02495
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.38687,
+        "max": 1004.74683,
+        "median": 1001.12404
+      }
+    },
+    {
+      "arm": "blood",
+      "command": [
+        "node",
+        ".work/paired-5e7crc/release/node_modules/blessjs/bin/bless.mjs",
+        "start",
+        "--engine",
+        "blood",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "58568"
+      ],
+      "executable": null,
+      "startupRSS": {
+        "n": 14,
+        "min": 114.60938,
+        "max": 115.57813,
+        "median": 115.08594
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.08837,
+        "max": 0.16927,
+        "median": 0.11555
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.13283,
+        "max": 1007.33013,
+        "median": 1001.24287
+      }
+    },
+    {
+      "arm": "quickjs",
+      "command": [
+        ".work/paired-5e7crc/release/bench/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ],
+      "executable": {
+        "bytes": 4307040,
+        "sha256": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876"
+      },
+      "startupRSS": {
+        "n": 14,
+        "min": 13.15625,
+        "max": 13.60938,
+        "median": 13.26563
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.00974,
+        "max": 0.02455,
+        "median": 0.01702
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.03596,
+        "max": 1001.55892,
+        "median": 1001.15206
+      }
+    },
+    {
+      "arm": "pool8",
+      "command": [
+        ".work/paired-5e7crc/release/bench/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "8",
+        "--port",
+        "0"
+      ],
+      "executable": {
+        "bytes": 4307040,
+        "sha256": "c0ebef0d285bfa41bfa8ce57711f604df3879c4773e152c8d9516c1694b66876"
+      },
+      "startupRSS": {
+        "n": 14,
+        "min": 39.5,
+        "max": 45.71875,
+        "median": 44.16407
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.01194,
+        "max": 0.03477,
+        "median": 0.01651
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.93462,
+        "max": 1007.32642,
+        "median": 1001.18688
+      }
+    },
+    {
+      "arm": "apple",
+      "command": [
+        ".work/paired-5e7crc/release/bench/service/apple",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ],
+      "executable": {
+        "bytes": 3386528,
+        "sha256": "dbbf356769dd6545d473288d563f74a6f43948f9b1a9170aae2694e6e7cb4b03"
+      },
+      "startupRSS": {
+        "n": 14,
+        "min": 14.28125,
+        "max": 14.39063,
+        "median": 14.3125
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.0159,
+        "max": 0.04409,
+        "median": 0.036
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.29325,
+        "max": 1001.80183,
+        "median": 1001.15584
+      }
+    },
+    {
+      "arm": "v8",
+      "command": [
+        ".work/paired-5e7crc/release/bench/service/v8",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ],
+      "executable": {
+        "bytes": 46664368,
+        "sha256": "6c1c9c69b4981d3f17ab6d1ac1d5f324bf3a9f7c4e16acf0388168faa4dde4a3"
+      },
+      "startupRSS": {
+        "n": 14,
+        "min": 21.48438,
+        "max": 21.65625,
+        "median": 21.53125
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.01098,
+        "max": 0.02315,
+        "median": 0.01643
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.18846,
+        "max": 1001.61212,
+        "median": 1001.1024
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "command": [
+        ".work/paired-5e7crc/release/bench/service/v8-batch",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ],
+      "executable": {
+        "bytes": 46664368,
+        "sha256": "bf88f9ed9b633bfadd71be49a95085beffbdeabcc318a0c34a59e2f2ab1126cb"
+      },
+      "startupRSS": {
+        "n": 14,
+        "min": 21.48438,
+        "max": 21.64063,
+        "median": 21.57813
+      },
+      "idleCPU": {
+        "n": 14,
+        "min": 0.01518,
+        "max": 0.0227,
+        "median": 0.01676
+      },
+      "idleMs": {
+        "n": 14,
+        "min": 1000.49992,
+        "max": 1001.61358,
+        "median": 1001.13481
+      }
+    }
+  ],
+  "cold": [
+    {
+      "arm": "node",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 144.00104,
+        "max": 210.57746,
+        "median": 157.75561
+      },
+      "html": {
+        "n": 14,
+        "min": 162.66058,
+        "max": 248.37733,
+        "median": 177.5856
+      },
+      "click": {
+        "n": 14,
+        "min": 206.56262,
+        "max": 280.01671,
+        "median": 221.5634
+      },
+      "navigation": {
+        "n": 14,
+        "min": 23.9,
+        "max": 39,
+        "median": 33.5
+      }
+    },
+    {
+      "arm": "node",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 146.99571,
+        "max": 175.59108,
+        "median": 159.36255
+      },
+      "html": {
+        "n": 14,
+        "min": 165.26617,
+        "max": 205.33375,
+        "median": 178.23942
+      },
+      "click": {
+        "n": 14,
+        "min": 207.53842,
+        "max": 243.07933,
+        "median": 220.40181
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.6,
+        "max": 37.5,
+        "median": 31.15
+      }
+    },
+    {
+      "arm": "blood",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 198.63608,
+        "max": 253.76538,
+        "median": 211.57521
+      },
+      "html": {
+        "n": 14,
+        "min": 217.88783,
+        "max": 282.33888,
+        "median": 232.40535
+      },
+      "click": {
+        "n": 14,
+        "min": 262.31788,
+        "max": 328.887,
+        "median": 280.31538
+      },
+      "navigation": {
+        "n": 14,
+        "min": 23,
+        "max": 39,
+        "median": 33.3
+      }
+    },
+    {
+      "arm": "blood",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 189.77575,
+        "max": 268.47071,
+        "median": 206.8503
+      },
+      "html": {
+        "n": 14,
+        "min": 209.367,
+        "max": 313.12021,
+        "median": 234.84856
+      },
+      "click": {
+        "n": 14,
+        "min": 256.22162,
+        "max": 347.19204,
+        "median": 275.47264
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.5,
+        "max": 40.3,
+        "median": 28.2
+      }
+    },
+    {
+      "arm": "quickjs",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 20.35196,
+        "max": 29.35254,
+        "median": 23.626
+      },
+      "html": {
+        "n": 14,
+        "min": 28.82046,
+        "max": 53.83404,
+        "median": 33.64969
+      },
+      "click": {
+        "n": 14,
+        "min": 69.65212,
+        "max": 89.9975,
+        "median": 75.14904
+      },
+      "navigation": {
+        "n": 14,
+        "min": 19.4,
+        "max": 42.9,
+        "median": 31.55
+      }
+    },
+    {
+      "arm": "quickjs",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 20.09775,
+        "max": 31.00037,
+        "median": 21.15264
+      },
+      "html": {
+        "n": 14,
+        "min": 28.39604,
+        "max": 52.38396,
+        "median": 30.5211
+      },
+      "click": {
+        "n": 14,
+        "min": 67.91163,
+        "max": 90.12904,
+        "median": 77.47725
+      },
+      "navigation": {
+        "n": 14,
+        "min": 19.4,
+        "max": 36.1,
+        "median": 29.85
+      }
+    },
+    {
+      "arm": "pool8",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 23.05879,
+        "max": 37.67525,
+        "median": 24.7961
+      },
+      "html": {
+        "n": 14,
+        "min": 30.82942,
+        "max": 58.04271,
+        "median": 34.04723
+      },
+      "click": {
+        "n": 14,
+        "min": 64.06458,
+        "max": 97.55487,
+        "median": 79.9481
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.1,
+        "max": 37,
+        "median": 31.85
+      }
+    },
+    {
+      "arm": "pool8",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 23.0105,
+        "max": 45.87892,
+        "median": 24.26475
+      },
+      "html": {
+        "n": 14,
+        "min": 31.03558,
+        "max": 72.8465,
+        "median": 35.69506
+      },
+      "click": {
+        "n": 14,
+        "min": 72.03671,
+        "max": 117.05546,
+        "median": 83.79894
+      },
+      "navigation": {
+        "n": 14,
+        "min": 20.5,
+        "max": 39.9,
+        "median": 26.3
+      }
+    },
+    {
+      "arm": "apple",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 14.23292,
+        "max": 49.31904,
+        "median": 15.04471
+      },
+      "html": {
+        "n": 14,
+        "min": 27.49479,
+        "max": 102.78717,
+        "median": 30.59808
+      },
+      "click": {
+        "n": 14,
+        "min": 65.97454,
+        "max": 134.51854,
+        "median": 75.95964
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.5,
+        "max": 38.4,
+        "median": 34.3
+      }
+    },
+    {
+      "arm": "apple",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 13.4375,
+        "max": 76.28058,
+        "median": 16.32037
+      },
+      "html": {
+        "n": 14,
+        "min": 26.02696,
+        "max": 90.68425,
+        "median": 32.56639
+      },
+      "click": {
+        "n": 14,
+        "min": 67.02254,
+        "max": 135.1085,
+        "median": 79.0035
+      },
+      "navigation": {
+        "n": 14,
+        "min": 20.2,
+        "max": 37.3,
+        "median": 26.05
+      }
+    },
+    {
+      "arm": "v8",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 16.61429,
+        "max": 282.12317,
+        "median": 19.2785
+      },
+      "html": {
+        "n": 14,
+        "min": 28.47567,
+        "max": 308.69788,
+        "median": 34.34131
+      },
+      "click": {
+        "n": 14,
+        "min": 68.50508,
+        "max": 340.43175,
+        "median": 78.47396
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.1,
+        "max": 40.7,
+        "median": 31.95
+      }
+    },
+    {
+      "arm": "v8",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 16.22517,
+        "max": 115.0455,
+        "median": 18.54467
+      },
+      "html": {
+        "n": 14,
+        "min": 27.26217,
+        "max": 132.48896,
+        "median": 37.59238
+      },
+      "click": {
+        "n": 14,
+        "min": 67.77687,
+        "max": 173.64858,
+        "median": 78.78394
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.7,
+        "max": 37.5,
+        "median": 29.35
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "slug": "index",
+      "ready": {
+        "n": 14,
+        "min": 16.4455,
+        "max": 284.81354,
+        "median": 18.45275
+      },
+      "html": {
+        "n": 14,
+        "min": 29.23783,
+        "max": 314.40783,
+        "median": 31.82079
+      },
+      "click": {
+        "n": 14,
+        "min": 67.94833,
+        "max": 347.98087,
+        "median": 79.25214
+      },
+      "navigation": {
+        "n": 14,
+        "min": 20.3,
+        "max": 33.5,
+        "median": 28.3
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "slug": "blue-hour",
+      "ready": {
+        "n": 14,
+        "min": 17.042,
+        "max": 109.38958,
+        "median": 18.49023
+      },
+      "html": {
+        "n": 14,
+        "min": 29.10329,
+        "max": 134.36729,
+        "median": 33.04838
+      },
+      "click": {
+        "n": 14,
+        "min": 68.60371,
+        "max": 171.69492,
+        "median": 76.30552
+      },
+      "navigation": {
+        "n": 14,
+        "min": 21.4,
+        "max": 36.5,
+        "median": 27.3
+      }
+    }
+  ],
+  "rows": [
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 4612.01659,
+        "max": 23049.46124,
+        "median": 22345.92791
+      },
+      "rss": {
+        "n": 14,
+        "min": 23.84375,
+        "max": 28.01563,
+        "median": 26.39844
+      },
+      "cpu": {
+        "n": 14,
+        "min": 54.975554,
+        "max": 106.61699200000001,
+        "median": 57.45023
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3971069,
+        "max": 1.3092384000000001,
+        "median": 1.27217
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 1.28733,
+          "max": 3.06763,
+          "median": 1.32346
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.72738,
+          "max": 31.93279,
+          "median": 2.00046
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.26317,
+          "max": 58.75604,
+          "median": 2.56171
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 1.29596,
+          "max": 3.08571,
+          "median": 1.332
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.73529,
+          "max": 31.94225,
+          "median": 2.01085
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.27108,
+          "max": 58.76329,
+          "median": 2.57355
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 6359.76946,
+        "max": 35591.31518,
+        "median": 28747.1771
+      },
+      "rss": {
+        "n": 14,
+        "min": 165.32813,
+        "max": 202.78125,
+        "median": 183.57813
+      },
+      "cpu": {
+        "n": 14,
+        "min": 52.400621,
+        "max": 98.576163,
+        "median": 68.63145
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.6202177,
+        "max": 2.0716517999999997,
+        "median": 1.91015
+      },
+      "processes": {
+        "n": 14,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.75758,
+          "max": 1.83692,
+          "median": 0.93634
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.55354,
+          "max": 19.28258,
+          "median": 2.01923
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.99062,
+          "max": 63.61562,
+          "median": 3.12656
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.76521,
+          "max": 1.84983,
+          "median": 0.94454
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.56079,
+          "max": 19.31283,
+          "median": 2.02815
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.99846,
+          "max": 63.62642,
+          "median": 3.1429
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "node",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 4610.96368,
+        "max": 35186.50944,
+        "median": 28213.33576
+      },
+      "rss": {
+        "n": 14,
+        "min": 112.51563,
+        "max": 148.54688,
+        "median": 131.5
+      },
+      "cpu": {
+        "n": 14,
+        "min": 41.090675,
+        "max": 85.634725,
+        "median": 53.59446
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3948586,
+        "max": 1.6255233999999998,
+        "median": 1.52802
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.85483,
+          "max": 1.64183,
+          "median": 0.95192
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.4815,
+          "max": 38.56592,
+          "median": 2.03018
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.98329,
+          "max": 115.5885,
+          "median": 3.16619
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.86292,
+          "max": 1.65238,
+          "median": 0.96037
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.48833,
+          "max": 38.57588,
+          "median": 2.03977
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.99096,
+          "max": 115.596,
+          "median": 3.17437
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 9286.39979,
+        "max": 37934.20487,
+        "median": 35419.8858
+      },
+      "rss": {
+        "n": 14,
+        "min": 33,
+        "max": 55.01563,
+        "median": 47.62501
+      },
+      "cpu": {
+        "n": 14,
+        "min": 74.036687,
+        "max": 113.263754,
+        "median": 79.40708
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.9605419999999999,
+        "max": 3.1543793,
+        "median": 2.75588
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.69996,
+          "max": 2.00725,
+          "median": 0.76475
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.42408,
+          "max": 10.8005,
+          "median": 1.57079
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.70471,
+          "max": 49.39408,
+          "median": 1.94965
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.70638,
+          "max": 2.01733,
+          "median": 0.77233
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.43067,
+          "max": 10.82208,
+          "median": 1.57872
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.71888,
+          "max": 49.418,
+          "median": 1.95681
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 3698.00974,
+        "max": 25293.94984,
+        "median": 24204.16067
+      },
+      "rss": {
+        "n": 14,
+        "min": 12.1875,
+        "max": 16.39063,
+        "median": 15.54688
+      },
+      "cpu": {
+        "n": 14,
+        "min": 50.676375,
+        "max": 90.234613,
+        "median": 52.91292
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3336885,
+        "max": 1.3073706999999999,
+        "median": 1.26635
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 1.19838,
+          "max": 2.60621,
+          "median": 1.25829
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.52142,
+          "max": 45.85846,
+          "median": 1.62561
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.64008,
+          "max": 86.12887,
+          "median": 1.91646
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 1.20638,
+          "max": 2.62,
+          "median": 1.26656
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.52942,
+          "max": 45.873,
+          "median": 1.63381
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.649,
+          "max": 86.14071,
+          "median": 1.92617
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 9951.28349,
+        "max": 37972.37684,
+        "median": 35171.01604
+      },
+      "rss": {
+        "n": 14,
+        "min": 37.78125,
+        "max": 49.21875,
+        "median": 46.89844
+      },
+      "cpu": {
+        "n": 14,
+        "min": 41.334455000000005,
+        "max": 54.88634600000001,
+        "median": 46.26718
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.5291222,
+        "max": 1.6926449,
+        "median": 1.59108
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.73312,
+          "max": 1.19292,
+          "median": 0.77744
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.43642,
+          "max": 11.86004,
+          "median": 1.56302
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.68804,
+          "max": 41.21187,
+          "median": 1.83865
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.73954,
+          "max": 1.20137,
+          "median": 0.78498
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.44233,
+          "max": 11.87167,
+          "median": 1.57075
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.69917,
+          "max": 41.22146,
+          "median": 1.84823
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 9996.38171,
+        "max": 38930.54522,
+        "median": 36568.85116
+      },
+      "rss": {
+        "n": 14,
+        "min": 37.95313,
+        "max": 50.09375,
+        "median": 47.47657
+      },
+      "cpu": {
+        "n": 14,
+        "min": 29.64955,
+        "max": 46.896562,
+        "median": 34.01686
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.4687959,
+        "max": 1.3179794999999999,
+        "median": 1.20955
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.72258,
+          "max": 1.51517,
+          "median": 0.76283
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.40929,
+          "max": 12.56529,
+          "median": 1.51479
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.59433,
+          "max": 31.76275,
+          "median": 1.82794
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.72925,
+          "max": 1.52371,
+          "median": 0.76952
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.41613,
+          "max": 12.58158,
+          "median": 1.52252
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.60146,
+          "max": 31.80383,
+          "median": 1.83617
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 937.38623,
+        "max": 4570.22464,
+        "median": 4029.33104
+      },
+      "rss": {
+        "n": 14,
+        "min": 22.98438,
+        "max": 28.01563,
+        "median": 26.38282
+      },
+      "cpu": {
+        "n": 14,
+        "min": 175.659091,
+        "max": 370.343204,
+        "median": 195.34806
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3471546,
+        "max": 0.809194,
+        "median": 0.78642
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.18854,
+          "max": 0.58562,
+          "median": 0.20598
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.23283,
+          "max": 2.73167,
+          "median": 0.29881
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.31696,
+          "max": 9.168,
+          "median": 0.43748
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.19758,
+          "max": 0.60675,
+          "median": 0.21652
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.24392,
+          "max": 2.76871,
+          "median": 0.31688
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.33129,
+          "max": 9.22558,
+          "median": 0.45781
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 1412.07776,
+        "max": 9506.48843,
+        "median": 8278.65313
+      },
+      "rss": {
+        "n": 14,
+        "min": 163.20313,
+        "max": 201.875,
+        "median": 182.97656
+      },
+      "cpu": {
+        "n": 14,
+        "min": 63.575446,
+        "max": 242.255446,
+        "median": 95.95707
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.34208350000000004,
+        "max": 0.8852985,
+        "median": 0.67185
+      },
+      "processes": {
+        "n": 14,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.07896,
+          "max": 0.36646,
+          "median": 0.08588
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.10437,
+          "max": 2.08604,
+          "median": 0.15587
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.31383,
+          "max": 4.30913,
+          "median": 0.3559
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.08833,
+          "max": 0.39312,
+          "median": 0.09529
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.11558,
+          "max": 2.13525,
+          "median": 0.17006
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.32621,
+          "max": 4.38971,
+          "median": 0.368
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "node",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 1420.77281,
+        "max": 10956.95839,
+        "median": 9403.4288
+      },
+      "rss": {
+        "n": 14,
+        "min": 102.01563,
+        "max": 147.85938,
+        "median": 126.85156
+      },
+      "cpu": {
+        "n": 14,
+        "min": 52.33859999999999,
+        "max": 187.70370400000002,
+        "median": 84.85047
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.2556271,
+        "max": 0.8545275,
+        "median": 0.63167
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.06404,
+          "max": 0.18121,
+          "median": 0.071
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.09892,
+          "max": 1.94325,
+          "median": 0.13312
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.21946,
+          "max": 5.88962,
+          "median": 0.33833
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.07308,
+          "max": 0.19975,
+          "median": 0.08029
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.11075,
+          "max": 1.995,
+          "median": 0.14494
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.26546,
+          "max": 5.93708,
+          "median": 0.34652
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 707.47386,
+        "max": 3051.47638,
+        "median": 2782.97918
+      },
+      "rss": {
+        "n": 14,
+        "min": 33.375,
+        "max": 56.04688,
+        "median": 53.89063
+      },
+      "cpu": {
+        "n": 14,
+        "min": 275.757679,
+        "max": 645.4657589999999,
+        "median": 299.7638
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.4321761,
+        "max": 0.8451715,
+        "median": 0.82846
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.28867,
+          "max": 0.92742,
+          "median": 0.31373
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.37671,
+          "max": 3.19892,
+          "median": 0.4435
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.69271,
+          "max": 6.42483,
+          "median": 0.75321
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.29842,
+          "max": 0.96996,
+          "median": 0.32427
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.39071,
+          "max": 3.31033,
+          "median": 0.46398
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.70354,
+          "max": 6.57929,
+          "median": 0.76968
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 627.78372,
+        "max": 3317.61549,
+        "median": 3140.33856
+      },
+      "rss": {
+        "n": 14,
+        "min": 12.20313,
+        "max": 15.85938,
+        "median": 15.125
+      },
+      "cpu": {
+        "n": 14,
+        "min": 250.99772099999998,
+        "max": 568.546113,
+        "median": 262.97867
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.33782840000000003,
+        "max": 0.8354556,
+        "median": 0.82694
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.26617,
+          "max": 0.933,
+          "median": 0.27436
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.32196,
+          "max": 3.95887,
+          "median": 0.37783
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.62396,
+          "max": 11.10846,
+          "median": 0.67188
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.27558,
+          "max": 0.9755,
+          "median": 0.28478
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.33383,
+          "max": 4.03625,
+          "median": 0.39675
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.63529,
+          "max": 11.17383,
+          "median": 0.68429
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 1305.38361,
+        "max": 10914.56311,
+        "median": 9755.4333
+      },
+      "rss": {
+        "n": 14,
+        "min": 35.5625,
+        "max": 49.34375,
+        "median": 45.32813
+      },
+      "cpu": {
+        "n": 14,
+        "min": 62.708654,
+        "max": 167.672046,
+        "median": 69.79685
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.21887630000000002,
+        "max": 0.7254345000000001,
+        "median": 0.6829
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.06733,
+          "max": 0.26304,
+          "median": 0.07394
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.09379,
+          "max": 2.17242,
+          "median": 0.11848
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.134,
+          "max": 6.11246,
+          "median": 0.19808
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.0755,
+          "max": 0.28242,
+          "median": 0.08289
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.1045,
+          "max": 2.25629,
+          "median": 0.13078
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.14858,
+          "max": 6.24258,
+          "median": 0.21546
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 1336.80334,
+        "max": 11484.45756,
+        "median": 10650.34743
+      },
+      "rss": {
+        "n": 14,
+        "min": 39.48438,
+        "max": 48.98438,
+        "median": 45.38282
+      },
+      "cpu": {
+        "n": 14,
+        "min": 51.044533,
+        "max": 159.82148299999997,
+        "median": 56.6928
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.21364989999999998,
+        "max": 0.6067307000000001,
+        "median": 0.59215
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.06575,
+          "max": 0.32121,
+          "median": 0.06796
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.08496,
+          "max": 2.64517,
+          "median": 0.11158
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.1105,
+          "max": 5.37317,
+          "median": 0.15717
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.07367,
+          "max": 0.33371,
+          "median": 0.07654
+        },
+        "p95": {
+          "n": 14,
+          "min": 0.09517,
+          "max": 2.68404,
+          "median": 0.12362
+        },
+        "p99": {
+          "n": 14,
+          "min": 0.12496,
+          "max": 5.41729,
+          "median": 0.175
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 1447.82125,
+        "max": 6635.71605,
+        "median": 5789.30689
+      },
+      "rss": {
+        "n": 14,
+        "min": 24.48438,
+        "max": 28.85938,
+        "median": 26.35938
+      },
+      "cpu": {
+        "n": 14,
+        "min": 169.69559099999998,
+        "max": 270.94848699999994,
+        "median": 185.74484
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.38545969999999996,
+        "max": 1.1309729,
+        "median": 1.07051
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 4.71042,
+          "max": 14.66721,
+          "median": 4.9345
+        },
+        "p95": {
+          "n": 14,
+          "min": 5.60788,
+          "max": 67.22837,
+          "median": 7.83058
+        },
+        "p99": {
+          "n": 14,
+          "min": 5.82362,
+          "max": 118.99346,
+          "median": 14.81855
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 4.71908,
+          "max": 14.68904,
+          "median": 4.94571
+        },
+        "p95": {
+          "n": 14,
+          "min": 5.618,
+          "max": 67.24083,
+          "median": 7.86623
+        },
+        "p99": {
+          "n": 14,
+          "min": 5.83442,
+          "max": 119.00471,
+          "median": 14.84521
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 2364.03352,
+        "max": 27438.07911,
+        "median": 20238.49789
+      },
+      "rss": {
+        "n": 14,
+        "min": 152.98438,
+        "max": 200.21875,
+        "median": 184.40625
+      },
+      "cpu": {
+        "n": 14,
+        "min": 51.287496,
+        "max": 174.156824,
+        "median": 76.4417
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.4117126,
+        "max": 1.8044559,
+        "median": 1.50417
+      },
+      "processes": {
+        "n": 14,
+        "min": 3,
+        "max": 3,
+        "median": 3
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 1.015,
+          "max": 4.04196,
+          "median": 1.22398
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.95396,
+          "max": 69.15237,
+          "median": 2.70671
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.48521,
+          "max": 116.22983,
+          "median": 3.93881
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 1.02292,
+          "max": 4.05179,
+          "median": 1.23175
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.96333,
+          "max": 69.16192,
+          "median": 2.71805
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.49433,
+          "max": 116.23812,
+          "median": 3.94745
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "node",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 2916.70485,
+        "max": 25005.77758,
+        "median": 20401.33224
+      },
+      "rss": {
+        "n": 14,
+        "min": 117.89063,
+        "max": 149.03125,
+        "median": 130.14063
+      },
+      "cpu": {
+        "n": 14,
+        "min": 43.601013,
+        "max": 128.551109,
+        "median": 63.19643
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3576698,
+        "max": 1.4741312,
+        "median": 1.16921
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 1.1185,
+          "max": 2.91529,
+          "median": 1.28625
+        },
+        "p95": {
+          "n": 14,
+          "min": 2.04142,
+          "max": 59.94371,
+          "median": 2.62508
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.74792,
+          "max": 164.25558,
+          "median": 3.65896
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 1.12675,
+          "max": 2.92475,
+          "median": 1.29534
+        },
+        "p95": {
+          "n": 14,
+          "min": 2.04921,
+          "max": 59.95133,
+          "median": 2.63413
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.75554,
+          "max": 164.26317,
+          "median": 3.66946
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 5612.2456,
+        "max": 29791.86687,
+        "median": 25707.5318
+      },
+      "rss": {
+        "n": 14,
+        "min": 31.90625,
+        "max": 56.04688,
+        "median": 53.99219
+      },
+      "cpu": {
+        "n": 14,
+        "min": 268.420546,
+        "max": 387.129471,
+        "median": 293.39765
+      },
+      "cores": {
+        "n": 14,
+        "min": 2.1099609,
+        "max": 7.9967492,
+        "median": 7.57879
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 1.01246,
+          "max": 1.85579,
+          "median": 1.06752
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.73479,
+          "max": 32.98971,
+          "median": 2.49404
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.26292,
+          "max": 56.04,
+          "median": 3.29352
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 1.02037,
+          "max": 1.86971,
+          "median": 1.07618
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.74392,
+          "max": 33.00183,
+          "median": 2.50327
+        },
+        "p99": {
+          "n": 14,
+          "min": 2.275,
+          "max": 56.05013,
+          "median": 3.30163
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 945.57509,
+        "max": 4416.05014,
+        "median": 4283.07416
+      },
+      "rss": {
+        "n": 14,
+        "min": 11.4375,
+        "max": 16.25,
+        "median": 15.5625
+      },
+      "cpu": {
+        "n": 14,
+        "min": 240.598596,
+        "max": 358.029117,
+        "median": 248.1868
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.3385434,
+        "max": 1.0720659000000001,
+        "median": 1.05893
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 7.20908,
+          "max": 27.64883,
+          "median": 7.3502
+        },
+        "p95": {
+          "n": 14,
+          "min": 7.70279,
+          "max": 88.09796,
+          "median": 8.154
+        },
+        "p99": {
+          "n": 14,
+          "min": 7.92604,
+          "max": 123.60487,
+          "median": 10.62571
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 7.21813,
+          "max": 27.67804,
+          "median": 7.36054
+        },
+        "p95": {
+          "n": 14,
+          "min": 7.71221,
+          "max": 88.1555,
+          "median": 8.17502
+        },
+        "p99": {
+          "n": 14,
+          "min": 7.93717,
+          "max": 123.62621,
+          "median": 10.65494
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 6179.65971,
+        "max": 31845.435,
+        "median": 28909.05426
+      },
+      "rss": {
+        "n": 14,
+        "min": 41.09375,
+        "max": 48.4375,
+        "median": 46.46094
+      },
+      "cpu": {
+        "n": 14,
+        "min": 54.490641000000004,
+        "max": 86.54845800000001,
+        "median": 60.36905
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.51424,
+        "max": 1.7990554,
+        "median": 1.71469
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.90775,
+          "max": 1.979,
+          "median": 1.03373
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.4705,
+          "max": 20.55988,
+          "median": 1.6704
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.70942,
+          "max": 73.78187,
+          "median": 2.16941
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.91458,
+          "max": 1.98762,
+          "median": 1.04215
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.479,
+          "max": 20.58771,
+          "median": 1.67778
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.71738,
+          "max": 73.79042,
+          "median": 2.176
+        }
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "requests": 140000,
+      "errors": 0,
+      "timeouts": 0,
+      "disconnects": 0,
+      "rate": {
+        "n": 14,
+        "min": 6949.82491,
+        "max": 33281.86626,
+        "median": 31303.59956
+      },
+      "rss": {
+        "n": 14,
+        "min": 44.25,
+        "max": 49.53125,
+        "median": 46.78907
+      },
+      "cpu": {
+        "n": 14,
+        "min": 46.216746,
+        "max": 72.807504,
+        "median": 47.76578
+      },
+      "cores": {
+        "n": 14,
+        "min": 0.5022335,
+        "max": 1.5757647,
+        "median": 1.49185
+      },
+      "processes": {
+        "n": 14,
+        "min": 1,
+        "max": 1,
+        "median": 1
+      },
+      "ttfb": {
+        "p50": {
+          "n": 14,
+          "min": 0.83217,
+          "max": 1.84325,
+          "median": 0.88429
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.63025,
+          "max": 21.80987,
+          "median": 1.72734
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.97588,
+          "max": 55.58721,
+          "median": 2.10127
+        }
+      },
+      "full": {
+        "p50": {
+          "n": 14,
+          "min": 0.83921,
+          "max": 1.85437,
+          "median": 0.8916
+        },
+        "p95": {
+          "n": 14,
+          "min": 1.63687,
+          "max": 21.81975,
+          "median": 1.73628
+        },
+        "p99": {
+          "n": 14,
+          "min": 1.98579,
+          "max": 55.60729,
+          "median": 2.11037
+        }
+      }
+    }
+  ],
+  "ratios": [
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 1,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.20243292994001827,
+        "max": 1.1031378722335006,
+        "median": 0.74243
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.13399153737658676,
+        "max": 0.15751366560090277,
+        "median": 0.14333
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.7464418426883714,
+        "max": 1.3464818876413756,
+        "median": 0.90083
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6437042111383986,
+        "max": 12.32589045858222,
+        "median": 1.11207
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3238153270292435,
+        "max": 11.923873937768379,
+        "median": 0.80775
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.6437266174962065,
+        "max": 12.385602329891448,
+        "median": 1.11254
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.32364174081774255,
+        "max": 12.011713040258298,
+        "median": 0.8071
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 3,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.15007995930137713,
+        "max": 1.5215263092247997,
+        "median": 0.74875
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.17018981880931838,
+        "max": 0.23052352815337745,
+        "median": 0.20468
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.8910612628667782,
+        "max": 1.6344161856329507,
+        "median": 1.17699
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3222674375801667,
+        "max": 17.692028624284116,
+        "median": 1.02343
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.1782346274957611,
+        "max": 22.2528373051187,
+        "median": 0.85476
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.321856965942988,
+        "max": 17.77707942481448,
+        "median": 1.02418
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.17812040125098952,
+        "max": 22.31168594451322,
+        "median": 0.85361
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 11,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.5756838745409909,
+        "max": 1.6296360888312522,
+        "median": 1.08338
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.2599223468507335,
+        "max": 1.4868768010275548,
+        "median": 1.42745
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.1066282434280903,
+        "max": 1.6099993523280653,
+        "median": 1.19217
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.44555572723058884,
+        "max": 2.426689043235519,
+        "median": 0.95636
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.38825855896423583,
+        "max": 7.147823880698753,
+        "median": 0.87537
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.4453030537196469,
+        "max": 2.434139253683982,
+        "median": 0.95575
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.3881712790275111,
+        "max": 7.164417373605426,
+        "median": 0.87438
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 11,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.4211322011114639,
+        "max": 1.761360851660914,
+        "median": 1.12513
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.1807909604519774,
+        "max": 0.2918928086838535,
+        "median": 0.27463
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.9334706403616054,
+        "max": 1.5171194058940636,
+        "median": 1.18487
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5603570269090546,
+        "max": 3.85403459623139,
+        "median": 0.84682
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.36938664914316927,
+        "max": 10.358452164106993,
+        "median": 0.67416
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.560116955303699,
+        "max": 3.8351768252638547,
+        "median": 0.84693
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.37084167883981145,
+        "max": 10.430594446204204,
+        "median": 0.67404
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 12,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.395531034173239,
+        "max": 2.8703772093211755,
+        "median": 1.22214
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2277825711820535,
+        "max": 0.41487973785552473,
+        "median": 0.39503
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.2311539819961568,
+        "max": 1.934696838151235,
+        "median": 1.427
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.2616630463431703,
+        "max": 4.597858717445969,
+        "median": 0.79759
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2136827398871933,
+        "max": 13.154595377338149,
+        "median": 0.63682
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.2561266216351355,
+        "max": 4.601545407478748,
+        "median": 0.7976
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.21348940422273843,
+        "max": 13.185960341274333,
+        "median": 0.63603
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.39687630749900465,
+        "max": 0.8939610503325933,
+        "median": 0.77731
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06702622153740798,
+        "max": 0.08602428839911157,
+        "median": 0.08306
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.6995732877419106,
+        "max": 0.9892263487744967,
+        "median": 0.85418
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.7101913231892231,
+        "max": 3.742965569742954,
+        "median": 0.9509
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3906431351129924,
+        "max": 2.6791602920241986,
+        "median": 0.84969
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.7098478661543473,
+        "max": 3.744923441264138,
+        "median": 0.95064
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.39195303138197285,
+        "max": 2.679743851333714,
+        "median": 0.84818
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 2,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.4565377205880372,
+        "max": 1.0868809973901619,
+        "median": 0.80498
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.08444783433994824,
+        "max": 0.12651103296703298,
+        "median": 0.11964
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.8394270697142694,
+        "max": 1.3709550306114204,
+        "median": 1.02347
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5842552533409777,
+        "max": 3.032861431435756,
+        "median": 0.86716
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3535768905375505,
+        "max": 8.35259835423049,
+        "median": 0.7349
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.58390118927605,
+        "max": 3.042147982786744,
+        "median": 0.86682
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.3525817971434916,
+        "max": 8.355533868505594,
+        "median": 0.7337
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 11,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.5625056335516243,
+        "max": 2.578563223590104,
+        "median": 1.1929
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.21134460960191354,
+        "max": 0.2664421201914554,
+        "median": 0.24151
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5096873685361358,
+        "max": 0.8743112583781529,
+        "median": 0.66934
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.20618210795621356,
+        "max": 2.709628899251134,
+        "median": 0.80003
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.14510702712386395,
+        "max": 3.2806934970147905,
+        "median": 0.59964
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.20561511996838597,
+        "max": 2.712465865584733,
+        "median": 0.79942
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.1448928788443068,
+        "max": 3.303359946989236,
+        "median": 0.5988
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 12,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.32382542257413394,
+        "max": 4.202119686495483,
+        "median": 1.24001
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.28968938740293354,
+        "max": 0.36652915529884156,
+        "median": 0.33814
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5804392435428501,
+        "max": 1.0493764582840268,
+        "median": 0.8335
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.10322408717571706,
+        "max": 6.575426761047046,
+        "median": 0.7961
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.056339045246695696,
+        "max": 15.609991252352588,
+        "median": 0.60376
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.10280553400515273,
+        "max": 6.602519637697699,
+        "median": 0.79606
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.056243254102972776,
+        "max": 15.64956216630845,
+        "median": 0.6018
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 12,
+      "doubled": 1,
+      "speed": {
+        "n": 14,
+        "min": 0.5265970831670033,
+        "max": 2.0401357058439973,
+        "median": 1.2493
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2251410533673909,
+        "max": 0.2629853146605212,
+        "median": 0.24689
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.420509528938759,
+        "max": 0.6524871884254237,
+        "median": 0.50163
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3580749048796131,
+        "max": 2.3433256428895,
+        "median": 0.75076
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.09911296915073801,
+        "max": 7.089388644598898,
+        "median": 0.62907
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.3571431838661428,
+        "max": 2.343722531109346,
+        "median": 0.75026
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.09861175008957478,
+        "max": 7.139292929949133,
+        "median": 0.6287
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 12,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.643915399244523,
+        "max": 2.2039611592369983,
+        "median": 1.24432
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2929249352890423,
+        "max": 0.3742703712351156,
+        "median": 0.34921
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5282435805848783,
+        "max": 0.8325619988013035,
+        "median": 0.64455
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3109629454588419,
+        "max": 1.678017629952059,
+        "median": 0.8
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2309001176511298,
+        "max": 4.472333398412079,
+        "median": 0.60778
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.3091553406001982,
+        "max": 1.6774628777600071,
+        "median": 0.79931
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.23083325763376117,
+        "max": 4.477512788283875,
+        "median": 0.60672
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 2,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.13777431512956134,
+        "max": 1.5529167529697516,
+        "median": 0.4867
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.13402790040614515,
+        "max": 0.1528109450320223,
+        "median": 0.14191
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.057677357643386,
+        "max": 4.406897810684736,
+        "median": 1.9916
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.48957733286500404,
+        "max": 17.067624744674642,
+        "median": 1.78975
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5594857910123889,
+        "max": 15.869352442541294,
+        "median": 1.13696
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.47030737665624817,
+        "max": 18.444515818211016,
+        "median": 1.87072
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.5357708143413843,
+        "max": 16.251599976075124,
+        "median": 1.11916
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 2,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.11121264690454073,
+        "max": 1.5434129894419926,
+        "median": 0.42432
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.18181817561741276,
+        "max": 0.24552002472562293,
+        "median": 0.20569
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.384400624294553,
+        "max": 4.775153243077891,
+        "median": 2.66924
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5239949874686716,
+        "max": 13.572107843137255,
+        "median": 2.21918
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.47623747700889996,
+        "max": 21.533961999906634,
+        "median": 1.2359
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.504865560272739,
+        "max": 14.472423841059602,
+        "median": 2.35808
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.45688346616589864,
+        "max": 22.182970795325314,
+        "median": 1.29229
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 1,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.28342774566397866,
+        "max": 1.3604015208836013,
+        "median": 0.86849
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.3469039293393097,
+        "max": 1.6108132645948467,
+        "median": 1.4337
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.8561966898800143,
+        "max": 2.0144206472257884,
+        "median": 1.23094
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.31419468702010134,
+        "max": 6.868480392156863,
+        "median": 1.13493
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2543284510923921,
+        "max": 7.531557817095373,
+        "median": 1.12298
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.29746578450808514,
+        "max": 7.24482119205298,
+        "median": 1.16483
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.25101342221421497,
+        "max": 7.699605603813303,
+        "median": 1.1176
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.2032621353393315,
+        "max": 0.50101621882353,
+        "median": 0.32959
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.18859261875331096,
+        "max": 0.33212065234288096,
+        "median": 0.28937
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.3255972980493045,
+        "max": 6.588868156246345,
+        "median": 3.43754
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.5054989758558917,
+        "max": 8.776380255941499,
+        "median": 2.74257
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.138582501464358,
+        "max": 7.171597633136094,
+        "median": 2.04512
+      },
+      "first95": {
+        "n": 14,
+        "min": 1.4927895514311205,
+        "max": 9.44439094848339,
+        "median": 2.87354
+      },
+      "first99": {
+        "n": 14,
+        "min": 1.1121467426316003,
+        "max": 7.215033494765537,
+        "median": 2.04912
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.09812892712113792,
+        "max": 0.49795002763320056,
+        "median": 0.2851
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.26537457014289195,
+        "max": 0.4811373536754508,
+        "median": 0.42164
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.9532618013760663,
+        "max": 11.545800272745765,
+        "median": 4.18136
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.9519585596736115,
+        "max": 12.993227990970656,
+        "median": 3.25061
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5212218196904704,
+        "max": 8.57529993931189,
+        "median": 2.36554
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.9533045119067522,
+        "max": 13.670541852001618,
+        "median": 3.43553
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.5200057051917245,
+        "max": 8.563091291828982,
+        "median": 2.38404
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.3168833396331327,
+        "max": 0.4618221766607782,
+        "median": 0.37419
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06895641179586791,
+        "max": 0.09057939209836734,
+        "median": 0.08346
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1296972836447257,
+        "max": 4.117450925943956,
+        "median": 2.88888
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.6600823723228997,
+        "max": 3.2794601142066098,
+        "median": 2.40045
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.3349773130795028,
+        "max": 2.5852723358608483,
+        "median": 1.97818
+      },
+      "first95": {
+        "n": 14,
+        "min": 1.6519346729251272,
+        "max": 3.4691961291558875,
+        "median": 2.46
+      },
+      "first99": {
+        "n": 14,
+        "min": 1.3416546317309674,
+        "max": 2.5988299289742844,
+        "median": 1.98416
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.11765997627030837,
+        "max": 0.4978683439298919,
+        "median": 0.31349
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.09703072294075893,
+        "max": 0.14167564323231646,
+        "median": 0.12035
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.6935996850412898,
+        "max": 6.264025282690796,
+        "median": 3.43259
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.8050837745536226,
+        "max": 12.202401960784314,
+        "median": 2.86316
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.48288252246645774,
+        "max": 14.099295084263106,
+        "median": 2.11121
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.8068168247068096,
+        "max": 12.986331125827814,
+        "median": 3.05859
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.48059484130558805,
+        "max": 14.520869123375839,
+        "median": 2.12365
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 12,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.6301020417170425,
+        "max": 1.7574856074162737,
+        "median": 1.18925
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.21641151761417843,
+        "max": 0.27774056784327605,
+        "median": 0.24233
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.565316608957626,
+        "max": 1.2482171430283178,
+        "median": 0.7098
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.29894563426688636,
+        "max": 2.6079661511526115,
+        "median": 0.75298
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.4075821583365337,
+        "max": 3.017244894986746,
+        "median": 0.53077
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.27644463196385566,
+        "max": 2.6838766661313636,
+        "median": 0.74167
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.3772416317108189,
+        "max": 2.9380345714456606,
+        "median": 0.49541
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 6,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.3155788308170339,
+        "max": 1.1513036180502747,
+        "median": 0.96194
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.31270815554123865,
+        "max": 0.40252534913166205,
+        "median": 0.34342
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.7254676517847546,
+        "max": 1.2747650385497247,
+        "median": 0.98049
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6568556201550388,
+        "max": 5.639117647058824,
+        "median": 0.94659
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3988296558758791,
+        "max": 7.582325755100134,
+        "median": 0.6667
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.6653943153159293,
+        "max": 5.874384105960265,
+        "median": 0.9493
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.3751294756585762,
+        "max": 7.721285296039101,
+        "median": 0.68343
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 12,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.1859323732483254,
+        "max": 4.73562288697815,
+        "median": 1.26655
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.22311498499028784,
+        "max": 0.2785148335282288,
+        "median": 0.25031
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.2636008532334364,
+        "max": 1.9789818690259962,
+        "median": 0.57265
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.07422368449224576,
+        "max": 13.30091917128684,
+        "median": 0.70245
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.04619003492764987,
+        "max": 10.374959946401002,
+        "median": 0.45756
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.06831644070027643,
+        "max": 14.40565280231251,
+        "median": 0.68417
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.04162568310303975,
+        "max": 10.613792690950415,
+        "median": 0.42638
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "rounds": 14,
+      "control": "node",
+      "higher": 10,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.2529426833485193,
+        "max": 1.3422069191709591,
+        "median": 1.06757
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.3090695834059185,
+        "max": 0.4435594820127073,
+        "median": 0.35831
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.531003001379769,
+        "max": 1.694397725592622,
+        "median": 0.79473
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5098039215686274,
+        "max": 4.179078136102134,
+        "median": 0.90651
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3478829186312497,
+        "max": 2.6386474933137745,
+        "median": 0.53088
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.4949403973509934,
+        "max": 4.285188812190985,
+        "median": 0.90662
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.3205013428827216,
+        "max": 2.6642044260276854,
+        "median": 0.49891
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.0915493455858208,
+        "max": 0.7350367011716483,
+        "median": 0.26378
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.12812450872504325,
+        "max": 0.1632111069116991,
+        "median": 0.14387
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.5557730140967656,
+        "max": 3.9635289467046704,
+        "median": 2.51387
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.9722232986013114,
+        "max": 17.087804359227324,
+        "median": 2.62351
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.6721795123562453,
+        "max": 20.872224592589312,
+        "median": 1.93604
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.9721773816284243,
+        "max": 17.156472586713242,
+        "median": 2.62915
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.672173240679528,
+        "max": 20.919218601137157,
+        "median": 1.93863
+      }
+    },
+    {
+      "job": "host",
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.05789946924737863,
+        "max": 0.6182340426162974,
+        "median": 0.28851
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.17305445850117565,
+        "max": 0.22269072720239388,
+        "median": 0.20529
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1077102259771245,
+        "max": 6.106150446550403,
+        "median": 2.85017
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6877098654800898,
+        "max": 29.55022667271778,
+        "median": 2.53158
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5686305978360647,
+        "max": 36.03821755445394,
+        "median": 1.96815
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.6878002818035178,
+        "max": 29.638722066012875,
+        "median": 2.5356
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.5687315815561754,
+        "max": 36.10585461003231,
+        "median": 1.97157
+      }
+    },
+    {
+      "job": "host",
+      "arm": "blood",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 10,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.6324400122893519,
+        "max": 1.629646985299456,
+        "median": 1.05833
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.2976805705423746,
+        "max": 1.5183983068783067,
+        "median": 1.43683
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.988124687619769,
+        "max": 1.558517000510974,
+        "median": 1.19465
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.4324298177585138,
+        "max": 2.4655647786220056,
+        "median": 0.98337
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.23319737507744967,
+        "max": 5.639290302445255,
+        "median": 0.95449
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.4309746290273402,
+        "max": 2.4710740562941482,
+        "median": 0.98347
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.2328856798539116,
+        "max": 5.651776616495385,
+        "median": 0.95435
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 11,
+      "doubled": 1,
+      "speed": {
+        "n": 14,
+        "min": 0.3548762749178479,
+        "max": 3.605839290299065,
+        "median": 1.13607
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.1756013205470838,
+        "max": 0.33908690547361764,
+        "median": 0.29746
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1207837540721344,
+        "max": 5.784506266400684,
+        "median": 3.90847
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.22182004201155783,
+        "max": 6.531833997696172,
+        "median": 0.89666
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2636312424874043,
+        "max": 3.6069942706520055,
+        "median": 0.73455
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.22117405375983498,
+        "max": 6.53973832887303,
+        "median": 0.89615
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.26335537099211104,
+        "max": 3.608353299254441,
+        "median": 0.73339
+      }
+    },
+    {
+      "job": "host",
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 12,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.22443795567024313,
+        "max": 2.922587436298191,
+        "median": 1.24459
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.23718015968811434,
+        "max": 0.4636974794593236,
+        "median": 0.41865
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.873168235366993,
+        "max": 8.622657941456543,
+        "median": 4.71342
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.25589924360310273,
+        "max": 16.10465984452545,
+        "median": 0.91949
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.16942793512510507,
+        "max": 20.340887811463453,
+        "median": 0.82972
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.2551512076913491,
+        "max": 16.160177719430592,
+        "median": 0.91943
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.16909877852117164,
+        "max": 20.393606800780226,
+        "median": 0.82981
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.11381801828424162,
+        "max": 0.3999837912619784,
+        "median": 0.19401
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06335468236108707,
+        "max": 0.0902684837315213,
+        "median": 0.0842
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.0557857497447243,
+        "max": 4.7332506682567885,
+        "median": 3.27527
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.2746248224456465,
+        "max": 10.519265862569917,
+        "median": 3.36494
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.0635599577832127,
+        "max": 4.7562636388149,
+        "median": 2.44558
+      },
+      "first95": {
+        "n": 14,
+        "min": 1.2739687735937322,
+        "max": 10.533658439885023,
+        "median": 3.36789
+      },
+      "first99": {
+        "n": 14,
+        "min": 1.063452213601276,
+        "max": 4.758400657281771,
+        "median": 2.44971
+      }
+    },
+    {
+      "job": "host",
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 0,
+      "doubled": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.07198306888243544,
+        "max": 0.3505749171487462,
+        "median": 0.19543
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.09093167701863354,
+        "max": 0.13266911379129523,
+        "median": 0.11913
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.7631788932942754,
+        "max": 7.376851634158133,
+        "median": 3.9538
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.2655879036440367,
+        "max": 25.935931407713216,
+        "median": 3.20594
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5395395595882875,
+        "max": 26.821951414241852,
+        "median": 2.56839
+      },
+      "first95": {
+        "n": 14,
+        "min": 1.2650342387437747,
+        "max": 26.029450088663772,
+        "median": 3.21404
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.5395245398673792,
+        "max": 26.893417566741388,
+        "median": 2.5742
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 12,
+      "doubled": 3,
+      "speed": {
+        "n": 14,
+        "min": 0.3907552830803962,
+        "max": 2.840105114076386,
+        "median": 1.20715
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.20672850180789185,
+        "max": 0.3050761129992487,
+        "median": 0.2492
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.43978186579700146,
+        "max": 1.2435605563381236,
+        "median": 0.8253
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.16356711327056858,
+        "max": 4.074789310553671,
+        "median": 0.68956
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.08476878592744766,
+        "max": 4.511832265180713,
+        "median": 0.64013
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.1629735786415825,
+        "max": 4.075702249975221,
+        "median": 0.68876
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.08441267607372566,
+        "max": 4.5137280329259015,
+        "median": 0.63944
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 13,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.24712927603349497,
+        "max": 3.0885915856815127,
+        "median": 1.36069
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.27922283794974967,
+        "max": 0.3964949523154059,
+        "median": 0.35885
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5958020401053095,
+        "max": 1.9381102682178506,
+        "median": 0.95408
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.14684671322332776,
+        "max": 10.046657004406576,
+        "median": 0.65277
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.13873036115805876,
+        "max": 25.443531939293205,
+        "median": 0.58328
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.14659244233218893,
+        "max": 10.071362091093455,
+        "median": 0.65072
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.1386367247392076,
+        "max": 25.510582549710325,
+        "median": 0.58326
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "blood",
+      "higher": 14,
+      "doubled": 3,
+      "speed": {
+        "n": 14,
+        "min": 1.1591673685498023,
+        "max": 3.7644643549724286,
+        "median": 1.31738
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.23291361728578783,
+        "max": 0.2957818307986737,
+        "median": 0.25836
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.418057141418702,
+        "max": 0.9268541790381032,
+        "median": 0.66405
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.14670645349348313,
+        "max": 1.015792814804426,
+        "median": 0.74462
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.13275398601550475,
+        "max": 1.264804421700822,
+        "median": 0.6521
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.14651457354245415,
+        "max": 1.0132761392512908,
+        "median": 0.74455
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.13185536338160317,
+        "max": 1.265581361850371,
+        "median": 0.65088
+      }
+    },
+    {
+      "job": "host",
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "rounds": 14,
+      "control": "node",
+      "higher": 14,
+      "doubled": 2,
+      "speed": {
+        "n": 14,
+        "min": 1.2551293573692333,
+        "max": 3.0511554571591293,
+        "median": 1.40999
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.3252254141329419,
+        "max": 0.3949921761929733,
+        "median": 0.36718
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5663700964260059,
+        "max": 1.0679794939798803,
+        "median": 0.80565
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.16924561973854457,
+        "max": 0.9800133885015561,
+        "median": 0.70393
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.18717829444056144,
+        "max": 1.2279860483141714,
+        "median": 0.61133
+      },
+      "first95": {
+        "n": 14,
+        "min": 0.16902240451917308,
+        "max": 0.9777353621354608,
+        "median": 0.70307
+      },
+      "first99": {
+        "n": 14,
+        "min": 0.18712374946409735,
+        "max": 1.2284958208615138,
+        "median": 0.61062
+      }
+    }
+  ],
+  "matches": [
+    {
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "node",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.11765997627030837,
+        "max": 0.4978683439298919,
+        "median": 0.31349
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.09703072294075893,
+        "max": 0.14167564323231646,
+        "median": 0.12035
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.6935996850412898,
+        "max": 6.264025282690796,
+        "median": 3.43259
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.29929,
+        "after": 0.33387,
+        "early": 0.33387,
+        "late": 0.29684,
+        "range": {
+          "n": 14,
+          "min": 0.30041,
+          "max": 0.32658,
+          "median": 0.31349
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 4.02395,
+        "after": 2.91472,
+        "early": 3.23401,
+        "late": 3.63116,
+        "range": {
+          "n": 14,
+          "min": 3.23401,
+          "max": 3.63116,
+          "median": 3.43258
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.8050837745536226,
+        "max": 12.202401960784314,
+        "median": 2.86316
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.48288252246645774,
+        "max": 14.099295084263106,
+        "median": 2.11121
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "node",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.09812892712113792,
+        "max": 0.49795002763320056,
+        "median": 0.2851
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.26537457014289195,
+        "max": 0.4811373536754508,
+        "median": 0.42164
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.9532618013760663,
+        "max": 11.545800272745765,
+        "median": 4.18136
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.28141,
+        "after": 0.30367,
+        "early": 0.28792,
+        "late": 0.28141,
+        "range": {
+          "n": 14,
+          "min": 0.28227,
+          "max": 0.28792,
+          "median": 0.28509
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 5.12161,
+        "after": 3.39522,
+        "early": 3.71688,
+        "late": 5.12161,
+        "range": {
+          "n": 14,
+          "min": 3.71688,
+          "max": 4.64584,
+          "median": 4.18136
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.9519585596736115,
+        "max": 12.993227990970656,
+        "median": 3.25061
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5212218196904704,
+        "max": 8.57529993931189,
+        "median": 2.36554
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "node",
+      "wins": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.11121264690454073,
+        "max": 1.5434129894419926,
+        "median": 0.42432
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.18181817561741276,
+        "max": 0.24552002472562293,
+        "median": 0.20569
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.384400624294553,
+        "max": 4.775153243077891,
+        "median": 2.66924
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.42249,
+        "after": 0.46867,
+        "early": 0.44255,
+        "late": 0.42249,
+        "range": {
+          "n": 14,
+          "min": 0.42249,
+          "max": 0.42614,
+          "median": 0.42431
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 3.36939,
+        "after": 2.02054,
+        "early": 2.25426,
+        "late": 3.36939,
+        "range": {
+          "n": 14,
+          "min": 2.47797,
+          "max": 2.86051,
+          "median": 2.66924
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5239949874686716,
+        "max": 13.572107843137255,
+        "median": 2.21918
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.47623747700889996,
+        "max": 21.533961999906634,
+        "median": 1.2359
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "node",
+      "wins": 6,
+      "speed": {
+        "n": 14,
+        "min": 0.3155788308170339,
+        "max": 1.1513036180502747,
+        "median": 0.96194
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.31270815554123865,
+        "max": 0.40252534913166205,
+        "median": 0.34342
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.7254676517847546,
+        "max": 1.2747650385497247,
+        "median": 0.98049
+      },
+      "fewerCPU": 8,
+      "split": {
+        "before": 1.03901,
+        "after": 0.95047,
+        "early": 1.1157,
+        "late": 0.89715,
+        "range": {
+          "n": 14,
+          "min": 0.95191,
+          "max": 0.97198,
+          "median": 0.96195
+        },
+        "flags": [
+          "time",
+          "order"
+        ]
+      },
+      "cpuSplit": {
+        "before": 0.99258,
+        "after": 0.93192,
+        "early": 0.8162,
+        "late": 1.06872,
+        "range": {
+          "n": 14,
+          "min": 0.9684,
+          "max": 0.99258,
+          "median": 0.98049
+        },
+        "flags": [
+          "time"
+        ]
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6568556201550388,
+        "max": 5.639117647058824,
+        "median": 0.94659
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3988296558758791,
+        "max": 7.582325755100134,
+        "median": 0.6667
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "node",
+      "wins": 10,
+      "speed": {
+        "n": 14,
+        "min": 0.2529426833485193,
+        "max": 1.3422069191709591,
+        "median": 1.06757
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.3090695834059185,
+        "max": 0.4435594820127073,
+        "median": 0.35831
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.531003001379769,
+        "max": 1.694397725592622,
+        "median": 0.79473
+      },
+      "fewerCPU": 10,
+      "split": {
+        "before": 1.03901,
+        "after": 1.09103,
+        "early": 1.10898,
+        "late": 1.04412,
+        "range": {
+          "n": 14,
+          "min": 1.04412,
+          "max": 1.09103,
+          "median": 1.06757
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.90477,
+        "after": 0.70117,
+        "early": 0.64629,
+        "late": 0.88829,
+        "range": {
+          "n": 14,
+          "min": 0.70117,
+          "max": 0.88829,
+          "median": 0.79473
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5098039215686274,
+        "max": 4.179078136102134,
+        "median": 0.90651
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3478829186312497,
+        "max": 2.6386474933137745,
+        "median": 0.53088
+      }
+    },
+    {
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "blood",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.3168833396331327,
+        "max": 0.4618221766607782,
+        "median": 0.37419
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06895641179586791,
+        "max": 0.09057939209836734,
+        "median": 0.08346
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1296972836447257,
+        "max": 4.117450925943956,
+        "median": 2.88888
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.38391,
+        "after": 0.35432,
+        "early": 0.38242,
+        "late": 0.36597,
+        "range": {
+          "n": 14,
+          "min": 0.36597,
+          "max": 0.38242,
+          "median": 0.37419
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 3.02044,
+        "after": 2.43328,
+        "early": 2.75733,
+        "late": 3.02044,
+        "range": {
+          "n": 14,
+          "min": 2.75733,
+          "max": 3.02044,
+          "median": 2.88889
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.6600823723228997,
+        "max": 3.2794601142066098,
+        "median": 2.40045
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.3349773130795028,
+        "max": 2.5852723358608483,
+        "median": 1.97818
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "blood",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.2032621353393315,
+        "max": 0.50101621882353,
+        "median": 0.32959
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.18859261875331096,
+        "max": 0.33212065234288096,
+        "median": 0.28937
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.3255972980493045,
+        "max": 6.588868156246345,
+        "median": 3.43754
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.31958,
+        "after": 0.39766,
+        "early": 0.32979,
+        "late": 0.3294,
+        "range": {
+          "n": 14,
+          "min": 0.3294,
+          "max": 0.32979,
+          "median": 0.3296
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 4.10396,
+        "after": 2.60106,
+        "early": 3.16902,
+        "late": 3.70606,
+        "range": {
+          "n": 14,
+          "min": 3.16902,
+          "max": 3.70606,
+          "median": 3.43754
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.5054989758558917,
+        "max": 8.776380255941499,
+        "median": 2.74257
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.138582501464358,
+        "max": 7.171597633136094,
+        "median": 2.04512
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "blood",
+      "wins": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.13777431512956134,
+        "max": 1.5529167529697516,
+        "median": 0.4867
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.13402790040614515,
+        "max": 0.1528109450320223,
+        "median": 0.14191
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.057677357643386,
+        "max": 4.406897810684736,
+        "median": 1.9916
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.47073,
+        "after": 0.53682,
+        "early": 0.53121,
+        "late": 0.47073,
+        "range": {
+          "n": 14,
+          "min": 0.48015,
+          "max": 0.49326,
+          "median": 0.4867
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 2.72505,
+        "after": 1.6868,
+        "early": 1.92199,
+        "late": 2.0612,
+        "range": {
+          "n": 14,
+          "min": 1.92199,
+          "max": 2.0612,
+          "median": 1.9916
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.48957733286500404,
+        "max": 17.067624744674642,
+        "median": 1.78975
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5594857910123889,
+        "max": 15.869352442541294,
+        "median": 1.13696
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "blood",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.6301020417170425,
+        "max": 1.7574856074162737,
+        "median": 1.18925
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.21641151761417843,
+        "max": 0.27774056784327605,
+        "median": 0.24233
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.565316608957626,
+        "max": 1.2482171430283178,
+        "median": 0.7098
+      },
+      "fewerCPU": 12,
+      "split": {
+        "before": 1.18229,
+        "after": 1.1962,
+        "early": 1.24654,
+        "late": 1.05898,
+        "range": {
+          "n": 14,
+          "min": 1.18229,
+          "max": 1.1962,
+          "median": 1.18925
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.72747,
+        "after": 0.6308,
+        "early": 0.67025,
+        "late": 0.72747,
+        "range": {
+          "n": 14,
+          "min": 0.69213,
+          "max": 0.72747,
+          "median": 0.7098
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.29894563426688636,
+        "max": 2.6079661511526115,
+        "median": 0.75298
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.4075821583365337,
+        "max": 3.017244894986746,
+        "median": 0.53077
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "blood",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.1859323732483254,
+        "max": 4.73562288697815,
+        "median": 1.26655
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.22311498499028784,
+        "max": 0.2785148335282288,
+        "median": 0.25031
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.2636008532334364,
+        "max": 1.9789818690259962,
+        "median": 0.57265
+      },
+      "fewerCPU": 13,
+      "split": {
+        "before": 1.36394,
+        "after": 1.26287,
+        "early": 1.27024,
+        "late": 1.26287,
+        "range": {
+          "n": 14,
+          "min": 1.26287,
+          "max": 1.27024,
+          "median": 1.26655
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.56206,
+        "after": 0.58324,
+        "early": 0.5508,
+        "late": 0.58324,
+        "range": {
+          "n": 14,
+          "min": 0.56206,
+          "max": 0.58324,
+          "median": 0.57265
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.07422368449224576,
+        "max": 13.30091917128684,
+        "median": 0.70245
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.04619003492764987,
+        "max": 10.374959946401002,
+        "median": 0.45756
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "quickjs",
+      "wins": 4,
+      "speed": {
+        "n": 14,
+        "min": 0.5307860050622697,
+        "max": 1.2921663053001755,
+        "median": 0.89934
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.7349540650636355,
+        "max": 3.6825905732484077,
+        "median": 3.49316
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.0252563615620338,
+        "max": 1.8431918377867902,
+        "median": 1.14268
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.94024,
+        "after": 0.87896,
+        "early": 0.87896,
+        "late": 0.94024,
+        "range": {
+          "n": 14,
+          "min": 0.89862,
+          "max": 0.90006,
+          "median": 0.89934
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.07791,
+        "after": 1.15455,
+        "early": 1.14931,
+        "late": 1.12166,
+        "range": {
+          "n": 14,
+          "min": 1.13606,
+          "max": 1.14931,
+          "median": 1.14269
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.7066484979869929,
+        "max": 2.9774982633720355,
+        "median": 1.17597
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5128162279385794,
+        "max": 3.6399011380618465,
+        "median": 1.11138
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "quickjs",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.37646174962942586,
+        "max": 3.674780798712015,
+        "median": 1.38063
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.5419290566037738,
+        "max": 1.9436611754525275,
+        "median": 1.70841
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.4506725033225229,
+        "max": 1.3337736640754043,
+        "median": 0.69845
+      },
+      "fewerCPU": 13,
+      "split": {
+        "before": 1.43559,
+        "after": 1.35511,
+        "early": 1.37756,
+        "late": 1.41165,
+        "range": {
+          "n": 14,
+          "min": 1.37756,
+          "max": 1.3837,
+          "median": 1.38063
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.68242,
+        "after": 0.71087,
+        "early": 0.69984,
+        "late": 0.69012,
+        "range": {
+          "n": 14,
+          "min": 0.69705,
+          "max": 0.69984,
+          "median": 0.69844
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.225137194177764,
+        "max": 6.660868327402135,
+        "median": 0.71492
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.21641270950516336,
+        "max": 8.358198192669418,
+        "median": 0.57564
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "quickjs",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 1.7217237976962723,
+        "max": 4.35902636697159,
+        "median": 3.26004
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.4276729559748427,
+        "max": 3.231752837181936,
+        "median": 3.05585
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.203505730104929,
+        "max": 0.3777802944243748,
+        "median": 0.2588
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 3.45861,
+        "after": 3.17574,
+        "early": 3.37833,
+        "late": 3.02231,
+        "range": {
+          "n": 14,
+          "min": 3.17574,
+          "max": 3.34433,
+          "median": 3.26003
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.26124,
+        "after": 0.25657,
+        "early": 0.24962,
+        "late": 0.26124,
+        "range": {
+          "n": 14,
+          "min": 0.25657,
+          "max": 0.26103,
+          "median": 0.2588
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.18007879563746068,
+        "max": 1.0177935943060497,
+        "median": 0.3199
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.22404511663675977,
+        "max": 1.5891468110894613,
+        "median": 0.27241
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "quickjs",
+      "wins": 13,
+      "speed": {
+        "n": 14,
+        "min": 0.5080513481775774,
+        "max": 11.407506288182608,
+        "median": 3.42572
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.8004003047862613,
+        "max": 3.2355944745323537,
+        "median": 3.07291
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.11963386464530185,
+        "max": 0.5989505570539816,
+        "median": 0.21316
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 3.36281,
+        "after": 3.48863,
+        "early": 3.3216,
+        "late": 3.67544,
+        "range": {
+          "n": 14,
+          "min": 3.36281,
+          "max": 3.48863,
+          "median": 3.42572
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.21341,
+        "after": 0.20809,
+        "early": 0.21509,
+        "late": 0.20809,
+        "range": {
+          "n": 14,
+          "min": 0.21291,
+          "max": 0.21341,
+          "median": 0.21316
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.04177898115526917,
+        "max": 5.190861209964413,
+        "median": 0.28518
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.02467378096225097,
+        "max": 5.464367357584498,
+        "median": 0.25111
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 1,
+      "control": "v8",
+      "wins": 9,
+      "speed": {
+        "n": 14,
+        "min": 0.2950829563123703,
+        "max": 4.253158919741176,
+        "median": 1.06694
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.988074849681788,
+        "max": 1.2724077328646748,
+        "median": 1.00145
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.4662888884858413,
+        "max": 1.5854467951183233,
+        "median": 0.81839
+      },
+      "fewerCPU": 13,
+      "split": {
+        "before": 1.17113,
+        "after": 0.9932,
+        "early": 0.9932,
+        "late": 1.17113,
+        "range": {
+          "n": 14,
+          "min": 1.05164,
+          "max": 1.08223,
+          "median": 1.06693
+        },
+        "flags": [
+          "time",
+          "order"
+        ]
+      },
+      "cpuSplit": {
+        "before": 0.79721,
+        "after": 0.88828,
+        "early": 0.88828,
+        "late": 0.79721,
+        "range": {
+          "n": 14,
+          "min": 0.81501,
+          "max": 0.82177,
+          "median": 0.81839
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.09040490968201811,
+        "max": 5.100111888111889,
+        "median": 1.0127
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.04588076664963275,
+        "max": 3.438554147076145,
+        "median": 0.96181
+      }
+    },
+    {
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "node",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.07198306888243544,
+        "max": 0.3505749171487462,
+        "median": 0.19543
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.09093167701863354,
+        "max": 0.13266911379129523,
+        "median": 0.11913
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.7631788932942754,
+        "max": 7.376851634158133,
+        "median": 3.9538
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.20256,
+        "after": 0.18829,
+        "early": 0.18829,
+        "late": 0.20256,
+        "range": {
+          "n": 14,
+          "min": 0.18829,
+          "max": 0.20256,
+          "median": 0.19543
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 3.79108,
+        "after": 4.11652,
+        "early": 4.56702,
+        "late": 3.58215,
+        "range": {
+          "n": 14,
+          "min": 3.79108,
+          "max": 4.11652,
+          "median": 3.9538
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.2655879036440367,
+        "max": 25.935931407713216,
+        "median": 3.20594
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5395395595882875,
+        "max": 26.821951414241852,
+        "median": 2.56839
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "node",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.22443795567024313,
+        "max": 2.922587436298191,
+        "median": 1.24459
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.23718015968811434,
+        "max": 0.4636974794593236,
+        "median": 0.41865
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.873168235366993,
+        "max": 8.622657941456543,
+        "median": 4.71342
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 1.19533,
+        "after": 1.29385,
+        "early": 1.29385,
+        "late": 1.19533,
+        "range": {
+          "n": 14,
+          "min": 1.19533,
+          "max": 1.29385,
+          "median": 1.24459
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 4.5807,
+        "after": 5.43354,
+        "early": 5.34591,
+        "late": 4.34993,
+        "range": {
+          "n": 14,
+          "min": 4.5807,
+          "max": 4.84614,
+          "median": 4.71342
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.25589924360310273,
+        "max": 16.10465984452545,
+        "median": 0.91949
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.16942793512510507,
+        "max": 20.340887811463453,
+        "median": 0.82972
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "node",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.05789946924737863,
+        "max": 0.6182340426162974,
+        "median": 0.28851
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.17305445850117565,
+        "max": 0.22269072720239388,
+        "median": 0.20529
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1077102259771245,
+        "max": 6.106150446550403,
+        "median": 2.85017
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.30246,
+        "after": 0.2748,
+        "early": 0.27953,
+        "late": 0.30246,
+        "range": {
+          "n": 14,
+          "min": 0.27953,
+          "max": 0.29748,
+          "median": 0.28851
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 2.65827,
+        "after": 3.24604,
+        "early": 3.24604,
+        "late": 2.73678,
+        "range": {
+          "n": 14,
+          "min": 2.78942,
+          "max": 2.91093,
+          "median": 2.85018
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6877098654800898,
+        "max": 29.55022667271778,
+        "median": 2.53158
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.5686305978360647,
+        "max": 36.03821755445394,
+        "median": 1.96815
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "node",
+      "wins": 13,
+      "speed": {
+        "n": 14,
+        "min": 0.24712927603349497,
+        "max": 3.0885915856815127,
+        "median": 1.36069
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.27922283794974967,
+        "max": 0.3964949523154059,
+        "median": 0.35885
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5958020401053095,
+        "max": 1.9381102682178506,
+        "median": 0.95408
+      },
+      "fewerCPU": 8,
+      "split": {
+        "before": 1.51005,
+        "after": 1.23901,
+        "early": 1.3718,
+        "late": 1.29034,
+        "range": {
+          "n": 14,
+          "min": 1.34959,
+          "max": 1.3718,
+          "median": 1.36069
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.93136,
+        "after": 0.97249,
+        "early": 1.05067,
+        "late": 0.93568,
+        "range": {
+          "n": 14,
+          "min": 0.93568,
+          "max": 0.97249,
+          "median": 0.95408
+        },
+        "flags": [
+          "time"
+        ]
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.14684671322332776,
+        "max": 10.046657004406576,
+        "median": 0.65277
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.13873036115805876,
+        "max": 25.443531939293205,
+        "median": 0.58328
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "node",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 1.2551293573692333,
+        "max": 3.0511554571591293,
+        "median": 1.40999
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.3252254141329419,
+        "max": 0.3949921761929733,
+        "median": 0.36718
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5663700964260059,
+        "max": 1.0679794939798803,
+        "median": 0.80565
+      },
+      "fewerCPU": 12,
+      "split": {
+        "before": 1.39982,
+        "after": 1.42017,
+        "early": 1.3988,
+        "late": 1.72928,
+        "range": {
+          "n": 14,
+          "min": 1.39982,
+          "max": 1.42017,
+          "median": 1.40999
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.79929,
+        "after": 0.812,
+        "early": 0.87909,
+        "late": 0.73866,
+        "range": {
+          "n": 14,
+          "min": 0.79929,
+          "max": 0.812,
+          "median": 0.80564
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.16924561973854457,
+        "max": 0.9800133885015561,
+        "median": 0.70393
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.18717829444056144,
+        "max": 1.2279860483141714,
+        "median": 0.61133
+      }
+    },
+    {
+      "arm": "quickjs",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "blood",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.11381801828424162,
+        "max": 0.3999837912619784,
+        "median": 0.19401
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06335468236108707,
+        "max": 0.0902684837315213,
+        "median": 0.0842
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.0557857497447243,
+        "max": 4.7332506682567885,
+        "median": 3.27527
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.17987,
+        "after": 0.20815,
+        "early": 0.17612,
+        "late": 0.21512,
+        "range": {
+          "n": 14,
+          "min": 0.17987,
+          "max": 0.20815,
+          "median": 0.19401
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 3.39495,
+        "after": 3.15558,
+        "early": 3.74499,
+        "late": 2.94081,
+        "range": {
+          "n": 14,
+          "min": 3.15558,
+          "max": 3.39495,
+          "median": 3.27527
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 1.2746248224456465,
+        "max": 10.519265862569917,
+        "median": 3.36494
+      },
+      "p99": {
+        "n": 14,
+        "min": 1.0635599577832127,
+        "max": 4.7562636388149,
+        "median": 2.44558
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "blood",
+      "wins": 11,
+      "speed": {
+        "n": 14,
+        "min": 0.3548762749178479,
+        "max": 3.605839290299065,
+        "median": 1.13607
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.1756013205470838,
+        "max": 0.33908690547361764,
+        "median": 0.29746
+      },
+      "cpu": {
+        "n": 14,
+        "min": 2.1207837540721344,
+        "max": 5.784506266400684,
+        "median": 3.90847
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 1.0614,
+        "after": 1.14724,
+        "early": 1.14724,
+        "late": 1.0614,
+        "range": {
+          "n": 14,
+          "min": 1.12489,
+          "max": 1.14724,
+          "median": 1.13606
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 3.71488,
+        "after": 4.31565,
+        "early": 4.31565,
+        "late": 3.57112,
+        "range": {
+          "n": 14,
+          "min": 3.71488,
+          "max": 4.10206,
+          "median": 3.90847
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.22182004201155783,
+        "max": 6.531833997696172,
+        "median": 0.89666
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2636312424874043,
+        "max": 3.6069942706520055,
+        "median": 0.73455
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "blood",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.0915493455858208,
+        "max": 0.7350367011716483,
+        "median": 0.26378
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.12812450872504325,
+        "max": 0.1632111069116991,
+        "median": 0.14387
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.5557730140967656,
+        "max": 3.9635289467046704,
+        "median": 2.51387
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 0.26857,
+        "after": 0.26223,
+        "early": 0.26223,
+        "late": 0.26857,
+        "range": {
+          "n": 14,
+          "min": 0.26223,
+          "max": 0.26533,
+          "median": 0.26378
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 2.24321,
+        "after": 2.66178,
+        "early": 2.63798,
+        "late": 2.38976,
+        "range": {
+          "n": 14,
+          "min": 2.38976,
+          "max": 2.63798,
+          "median": 2.51387
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.9722232986013114,
+        "max": 17.087804359227324,
+        "median": 2.62351
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.6721795123562453,
+        "max": 20.872224592589312,
+        "median": 1.93604
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "blood",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.3907552830803962,
+        "max": 2.840105114076386,
+        "median": 1.20715
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.20672850180789185,
+        "max": 0.3050761129992487,
+        "median": 0.2492
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.43978186579700146,
+        "max": 1.2435605563381236,
+        "median": 0.8253
+      },
+      "fewerCPU": 10,
+      "split": {
+        "before": 1.50798,
+        "after": 1.15647,
+        "early": 1.21636,
+        "late": 1.14576,
+        "range": {
+          "n": 14,
+          "min": 1.19793,
+          "max": 1.21636,
+          "median": 1.20715
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.71395,
+        "after": 0.83791,
+        "early": 0.93632,
+        "late": 0.81268,
+        "range": {
+          "n": 14,
+          "min": 0.81268,
+          "max": 0.83791,
+          "median": 0.8253
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.16356711327056858,
+        "max": 4.074789310553671,
+        "median": 0.68956
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.08476878592744766,
+        "max": 4.511832265180713,
+        "median": 0.64013
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "blood",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 1.1591673685498023,
+        "max": 3.7644643549724286,
+        "median": 1.31738
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.23291361728578783,
+        "max": 0.2957818307986737,
+        "median": 0.25836
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.418057141418702,
+        "max": 0.9268541790381032,
+        "median": 0.66405
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.31129,
+        "after": 1.32347,
+        "early": 1.31129,
+        "late": 1.32347,
+        "range": {
+          "n": 14,
+          "min": 1.31129,
+          "max": 1.32347,
+          "median": 1.31738
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.63266,
+        "after": 0.66662,
+        "early": 0.71938,
+        "late": 0.66148,
+        "range": {
+          "n": 14,
+          "min": 0.66148,
+          "max": 0.66662,
+          "median": 0.66405
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.14670645349348313,
+        "max": 1.015792814804426,
+        "median": 0.74462
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.13275398601550475,
+        "max": 1.264804421700822,
+        "median": 0.6521
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 3.1179270230448335,
+        "max": 9.014963528702939,
+        "median": 6.03169
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.148076923076923,
+        "max": 4.3569553805774275,
+        "median": 3.47408
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.0316171100687321,
+        "max": 1.233061401571936,
+        "median": 1.16141
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 5.90101,
+        "after": 6.04044,
+        "early": 6.09534,
+        "late": 5.77207,
+        "range": {
+          "n": 14,
+          "min": 6.02294,
+          "max": 6.04044,
+          "median": 6.03169
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.17724,
+        "after": 1.14946,
+        "early": 1.14946,
+        "late": 1.16888,
+        "range": {
+          "n": 14,
+          "min": 1.15394,
+          "max": 1.16888,
+          "median": 1.16141
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.17402771239457548,
+        "max": 0.6209401001012829,
+        "median": 0.29264
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2086359059481917,
+        "max": 0.7707624479568047,
+        "median": 0.36535
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 11,
+      "speed": {
+        "n": 14,
+        "min": 0.45149534070670055,
+        "max": 1.9796663293265138,
+        "median": 1.50039
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.5673076923076923,
+        "max": 2.1407108196721314,
+        "median": 1.70143
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.6365828171115241,
+        "max": 0.9904449590550041,
+        "median": 0.70842
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.57995,
+        "after": 1.49427,
+        "early": 1.50652,
+        "late": 1.49317,
+        "range": {
+          "n": 14,
+          "min": 1.49427,
+          "max": 1.50652,
+          "median": 1.5004
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.75678,
+        "after": 0.70609,
+        "early": 0.70262,
+        "late": 0.81262,
+        "range": {
+          "n": 14,
+          "min": 0.70609,
+          "max": 0.71076,
+          "median": 0.70842
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3956310696870528,
+        "max": 5.838611528822055,
+        "median": 0.72864
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.4244048379676167,
+        "max": 9.021299551664017,
+        "median": 0.74599
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 3.4102012568638025,
+        "max": 10.522205791351967,
+        "median": 6.95114
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.5288461538461537,
+        "max": 3.9199479265091863,
+        "median": 3.01286
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.19716961841660124,
+        "max": 0.29061789002783134,
+        "median": 0.24056
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 7.24479,
+        "after": 6.58773,
+        "early": 7.16771,
+        "late": 6.71433,
+        "range": {
+          "n": 14,
+          "min": 6.80173,
+          "max": 7.10055,
+          "median": 6.95114
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.22507,
+        "after": 0.24939,
+        "early": 0.22625,
+        "late": 0.24681,
+        "range": {
+          "n": 14,
+          "min": 0.23902,
+          "max": 0.2421,
+          "median": 0.24056
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.05808993443548295,
+        "max": 0.5302944862155388,
+        "median": 0.19097
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.05202441365070594,
+        "max": 1.6401720537236795,
+        "median": 0.23801
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 14,
+      "speed": {
+        "n": 14,
+        "min": 5.537385055331902,
+        "max": 18.19484517772548,
+        "median": 7.44121
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.8263812760019316,
+        "max": 4.058743606557377,
+        "median": 3.01935
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.1439635292827341,
+        "max": 0.22668013709571636,
+        "median": 0.1945
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 7.4722,
+        "after": 7.34398,
+        "early": 7.4722,
+        "late": 7.20221,
+        "range": {
+          "n": 14,
+          "min": 7.41021,
+          "max": 7.4722,
+          "median": 7.44121
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.19891,
+        "after": 0.1916,
+        "early": 0.1916,
+        "late": 0.19757,
+        "range": {
+          "n": 14,
+          "min": 0.19417,
+          "max": 0.19484,
+          "median": 0.19451
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.03134708118830808,
+        "max": 0.31151810534512886,
+        "median": 0.20932
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.029450691769982967,
+        "max": 0.45873535817543615,
+        "median": 0.24888
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "ssr",
+      "clients": 32,
+      "control": "v8",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.5598931565788441,
+        "max": 5.2997395320979575,
+        "median": 1.08664
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.9695345462835437,
+        "max": 1.2053231939163498,
+        "median": 1.00373
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5479551982483676,
+        "max": 1.0019442103807483,
+        "median": 0.82341
+      },
+      "fewerCPU": 13,
+      "split": {
+        "before": 1.13387,
+        "after": 1.0378,
+        "early": 1.0378,
+        "late": 1.10062,
+        "range": {
+          "n": 14,
+          "min": 1.07266,
+          "max": 1.10062,
+          "median": 1.08664
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.78944,
+        "after": 0.83669,
+        "early": 0.83669,
+        "late": 0.81608,
+        "range": {
+          "n": 14,
+          "min": 0.81608,
+          "max": 0.83073,
+          "median": 0.8234
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.08092400757539328,
+        "max": 3.060968971912272,
+        "median": 1.05666
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.03104620166944632,
+        "max": 4.430376126271475,
+        "median": 0.97271
+      }
+    },
+    {
+      "arm": "quickjs",
+      "workload": "json",
+      "clients": 32,
+      "control": "node",
+      "wins": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.4565377205880372,
+        "max": 1.0868809973901619,
+        "median": 0.80498
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.08444783433994824,
+        "max": 0.12651103296703298,
+        "median": 0.11964
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.8394270697142694,
+        "max": 1.3709550306114204,
+        "median": 1.02347
+      },
+      "fewerCPU": 7,
+      "split": {
+        "before": 0.91426,
+        "after": 0.80175,
+        "early": 0.80175,
+        "late": 0.96155,
+        "range": {
+          "n": 14,
+          "min": 0.80175,
+          "max": 0.80822,
+          "median": 0.80499
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.9518,
+        "after": 1.09105,
+        "early": 1.07894,
+        "late": 0.9518,
+        "range": {
+          "n": 14,
+          "min": 0.96801,
+          "max": 1.07894,
+          "median": 1.02347
+        },
+        "flags": [
+          "time",
+          "order",
+          "one pair"
+        ]
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5842552533409777,
+        "max": 3.032861431435756,
+        "median": 0.86716
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3535768905375505,
+        "max": 8.35259835423049,
+        "median": 0.7349
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "control": "node",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.395531034173239,
+        "max": 2.8703772093211755,
+        "median": 1.22214
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2277825711820535,
+        "max": 0.41487973785552473,
+        "median": 0.39503
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.2311539819961568,
+        "max": 1.934696838151235,
+        "median": 1.427
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 1.34219,
+        "after": 1.16787,
+        "early": 1.195,
+        "late": 1.34219,
+        "range": {
+          "n": 14,
+          "min": 1.195,
+          "max": 1.24927,
+          "median": 1.22214
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.38468,
+        "after": 1.62845,
+        "early": 1.54241,
+        "late": 1.35447,
+        "range": {
+          "n": 14,
+          "min": 1.39671,
+          "max": 1.45729,
+          "median": 1.427
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.2616630463431703,
+        "max": 4.597858717445969,
+        "median": 0.79759
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2136827398871933,
+        "max": 13.154595377338149,
+        "median": 0.63682
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "control": "node",
+      "wins": 3,
+      "speed": {
+        "n": 14,
+        "min": 0.15007995930137713,
+        "max": 1.5215263092247997,
+        "median": 0.74875
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.17018981880931838,
+        "max": 0.23052352815337745,
+        "median": 0.20468
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.8910612628667782,
+        "max": 1.6344161856329507,
+        "median": 1.17699
+      },
+      "fewerCPU": 4,
+      "split": {
+        "before": 0.84102,
+        "after": 0.6933,
+        "early": 0.74852,
+        "late": 0.89473,
+        "range": {
+          "n": 14,
+          "min": 0.74852,
+          "max": 0.74899,
+          "median": 0.74876
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.93768,
+        "after": 1.24502,
+        "early": 1.0972,
+        "late": 1.18605,
+        "range": {
+          "n": 14,
+          "min": 1.16794,
+          "max": 1.18605,
+          "median": 1.177
+        },
+        "flags": [
+          "order"
+        ]
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3222674375801667,
+        "max": 17.692028624284116,
+        "median": 1.02343
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.1782346274957611,
+        "max": 22.2528373051187,
+        "median": 0.85476
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "control": "node",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.32382542257413394,
+        "max": 4.202119686495483,
+        "median": 1.24001
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.28968938740293354,
+        "max": 0.36652915529884156,
+        "median": 0.33814
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5804392435428501,
+        "max": 1.0493764582840268,
+        "median": 0.8335
+      },
+      "fewerCPU": 11,
+      "split": {
+        "before": 1.24054,
+        "after": 1.05757,
+        "early": 1.23947,
+        "late": 1.2947,
+        "range": {
+          "n": 14,
+          "min": 1.23947,
+          "max": 1.24054,
+          "median": 1.24001
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.80393,
+        "after": 0.93634,
+        "early": 0.86308,
+        "late": 0.78552,
+        "range": {
+          "n": 14,
+          "min": 0.80393,
+          "max": 0.86308,
+          "median": 0.8335
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.10322408717571706,
+        "max": 6.575426761047046,
+        "median": 0.7961
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.056339045246695696,
+        "max": 15.609991252352588,
+        "median": 0.60376
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "control": "node",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.643915399244523,
+        "max": 2.2039611592369983,
+        "median": 1.24432
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2929249352890423,
+        "max": 0.3742703712351156,
+        "median": 0.34921
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5282435805848783,
+        "max": 0.8325619988013035,
+        "median": 0.64455
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.22889,
+        "after": 1.41581,
+        "early": 1.22889,
+        "late": 1.41581,
+        "range": {
+          "n": 14,
+          "min": 1.22889,
+          "max": 1.25975,
+          "median": 1.24432
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.65215,
+        "after": 0.58069,
+        "early": 0.65215,
+        "late": 0.58069,
+        "range": {
+          "n": 14,
+          "min": 0.63696,
+          "max": 0.65215,
+          "median": 0.64455
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3109629454588419,
+        "max": 1.678017629952059,
+        "median": 0.8
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.2309001176511298,
+        "max": 4.472333398412079,
+        "median": 0.60778
+      }
+    },
+    {
+      "arm": "quickjs",
+      "workload": "json",
+      "clients": 32,
+      "control": "blood",
+      "wins": 0,
+      "speed": {
+        "n": 14,
+        "min": 0.39687630749900465,
+        "max": 0.8939610503325933,
+        "median": 0.77731
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.06702622153740798,
+        "max": 0.08602428839911157,
+        "median": 0.08306
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.6995732877419106,
+        "max": 0.9892263487744967,
+        "median": 0.85418
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 0.79304,
+        "after": 0.72694,
+        "early": 0.74899,
+        "late": 0.78636,
+        "range": {
+          "n": 14,
+          "min": 0.76827,
+          "max": 0.78636,
+          "median": 0.77731
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.83097,
+        "after": 0.91538,
+        "early": 0.87976,
+        "late": 0.85153,
+        "range": {
+          "n": 14,
+          "min": 0.85153,
+          "max": 0.85683,
+          "median": 0.85418
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.7101913231892231,
+        "max": 3.742965569742954,
+        "median": 0.9509
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3906431351129924,
+        "max": 2.6791602920241986,
+        "median": 0.84969
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "control": "blood",
+      "wins": 11,
+      "speed": {
+        "n": 14,
+        "min": 0.4211322011114639,
+        "max": 1.761360851660914,
+        "median": 1.12513
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.1807909604519774,
+        "max": 0.2918928086838535,
+        "median": 0.27463
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.9334706403616054,
+        "max": 1.5171194058940636,
+        "median": 1.18487
+      },
+      "fewerCPU": 1,
+      "split": {
+        "before": 1.16642,
+        "after": 1.08394,
+        "early": 1.15261,
+        "late": 1.09765,
+        "range": {
+          "n": 14,
+          "min": 1.09765,
+          "max": 1.15261,
+          "median": 1.12513
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.16142,
+        "after": 1.25767,
+        "early": 1.25767,
+        "late": 1.16956,
+        "range": {
+          "n": 14,
+          "min": 1.16956,
+          "max": 1.20018,
+          "median": 1.18487
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.5603570269090546,
+        "max": 3.85403459623139,
+        "median": 0.84682
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.36938664914316927,
+        "max": 10.358452164106993,
+        "median": 0.67416
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "control": "blood",
+      "wins": 1,
+      "speed": {
+        "n": 14,
+        "min": 0.20243292994001827,
+        "max": 1.1031378722335006,
+        "median": 0.74243
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.13399153737658676,
+        "max": 0.15751366560090277,
+        "median": 0.14333
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.7464418426883714,
+        "max": 1.3464818876413756,
+        "median": 0.90083
+      },
+      "fewerCPU": 8,
+      "split": {
+        "before": 0.80046,
+        "after": 0.65169,
+        "early": 0.72197,
+        "late": 0.74722,
+        "range": {
+          "n": 14,
+          "min": 0.73765,
+          "max": 0.74722,
+          "median": 0.74243
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.80154,
+        "after": 1.01517,
+        "early": 0.89465,
+        "late": 0.90702,
+        "range": {
+          "n": 14,
+          "min": 0.89465,
+          "max": 0.90702,
+          "median": 0.90084
+        },
+        "flags": [
+          "order"
+        ]
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.6437042111383986,
+        "max": 12.32589045858222,
+        "median": 1.11207
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.3238153270292435,
+        "max": 11.923873937768379,
+        "median": 0.80775
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "control": "blood",
+      "wins": 11,
+      "speed": {
+        "n": 14,
+        "min": 0.5625056335516243,
+        "max": 2.578563223590104,
+        "median": 1.1929
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.21134460960191354,
+        "max": 0.2664421201914554,
+        "median": 0.24151
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.5096873685361358,
+        "max": 0.8743112583781529,
+        "median": 0.66934
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.28666,
+        "after": 1.04554,
+        "early": 1.1955,
+        "late": 1.1903,
+        "range": {
+          "n": 14,
+          "min": 1.1903,
+          "max": 1.1955,
+          "median": 1.1929
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.64265,
+        "after": 0.70375,
+        "early": 0.70375,
+        "late": 0.66017,
+        "range": {
+          "n": 14,
+          "min": 0.66017,
+          "max": 0.6785,
+          "median": 0.66934
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.20618210795621356,
+        "max": 2.709628899251134,
+        "median": 0.80003
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.14510702712386395,
+        "max": 3.2806934970147905,
+        "median": 0.59964
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "control": "blood",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.5265970831670033,
+        "max": 2.0401357058439973,
+        "median": 1.2493
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.2251410533673909,
+        "max": 0.2629853146605212,
+        "median": 0.24689
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.420509528938759,
+        "max": 0.6524871884254237,
+        "median": 0.50163
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.27458,
+        "after": 1.2407,
+        "early": 1.21506,
+        "late": 1.2579,
+        "range": {
+          "n": 14,
+          "min": 1.2407,
+          "max": 1.2579,
+          "median": 1.2493
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.50918,
+        "after": 0.49408,
+        "early": 0.53354,
+        "late": 0.48088,
+        "range": {
+          "n": 14,
+          "min": 0.49408,
+          "max": 0.50918,
+          "median": 0.50163
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3580749048796131,
+        "max": 2.3433256428895,
+        "median": 0.75076
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.09911296915073801,
+        "max": 7.089388644598898,
+        "median": 0.62907
+      }
+    },
+    {
+      "arm": "pool8",
+      "workload": "json",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.5664640237707818,
+        "max": 4.4380599657371365,
+        "median": 1.50465
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.128102918577027,
+        "max": 3.501524801131296,
+        "median": 3.30145
+      },
+      "cpu": {
+        "n": 14,
+        "min": 1.0197633805998592,
+        "max": 1.6001694555639894,
+        "median": 1.43622
+      },
+      "fewerCPU": 0,
+      "split": {
+        "before": 1.39586,
+        "after": 1.53888,
+        "early": 1.54521,
+        "late": 1.36793,
+        "range": {
+          "n": 14,
+          "min": 1.47041,
+          "max": 1.53888,
+          "median": 1.50465
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.39766,
+        "after": 1.44287,
+        "early": 1.44287,
+        "late": 1.40945,
+        "range": {
+          "n": 14,
+          "min": 1.42956,
+          "max": 1.44287,
+          "median": 1.43622
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.1569005733219977,
+        "max": 2.8288666964022466,
+        "median": 0.92229
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.23390067251593352,
+        "max": 10.512701056630908,
+        "median": 0.99456
+      }
+    },
+    {
+      "arm": "apple",
+      "workload": "json",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 2,
+      "speed": {
+        "n": 14,
+        "min": 0.257429676773861,
+        "max": 1.8827469015806324,
+        "median": 0.93156
+      },
+      "rss": {
+        "n": 14,
+        "min": 1.5729885766074037,
+        "max": 2.015324846865963,
+        "median": 1.75924
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.9313441506088134,
+        "max": 1.5655157457493754,
+        "median": 1.07291
+      },
+      "fewerCPU": 1,
+      "split": {
+        "before": 0.97992,
+        "after": 0.91989,
+        "early": 0.92672,
+        "late": 0.93875,
+        "range": {
+          "n": 14,
+          "min": 0.92672,
+          "max": 0.93641,
+          "median": 0.93156
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 1.06339,
+        "after": 1.08062,
+        "early": 1.07465,
+        "late": 1.07117,
+        "range": {
+          "n": 14,
+          "min": 1.07117,
+          "max": 1.07465,
+          "median": 1.07291
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.3452375035423888,
+        "max": 15.107046017973351,
+        "median": 1.17094
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.25959566840131876,
+        "max": 21.274476871929966,
+        "median": 1.30833
+      }
+    },
+    {
+      "arm": "v8",
+      "workload": "json",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 12,
+      "speed": {
+        "n": 14,
+        "min": 0.7093070473060473,
+        "max": 6.497145772796153,
+        "median": 1.52035
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.4568016026052506,
+        "max": 3.853846153846154,
+        "median": 2.99534
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.6082626630204533,
+        "max": 0.9837589606596763,
+        "median": 0.81239
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.58994,
+        "after": 1.39594,
+        "early": 1.53492,
+        "late": 1.39594,
+        "range": {
+          "n": 14,
+          "min": 1.50579,
+          "max": 1.53492,
+          "median": 1.52035
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.79187,
+        "after": 0.8491,
+        "early": 0.8167,
+        "late": 0.79187,
+        "range": {
+          "n": 14,
+          "min": 0.80808,
+          "max": 0.8167,
+          "median": 0.81239
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.06410263117738103,
+        "max": 3.0692335502530734,
+        "median": 0.92464
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.05416138316018059,
+        "max": 5.853386096699605,
+        "median": 0.9453
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "control": "quickjs",
+      "wins": 13,
+      "speed": {
+        "n": 14,
+        "min": 0.6696623763233934,
+        "max": 3.407674696930355,
+        "median": 1.55443
+      },
+      "rss": {
+        "n": 14,
+        "min": 2.6427786691757067,
+        "max": 3.8038465641025643,
+        "median": 3.02198
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.4630555350195828,
+        "max": 0.7586280786658476,
+        "median": 0.60101
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 1.5984,
+        "after": 1.53299,
+        "early": 1.57588,
+        "late": 1.47522,
+        "range": {
+          "n": 14,
+          "min": 1.53299,
+          "max": 1.57588,
+          "median": 1.55444
+        },
+        "flags": []
+      },
+      "cpuSplit": {
+        "before": 0.6006,
+        "after": 0.60645,
+        "early": 0.60092,
+        "late": 0.6474,
+        "range": {
+          "n": 14,
+          "min": 0.60092,
+          "max": 0.60109,
+          "median": 0.60101
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.18646218908726267,
+        "max": 2.872062545191613,
+        "median": 0.88377
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.08481696566000764,
+        "max": 12.648828354174096,
+        "median": 0.90052
+      }
+    },
+    {
+      "arm": "v8-batch",
+      "workload": "json",
+      "clients": 32,
+      "control": "v8",
+      "wins": 9,
+      "speed": {
+        "n": 14,
+        "min": 0.5244879545720591,
+        "max": 3.626871597645542,
+        "median": 1.01143
+      },
+      "rss": {
+        "n": 14,
+        "min": 0.9870260545575515,
+        "max": 1.2299920452708166,
+        "median": 1.00267
+      },
+      "cpu": {
+        "n": 14,
+        "min": 0.644160424407572,
+        "max": 0.943483546321749,
+        "median": 0.75088
+      },
+      "fewerCPU": 14,
+      "split": {
+        "before": 0.81231,
+        "after": 1.01636,
+        "early": 1.01636,
+        "late": 0.81231,
+        "range": {
+          "n": 14,
+          "min": 1.00649,
+          "max": 1.01636,
+          "median": 1.01143
+        },
+        "flags": [
+          "time",
+          "order"
+        ]
+      },
+      "cpuSplit": {
+        "before": 0.76128,
+        "after": 0.74364,
+        "early": 0.74364,
+        "late": 0.76128,
+        "range": {
+          "n": 14,
+          "min": 0.74364,
+          "max": 0.75813,
+          "median": 0.75089
+        },
+        "flags": []
+      },
+      "p95": {
+        "n": 14,
+        "min": 0.13214905737777413,
+        "max": 3.159644998945243,
+        "median": 0.98986
+      },
+      "p99": {
+        "n": 14,
+        "min": 0.04538388499582499,
+        "max": 6.816810631229236,
+        "median": 1.01212
+      }
+    }
+  ],
+  "errors": 0,
+  "timeouts": 0,
+  "disconnects": 0
+}

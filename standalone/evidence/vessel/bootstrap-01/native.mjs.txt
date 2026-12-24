@@ -1,0 +1,169 @@
+// Build one reusable host per target. This is a maintainer step. A developer
+// installing the local package uses prebuilt hosts in bin/standalone/.
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {readFileSync,readdirSync} from 'node:fs'
+import {join} from 'node:path'
+import {area,here,root,work,evidence,targets,version,engine,stamp,make,label,text,json,
+  path,file,digest,hash,print,copy,save,recording,replace,replay} from './shared.mjs'
+import {notices} from './notices.mjs'
+import {link} from '../lab/hosts/linux.mjs'
+
+const lab=join(root,'standalone/lab/hosts')
+const blood=join(root,'.work/blood/macos-arm64/blood')
+const v8=join(work,'v8-evaluate')
+const v8Hashes={
+  'darwin-arm64':'70498bf00752fde03bf91c3f310770bd2aca108bf950ec13071b88a244430934',
+  'linux-arm64':'859e5a90a5a2f7d88f429f3e33912aa1b725d8fb35481edbbb694379415bd287',
+  'linux-x64':'5ca01bfadbdfe887340ce138c97ec59b2f1efa2c554509e8027c990086dd7c97'
+}
+export const stage=(run,target)=>join(area,'hosts',label(run),target)
+export const receipt=(run,target)=>join(evidence,'hosts',label(run),target+'.json')
+export const runtime=(run,target)=>join(stage(run,target),'runtime')
+
+// Keep the descriptor layout, C symbols and legacy private headers stable.
+// The CLI, help, diagnostics and primary environment names are public.
+function server(source){
+  source=replace(source,'Bless standalone 0.1.0-alpha.1 / Blood 0.0.19 / QuickJS-NG 0.18.0',
+    'Vessel standalone '+version+' / Blood 0.0.19 / '+engine)
+  source=replace(source,'Bless standalone','Vessel standalone')
+  source=replace(source,'std.sys.Env.var("BLESS_WORKERS") ?? "1"',
+    'std.sys.Env.var("VESSEL_WORKERS") ?? (std.sys.Env.var("BLESS_WORKERS") ?? "1")')
+  source=replace(source,'One JS worker by default.','One V8 worker by default. Use VESSEL_WORKERS or --workers to change it.')
+  return source
+}
+function native(file,input){
+  let code=input.replaceAll(/(?<!X-)Bless\b/g,'Vessel').replaceAll('bless build','vessel build')
+  if(file==='engine.h')code=replace(code,'<quickjs.h>','"adapter.h"')
+  if(file==='worker.c'){
+    for(const key of ['TRACE_FILE','METRICS_FILE']){
+      code=replace(code,'output_file("BLESS_'+key+'")',
+        'output_file(getenv("VESSEL_'+key+'") ? "VESSEL_'+key+'" : "BLESS_'+key+'")')
+    }
+    code=replace(code,'if (getenv("BLESS_DEBUG"))','if (getenv("VESSEL_DEBUG") || getenv("BLESS_DEBUG"))')
+  }
+  if(file==='fetch.c')code=replace(code,'const char *ca=getenv("BLESS_CA_FILE");',
+    'const char *ca=getenv("VESSEL_CA_FILE");\n        if (!ca) ca=getenv("BLESS_CA_FILE");')
+  return code
+}
+function mac({study,lib,cmd,record,defines}){
+  for(const name of ['curl','mbedtls','mbedx509','tfpsacrypto']){
+    const f='lib'+name+'.a'
+    copy(record(join(work,'network/lib',f)),join(lib,f))
+  }
+  // The compact VM archive also contains SQLite. Select the SQLite object
+  // alone. No QuickJS object participates in a Vessel V8 link.
+  cmd('ar','rcs','lib/libvm.a',record(join(work,'lib/sqlite3.o')))
+  const flags=['-std=c11','-fvisibility=hidden','-fPIC','-D_GNU_SOURCE','-O3','-Wall','-Wextra','-Werror',
+    '-isystem',join(work,'network/include'),'-isystem',join(work,'download/sqlite-amalgamation-3550000')]
+  const objects=readdirSync(study).filter(n=>n.endsWith('.c')).sort().map(f=>{
+    const name=f.slice(0,-2)+'.o'
+    cmd('clang',...flags,'-c',f,'-o',name)
+    return name
+  })
+  const cpp=['-std=c++20','-O3','-fno-exceptions','-fno-rtti','-mmacosx-version-min=15.0',
+    '-Wall','-Wextra','-Werror','-isystem',join(v8,'v8-158.1.0/v8/include'),...defines]
+  for(const f of ['libv8.a','libtemporal.a'])copy(record(join(v8,f)),join(lib,f))
+  cmd('clang++',...cpp,'-c','chromium.cc','-o','chromium.o')
+  cmd('ar','rcs','lib/libbridge.a',...objects,'chromium.o')
+  cmd(record(blood),'build','bless.main','-o','bless')
+  // Remove debug paths and local symbols before issuing the ad hoc signature.
+  cmd('/usr/bin/strip','-S','-x','bless')
+  cmd('/usr/bin/codesign','--force','-s','-','--timestamp=none','--identifier','org.vessel.runtime','bless')
+  cmd('/usr/bin/codesign','--verify','--strict','bless')
+  const libs=cmd('otool','-L','bless').split('\n').slice(1).map(s=>s.trim())
+  assert(libs.length&&libs.every(s=>/^\/(usr\/lib|System\/Library)\//.test(s)))
+  assert(libs.every(s=>!/node|quickjs|deno|bun\.dylib|JavaScriptCore/i.test(s)))
+  const scrub=f=>f.replace(root,'.')
+  return {compiler:cmd('clang','--version').split('\n')[0],system:cmd('sw_vers','-productVersion'),
+    libs,linkInputs:readdirSync(lib).sort().map(f=>file(join(lib,f))),
+    flags:flags.map(scrub),cpp:cpp.map(scrub),minOS:cmd('vtool','-show-build','bless').match(/minos ([\d.]+)/)?.[1]}
+}
+
+export function buildHost(run,target,variant){
+  assert(targets.includes(target))
+  assert(['base','headers','values','fast'].includes(variant))
+  assert.equal(process.platform+'-'+process.arch,'darwin-arm64')
+  assert.equal(process.cwd(),root)
+  const started=stamp()
+  const study=make(stage(run,target))
+  const lib=make(join(study,'lib'))
+  const {source,log:record}=recording()
+  const recordLab=f=>record(join(lab,f))
+  for(const f of ['native.mjs','shared.mjs','notices.mjs','notice-lock.json'])record(join(here,f))
+  for(const f of ['prepare-v8.sh','pilot.cc','linux.mjs'])recordLab(f)
+  const cmd=(program,...args)=>execFileSync(program,args,{cwd:study,timeout:300000,encoding:'utf8',
+    maxBuffer:12<<20,env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',HOME:join(root,'.work/blood/home'),
+      LANG:'en_US.UTF-8',BLOOD_CPU:'generic',BLOOD_CALLS:'0',MACOSX_DEPLOYMENT_TARGET:'15.0',ZERO_AR_DATE:'1'}}).trim()
+  record(join(v8,'temporal_capi-0.2.3/Cargo.lock'))
+  record(join(v8,'v8-158.1.0.crate'))
+  const vm=join(v8,target==='darwin-arm64'?'':target,'libv8.a')
+  assert.equal(digest(vm),v8Hashes[target])
+  const meta=json(record('packages/blessjs/bin/standalone/'+target+'/host.json'))
+  assert.equal(meta.blood,'0.0.19')
+  const recipe=text(record('standalone/native/package.blood'))
+    .replace('"SystemConfiguration"','"SystemConfiguration", "Security"')
+    .replace('"bridge"','"bridge", "v8", "temporal", "c++"')
+  save(join(study,'package.blood'),recipe)
+  const dest=make(join(study,'src'))
+  for(const f of ['chunks.blood','routes.blood','http.blood'])copy(record('native/src/'+f),join(dest,f))
+  for(const f of readdirSync('standalone/native/src').filter(n=>n.endsWith('.blood')).sort()){
+    const code=text(record('standalone/native/src/'+f))
+    save(join(dest,f),f==='server.blood'?server(code):code)
+  }
+  const bridge={}
+  for(const f of readdirSync('standalone/engine').filter(n=>/\.[ch]$/.test(n)).sort()){
+    bridge[f]=native(f,text(record('standalone/engine/'+f)))
+  }
+  for(const f of ['adapter.h','conversions.c','chromium.cc'])bridge[f]=text(recordLab(f))
+  const defines=['-DV8_TYPED_ARRAY_MAX_SIZE_IN_HEAP=0','-DV8_ARRAY_BUFFER_INTERNAL_FIELD_COUNT=2',
+    '-DV8_ARRAY_BUFFER_VIEW_INTERNAL_FIELD_COUNT=2','-DBLESS_LAB_COALESCE']
+  if(variant!=='base')specialize(bridge,variant,record)
+  for(const [f,code] of Object.entries(bridge))save(join(study,f),code)
+  const options={study,lib,cmd,record,defines,v8,dir:work,target,blood,recordLab}
+  const build=target==='darwin-arm64'?mac(options):link(options)
+  const output=make(runtime(run,target))
+  const host=copy(join(study,'bless'),join(output,'vessel'))
+  const bytes=readFileSync(host)
+  assert(!bytes.includes(root)&&!bytes.includes('/Users/han/'),'Checkout path in host')
+  assert(bytes.includes('Vessel standalone '+version)&&bytes.includes(engine))
+  assert(!bytes.includes('LAB ONLY')&&!bytes.includes('QuickJS-NG'))
+  const notice=save(join(output,'licenses.txt'),notices())
+  const info={...meta,sha256:hash(bytes),js:engine,framework:'Vessel',version,
+    components:{staticEngine:'rusty_v8 158.1.0',temporal:'0.2.3',rust:'1.99.0'},
+    shared:build.libs,licenseSha256:digest(notice)}
+  save(join(output,'host.json'),print(info))
+  const recordData={started,ended:stamp(),run,target,variant,source,build,info,bytes:bytes.length,
+    generated:Object.fromEntries(Object.keys(bridge).map(f=>[f,hash(bridge[f])]))}
+  save(receipt(run,target),print(recordData))
+  console.log('Vessel',version,target,variant,recordData.bytes,info.sha256)
+  return recordData
+}
+
+function specialize(bridge,variant,record){
+  throw Error('Unknown data path '+variant)
+}
+
+export function verifyHost(run,target,installed=runtime(run,target)){
+  const r=json(receipt(run,target))
+  assert.equal(r.run,run)
+  assert.equal(r.target,target)
+  assert.equal(r.info.version,version)
+  assert.equal(r.info.js,engine)
+  assert.equal(r.info.target,target)
+  assert.equal(r.info.framework,'Vessel')
+  assert.deepEqual(json(join(installed,'host.json')),r.info)
+  assert.equal(digest(join(installed,'licenses.txt')),r.info.licenseSha256)
+  assert.equal(digest(join(installed,'vessel')),r.info.sha256)
+  assert.equal(r.source[path(join(v8,target==='darwin-arm64'?'':target,'libv8.a'))],v8Hashes[target])
+  assert.equal(r.source['standalone/engine/worker.c'],digest('standalone/engine/worker.c'))
+  replay(r.source)
+  return r
+}
+if(import.meta.filename===process.argv[1]){
+  const [run,platform,variant]=process.argv.slice(2)
+  for(const t of platform==='all'?targets:[platform]){
+    if(variant!=='--check')buildHost(run,t,variant)
+    verifyHost(run,t)
+  }
+}

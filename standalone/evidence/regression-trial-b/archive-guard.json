@@ -1,0 +1,101 @@
+{
+  "started": "2026-12-23T22:55:40.622Z",
+  "command": "npm run verify",
+  "system": "darwin-arm64",
+  "node": "v22.18.0",
+  "lock": "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+  "artifacts": {
+    "blessjs": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+    "create-bless": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce"
+  },
+  "passed": false,
+  "checks": [
+    {
+      "title": "Unit, compiler and benchmark integrity",
+      "args": [
+        "--test",
+        "tests/assets.test.mjs",
+        "tests/compiler.test.mjs",
+        "tests/data.test.mjs",
+        "tests/measure-files.test.mjs",
+        "tests/routing.test.mjs",
+        "bench/harness.test.mjs"
+      ],
+      "ok": true,
+      "ms": 2561,
+      "result": "flag altered fixtures, harness code and sampling\nok 8 - optimization reports flag altered fixtures, harness code and sampling\n  ---\n  duration_ms: 1.026166\n  type: 'test'\n  ...\n# Subtest: a saved development asset cannot cross a replaced file or parent directory\nok 9 - a saved development asset cannot cross a replaced file or parent directory\n  ---\n  duration_ms: 8.418042\n  type: 'test'\n  ...\n# Subtest: production public digests include the exact stored bytes of compressed text and binary files\nok 10 - production public digests include the exact stored bytes of compressed text and binary files\n  ---\n  duration_ms: 5.66425\n  type: 'test'\n  ...\n# Subtest: refresh epochs change on a retired JS URL or a full history, never on CSS or consecutive reuse\nok 11 - refresh epochs change on a retired JS URL or a full history, never on CSS or consecutive reuse\n  ---\n  duration_ms: 0.627625\n  type: 'test'\n  ...\n# Subtest: dev reuses one browser bootstrap and its React instances across edits and route activation\nok 12 - dev reuses one browser bootstrap and its React instances across edits and route activation\n  ---\n  duration_ms: 380.230625\n  type: 'test'\n  ...\n# Subtest: retiring a development build preserves shared and lazy dependencies for outstanding requests\nok 13 - retiring a development build preserves shared and lazy dependencies for outstanding requests\n  ---\n  duration_ms: 2.460666\n  type: 'test'\n  ...\n# Subtest: reserved destructuring is diagnosed before a private value can become a public export\nok 14 - reserved destructuring is diagnosed before a private value can become a public export\n  ---\n  duration_ms: 3.305167\n  type: 'test'\n  ...\n# Subtest: resolved siblings, symlinks, JSON imports and client side effects respect the server boundary\nok 15 - resolved siblings, symlinks, JSON imports and client side effects respect the server boundary\n  ---\n  duration_ms: 59.295458\n  type: 'test'\n  ...\n# Subtest: explain and browser index select public files and API routes before a parameter\nok 16 - explain and browser index select public files and API routes before a parameter\n  ---\n  duration_ms: 36.112083\n  type: 'test'\n  ...\n# Subtest: output roots reject symlinks even if a target does not exist\nok 17 - output roots reject symlinks even if a target does not exist\n  ---\n  duration_ms: 1.109875\n  type: 'test'\n  ...\n# Subtest: deployments can pin one canonical origin and reject URLs with extra parts\nok 18 - deployments can pin one canonical origin and reject URLs with extra parts\n  ---\n  duration_ms: 0.19425\n  type: 'test'\n  ...\n# Subtest: the exact typed page from the brief stays executable\nok 19 - the exact typed page from the brief stays executable\n  ---\n  duration_ms: 2.495125\n  type: 'test'\n  ...\n# Subtest: split uses lexical scope, follows aliases and removes private transitive initializers\nok 20 - split uses lexical scope, follows aliases and removes private transitive initializers\n  ---\n  duration_ms: 0.740916\n  type: 'test'\n  ...\n# Subtest: aliases, mixed declarations, named re-export and side-effect imports have explicit behavior\nok 21 - aliases, mixed declarations, named re-export and side-effect imports have explicit behavior\n  ---\n  duration_ms: 2.022833\n  type: 'test'\n  ...\n# Subtest: TypeScript runtime expressions keep shared bindings and erase loader-only initializers\nok 22 - TypeScript runtime expressions keep shared bindings and erase loader-only initializers\n  ---\n  duration_ms: 2.096\n  type: 'test'\n  ...\n# Subtest: private modules used in executable TypeScript are refused at the import\nok 23 - private modules used in executable TypeScript are refused at the import\n  ---\n  duration_ms: 37.932917\n  type: 'test'\n  ...\n# Subtest: client module graph catches transitive .server access with file, source position, chain and repair\nok 24 - client module graph catches transitive .server access with file, source position, chain and repair\n  ---\n  duration_ms: 38.648375\n  type: 'test'\n  ...\n# Subtest: browser split precedes resolution of TS paths, server re-exports and dynamic imports\nok 25 - browser split precedes resolution of TS paths, server re-exports and dynamic imports\n  ---\n  duration_ms: 43.070458\n  type: 'test'\n  ...\n# Subtest: strict types reject a misspelled parameter, a removed field and an impossible assignment\nok 26 - strict types reject a misspelled parameter, a removed field and an impossible assignment\n  ---\n  duration_ms: 461.264625\n  type: 'test'\n  ...\n# Subtest: explain follows real imports and policy edits while a failed build retains the previous output\nok 27 - explain follows real imports and policy edits while a failed build retains the previous output\n  ---\n  duration_ms: 1212.513875\n  type: 'test'\n  ...\n# Subtest: JSON round trip is safe inside an HTML script data element\nok 28 - JSON round trip is safe inside an HTML script data element\n  ---\n  duration_ms: 1.236708\n  type: 'test'\n  ...\n# Subtest: unsupported, lossy, cyclic and computed values fail before hydration\nok 29 - unsupported, lossy, cyclic and computed values fail before hydration\n  ---\n  duration_ms: 0.378458\n  type: 'test'\n  ...\n# Subtest: public cache coalesces 32 observers, respects full keys, bypasses identity and expires\nok 30 - public cache coalesces 32 observers, respects full keys, bypasses identity and expires\n  ---\n  duration_ms: 45.522917\n  type: 'test'\n  ...\n# Subtest: incoming cookie or application response headers never coalesce user data\nok 31 - incoming cookie or application response headers never coalesce user data\n  ---\n  duration_ms: 10.111416\n  type: 'test'\n  ...\n# Subtest: invalidation during a slow read cannot repopulate a newer cache generation\nok 32 - invalidation during a slow read cannot repopulate a newer cache generation\n  ---\n  duration_ms: 31.95225\n  type: 'test'\n  ...\n# Subtest: aborting one coalesced wait keeps the other read alive, last cancellation drops it\nok 33 - aborting one coalesced wait keeps the other read alive, last cancellation drops it\n  ---\n  duration_ms: 10.329291\n  type: 'test'\n  ...\n# Subtest: cache storage is bounded by entry count and serialized bytes\nok 34 - cache storage is bounded by entry count and serialized bytes\n  ---\n  duration_ms: 0.369667\n  type: 'test'\n  ...\n# Subtest: a trace rename retries the entire tree without losing or double-counting bytes\nok 35 - a trace rename retries the entire tree without losing or double-counting bytes\n  ---\n  duration_ms: 0.827708\n  type: 'test'\n  ...\n# Subtest: a changed listing retries even if every stat succeeded\nok 36 - a changed listing retries even if every stat succeeded\n  ---\n  duration_ms: 0.116917\n  type: 'test'\n  ...\n# Subtest: an unstable tree, missing directory and access errors are never reported as an empty app\nok 37 - an unstable tree, missing directory and access errors are never reported as an empty app\n  ---\n  duration_ms: 0.44225\n  type: 'test'\n  ...\n# Subtest: deferred route sections preserve precedence, public files and parameter fallbacks\nok 38 - deferred route sections preserve precedence, public files and parameter fallbacks\n  ---\n  duration_ms: 1.128167\n  type: 'test'\n  ...\n# Subtest: decode once, retain case and plus, accept a single trailing slash and ignore search\nok 39 - decode once, retain case and plus, accept a single trailing slash and ignore search\n  ---\n  duration_ms: 0.35925\n  type: 'test'\n  ...\n# Subtest: deterministic matching, leftmost literal precedence, layout order, shared shape\nok 40 - deterministic matching, leftmost literal precedence, layout order, shared shape\n  ---\n  duration_ms: 7.21825\n  type: 'test'\n  ...\n# Subtest: reject same-shaped routes with locations and a repair\nok 41 - reject same-shaped routes with locations and a repair\n  ---\n  duration_ms: 6.224334\n  type: 'test'\n  ...\n# Subtest: public symlinks are never followed\nok 42 - public symlinks are never followed\n  ---\n  duration_ms: 1.132833\n  type: 'test'\n  ...\n1..42\n# tests 42\n# suites 0\n# pass 42\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2520.267667"
+    },
+    {
+      "title": "Native listener and private renderer",
+      "args": [
+        "native/check.mjs",
+        "packages/blessjs/bin/bless-darwin-arm64"
+      ],
+      "ok": true,
+      "ms": 711,
+      "result": "{\"engine\":\"blood\",\"calls\":267,\"connections\":42,\"cancelled\":1,\"medianIngressUs\":1193}"
+    },
+    {
+      "title": "Direct static delivery without renderer",
+      "args": [
+        "native/static-check.mjs",
+        "packages/blessjs/bin/bless-darwin-arm64"
+      ],
+      "ok": true,
+      "ms": 283,
+      "result": "{\"engine\":\"blood\",\"directStatic\":true,\"gzip\":true,\"renderer\":\"absent\",\"busyPort\":1,\"orphanExit\":0}"
+    },
+    {
+      "title": "Slow clients, deadlines, worker death and drain",
+      "args": [
+        "native/reliability.mjs",
+        "packages/blessjs/bin/bless-darwin-arm64"
+      ],
+      "ok": true,
+      "ms": 11071,
+      "result": "{\n  \"engine\": \"blood\",\n  \"time\": \"2026-12-23T22:55:44.236Z\",\n  \"platform\": \"darwin\",\n  \"arch\": \"arm64\",\n  \"sha256\": \"7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1\",\n  \"command\": \"node native/reliability.mjs\",\n  \"before\": {\n    \"kib\": 2032,\n    \"fd\": 6\n  },\n  \"inFlightDeath\": 502,\n  \"absentWorker\": 502,\n  \"preservedListener\": true,\n  \"whilePaused\": {\n    \"kib\": 2256,\n    \"fd\": 11\n  },\n  \"backpressure\": \"24 MiB source remained blocked, unrelated GET succeeded, disconnect cancelled source\",\n  \"acceptedBytes\": 1048576,\n  \"framing\": [\n    \"413\",\n    \"100 then 200\",\n    \"ordered pipeline\"\n  ],\n  \"backendIdleReconnects\": 4,\n  \"timeoutMs\": 10076,\n  \"timeouts\": {\n    \"partialHeader\": 408,\n    \"stalledRenderer\": 504\n  },\n  \"after\": {\n    \"kib\": 1728,\n    \"fd\": 6\n  },\n  \"gracefulDrainAndRebind\": true\n}"
+    },
+    {
+      "title": "Clean-room starter from local tarballs",
+      "args": [
+        "tools/smoke.mjs"
+      ],
+      "ok": true,
+      "ms": 7720,
+      "result": "✓ Verified tarball hashes, isolated PATH and empty parent tree\n  ✓ Installed the packed generator and created an app with spaces offline\n  ✓ Resolved only local dependencies and checked strict TypeScript\n  ✓ Blood dev, real Chrome and state-preserving edit\n  ✓ Added the README route live and followed its client link\n  ✓ Built with checks and inspected an unvisited route without replay\n  ✓ blood production boot, deep link, trace, navigation and clean stop without source or dev server\n  ✓ node production boot, deep link, trace, navigation and clean stop without source or dev server"
+    },
+    {
+      "title": "Literal README with npm, real Ctrl-C and production scripts",
+      "args": [
+        "tools/readme.mjs"
+      ],
+      "ok": true,
+      "ms": 7963,
+      "result": "✓ Installed from the generator alone in a path with spaces and a fresh HOME, offline npm\n  ✓ Opened npm run dev, added two stars and kept them through a live edit\n  ✓ Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit\n  ✓ Saved a city, followed Home, called the API and checked both explain formats\n  ✓ Loaded the filtered records in production with JavaScript disabled and found all three in page source\n  ✓ Type check, Ctrl-C, build, npm start, query, API and production stop all passed"
+    },
+    {
+      "title": "SQLite and React in one page on the installed starter",
+      "args": [
+        "tools/crate.mjs"
+      ],
+      "ok": true,
+      "ms": 12871,
+      "result": "✓ blood · dev · 6 public scripts · query change, type failure and repair, Back and reload\n  ✓ blood · start · 6 public scripts · Back and reload\n  ✓ node · dev · 6 public scripts · query change, type failure and repair, Back and reload\n  ✓ node · start · 6 public scripts · Back and reload"
+    },
+    {
+      "title": "Installed packages, lifecycle and full-stack integration",
+      "args": [
+        "tools/packed.mjs"
+      ],
+      "ok": false,
+      "ms": 1138,
+      "result": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: bin/bless.mjs differs from the working tree\n+ actual - expected\n\n+ '6feb6b19f3ccf27a30a33b4a651f725e7a0b93885f67a3ef860085558d43d142'\n- 'f8d953907d02cc4e1aedd8cd1ce9ee8a724541b484e8b97ca64b770120d55ba5'\n\n    at file://./tools/packed.mjs:31:12\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:647:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: '6feb6b19f3ccf27a30a33b4a651f725e7a0b93885f67a3ef860085558d43d142',\n  expected: 'f8d953907d02cc4e1aedd8cd1ce9ee8a724541b484e8b97ca64b770120d55ba5',\n  operator: 'strictEqual'\n}\n\nNode.js v22.18.0"
+    }
+  ],
+  "native": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+  "tools": {
+    "chromeDriver": "1.66.1",
+    "axe": "4.14.1"
+  },
+  "finished": "2026-12-23T22:56:24.954Z"
+}

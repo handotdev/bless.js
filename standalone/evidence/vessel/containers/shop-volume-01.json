@@ -1,0 +1,325 @@
+{
+  "tag": "shop-volume-01",
+  "app": "record-shop",
+  "started": "2026-12-24T15:48:50.737Z",
+  "client": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "restrictions": [
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--user",
+    "65532:65532"
+  ],
+  "source": {
+    "standalone/vessel/storage.mjs": "58a46b5b0e5a2a8c86aacce1518f215b708ef6045c457f8d774694bf6c7fc966",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/vessel/container/storage-client.mjs": "86598483834eec947ee0168f9f15fd847d6896ea70b0887555128efebeb448fa",
+    "standalone/evidence/vessel/releases/candidate-02/release.json": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb",
+    "standalone/evidence/vessel/releases/candidate-02/abi.json": "ca4d0385990f2e4685f5c13044879237761ade8f06c4e4060bf46df1710878b4",
+    "standalone/artifacts/vessel/SHA256SUMS": "3c8ed5f2e15dc06a41381d69a611e404529cee5d26927a91295a87283771e8d2",
+    "standalone/vessel/container/Dockerfile": "fc2d2ca253c096a3327cb0af3618d6704ce8098f7d206b13e5204d466bb3ec35",
+    "standalone/vessel/container/.dockerignore": "da8d1353a9a33877f419c0c46d8a479ae4490d3d8df479b3b714565b044cec51",
+    "standalone/artifacts/vessel/linux-arm64/record-shop": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+    "standalone/artifacts/vessel/linux-x64/record-shop": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c"
+  },
+  "dockerfile": "bc73ac7860249cb901dce59ded6942f457992078e21d4b3b40ec898f24754763",
+  "steps": [
+    {
+      "target": "linux-arm64",
+      "image": "sha256:5c8f6c8700fdfc1894213be83f154bf86d98d1eeb9ffabef5a20e71efc372ff4",
+      "env": "VESSEL_SHOP_DB=/data/shop.sqlite",
+      "readonly": true,
+      "network": "none",
+      "user": "65532:65532",
+      "volume": {
+        "type": "volume",
+        "destination": "/data",
+        "writable": true
+      },
+      "http": {
+        "writes": 2,
+        "gets": 6,
+        "pages": 6
+      },
+      "exit": 137,
+      "diff": "",
+      "snapshot": {
+        "sha": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+        "names": [
+          ".dockerenv",
+          "app",
+          "dev/console",
+          "etc/hostname",
+          "etc/hosts",
+          "etc/mtab",
+          "etc/resolv.conf",
+          "lib/aarch64-linux-gnu/libc.so.6",
+          "lib/aarch64-linux-gnu/libgcc_s.so.1",
+          "lib/aarch64-linux-gnu/libm.so.6",
+          "lib/aarch64-linux-gnu/libstdc++.so.6",
+          "lib/aarch64-linux-gnu/libz.so.1",
+          "lib/ld-linux-aarch64.so.1"
+        ],
+        "libs": [
+          "ld-linux-aarch64.so.1",
+          "libc.so.6",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "check": {
+        "entries": [
+          {
+            "name": "shop.sqlite",
+            "bytes": 4096
+          },
+          {
+            "name": "shop.sqlite-shm",
+            "bytes": 32768
+          },
+          {
+            "name": "shop.sqlite-wal",
+            "bytes": 70072
+          }
+        ],
+        "owner": [
+          65532,
+          65532,
+          448
+        ],
+        "integrity": "ok",
+        "foreign": 0,
+        "journal": "wal",
+        "rows": [
+          [
+            "blue-hour"
+          ],
+          [
+            "melt-index"
+          ]
+        ]
+      }
+    },
+    {
+      "target": "linux-x64",
+      "image": "sha256:010903f08b814e9de4476cd054e4750a58416b91cf7a5f3acfdcb55467eb4179",
+      "env": "VESSEL_SHOP_DB=/data/shop.sqlite",
+      "readonly": true,
+      "network": "none",
+      "user": "65532:65532",
+      "volume": {
+        "type": "volume",
+        "destination": "/data",
+        "writable": true
+      },
+      "http": {
+        "writes": 2,
+        "gets": 6,
+        "pages": 6
+      },
+      "exit": 137,
+      "diff": "",
+      "snapshot": {
+        "sha": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+        "names": [
+          ".dockerenv",
+          "app",
+          "dev/console",
+          "etc/hostname",
+          "etc/hosts",
+          "etc/mtab",
+          "etc/resolv.conf",
+          "lib/x86_64-linux-gnu/libc.so.6",
+          "lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "lib/x86_64-linux-gnu/libm.so.6",
+          "lib/x86_64-linux-gnu/libstdc++.so.6",
+          "lib/x86_64-linux-gnu/libz.so.1",
+          "lib64/ld-linux-x86-64.so.2"
+        ],
+        "libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "check": {
+        "entries": [
+          {
+            "name": "shop.sqlite",
+            "bytes": 4096
+          },
+          {
+            "name": "shop.sqlite-shm",
+            "bytes": 32768
+          },
+          {
+            "name": "shop.sqlite-wal",
+            "bytes": 86552
+          }
+        ],
+        "owner": [
+          65532,
+          65532,
+          448
+        ],
+        "integrity": "ok",
+        "foreign": 0,
+        "journal": "wal",
+        "rows": [
+          [
+            "after-rain",
+            "blue-hour"
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "target": "linux-arm64",
+      "image": "sha256:5c8f6c8700fdfc1894213be83f154bf86d98d1eeb9ffabef5a20e71efc372ff4",
+      "env": "VESSEL_SHOP_DB=/data/shop.sqlite",
+      "readonly": true,
+      "network": "none",
+      "user": "65532:65532",
+      "volume": {
+        "type": "volume",
+        "destination": "/data",
+        "writable": true
+      },
+      "http": {
+        "writes": 2,
+        "gets": 6,
+        "pages": 6
+      },
+      "exit": 0,
+      "diff": "",
+      "snapshot": {
+        "sha": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+        "names": [
+          ".dockerenv",
+          "app",
+          "dev/console",
+          "etc/hostname",
+          "etc/hosts",
+          "etc/mtab",
+          "etc/resolv.conf",
+          "lib/aarch64-linux-gnu/libc.so.6",
+          "lib/aarch64-linux-gnu/libgcc_s.so.1",
+          "lib/aarch64-linux-gnu/libm.so.6",
+          "lib/aarch64-linux-gnu/libstdc++.so.6",
+          "lib/aarch64-linux-gnu/libz.so.1",
+          "lib/ld-linux-aarch64.so.1"
+        ],
+        "libs": [
+          "ld-linux-aarch64.so.1",
+          "libc.so.6",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "check": {
+        "entries": [
+          {
+            "name": "shop.sqlite",
+            "bytes": 36864
+          }
+        ],
+        "owner": [
+          65532,
+          65532,
+          448
+        ],
+        "integrity": "ok",
+        "foreign": 0,
+        "journal": "wal",
+        "rows": [
+          [
+            "after-rain"
+          ],
+          [
+            "soft-focus"
+          ]
+        ]
+      }
+    },
+    {
+      "target": "linux-x64",
+      "image": "sha256:010903f08b814e9de4476cd054e4750a58416b91cf7a5f3acfdcb55467eb4179",
+      "env": "VESSEL_SHOP_DB=/data/shop.sqlite",
+      "readonly": true,
+      "network": "none",
+      "user": "65532:65532",
+      "volume": {
+        "type": "volume",
+        "destination": "/data",
+        "writable": true
+      },
+      "http": {
+        "writes": 0,
+        "gets": 6,
+        "pages": 6
+      },
+      "exit": 0,
+      "diff": "",
+      "snapshot": {
+        "sha": "1be49ee5cdd6b6edcf17ffbe3fe498a52a2af7b2ff8505b19f8acdacbbcaf64c",
+        "names": [
+          ".dockerenv",
+          "app",
+          "dev/console",
+          "etc/hostname",
+          "etc/hosts",
+          "etc/mtab",
+          "etc/resolv.conf",
+          "lib/x86_64-linux-gnu/libc.so.6",
+          "lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "lib/x86_64-linux-gnu/libm.so.6",
+          "lib/x86_64-linux-gnu/libstdc++.so.6",
+          "lib/x86_64-linux-gnu/libz.so.1",
+          "lib64/ld-linux-x86-64.so.2"
+        ],
+        "libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libstdc++.so.6",
+          "libz.so.1"
+        ]
+      },
+      "check": {
+        "entries": [
+          {
+            "name": "shop.sqlite",
+            "bytes": 36864
+          }
+        ],
+        "owner": [
+          65532,
+          65532,
+          448
+        ],
+        "integrity": "ok",
+        "foreign": 0,
+        "journal": "wal",
+        "rows": [
+          [
+            "after-rain"
+          ],
+          [
+            "soft-focus"
+          ]
+        ]
+      }
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T15:49:03.676Z"
+}

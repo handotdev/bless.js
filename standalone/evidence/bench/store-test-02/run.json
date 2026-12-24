@@ -1,0 +1,844 @@
+{
+  "tag": "store-test-02",
+  "started": "2026-12-24T11:39:42.292Z",
+  "test": {
+    "mode": "test",
+    "rounds": 1,
+    "samples": 640,
+    "warmup": 640,
+    "clients": [
+      1,
+      32
+    ],
+    "arms": [
+      "vessel",
+      "next",
+      "router-node",
+      "pages",
+      "node",
+      "start"
+    ],
+    "columns": [
+      "startMs",
+      "kind",
+      "status",
+      "ttfbMs",
+      "headersMs",
+      "completionMs",
+      "bytes",
+      "cache",
+      "reused",
+      "shopper",
+      "step",
+      "slug",
+      "savedOrVisible"
+    ]
+  },
+  "source": {
+    "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+    "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+    "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+    "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+    "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+    "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+    "standalone/bench/compare.mjs": "24f553d54fe927b227542d0478dff8f3b2f953e00a3d76637456324b763e10f2",
+    "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+    "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+    "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+    "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+    "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+    "standalone/frameworks/setup.mjs": "1ef988148f8040d2c95ac07aa5590e0da82608c88c7b820a49b3c698d1cd628a",
+    "standalone/frameworks/vessel.mjs": "d0da550c43925bb9fbec7a2e6c8c0fa8d5d416027eaa3a2875adcd84174249b3",
+    "standalone/frameworks/collect.mjs": "c23140843bcb402b43fa8b0aa43edbc8d6a88edc019f2114e378f484951e2fb6",
+    "standalone/frameworks/fixture.mjs": "f07da499762e90f2495fc4cb3bac6eb04e71115feffa9fa5aef252dd6fc56e1b",
+    "standalone/frameworks/server.mjs": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "standalone/frameworks/projects.mjs": "62a969468bbc9b7c85e7e3762118271d1ecb6d7a61b9582e195cf5c3c85e6a49",
+    "standalone/frameworks/test-app.mjs": "17485a5a9ef9c51de302e194f4afe1fdad6f2ebd3eccc00bb82a39e6bd7fcf4f",
+    "standalone/frameworks/router-node.mjs": "fe3877607e8d533e4536ada2317333769352849fc53f50d7dbdb704c288aca6d",
+    "standalone/frameworks/store.mjs": "708140d193248fd10b6e21ca4479277da013fa63445056b509a14badd66bd1bf",
+    "standalone/frameworks/storefront.mjs": "97a7b3d5cfa8714cef407b07783eeda47c9969e50c9a21cc84518c77609c8103",
+    "standalone/frameworks/store-browser.mjs": "23fe67a285a9da11a0c7f059f9fa28ce1e9dce630efe984dc68f75a63f1ad76f",
+    "standalone/frameworks/store-traffic.mjs": "6358dd1b6641ed69d202215d33a1010086e8258328d5b7af752446adf201e33e",
+    "standalone/frameworks/trials.mjs": "e97907c594c8527061ecd4e5e9bacdcf206be9c064b9a7b117e00edfe382325b",
+    "standalone/frameworks/replay.mjs": "a997cd219751536642094b5cb3cd9da3651838f1f119e821c3c2163e36f796bb",
+    "standalone/vessel/pack.mjs": "73b35e7ac7dd7b44fe1a912bdca3a318e611411bdc12e393044254780e21a18a",
+    "standalone/vessel/apps.mjs": "d571f67c73321c12200ba17e95563dbcac4cccac50ed04f8f30010c912e5f660",
+    "standalone/vessel/release.mjs": "1fb77256c894952795af76210ba8f7c29786df384209ba4b300ffb661eb3a1e2",
+    "standalone/vessel/create.mjs": "286835c21dcdf2cff58d76383bffdf7be62bbb2b4369d83219b27cdfeb34925e",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/bench/shop-traffic.mjs": "082fc90368a28560e51ee6c51ccea6397bb88110e15bf69d617e3ad2fad6c7d1",
+    "standalone/artifacts/vessel/darwin-arm64/record-shop": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+    "standalone/evidence/vessel/releases/candidate-02/record-shop-inputs.json": "f40857439fa0af69999e8b67c25bae4f2edb11974a32ace125d18fad67c2a641",
+    "standalone/evidence/vessel/releases/candidate-02/release.json": "ab3d624dcb9dfc2c9e54f84b25deeb9adc344ea87d23ec53760282bb346ebaeb"
+  },
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cores": 14,
+    "cpu": "Apple M4 Pro",
+    "memory": 51539607552,
+    "power": "AC Power",
+    "macOS": "26.6.2",
+    "driver": "v22.18.0",
+    "client": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+    "sdk": {
+      "version": "26.15.1",
+      "archive": "node-v26.15.1-darwin-arm64.tar.gz",
+      "hash": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515",
+      "node": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+      "npm": "11.21.3"
+    },
+    "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms"
+  },
+  "pack": "local",
+  "release": "candidate-02",
+  "archive": "5394705c642034f2a1e1b9447c43e55fa77f6c999d13a29222a9bdc110feff29",
+  "generator": "0570fff31c33b979544cc3ae7512b08ba7207d7e2ba113409cb94d01e49a71ed",
+  "controls": {
+    "next": {
+      "id": "next",
+      "versions": {
+        "next": "16.5.3",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "@types/node": "22.18.0",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "6.0.3"
+      },
+      "build": {
+        "id": "next",
+        "phase": "clean",
+        "started": "2026-12-24T11:39:49.102Z",
+        "ended": "2026-12-24T11:39:52.403Z",
+        "ms": 3300.8026249999994,
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "version": "0.0.0",
+        "script": "next build",
+        "log": "cc840273d478e1539dedb48da02d04172865efc68692a0440cb8b7ea6933b7f0",
+        "view": "0d066fb4f5701550aad097047f3d81fc3e9e1f12d2c5b15c472573696274d140"
+      },
+      "router": null,
+      "output": {
+        "bytes": 6478265,
+        "files": 203,
+        "sha256": "293d9327930199a87b30a57d7b5a96e5e61e53234cb372e962dd497b554dd802"
+      },
+      "inputs": {
+        "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+        "next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+        "package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+        "package.json": "0299cd36c242b4c72bf9d32c457f00c6f1c56821bafe4e8186dd97ffe8af6dde",
+        "public/favicon.ico": "da13b708876b0eb3a486818d4592e19bfd7e18324614add5b053d36565890128",
+        "tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320"
+      },
+      "transfer": {
+        "app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "lib/catalog.server.ts": "d8b29b36575c37f4338ff8a8757411f73434b892f7ab7dfef3e91d3178995441",
+        "app/shop-link.tsx": "9733a87037cf31540935588c04e97ec8e1e0e2b05c3fb6babe514ebdff19a2d7",
+        "app/shop.tsx": "554ef06e1ba6b0cec41dbdc651e960e04fe46cbea51c2ac466365bf9646c4956",
+        "app/shelf.tsx": "5f479a5b86544deab731e3a8afadf098f61f6fc36e95d676a82e02110ba60924",
+        "app/view.tsx": "0d066fb4f5701550aad097047f3d81fc3e9e1f12d2c5b15c472573696274d140",
+        "app/records/[slug]/view.tsx": "46f57f99f794ec55833834372fd9c46d67127bd2b51b7a5b3221d285d25367b4",
+        "app/saved/view.tsx": "33018669f4dedf01123f79145126117151c908a0179bf83d72cedef9b0bff913",
+        "lib/loaders.server.ts": "8567777b0e91550b53ab91ab9c330c82e945289d23e83ae282df12ca84c15dca",
+        "app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "app/layout.tsx": "21b0ae86126b60e20114a972196eb1d6e1e6b0e8af7fa9350d1a48786a79f12b",
+        "app/page.tsx": "58c5bd82a1f41e4dd8959b36c3c8ffd29aa63ea43c30e05b0e8fd56902c89e03",
+        "app/records/[slug]/page.tsx": "b924dfef53b35d4a17b475f910899f9deeb2444c4674bb2608972134562255fd",
+        "app/saved/page.tsx": "bc3700918b6f0270275c48a573df55091e399c094b8e4044dac78008451255a7",
+        "public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "originalFiles": {
+        "examples/shop/app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "examples/shop/app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "examples/shop/app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "examples/shop/app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "examples/shop/lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "examples/shop/lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "examples/shop/lib/catalog.server.ts": "131234e5bf3da18791302164cfee08c608a140218949710e3243a29140cf8ee0",
+        "examples/shop/app/layout.tsx": "0604c22c7a4c5c4039ffe79c99cd66d65d15e4a4a9037634e1c320c01360f9bd",
+        "examples/shop/app/shelf.tsx": "8817bd07737f761ab25437ad976c210f15c1035c38b84c66f9c03ffd45d23a56",
+        "examples/shop/app/page.tsx": "8ff8fb33666991cb5c62e8795b222fd4123f49016f83484629660a7feed8a4a4",
+        "examples/shop/app/records/[slug]/page.tsx": "6bb077f456dcda312a24f147aa02c3c7f57979fd63cfb524aed2d57d7155900b",
+        "examples/shop/app/saved/page.tsx": "d260334be5ea88df99020e56507a5b4c8eca3fbcc1709d80f8bb5a225bb198d6",
+        "examples/shop/app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "examples/shop/public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "examples/shop/public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "examples/shop/public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "examples/shop/public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "examples/shop/public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "examples/shop/public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "examples/shop/public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "examples/shop/public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "examples/shop/public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "examples/shop/public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "examples/shop/public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "examples/shop/public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "examples/shop/public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "examples/shop/public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "examples/shop/public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "examples/shop/public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "examples/shop/public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "examples/shop/public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "examples/shop/public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "lock": "bench/next/package-lock.json"
+    },
+    "router-node": {
+      "id": "router-node",
+      "versions": {
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-router": "8.5.5",
+        "@react-router/node": "8.5.5",
+        "@react-router/serve": "8.5.5",
+        "isbot": "5.2.6",
+        "@types/node": "22.18.0",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "6.0.3",
+        "vite": "8.4.6",
+        "@react-router/dev": "8.5.5"
+      },
+      "build": {
+        "id": "router",
+        "phase": "clean",
+        "started": "2026-12-24T11:39:53.853Z",
+        "ended": "2026-12-24T11:39:56.133Z",
+        "ms": 2279.1778329999997,
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "version": "0.0.0",
+        "script": "react-router typegen && tsc --noEmit && react-router build",
+        "log": "bd57ee43a93a58d38d5ef10e5c594ce58f9c6c391bfb658b12c78073a1e78e87",
+        "view": "9830b92a279b6efe2295bb2633fceb1018e1eaf9724d879eb835535749c5b31a"
+      },
+      "router": null,
+      "output": {
+        "bytes": 633132,
+        "files": 32,
+        "sha256": "8ce7d53a12865f2543a1cf39af323cf58105df17852e922deec01ab4f6c0c8e4"
+      },
+      "inputs": {
+        "package-lock.json": "e45fc8bea96330e6915a0961f8b6cd0e17599717427f5e14673a516520c55710",
+        "package.json": "ac3faae9febcbd038b98f1f1c98dd9603e869cb5ee32e0fbd4dc7be0d4f37fc2",
+        "react-router.config.ts": "741171d5166455543ab0b8fa3dbe1eeef8e27d888adbf35586c257b89c0aaefe",
+        "router-node.mjs": "8fd746468f9ed69627cfd3393a5840750f27cdd63399de62148c7723104136f4",
+        "tsconfig.json": "820e3071d98f80d3bb9421e8c73a6cca94e505ab00a7b77987f1e4b636d18d64",
+        "vite.config.ts": "c269a83672a1a7b0ffb85126e970fb58d766ee014bd2f3ffead831da1507893f"
+      },
+      "transfer": {
+        "app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "lib/catalog.server.ts": "d8b29b36575c37f4338ff8a8757411f73434b892f7ab7dfef3e91d3178995441",
+        "app/shop-link.tsx": "25dccd9e3e90429859d32766f7294e748c000fae75de30be392a8b7383ae3181",
+        "app/shop.tsx": "77d8ad16b168c26aed4a9b5fce9311a805b7b5f98e32868d5d250946b39e4e37",
+        "app/shelf.tsx": "5f479a5b86544deab731e3a8afadf098f61f6fc36e95d676a82e02110ba60924",
+        "app/view.tsx": "9830b92a279b6efe2295bb2633fceb1018e1eaf9724d879eb835535749c5b31a",
+        "app/records/[slug]/view.tsx": "d0c788d40cd53e5ea4a7f034eff3b9fe020a046646d080dd620bb0a28ceac21a",
+        "app/saved/view.tsx": "f10cc08d8cc33a647eaf8cd8f74b6171362c7dc66047d2993119f0aaad91b8d9",
+        "lib/loaders.server.ts": "8567777b0e91550b53ab91ab9c330c82e945289d23e83ae282df12ca84c15dca",
+        "lib/api.server.ts": "6e254e3d6474e538e0ddfdfd41398d81e6b1abf3f7d98693c62ab668b5851e66",
+        "app/root.tsx": "740d1d06b3a1c08044d2bbe14eb100b29a2a9dd2d7c5fa2e441e2cd78b8b8421",
+        "app/routes.ts": "258becd31e531cd4a1461a2a66a4b91b0160b9a2f06894b1a7d33bbd71c92833",
+        "app/routes/home.tsx": "a58a982ad6346559a487f10e14719574e28b7fd7eaf59bba8f859b4356b08546",
+        "app/routes/record.tsx": "9717f4fd92e248b5694bded3ac3a8164ffae983ddc7438e87c99d4be96d3887c",
+        "app/routes/saved.tsx": "4182093b2f977aa187623c0267d364788518bdd807bdfedc7628c64906c36e6d",
+        "app/routes/api.ts": "7c8aae9608c7ffe15e4962da43f66c776d92499c30a29ee8ff12bc81160fb506",
+        "public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "originalFiles": {
+        "examples/shop/app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "examples/shop/app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "examples/shop/app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "examples/shop/app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "examples/shop/lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "examples/shop/lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "examples/shop/lib/catalog.server.ts": "131234e5bf3da18791302164cfee08c608a140218949710e3243a29140cf8ee0",
+        "examples/shop/app/layout.tsx": "0604c22c7a4c5c4039ffe79c99cd66d65d15e4a4a9037634e1c320c01360f9bd",
+        "examples/shop/app/shelf.tsx": "8817bd07737f761ab25437ad976c210f15c1035c38b84c66f9c03ffd45d23a56",
+        "examples/shop/app/page.tsx": "8ff8fb33666991cb5c62e8795b222fd4123f49016f83484629660a7feed8a4a4",
+        "examples/shop/app/records/[slug]/page.tsx": "6bb077f456dcda312a24f147aa02c3c7f57979fd63cfb524aed2d57d7155900b",
+        "examples/shop/app/saved/page.tsx": "d260334be5ea88df99020e56507a5b4c8eca3fbcc1709d80f8bb5a225bb198d6",
+        "examples/shop/app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "examples/shop/public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "examples/shop/public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "examples/shop/public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "examples/shop/public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "examples/shop/public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "examples/shop/public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "examples/shop/public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "examples/shop/public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "examples/shop/public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "examples/shop/public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "examples/shop/public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "examples/shop/public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "examples/shop/public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "examples/shop/public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "examples/shop/public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "examples/shop/public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "examples/shop/public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "examples/shop/public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "examples/shop/public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "lock": "standalone/frameworks/locks/router.json"
+    },
+    "pages": {
+      "id": "pages",
+      "versions": {
+        "next": "16.5.3",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "@types/node": "22.18.0",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "6.0.3"
+      },
+      "build": {
+        "id": "next",
+        "phase": "clean",
+        "started": "2026-12-24T11:39:58.636Z",
+        "ended": "2026-12-24T11:40:01.377Z",
+        "ms": 2741.0883749999994,
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "version": "0.0.0",
+        "script": "next build",
+        "log": "6f4ad4066e2e4e64ac73ca5b9db4c34f3652713ccdb723da10a7d7eeb0722620",
+        "view": "0d066fb4f5701550aad097047f3d81fc3e9e1f12d2c5b15c472573696274d140"
+      },
+      "router": null,
+      "output": {
+        "bytes": 6346450,
+        "files": 214,
+        "sha256": "8c862f5d0607369151b4a4c066ab392e4c86eda4bb2f073178e19650f34765e0"
+      },
+      "inputs": {
+        "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+        "next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+        "package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+        "package.json": "0299cd36c242b4c72bf9d32c457f00c6f1c56821bafe4e8186dd97ffe8af6dde",
+        "public/favicon.ico": "da13b708876b0eb3a486818d4592e19bfd7e18324614add5b053d36565890128",
+        "tsconfig.json": "a8e94a12250aae83745f62e4e266e2a26745d30376bdd647851472dd2aecef1c"
+      },
+      "transfer": {
+        "app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "lib/catalog.server.ts": "d8b29b36575c37f4338ff8a8757411f73434b892f7ab7dfef3e91d3178995441",
+        "app/shop-link.tsx": "9733a87037cf31540935588c04e97ec8e1e0e2b05c3fb6babe514ebdff19a2d7",
+        "app/shop.tsx": "554ef06e1ba6b0cec41dbdc651e960e04fe46cbea51c2ac466365bf9646c4956",
+        "app/shelf.tsx": "5f479a5b86544deab731e3a8afadf098f61f6fc36e95d676a82e02110ba60924",
+        "app/view.tsx": "0d066fb4f5701550aad097047f3d81fc3e9e1f12d2c5b15c472573696274d140",
+        "app/records/[slug]/view.tsx": "46f57f99f794ec55833834372fd9c46d67127bd2b51b7a5b3221d285d25367b4",
+        "app/saved/view.tsx": "33018669f4dedf01123f79145126117151c908a0179bf83d72cedef9b0bff913",
+        "lib/loaders.server.ts": "8567777b0e91550b53ab91ab9c330c82e945289d23e83ae282df12ca84c15dca",
+        "app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "pages/_app.tsx": "c43c645be15237daee8c80be47e5b0fc2c04dabb0e2ddaa776cc5af7bae87e1f",
+        "pages/index.tsx": "2cb986b672ccb92a6904918e27a301019615494ea6a05fa70b9fc9731d68891f",
+        "pages/records/[slug].tsx": "d8f341fbbc249e79ada167856c8a9a3633cfbf8571602f778be1ba49235ffb16",
+        "pages/saved.tsx": "13710c57d89d6d70999238438922381ccd15f3fa7da38739374ac940b79dd951",
+        "public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "originalFiles": {
+        "examples/shop/app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "examples/shop/app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "examples/shop/app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "examples/shop/app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "examples/shop/lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "examples/shop/lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "examples/shop/lib/catalog.server.ts": "131234e5bf3da18791302164cfee08c608a140218949710e3243a29140cf8ee0",
+        "examples/shop/app/layout.tsx": "0604c22c7a4c5c4039ffe79c99cd66d65d15e4a4a9037634e1c320c01360f9bd",
+        "examples/shop/app/shelf.tsx": "8817bd07737f761ab25437ad976c210f15c1035c38b84c66f9c03ffd45d23a56",
+        "examples/shop/app/page.tsx": "8ff8fb33666991cb5c62e8795b222fd4123f49016f83484629660a7feed8a4a4",
+        "examples/shop/app/records/[slug]/page.tsx": "6bb077f456dcda312a24f147aa02c3c7f57979fd63cfb524aed2d57d7155900b",
+        "examples/shop/app/saved/page.tsx": "d260334be5ea88df99020e56507a5b4c8eca3fbcc1709d80f8bb5a225bb198d6",
+        "examples/shop/app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "examples/shop/public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "examples/shop/public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "examples/shop/public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "examples/shop/public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "examples/shop/public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "examples/shop/public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "examples/shop/public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "examples/shop/public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "examples/shop/public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "examples/shop/public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "examples/shop/public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "examples/shop/public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "examples/shop/public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "examples/shop/public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "examples/shop/public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "examples/shop/public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "examples/shop/public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "examples/shop/public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "examples/shop/public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "lock": "bench/next/package-lock.json"
+    },
+    "start": {
+      "id": "start",
+      "versions": {
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "@tanstack/react-start": "1.170.3",
+        "@tanstack/react-router": "1.172.1",
+        "@types/node": "22.18.0",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "6.0.3",
+        "vite": "8.4.6",
+        "@vitejs/plugin-react": "6.4.0",
+        "nitro": "3.0.26122300"
+      },
+      "build": {
+        "id": "start",
+        "phase": "clean",
+        "started": "2026-12-24T11:40:03.293Z",
+        "ended": "2026-12-24T11:40:05.802Z",
+        "ms": 2508.9167909999996,
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "version": "0.0.0",
+        "script": "vite build && tsc --noEmit",
+        "log": "908f3d0cc48670511e1a9b2ebc30fc9219522e118c6a5b4302db4b69b2f26b81",
+        "view": "9830b92a279b6efe2295bb2633fceb1018e1eaf9724d879eb835535749c5b31a"
+      },
+      "router": "import { createRouter } from '@tanstack/react-router'\nimport { routeTree } from './routeTree.gen'\n\nexport function getRouter() {\n  return createRouter({ routeTree, defaultPreload: false })\n}\ndeclare module '@tanstack/react-router' {\n  interface Register { router: ReturnType<typeof getRouter> }\n}\n",
+      "output": {
+        "bytes": 1760227,
+        "files": 47,
+        "sha256": "691cba27705cbb2697925de63821861bf3c454eb7281f98ab34a23c3adf7bf51"
+      },
+      "inputs": {
+        "package-lock.json": "91e595e76d6abc1441655b791fd0738c1b174ca27200f04314c24440dde93604",
+        "package.json": "0b8fb0339eeb52704235dc508d504068673526425862e74e19570d36e6a06abd",
+        "tsconfig.json": "779e11b5fe5f365a334a6576bd5032e6bf9b0d4bda39022f82e276ceba0eac2d",
+        "vite.config.ts": "d5ed2cd9eb0961c507b804b8215a0014df4ba53a3f945407adf4eecb779021ac"
+      },
+      "transfer": {
+        "src/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "src/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "src/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "src/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "lib/catalog.server.ts": "d8b29b36575c37f4338ff8a8757411f73434b892f7ab7dfef3e91d3178995441",
+        "src/shop-link.tsx": "a949ccae337d0dd30ee461244e7101d9a97cc9c5ea5985c9fc2aa2fa776d80a1",
+        "src/shop.tsx": "77d8ad16b168c26aed4a9b5fce9311a805b7b5f98e32868d5d250946b39e4e37",
+        "src/shelf.tsx": "5f479a5b86544deab731e3a8afadf098f61f6fc36e95d676a82e02110ba60924",
+        "src/view.tsx": "9830b92a279b6efe2295bb2633fceb1018e1eaf9724d879eb835535749c5b31a",
+        "src/records/[slug]/view.tsx": "d0c788d40cd53e5ea4a7f034eff3b9fe020a046646d080dd620bb0a28ceac21a",
+        "src/saved/view.tsx": "f10cc08d8cc33a647eaf8cd8f74b6171362c7dc66047d2993119f0aaad91b8d9",
+        "lib/loaders.server.ts": "8567777b0e91550b53ab91ab9c330c82e945289d23e83ae282df12ca84c15dca",
+        "lib/api.server.ts": "6e254e3d6474e538e0ddfdfd41398d81e6b1abf3f7d98693c62ab668b5851e66",
+        "src/router.tsx": "062cd8151f684580beb70deb03d6bc57f89d7abf4d9393e439fe34dbc93ce1f0",
+        "src/routes/__root.tsx": "8e98d7dae4c5bcfd4a916221d920e2e1805f3e103b5dfb61e54b0cf1212ffc39",
+        "src/data.ts": "ac0d17ef947f2d7ae20a2d72e8cc8371018490e81b4388ecd99a6a1a19e3acc7",
+        "src/routes/index.tsx": "8143ac5ea7b98157f428291f0823bea4e2a4a341cba825a993a92373961e39ae",
+        "src/routes/records.$slug.tsx": "ea0b5aa35d6c40b31b29451f16476bfa8acaa9cc8a60a84527f32cbb60977908",
+        "src/routes/saved.tsx": "274e8a272de0d903941572596774c86d6b6ad2e9f3c084956ebc66e08955b500",
+        "src/routes/api.records.ts": "8776ed4df69b6b7b648ad200ca7a50de4e2bd41be630db92f1081670cff9e487",
+        "public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "originalFiles": {
+        "examples/shop/app/icons.tsx": "f305fc9d5fd2ce0646f179b57c3d6b1764c35791feead6317d9fd92f2423af28",
+        "examples/shop/app/picks.tsx": "8ca723b4e14f60a7277f7050fcbfa18329e0f5fc3eb85835e1904834d3f3f844",
+        "examples/shop/app/shop.css": "91f77457cc1e762be92a1cb1efd1805735a90c5a36cc50366af41528c32d3c3e",
+        "examples/shop/app/records/[slug]/record.module.css": "a98a8d59cebee51ee46cf1cfdbca13e88123b358925bd7467b9859d12699ae32",
+        "examples/shop/lib/seed.server.ts": "8d02b15fb4797f9bdfbd929fbad793751423e3bd270aead839c773aae3c3fffa",
+        "examples/shop/lib/body.server.ts": "3f3dbaf6d69c74cfe3720551b9690afbba64797f57b59ed603b7e48ee0df44db",
+        "examples/shop/lib/catalog.server.ts": "131234e5bf3da18791302164cfee08c608a140218949710e3243a29140cf8ee0",
+        "examples/shop/app/layout.tsx": "0604c22c7a4c5c4039ffe79c99cd66d65d15e4a4a9037634e1c320c01360f9bd",
+        "examples/shop/app/shelf.tsx": "8817bd07737f761ab25437ad976c210f15c1035c38b84c66f9c03ffd45d23a56",
+        "examples/shop/app/page.tsx": "8ff8fb33666991cb5c62e8795b222fd4123f49016f83484629660a7feed8a4a4",
+        "examples/shop/app/records/[slug]/page.tsx": "6bb077f456dcda312a24f147aa02c3c7f57979fd63cfb524aed2d57d7155900b",
+        "examples/shop/app/saved/page.tsx": "d260334be5ea88df99020e56507a5b4c8eca3fbcc1709d80f8bb5a225bb198d6",
+        "examples/shop/app/api/records/route.ts": "97cd7654d383ad6a1e3495aa73c9942ff09882010ab0f43ce506bf52f9113d48",
+        "examples/shop/public/runout.svg": "2153c705cae6f631b2c1ae5eb3a576ed9d54a3c286be84c9ac353d1280c98f30",
+        "examples/shop/public/sleeves/after-rain.svg": "7b0e4055c3ae360f68925cd26b572aef94ee75848f810ea9376b926490b5b359",
+        "examples/shop/public/sleeves/basin-street.svg": "ad1aa4c12d14c277dd398432a8e88fd2c3fb47b98308295eaf89b680ac26487d",
+        "examples/shop/public/sleeves/blue-hour.svg": "091de4e0bd5165f34d352739c808cca6cf860182bf4b3217d69dab98fa39e6ae",
+        "examples/shop/public/sleeves/field-work.svg": "bd1f57e896d6913a48869d65f36149aa4623ff0fca0b0b688abac5131af2a2fb",
+        "examples/shop/public/sleeves/here-again.svg": "76b0741f57c6b3ada79e3b8c83b318d30969ca86418730b3a5e86e35fd26e57e",
+        "examples/shop/public/sleeves/kite-season.svg": "a2b5a5098bd26eac846357197058471d77ef92959ebb41a658d89e8161732578",
+        "examples/shop/public/sleeves/low-tide.svg": "4af2a235051fb291617ea5d2f024f48298ffb28563947e6e6a975a75ec4d915d",
+        "examples/shop/public/sleeves/melt-index.svg": "3b31a49511dbb03df5a4d15f00939beb957ad28ecc428c88b0d3acda381aa258",
+        "examples/shop/public/sleeves/orbital.svg": "51b20269c3c037831e7bc49228bb7d309572e4bd908e51626ee2a40354f8812b",
+        "examples/shop/public/sleeves/paper-moon.svg": "dee80fcd5665ffbbe7f91c424c168ac934fea2556f21eec2787b582e3fb9bbda",
+        "examples/shop/public/sleeves/soft-focus.svg": "c819ea18e36ccc40f544dc3ec6469c6f041920cd147a37d05bdae116d8ba248c",
+        "examples/shop/public/sleeves/westbound.svg": "ccce3dbfe4f3a531ed95b866baef1769f461f73183ea82be80c7eb15c6ad0262",
+        "examples/shop/public/type/bricolage-grotesque-LICENSE.txt": "923f4ddf0fd39f9b7794ab0df7332f3d95dc43e8ad7ec2289d6d9e8491177f51",
+        "examples/shop/public/type/bricolage-grotesque.woff2": "183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4",
+        "examples/shop/public/type/dm-sans-LICENSE.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "examples/shop/public/type/dm-sans.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "examples/shop/public/type/ibm-plex-mono-LICENSE.txt": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+        "examples/shop/public/type/ibm-plex-mono.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+      },
+      "lock": "standalone/frameworks/locks/start.json"
+    }
+  },
+  "checks": [
+    {
+      "id": "vessel",
+      "pid": 65732,
+      "port": 53014,
+      "argv": [
+        "./record-shop",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "53014"
+      ],
+      "ready": 811.5254999999997,
+      "roles": {
+        "main": 65732,
+        "listener": 65732
+      },
+      "flow": {
+        "originCheck": {
+          "ip": 200,
+          "same": 200,
+          "other": 400
+        },
+        "documents": [
+          "/?q=Blue",
+          "/saved",
+          "/saved"
+        ],
+        "guestDocs": [
+          "/saved",
+          "/?q=Paper%20Moon",
+          "/saved"
+        ],
+        "sessions": [
+          {
+            "id": "d3ca276d6487a3e5b14e278897c3e6a32c127e5fe335f4e9b05ea35f3a4663b0",
+            "list": [
+              "blue-hour"
+            ]
+          },
+          {
+            "id": "8812b9d495f015c910fa0c5ac1af295a94511338ef66932ead7b15448732a04d",
+            "list": [
+              "paper-moon"
+            ]
+          }
+        ],
+        "initial": [
+          "blue-hour"
+        ],
+        "privateList": [
+          "blue-hour"
+        ],
+        "guest": [],
+        "other": [
+          "paper-moon"
+        ],
+        "style": {
+          "body": "\"DM Sans\", \"Helvetica Neue\", Arial, sans-serif",
+          "grid": "grid",
+          "title": "\"Bricolage Grotesque\", \"Helvetica Neue\", Arial, sans-serif",
+          "image": 960
+        },
+        "tracks": [
+          "A1Lanterns5:42",
+          "A2Blue Hour6:12",
+          "A3Last Ferry4:38",
+          "B1Harbor Steps5:03",
+          "B2An Open Window7:21",
+          "B3Daybreak4:15"
+        ],
+        "bad": [],
+        "errors": [],
+        "posts": 2
+      },
+      "expected": [
+        {
+          "id": "d3ca276d6487a3e5b14e278897c3e6a32c127e5fe335f4e9b05ea35f3a4663b0",
+          "list": [
+            "blue-hour"
+          ]
+        },
+        {
+          "id": "8812b9d495f015c910fa0c5ac1af295a94511338ef66932ead7b15448732a04d",
+          "list": [
+            "paper-moon"
+          ]
+        }
+      ],
+      "database": {
+        "integrity": [
+          "ok"
+        ],
+        "orphans": 0,
+        "albums": [
+          "blue-hour",
+          "melt-index",
+          "after-rain",
+          "soft-focus",
+          "here-again",
+          "kite-season",
+          "basin-street",
+          "paper-moon",
+          "field-work",
+          "low-tide",
+          "westbound",
+          "orbital"
+        ],
+        "saved": [
+          {
+            "id": "8812b9d495f015c910fa0c5ac1af295a94511338ef66932ead7b15448732a04d",
+            "list": [
+              "paper-moon"
+            ]
+          },
+          {
+            "id": "d3ca276d6487a3e5b14e278897c3e6a32c127e5fe335f4e9b05ea35f3a4663b0",
+            "list": [
+              "blue-hour"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "pid": 65790,
+      "port": 53365,
+      "argv": [
+        "node",
+        "node_modules/next/dist/bin/next",
+        "start",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "53365"
+      ],
+      "ready": 158.20329100000163,
+      "roles": {
+        "main": 65790,
+        "listener": 65790
+      },
+      "flow": {
+        "originCheck": {
+          "ip": 400,
+          "same": 200,
+          "other": 400
+        },
+        "documents": [
+          "/?q=Blue",
+          "/saved",
+          "/saved"
+        ],
+        "guestDocs": [
+          "/saved",
+          "/?q=Paper%20Moon",
+          "/saved"
+        ],
+        "sessions": [
+          {
+            "id": "4d92747be665356bdfecf4e171b62c373efcd22393b045b2b77f9783a328d9ba",
+            "list": [
+              "blue-hour"
+            ]
+          },
+          {
+            "id": "7a7d17a7fa6e7f9fda201639026a7743ee77113283512e94c10425c5c6637070",
+            "list": [
+              "paper-moon"
+            ]
+          }
+        ],
+        "initial": [
+          "blue-hour"
+        ],
+        "privateList": [
+          "blue-hour"
+        ],
+        "guest": [],
+        "other": [
+          "paper-moon"
+        ],
+        "style": {
+          "body": "\"DM Sans\", \"Helvetica Neue\", Arial, sans-serif",
+          "grid": "grid",
+          "title": "\"Bricolage Grotesque\", \"Helvetica Neue\", Arial, sans-serif",
+          "image": 960
+        },
+        "tracks": [
+          "A1Lanterns5:42",
+          "A2Blue Hour6:12",
+          "A3Last Ferry4:38",
+          "B1Harbor Steps5:03",
+          "B2An Open Window7:21",
+          "B3Daybreak4:15"
+        ],
+        "bad": [],
+        "errors": [],
+        "posts": 2
+      },
+      "expected": [
+        {
+          "id": "4d92747be665356bdfecf4e171b62c373efcd22393b045b2b77f9783a328d9ba",
+          "list": [
+            "blue-hour"
+          ]
+        },
+        {
+          "id": "7a7d17a7fa6e7f9fda201639026a7743ee77113283512e94c10425c5c6637070",
+          "list": [
+            "paper-moon"
+          ]
+        }
+      ],
+      "database": {
+        "integrity": [
+          "ok"
+        ],
+        "orphans": 0,
+        "albums": [
+          "blue-hour",
+          "melt-index",
+          "after-rain",
+          "soft-focus",
+          "here-again",
+          "kite-season",
+          "basin-street",
+          "paper-moon",
+          "field-work",
+          "low-tide",
+          "westbound",
+          "orbital"
+        ],
+        "saved": [
+          {
+            "id": "4d92747be665356bdfecf4e171b62c373efcd22393b045b2b77f9783a328d9ba",
+            "list": [
+              "blue-hour"
+            ]
+          },
+          {
+            "id": "7a7d17a7fa6e7f9fda201639026a7743ee77113283512e94c10425c5c6637070",
+            "list": [
+              "paper-moon"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "servers": [],
+  "power": [],
+  "blocks": [],
+  "passed": false,
+  "inputs": "9b265be42c9895286acbce82a67969befc6f31c54961d14a46df42219e3ac653",
+  "binary": "ca2278adaa85725474e598f8e553ad272e14e4f51d6d9bc9a1aefc3cf4afddb8",
+  "browserId": "9008a77093607677",
+  "manifest": "d0eb8f7092e7affc77f0e9ec6e909b5a549b5dddebea67396ca5d5d4e8de02c4",
+  "chrome": "159.0.8154.113",
+  "failure": "Error: router-node · Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.'\n+ ]\n- []\n\n\n    at runServer (file://<root>/standalone/frameworks/server.mjs:99:13)\n    at async use (file://<root>/standalone/frameworks/store.mjs:102:15)\n    at async measure (file://<root>/standalone/frameworks/store.mjs:164:22)\n    at async file://<root>/standalone/frameworks/store.mjs:356:5\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.',\n+   'Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.'\n+ ]\n- []\n\n    at shopFlow (file://<root>/standalone/frameworks/store-browser.mjs:133:12)\n    at async file://<root>/standalone/frameworks/store.mjs:165:22\n    at async file://<root>/standalone/frameworks/store.mjs:104:25\n    at async runServer (file://<root>/standalone/frameworks/server.mjs:96:11)\n    at async use (file://<root",
+  "ended": "2026-12-24T11:40:11.218Z"
+}

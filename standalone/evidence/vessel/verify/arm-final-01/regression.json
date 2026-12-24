@@ -1,0 +1,225 @@
+{
+  "files": {
+    "standalone/container/regression.mjs": "f5a6a3c57f6b3f4ce7ef20a14c6faf95f08b8329c5b840dd7573ec984cc284df",
+    "tests/support.mjs": "65bab779e71bd3f522c4ed2903375ecd19ce3e0c4cb6df2540ad18aacc32cbc5",
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/tests/stress.mjs": "867efb6e1dee9406734828e16694240ea00a7a41df8ea2258f1354a58ceada08",
+    "standalone/tests/integrity.mjs": "6e0f074a17386cd48ac6ffbb84152e4a3a825507ca0ec2c9d6b10b0f43cb5b06",
+    "standalone/tests/parallel.mjs": "cc344755c73b67a11aa4ad323c0d1d5d2fd9f7a741d1a4b55e9ff9ad5a6d3978",
+    "standalone/tests/cache.mjs": "573a9c5507c3945bfd3d5ad047c3b7dd9ab0127dec561a9d842fe90fedb76e19",
+    "standalone/tests/transport.mjs": "70d4c5eaa99957711278f056c1f4d16365478f5a90a2ed47e2e02e934eb926fe",
+    "standalone/tests/lifecycle.mjs": "ae8ab5eda8fdd7f27e0317034228922899ab9cdbfb15bc582b7e9ec6136614d0",
+    "standalone/tests/budget.mjs": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+    "standalone/artifacts/vessel/linux-arm64/record-shop": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+    "standalone/artifacts/vessel/linux-arm64/stress": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f"
+  },
+  "checks": [
+    {
+      "name": "integrity",
+      "started": "2026-12-24T10:06:06.651Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/record-shop",
+      "sha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+      "args": [
+        "standalone/tests/integrity.mjs",
+        "/input/standalone/artifacts/vessel/linux-arm64/record-shop",
+        "integrity.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ version Vessel standalone: unsupported or missing executable format version. Rebuild with vessel build --standalone.\n✓ checksum Vessel standalone: payload checksum mismatch. Rebuild with vessel build --standalone.\n✓ dimensions Vessel standalone: invalid payload dimensions. Rebuild with vessel build --standalone.\n✓ item Vessel standalone: invalid item length. Rebuild with vessel build --standalone.\n✓ truncated Vessel standalone: truncated executable. Rebuild with vessel build --standalone.",
+      "result": {
+        "at": "2026-12-24T10:06:06.700Z",
+        "sha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+        "platform": "linux",
+        "arch": "arm64",
+        "cases": {
+          "version": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: unsupported or missing executable format version. Rebuild with vessel build --standalone."
+          },
+          "checksum": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: payload checksum mismatch. Rebuild with vessel build --standalone."
+          },
+          "dimensions": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: invalid payload dimensions. Rebuild with vessel build --standalone."
+          },
+          "item": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: invalid item length. Rebuild with vessel build --standalone."
+          },
+          "truncated": {
+            "code": 1,
+            "diagnostic": "Vessel standalone: truncated executable. Rebuild with vessel build --standalone."
+          }
+        },
+        "passed": true
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:08.509Z"
+    },
+    {
+      "name": "parallel",
+      "started": "2026-12-24T10:06:08.542Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/record-shop",
+      "sha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+      "args": [
+        "standalone/tests/parallel.mjs",
+        "/input/standalone/artifacts/vessel/linux-arm64/record-shop",
+        "parallel.json"
+      ],
+      "code": 1,
+      "signal": null,
+      "log": "{\n  started: 2026-12-24T10:06:08.607Z,\n  workers: 8,\n  platform: 'linux',\n  arch: 'arm64',\n  sha256: 'bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a',\n  rounds: 19,\n  requests: 1247,\n  passed: false,\n  inMemory: 'one worker supported, pooled use rejected explicitly',\n  finished: 2026-12-24T10:06:16.693Z\n}\n\n(node:29) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: READY 37233\nVessel · SQLite exec failed. Check SQL syntax, locks and write access to the database directory.\nVessel · api failed. Check the method and return a Response.\n\n\n500 !== 200\n\n    at file://./standalone/tests/parallel.mjs:34:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Promise.all (index 23)\n    at async file://./standalone/tests/parallel.mjs:31:19 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 500,\n  expected: 200,\n  operator: 'strictEqual'\n}\n\nNode.js v22.18.0",
+      "result": {
+        "started": "2026-12-24T10:06:08.607Z",
+        "workers": 8,
+        "platform": "linux",
+        "arch": "arm64",
+        "sha256": "bf15f70351641dfafb0074e30a65f7f256921e0c887abb2eeb49569654518c4a",
+        "rounds": 19,
+        "requests": 1247,
+        "passed": false,
+        "inMemory": "one worker supported, pooled use rejected explicitly",
+        "finished": "2026-12-24T10:06:16.693Z"
+      },
+      "passed": false,
+      "finished": "2026-12-24T10:06:16.698Z"
+    },
+    {
+      "name": "cache",
+      "started": "2026-12-24T10:06:16.739Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/stress",
+      "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+      "args": [
+        "standalone/tests/cache.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-arm64/stress",
+        "--out=cache.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ 1 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 1 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 1 workers prevented an older in-flight result from undoing a later invalidation\n✓ 1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 1 workers expired data and evicted old entries after the cache reached capacity\n✓ 8 workers shared one upstream call across 31 survivors and 32 hits after the first client left\n✓ 8 workers canceled an abandoned shared fetch and accepted a new request for the same key\n✓ 8 workers prevented an older in-flight result from undoing a later invalidation\n✓ 8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses\n✓ 8 workers expired data and evicted old entries after the cache reached capacity",
+      "result": {
+        "at": "2026-12-24T10:06:16.796Z",
+        "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+        "cases": [
+          "1 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "1 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "1 workers prevented an older in-flight result from undoing a later invalidation",
+          "1 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "1 workers expired data and evicted old entries after the cache reached capacity",
+          "8 workers shared one upstream call across 31 survivors and 32 hits after the first client left",
+          "8 workers canceled an abandoned shared fetch and accepted a new request for the same key",
+          "8 workers prevented an older in-flight result from undoing a later invalidation",
+          "8 workers isolated 60 credential-bearing requests and 40 distinct Set-Cookie responses",
+          "8 workers expired data and evicted old entries after the cache reached capacity"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:22.055Z"
+    },
+    {
+      "name": "transport",
+      "started": "2026-12-24T10:06:22.090Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/stress",
+      "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+      "args": [
+        "standalone/tests/transport.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-arm64/stress",
+        "--out=transport.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ 100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip\n✓ Over-limit headers and bodies, invalid length and unknown expectation refused with recovery\n✓ GET and HEAD agree on gzip and identity lengths for static and dynamic content\n✓ Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream\n✓ An exception after the first chunk truncated only that stream, with successful subsequent requests\n✓ Incomplete request timed out without blocking other clients\n✓ An expired stream closed without another status line or a false end-of-stream marker\n✓ At 256 live clients Blood rejected excess load with 503 and recovered as slots opened",
+      "result": {
+        "at": "2026-12-24T10:06:22.143Z",
+        "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+        "cases": [
+          "100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip",
+          "Over-limit headers and bodies, invalid length and unknown expectation refused with recovery",
+          "GET and HEAD agree on gzip and identity lengths for static and dynamic content",
+          "Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream",
+          "An exception after the first chunk truncated only that stream, with successful subsequent requests",
+          "Incomplete request timed out without blocking other clients",
+          "An expired stream closed without another status line or a false end-of-stream marker",
+          "At 256 live clients Blood rejected excess load with 503 and recovered as slots opened"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:32.715Z"
+    },
+    {
+      "name": "lifecycle",
+      "started": "2026-12-24T10:06:32.752Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/stress",
+      "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+      "args": [
+        "standalone/tests/lifecycle.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-arm64/stress",
+        "--out=lifecycle.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "✓ CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness\n✓ Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM\n✓ Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards\n✓ CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived\n✓ An unresolved API was aborted at the application deadline while later API requests succeeded\n✓ 1 workers drained 12 in-flight responses before shutdown\n✓ 8 workers drained 12 in-flight responses before shutdown\n✓ Long-running request did not prevent the two-second shutdown cutoff",
+      "result": {
+        "at": "2026-12-24T10:06:32.801Z",
+        "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+        "cases": [
+          "CLI, invalid configuration, malformed origin and occupied port produce a nonzero exit without readiness",
+          "Six interrupted startups and five clean restarts with the same port, including SIGINT and SIGTERM",
+          "Rejected loader, throwing API and component, missing asset, generic failures and fresh requests afterwards",
+          "CPU deadline returned 504, Blood served a file during the busy loop and the overlapping timer request survived",
+          "An unresolved API was aborted at the application deadline while later API requests succeeded",
+          "1 workers drained 12 in-flight responses before shutdown",
+          "8 workers drained 12 in-flight responses before shutdown",
+          "Long-running request did not prevent the two-second shutdown cutoff"
+        ]
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:48.523Z"
+    },
+    {
+      "name": "budget",
+      "started": "2026-12-24T10:06:48.558Z",
+      "file": "standalone/artifacts/vessel/linux-arm64/stress",
+      "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+      "args": [
+        "standalone/tests/budget.mjs",
+        "--binary=/input/standalone/artifacts/vessel/linux-arm64/stress",
+        "--out=budget.json"
+      ],
+      "code": 0,
+      "signal": null,
+      "log": "[\n  { paused: true, status: 200, ms: 3502, completedLoop: true },\n  { paused: false, status: 504, ms: 1544, completedLoop: false }\n]",
+      "result": {
+        "started": "2026-12-24T10:06:48.609Z",
+        "target": "linux-arm64",
+        "sha256": "b1f7989f575af878f8dc51358639633c893c5e9d59077cff45fa03ff57b3266f",
+        "source": "ca121abf2904ec118c32f83c1a9344d7470f160a4d02d15d49bb58d4475cea29",
+        "passed": true,
+        "turns": [
+          {
+            "paused": true,
+            "status": 200,
+            "ms": 3502,
+            "completedLoop": true
+          },
+          {
+            "paused": false,
+            "status": 504,
+            "ms": 1544,
+            "completedLoop": false
+          }
+        ],
+        "pausedMs": 2451,
+        "finished": "2026-12-24T10:06:53.842Z"
+      },
+      "passed": true,
+      "finished": "2026-12-24T10:06:53.845Z"
+    }
+  ],
+  "node": "v22.18.0",
+  "kernel": "6.12.76-linuxkit",
+  "target": "linux-arm64"
+}

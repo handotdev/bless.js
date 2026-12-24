@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-23T23:08:20.748Z",
+  "sha256": "c05491d0db11658f7efef49dd91dd309ebcafe52e5cb1c2b5de1a29fc4706012",
+  "cases": [
+    "100 Continue, fragmented chunked upload, pipelining, duplicate cookies, 204 and binary 1 MiB round trip",
+    "Over-limit headers and bodies, invalid length and unknown expectation refused with recovery",
+    "GET and HEAD agree on gzip and identity lengths for static and dynamic content",
+    "Paused reader bounded producer progress and canceled it on disconnect, then all 24 MiB arrived in order on a new stream",
+    "An exception after the first chunk truncated only that stream, with successful subsequent requests",
+    "Incomplete request timed out without blocking other clients",
+    "An expired stream closed without another status line or a false end-of-stream marker",
+    "At 256 live clients Blood rejected excess load with 503 and recovered as slots opened"
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "started": "2026-12-23T23:28:14.634Z",
+  "local": "darwin-arm64",
+  "node": "v22.18.0",
+  "release": "final",
+  "command": [
+    "--label=final",
+    "--linux"
+  ],
+  "sections": [
+    "source",
+    "local",
+    "linux-arm64",
+    "linux-x64"
+  ],
+  "sources": {
+    "standalone/evidence/release-final/release.json": "53fa10f4ce262e4b39b9b37298549b2eff1c57955098234feeb5177b03e70b69",
+    "tools/packed.mjs": "176a83a291191507dc5ad2c127fbd6466e2c70670d9c293dd10e7e8e348c68bd"
+  },
+  "executables": {
+    "darwin-arm64/starter": "e12f78c5936b3f049f757eb8cada7781d9abba311afeb3f8e8601391773bfb70",
+    "darwin-arm64/dynamic-hello": "0ee3a19e6a21c10fd69cc3d89c46c00963fb1c88d2870354f1a2bcd3bebd06b3",
+    "darwin-arm64/greetings-full": "639e92962865f252ed0e34eb25b61b0d8f1bd866672d3be5a613787f1f2a06ab",
+    "darwin-arm64/record-shop": "0df9c794393ff0e9404f782de1e4dd857882a283cde10b37d4aca29177db9510",
+    "darwin-arm64/docs": "77da41aee2aec5b48f51006aae829dc12059210b74f5f7fc421aca27e3d49003",
+    "darwin-arm64/stress": "b0d357ff98a5ab2aebb960baa39558d166f1a292254b5aa1a3a4d94d232fc68d",
+    "darwin-arm64/landing": "f30562b5bb39ae5eba71198e480fa60c76750c1d6b67028be8d5d5511e80d419",
+    "linux-arm64/starter": "7f4116401ce242e53f382c60477c752cf9aa98f27a51f884ff70e89e8d7436ce",
+    "linux-arm64/dynamic-hello": "d49ad585d1757ee550e0be0413542d2bd3125ef4dc25d7fbb6abedbacd9dade7",
+    "linux-arm64/greetings-full": "83d5daa94994b1ff356da97214270d245cf94a78929fa694c44900add088f442",
+    "linux-arm64/record-shop": "d7713d64f1e5e1dc325a8ce3ff5e4fcafca40f80cb16ca9073d8f1d8d09cb1fb",
+    "linux-arm64/docs": "f967b17006595d4dc03762c2173fd5a95d3542a6576a95e24c50727ee8188079",
+    "linux-arm64/stress": "5b70cb272e10da58960a2cf8af3979e12d31472426718bf3fef4ab61a2e66a3a",
+    "linux-arm64/landing": "84601f6fa740d7b03c6c7ef995e7e6f31a4499dcd767e5a8a76d908488035da6",
+    "linux-x64/starter": "eb9155d2fe6ebac4c1fb0446a8ba7d5433456606796593b4873bdca009ef8cf9",
+    "linux-x64/dynamic-hello": "caa678513b4fbbe037002355db05e0264a97c05cef06e99e8b40a707604e79a7",
+    "linux-x64/greetings-full": "bdf5278275006bfb04878c5e77934393c2b541564e5637857772bbb38d003b67",
+    "linux-x64/record-shop": "a49b6adf8f57ef5163e0d411a19f33d284dedd11c46dc60c242460fb97639efd",
+    "linux-x64/docs": "e75e3695cabbf8aae091a539911345b0f125c1c44953e9157fef9d3b050f37c9",
+    "linux-x64/stress": "de78304d0262c7ba41fda62e4e24a4078577bb62d8796c2567cc06b99db0edd9",
+    "linux-x64/landing": "e5de357c740df89ce6bf4293d670136c70c85282f39bc8079b7fe8713baa4795"
+  },
+  "checks": [
+    {
+      "id": "unit",
+      "started": "2026-12-23T23:28:14.826Z",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "log": "unit.txt",
+      "ms": 2570,
+      "code": 0,
+      "signal": null,
+      "logSha256": "d5eba822e3fef57aa06e8051b097256289457ebacb4cbfdf39371ed06aaa710d",
+      "tests": 34
+    },
+    {
+      "id": "harness",
+      "started": "2026-12-23T23:28:17.396Z",
+      "command": [
+        "node",
+        "--test",
+        "bench/harness.test.mjs"
+      ],
+      "log": "harness.txt",
+      "ms": 111,
+      "code": 0,
+      "signal": null,
+      "logSha256": "9649ad74ca7de167af4fe0eefb2de9266e401924c1ee53a3d25ed45a5a1beaa6",
+      "tests": 8
+    },
+    {
+      "id": "standalone",
+      "started": "2026-12-23T23:28:17.507Z",
+      "command": [
+        "npm",
+        "run",
+        "test:standalone"
+      ],
+      "log": "standalone.txt",
+      "ms": 8379,
+      "code": 0,
+      "signal": null,
+      "logSha256": "b81e67353f25bc4c30aaa82aebf159358b62670606c3f0fb9a6844852890c0b4",
+      "tests": 23
+    },
+    {
+      "id": "packed",
+      "started": "2026-12-23T23:28:25.887Z",
+      "command": [
+        "node",
+        "tools/packed.mjs",
+        "--standalone"
+      ],
+      "log": "packed.txt",
+      "ms": 24175,
+      "code": 1,
+      "signal": null,
+      "logSha256": "877ff4499bf77721690cac79b9b205a480baa5ce35e25f25e4768d862110dc8c"
+    }
+  ],
+  "passed": false,
+  "framework": "fe3ca7122720ef5edd4c6d4be8fce256db7f8aaf9eb955c09b2aec35134c4a21",
+  "generator": "daa224805e67ded2d956c15df72d5505bef9dda34f5cf261cd3f864516727327",
+  "failure": "Failed packed\n\n1 !== 0\n",
+  "finished": "2026-12-23T23:28:50.062Z"
+}

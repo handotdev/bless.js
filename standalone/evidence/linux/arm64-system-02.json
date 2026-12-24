@@ -1,0 +1,105 @@
+{
+  "started": "2026-12-23T22:14:20.441Z",
+  "target": "linux-arm64",
+  "platform": "linux/arm64",
+  "app": "record-shop",
+  "observe": true,
+  "quick": false,
+  "binarySha256": "5c7c8ed228fbc0e807284787702b970b8036ffd427ecfb246b7af05979e739cd",
+  "bytes": 3767785,
+  "driverSha256": "19bb0784aa08555f22c98a78b21e8d42deec6e0d4de7a07d76c6ea3dacb977a4",
+  "passed": true,
+  "docker": "29.4.1 linux/arm64",
+  "emulation": false,
+  "container": {
+    "image": "sha256:82b8f218115ef37b15b74e0bbfadfb28be489ab6c6e8b9db1f3856127ad30e8b",
+    "user": "65532:65532",
+    "rootReadOnly": true,
+    "network": "none",
+    "mounts": [
+      "/data"
+    ],
+    "path": "/strace",
+    "args": [
+      "-f",
+      "-qq",
+      "-o",
+      "/data/syscalls",
+      "-e",
+      "trace=%process,%file,socket,bind,listen,accept,accept4,connect,mmap",
+      "--",
+      "/bin/renamed-app",
+      "--host",
+      "0.0.0.0"
+    ],
+    "files": [
+      ".dockerenv",
+      "bin/renamed-app",
+      "dev/console",
+      "etc/hostname",
+      "etc/hosts",
+      "etc/mtab",
+      "etc/resolv.conf",
+      "lib/aarch64-linux-gnu/libc.so.6",
+      "lib/aarch64-linux-gnu/libm.so.6",
+      "lib/aarch64-linux-gnu/libz.so.1",
+      "lib/ld-linux-aarch64.so.1",
+      "strace"
+    ]
+  },
+  "freshRequest": true,
+  "traceProcesses": [
+    "7958                7936                strace",
+    "7973                7958                renamed-app"
+  ],
+  "exit": {
+    "code": 0,
+    "oom": false
+  },
+  "dataFiles": [
+    "new",
+    "new/catalog.sqlite",
+    "syscalls"
+  ],
+  "trace": {
+    "exec": [
+      "9     execve(\"/bin/renamed-app\", [\"/bin/renamed-app\", \"--host\", \"0.0.0.0\"], 0xffffd94f85e8 /* 7 vars */) = 0"
+    ],
+    "clones": [
+      "9     clone(child_stack=0xffff841fe7e0, flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, parent_tid=[10], tls=0xffff841ff660, child_tidptr=0xffff841feff0) = 10"
+    ],
+    "paths": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal",
+      "/dev/urandom",
+      "/etc/ld.so.cache",
+      "/lib/aarch64-linux-gnu/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/libc.so.6",
+      "/lib/aarch64-linux-gnu/libm.so.6",
+      "/lib/aarch64-linux-gnu/libz.so.1",
+      "/lib/aarch64-linux-gnu/tls/aarch64/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/aarch64/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/atomics/libm.so.6",
+      "/lib/aarch64-linux-gnu/tls/libm.so.6",
+      "/proc/self/exe"
+    ],
+    "writes": [
+      "/data/new",
+      "/data/new/catalog.sqlite",
+      "/data/new/catalog.sqlite-journal",
+      "/data/new/catalog.sqlite-shm",
+      "/data/new/catalog.sqlite-wal"
+    ],
+    "binds": [
+      "9     bind(4, {sa_family=AF_INET, sin_port=htons(8080), sin_addr=inet_addr(\"0.0.0.0\")}, 16) = 0"
+    ],
+    "connections": [],
+    "sha256": "229d252cc6a4b77f2ed16c64c8cf7aaeecb455550dadc1bd523ec2daf5af04f3"
+  },
+  "finished": "2026-12-23T22:14:22.113Z"
+}

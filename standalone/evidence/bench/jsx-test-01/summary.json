@@ -1,0 +1,397 @@
+{
+  "tag": "jsx-test-01",
+  "pack": "local",
+  "source": "45e982ae69e76e081bc62e9d705062fa6bf6cec65bb90e92af8173c04a430f77",
+  "test": {
+    "mode": "test",
+    "rounds": 2,
+    "edits": 5,
+    "pages": 100,
+    "arms": [
+      "vessel",
+      "shared"
+    ]
+  },
+  "chrome": "159.0.8154.113",
+  "edits": 20,
+  "rows": [
+    {
+      "arm": "vessel",
+      "edits": 10,
+      "latency": {
+        "n": 10,
+        "min": 19.27296,
+        "p50": 33.92113,
+        "p95": 46.05925,
+        "p99": 46.05925,
+        "max": 46.05925,
+        "weakP95": true,
+        "weakP99": true
+      },
+      "timings": {
+        "n": 10,
+        "min": 19.27296,
+        "max": 46.05925,
+        "median": 33.95844
+      },
+      "medians": [
+        34.72217,
+        28.36375
+      ],
+      "ready": {
+        "n": 2,
+        "min": 378.86625,
+        "max": 1139.0075,
+        "median": 758.93687
+      },
+      "html": {
+        "n": 2,
+        "min": 406.50071,
+        "max": 1177.95608,
+        "median": 792.22839
+      },
+      "click": {
+        "n": 2,
+        "min": 462.1395,
+        "max": 1230.99092,
+        "median": 846.56521
+      },
+      "busy": {
+        "n": 2,
+        "min": 26.13636,
+        "max": 37.99297,
+        "median": 32.06466
+      }
+    },
+    {
+      "arm": "shared",
+      "edits": 10,
+      "latency": {
+        "n": 10,
+        "min": 16.889,
+        "p50": 28.29204,
+        "p95": 45.94288,
+        "p99": 45.94288,
+        "max": 45.94288,
+        "weakP95": true,
+        "weakP99": true
+      },
+      "timings": {
+        "n": 10,
+        "min": 16.889,
+        "max": 45.94288,
+        "median": 28.61059
+      },
+      "medians": [
+        28.29204,
+        28.92913
+      ],
+      "ready": {
+        "n": 2,
+        "min": 622.65012,
+        "max": 651.09254,
+        "median": 636.87133
+      },
+      "html": {
+        "n": 2,
+        "min": 651.80987,
+        "max": 679.37454,
+        "median": 665.59221
+      },
+      "click": {
+        "n": 2,
+        "min": 704.36429,
+        "max": 738.01042,
+        "median": 721.18736
+      },
+      "busy": {
+        "n": 2,
+        "min": 26.20249,
+        "max": 40.40788,
+        "median": 33.30519
+      }
+    }
+  ],
+  "matches": [
+    {
+      "control": "shared",
+      "difference": {
+        "n": 2,
+        "min": -0.56538,
+        "max": 6.43013,
+        "median": 2.93237
+      },
+      "wins": 1
+    }
+  ],
+  "perArm": [
+    {
+      "arm": "vessel",
+      "runs": [
+        {
+          "index": 0,
+          "edits": 5,
+          "logged": 5,
+          "builds": [
+            13,
+            9,
+            10,
+            10,
+            7
+          ],
+          "ready": 1139.0075,
+          "click": 1230.99092,
+          "firstBytes": 1224129,
+          "editBytes": [
+            3721,
+            3721,
+            3721,
+            3721,
+            3721
+          ],
+          "js": 3721,
+          "rebuild": 10,
+          "elapsed": 34.72217
+        },
+        {
+          "index": 1,
+          "edits": 5,
+          "logged": 5,
+          "builds": [
+            9,
+            10,
+            9,
+            9,
+            8
+          ],
+          "ready": 378.86625,
+          "click": 462.1395,
+          "firstBytes": 1224129,
+          "editBytes": [
+            3721,
+            3721,
+            3721,
+            3721,
+            3721
+          ],
+          "js": 3721,
+          "rebuild": 9,
+          "elapsed": 28.36375
+        }
+      ],
+      "build": {
+        "n": 10,
+        "min": 7,
+        "p50": 9,
+        "p95": 13,
+        "p99": 13,
+        "max": 13,
+        "weakP95": true,
+        "weakP99": true,
+        "median": 9
+      },
+      "logs": 10
+    },
+    {
+      "arm": "shared",
+      "runs": [
+        {
+          "index": 0,
+          "edits": 5,
+          "logged": 5,
+          "builds": [
+            13,
+            9,
+            9,
+            8,
+            9
+          ],
+          "ready": 651.09254,
+          "click": 738.01042,
+          "firstBytes": 1224490,
+          "editBytes": [
+            3927,
+            3927,
+            3927,
+            3927,
+            3927
+          ],
+          "js": 3927,
+          "rebuild": 9,
+          "elapsed": 28.29204
+        },
+        {
+          "index": 1,
+          "edits": 5,
+          "logged": 5,
+          "builds": [
+            8,
+            8,
+            8,
+            11,
+            9
+          ],
+          "ready": 622.65012,
+          "click": 704.36429,
+          "firstBytes": 1224490,
+          "editBytes": [
+            3927,
+            3927,
+            3927,
+            3927,
+            3927
+          ],
+          "js": 3927,
+          "rebuild": 8,
+          "elapsed": 28.92913
+        }
+      ],
+      "build": {
+        "n": 10,
+        "min": 8,
+        "p50": 9,
+        "p95": 13,
+        "p99": 13,
+        "max": 13,
+        "weakP95": true,
+        "weakP99": true,
+        "median": 9
+      },
+      "logs": 10
+    }
+  ],
+  "effect": {
+    "rebuild": {
+      "wins": 2,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": -1,
+        "max": -1,
+        "median": -1
+      },
+      "first": {
+        "n": 1,
+        "min": -1,
+        "max": -1,
+        "median": -1
+      },
+      "second": {
+        "n": 1,
+        "min": -1,
+        "max": -1,
+        "median": -1
+      }
+    },
+    "elapsed": {
+      "wins": 1,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": -6.43013,
+        "max": 0.56538,
+        "median": -2.93237
+      },
+      "first": {
+        "n": 1,
+        "min": 0.56538,
+        "max": 0.56538,
+        "median": 0.56538
+      },
+      "second": {
+        "n": 1,
+        "min": -6.43013,
+        "max": -6.43013,
+        "median": -6.43013
+      }
+    },
+    "ready": {
+      "wins": 1,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": -487.91496,
+        "max": 243.78387,
+        "median": -122.06555
+      },
+      "first": {
+        "n": 1,
+        "min": 243.78387,
+        "max": 243.78387,
+        "median": 243.78387
+      },
+      "second": {
+        "n": 1,
+        "min": -487.91496,
+        "max": -487.91496,
+        "median": -487.91496
+      }
+    },
+    "click": {
+      "wins": 1,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": -492.9805,
+        "max": 242.22479,
+        "median": -125.37785
+      },
+      "first": {
+        "n": 1,
+        "min": 242.22479,
+        "max": 242.22479,
+        "median": 242.22479
+      },
+      "second": {
+        "n": 1,
+        "min": -492.9805,
+        "max": -492.9805,
+        "median": -492.9805
+      }
+    },
+    "firstBytes": {
+      "wins": 0,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": 361,
+        "max": 361,
+        "median": 361
+      },
+      "first": {
+        "n": 1,
+        "min": 361,
+        "max": 361,
+        "median": 361
+      },
+      "second": {
+        "n": 1,
+        "min": 361,
+        "max": 361,
+        "median": 361
+      }
+    },
+    "js": {
+      "wins": 0,
+      "ties": 0,
+      "all": {
+        "n": 2,
+        "min": 206,
+        "max": 206,
+        "median": 206
+      },
+      "first": {
+        "n": 1,
+        "min": 206,
+        "max": 206,
+        "median": 206
+      },
+      "second": {
+        "n": 1,
+        "min": 206,
+        "max": 206,
+        "median": 206
+      }
+    }
+  }
+}

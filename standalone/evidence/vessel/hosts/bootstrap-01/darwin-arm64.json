@@ -1,0 +1,174 @@
+{
+  "started": "2026-12-24T07:27:50.320Z",
+  "ended": "2026-12-24T07:28:11.788Z",
+  "run": "bootstrap-01",
+  "target": "darwin-arm64",
+  "variant": "base",
+  "source": {
+    "standalone/vessel/native.mjs": "9deb6f5b6120bc55bc9cb1a8fba1b66cdb2703252520f9c33d87a3a91b71546e",
+    "standalone/vessel/shared.mjs": "07b23874e68ce1bc217c1300d58815a3e5b53c65c6ee07c160c83d66cc75ecc6",
+    "standalone/vessel/notices.mjs": "2f43abf894dc5d854659d67acbea453577572ac4b1daa95650f7434b38f92f4f",
+    "standalone/vessel/notice-lock.json": "02f7383c6d1d96f15750e03169efbab2e22a68b1ef00162cfb319795b977266e",
+    "standalone/lab/hosts/prepare-v8.sh": "707dbee395a373e7b374d96a789f1b895bf71481c62777c99ad73207ce8776e3",
+    "standalone/lab/hosts/pilot.cc": "3d130290905bec69fa2d82f0a16f2c56fab31801f39759933a3d9446e2f7ae32",
+    "standalone/lab/hosts/linux.mjs": "ae7ffcf658498b3d64eda62957cfc7da7224736afec7db3ab2ee987e29dc6dbf",
+    ".work/standalone/v8-evaluate/temporal_capi-0.2.3/Cargo.lock": "03ea142dc39adb71f40fa33b91e22c254e36b65f8082867c891684f629bdafbb",
+    ".work/standalone/v8-evaluate/v8-158.1.0.crate": "9d75077d9df3edb43e4826380649c15c228af8f3d4b4fa1f9565341e8bff6d0f",
+    "packages/blessjs/bin/standalone/darwin-arm64/host.json": "ba0ffde6eab1b764afe75946e2b7fab71932f81e0b4b3c78a826d4f18bcf6218",
+    "standalone/native/package.blood": "97950a1834e2a1d379e89eb6359aa16d3e6ec76645bd51039d07b6ecc4af5717",
+    "native/src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+    "native/src/routes.blood": "b5ed7085525dce058255edbca848e1992c7367986dc92d0caa14c00e73d7a1a3",
+    "native/src/http.blood": "f2c87dd4eef7baed064e4636c14d78b187c2350e37af6ac1a9f03f169ad5bf3e",
+    "standalone/native/src/embedded.blood": "0b5757f736e9273d8503b5a518e7c11f39fa7cb0990e013ccdb2af51523e41a5",
+    "standalone/native/src/server.blood": "250fa461d5fc9ef9287e086083123a7e0b5e94cd7bd76177c36d9a8bd184a8f1",
+    "standalone/native/src/static.blood": "153b311852238a1858b486798276a863be4affeecea00c09c6868f5b316be246",
+    "standalone/native/src/transport.blood": "e878b893bb745d203f586c79b2a90cb8cd5ce8af7eef163653c5ae2b8ce9d87f",
+    "standalone/engine/database.c": "8ef66ed126652269a009ca5ebc11cae40dbce0fc66599303ded399b5340b5f9e",
+    "standalone/engine/engine.h": "17e3e5452c3f0ccf8371cd11ac53ff02f796e04962a367d13c7f46eeed343167",
+    "standalone/engine/fetch.c": "ead8f585adfb2a6b8835a2f5c7af35b930c72e56724ec6ea102fe78d86ed37ba",
+    "standalone/engine/http.c": "24b8db7811c7b9551803c106396d278ecd28f3dc2ca22d04eda2af0c7f4db5ca",
+    "standalone/engine/payload.c": "52256a18ad87c539333c0b21d348bfdc99a69e9fe0f29794aab7bab9dc678830",
+    "standalone/engine/payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49",
+    "standalone/engine/queue.c": "f594d77fa557468a7f7d6576c86b1d0d436de254fbbbdf9e9ba3a89b715a86ed",
+    "standalone/engine/requests.c": "a50ec78912a329b8c2aa552440aa150efc654d486f3665914a885a4a948c13d1",
+    "standalone/engine/shared.c": "5d96f2ea0e9ddddab25d58dc247b913deecf11db7b85e1540367c57db8e5a3e1",
+    "standalone/engine/worker.c": "754bf1b645175690f5085f2e9837d303f8c9e9fdd89b8a831aee64c8eb0d07e6",
+    "standalone/lab/hosts/adapter.h": "e1f653d59c27be5df7ca4acb686b0a0e419c3aadf0a22597ee52d71478849d31",
+    "standalone/lab/hosts/conversions.c": "4408745d1319758aa1dc7bb9b52828df7f031b684288428aa70998247c4057ca",
+    "standalone/lab/hosts/chromium.cc": "b06800273ac48169a9b71967035a5d3aa41dae3b5e646f053ec9e45b875e50d4",
+    ".work/standalone/network/lib/libcurl.a": "c7b75592e69ace6832c00a6b77b351d81cf8c55dca658550f3653bd8c99bedb4",
+    ".work/standalone/network/lib/libmbedtls.a": "da16223f7d68c235585787bbcda1de2173528d0c2fcef33a745459749140fbbb",
+    ".work/standalone/network/lib/libmbedx509.a": "bc5dd5e16bcfd35c5434f341742c2ed31d600db5f58fa8877c0514d87eaab497",
+    ".work/standalone/network/lib/libtfpsacrypto.a": "f81c443b5d3d8c7977b98b73a16f98c56ec932e5dd2bce57006eb154c4381b2a",
+    ".work/standalone/lib/sqlite3.o": "569391a995da9f5e2f7995b032b63648d48af10c39c0a56e88043ece5859d756",
+    ".work/standalone/v8-evaluate/libv8.a": "70498bf00752fde03bf91c3f310770bd2aca108bf950ec13071b88a244430934",
+    ".work/standalone/v8-evaluate/libtemporal.a": "8f60c7ab279c7e56e9a931d9146864d3555a46efbf4f81dd332508c78bbedd8a",
+    ".work/blood/macos-arm64/blood": "32d3a8daea9302f9bef714a485a422583c6639af40398ab4aebd96c79e736ca8"
+  },
+  "build": {
+    "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+    "system": "26.6.2",
+    "libs": [
+      "/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.63.0)",
+      "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)",
+      "/usr/lib/libz.1.dylib (compatibility version 1.0.0, current version 1.2.12)",
+      "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4040.1.255)",
+      "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.0.7)",
+      "/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.0.87)"
+    ],
+    "linkInputs": [
+      {
+        "name": "libbridge.a",
+        "sha256": "f820b1116c58053e44f216cf1892783ef607ab474ca8961655c0e58643c753e9",
+        "bytes": 129992
+      },
+      {
+        "name": "libcurl.a",
+        "sha256": "c7b75592e69ace6832c00a6b77b351d81cf8c55dca658550f3653bd8c99bedb4",
+        "bytes": 878088
+      },
+      {
+        "name": "libmbedtls.a",
+        "sha256": "da16223f7d68c235585787bbcda1de2173528d0c2fcef33a745459749140fbbb",
+        "bytes": 432200
+      },
+      {
+        "name": "libmbedx509.a",
+        "sha256": "bc5dd5e16bcfd35c5434f341742c2ed31d600db5f58fa8877c0514d87eaab497",
+        "bytes": 128008
+      },
+      {
+        "name": "libtemporal.a",
+        "sha256": "8f60c7ab279c7e56e9a931d9146864d3555a46efbf4f81dd332508c78bbedd8a",
+        "bytes": 21923656
+      },
+      {
+        "name": "libtfpsacrypto.a",
+        "sha256": "f81c443b5d3d8c7977b98b73a16f98c56ec932e5dd2bce57006eb154c4381b2a",
+        "bytes": 684304
+      },
+      {
+        "name": "libv8.a",
+        "sha256": "70498bf00752fde03bf91c3f310770bd2aca108bf950ec13071b88a244430934",
+        "bytes": 158309696
+      },
+      {
+        "name": "libvm.a",
+        "sha256": "fb3f3b702e1d5d96e0c88c31aacea6b3ab1bd13c1fb7433e68775303dc78e6d0",
+        "bytes": 1726080
+      }
+    ],
+    "flags": [
+      "-std=c11",
+      "-fvisibility=hidden",
+      "-fPIC",
+      "-D_GNU_SOURCE",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-isystem",
+      "./.work/standalone/network/include",
+      "-isystem",
+      "./.work/standalone/download/sqlite-amalgamation-3550000"
+    ],
+    "cpp": [
+      "-std=c++20",
+      "-O3",
+      "-fno-exceptions",
+      "-fno-rtti",
+      "-mmacosx-version-min=15.0",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-isystem",
+      "./.work/standalone/v8-evaluate/v8-158.1.0/v8/include",
+      "-DV8_TYPED_ARRAY_MAX_SIZE_IN_HEAP=0",
+      "-DV8_ARRAY_BUFFER_INTERNAL_FIELD_COUNT=2",
+      "-DV8_ARRAY_BUFFER_VIEW_INTERNAL_FIELD_COUNT=2",
+      "-DBLESS_LAB_COALESCE"
+    ],
+    "minOS": "15.0"
+  },
+  "info": {
+    "target": "darwin-arm64",
+    "sha256": "f564298f52004acf45cf182547c6d9b9ed773eb7ad17b80ef7db162ffee2aa7b",
+    "blood": "0.0.19",
+    "js": "V8 15.8.62.23-rusty",
+    "sqlite": "3.55.0",
+    "curl": "8.24.0",
+    "mbedtls": "4.1.2",
+    "framework": "Vessel",
+    "version": "0.2.0-alpha.1",
+    "components": {
+      "staticEngine": "rusty_v8 158.1.0",
+      "temporal": "0.2.3",
+      "rust": "1.99.0"
+    },
+    "shared": [
+      "/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.63.0)",
+      "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)",
+      "/usr/lib/libz.1.dylib (compatibility version 1.0.0, current version 1.2.12)",
+      "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4040.1.255)",
+      "/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.0.7)",
+      "/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.0.87)"
+    ],
+    "licenseSha256": "b0d890abdca5d9e3696c60847afd2c5afa860f89c196d083924217c80ecfac08"
+  },
+  "bytes": 45859264,
+  "generated": {
+    "database.c": "8ef66ed126652269a009ca5ebc11cae40dbce0fc66599303ded399b5340b5f9e",
+    "engine.h": "ff976391a32757fb05e3b9a58e885db15e2b9cb6603ee0d8610b17231594239d",
+    "fetch.c": "56576e20f9c8f400eaa3bb482b710983933160e7359d48147c15c14c78a7b478",
+    "http.c": "24b8db7811c7b9551803c106396d278ecd28f3dc2ca22d04eda2af0c7f4db5ca",
+    "payload.c": "c5bd4fbe83727ceee6f16045e596bab8cc279d997710363d365e6be1935d0365",
+    "payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49",
+    "queue.c": "d98b530e6cbf60196dbd403402bdcfbc47ad6df602db3f71ef440b0bce100a93",
+    "requests.c": "a50ec78912a329b8c2aa552440aa150efc654d486f3665914a885a4a948c13d1",
+    "shared.c": "5d96f2ea0e9ddddab25d58dc247b913deecf11db7b85e1540367c57db8e5a3e1",
+    "worker.c": "ac134980c496175f7fbaee66ae4878289d23e3f3bbcde9e123586323b2c2eb72",
+    "adapter.h": "e1f653d59c27be5df7ca4acb686b0a0e419c3aadf0a22597ee52d71478849d31",
+    "conversions.c": "4408745d1319758aa1dc7bb9b52828df7f031b684288428aa70998247c4057ca",
+    "chromium.cc": "b06800273ac48169a9b71967035a5d3aa41dae3b5e646f053ec9e45b875e50d4"
+  }
+}

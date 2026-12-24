@@ -1,0 +1,220 @@
+{
+  "label": "native-smoke-01",
+  "study": "engine-smoke-01",
+  "quick": true,
+  "started": "2026-12-24T04:19:35.295Z",
+  "files": {
+    "standalone/lab/apple/host.c": "0bab1e939b631a2b1bbda3d90065c713fe0981795d1ed61f23296a751397e214",
+    "standalone/lab/apple/jsc.c": "7ee589977290afbf25bda7db800d32e18594b759894a47ab5fd30714994d0491",
+    "standalone/lab/apple/compare.mjs": "02ce9047d3646f1ce1411f1a072d59415b4c88e30276e3c608945d20a81f2c85",
+    "standalone/bench/engine.c": "dc222a1b893bc6be2f0ce30a9146615711875e1a35588b87be485c3dc2d2ec45",
+    "standalone/bench/engine-trial.js.in": "51a8c6057bfe4dfe431e1bf5137505100805c3ccf37597753655c09f0940f7ea",
+    "standalone/bench/engine-study.mjs": "541d86ed840b9e10e86fef1dbdff0ed63a592b079213324b8f25d58caaa3d4ba",
+    "bench/http.mjs": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a",
+    "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e"
+  },
+  "info": {
+    "trial": "verify-quick",
+    "run": "81c90f36c04744be4e90f0515791bb122575c8456a6d7be986dba695b955f161",
+    "executable": "31910336afde4bdb400654c7ba1f38bd346e8846d545cbe3614b392f18915e71",
+    "application": "f2e1b0d86740bb91e8e75698a4f732627410fe7a0dcd4a1bcebc36176268087d",
+    "bytes": 262436,
+    "route": "r9698c3fad4ada143",
+    "js": "QuickJS-NG 0.18.0",
+    "react": "19.3.1",
+    "reactDOM": "19.3.1"
+  },
+  "vm": "f7e5807efe9f09e1a38866494fc6f8857e13a67d4f030a39010ec18093d7ffc1",
+  "command": [
+    "node",
+    "standalone/lab/apple/compare.mjs",
+    "native-smoke-01",
+    "engine-smoke-01",
+    "--quick"
+  ],
+  "host": {
+    "os": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "sdk": "26.0",
+    "mac": "26.6.2",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)"
+  },
+  "programs": {
+    "quickjs": {
+      "sha256": "13cc5ce3129067552970b7a7883e862deaa35c049283511813e0411bcc1d3954",
+      "bytes": 1084408,
+      "libraries": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=0",
+        "standalone/lab/apple/host.c",
+        "-I.work/standalone/download/quickjs-0.18.0",
+        ".work/standalone/lib/libvm.a",
+        "-lm"
+      ]
+    },
+    "jsc": {
+      "sha256": "033270195f3d36f270e230d626c534d1d10a8b8235a943eb782e9533a5c1cbd8",
+      "bytes": 35200,
+      "libraries": [
+        "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore (compatibility version 1.0.0, current version 622.1.22)",
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=1",
+        "standalone/lab/apple/host.c",
+        "-framework",
+        "JavaScriptCore"
+      ]
+    }
+  },
+  "groups": [
+    {
+      "round": 0,
+      "input": "57ef1cc19b882a53954805c404043bfc863efe994cf6396046f67014d0155405",
+      "file": "pair-0.json.gz",
+      "blocks": [
+        {
+          "engine": "quickjs",
+          "before": {
+            "at": "2026-12-24T04:19:39.175Z",
+            "load": [
+              94.99658203125,
+              90.21484375,
+              94.30908203125
+            ],
+            "total": [
+              21467949950,
+              27436931310
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:19:39.586Z",
+            "load": [
+              94.99658203125,
+              90.21484375,
+              94.30908203125
+            ],
+            "total": [
+              21467949950,
+              27436937020
+            ]
+          },
+          "cpuMs": 34.297,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 50,
+              "min": 131,
+              "p50": 135,
+              "p95": 381,
+              "p99": 564,
+              "max": 564,
+              "weakP95": true,
+              "weakP99": true
+            },
+            "dispatch": {
+              "n": 50,
+              "min": 202,
+              "p50": 206,
+              "p95": 518,
+              "p99": 666,
+              "max": 666,
+              "weakP95": true,
+              "weakP99": true
+            }
+          }
+        },
+        {
+          "engine": "jsc",
+          "before": {
+            "at": "2026-12-24T04:19:39.587Z",
+            "load": [
+              94.99658203125,
+              90.21484375,
+              94.30908203125
+            ],
+            "total": [
+              21467949950,
+              27436937030
+            ]
+          },
+          "after": {
+            "at": "2026-12-24T04:19:39.865Z",
+            "load": [
+              94.99658203125,
+              90.21484375,
+              94.30908203125
+            ],
+            "total": [
+              21467949950,
+              27436940960
+            ]
+          },
+          "cpuMs": 50.553,
+          "phases": {
+            "clockNs": {
+              "n": 1000,
+              "min": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 1000,
+              "max": 1000,
+              "weakP95": false,
+              "weakP99": false
+            },
+            "render": {
+              "n": 50,
+              "min": 72,
+              "p50": 177,
+              "p95": 319,
+              "p99": 374,
+              "max": 374,
+              "weakP95": true,
+              "weakP99": true
+            },
+            "dispatch": {
+              "n": 50,
+              "min": 118,
+              "p50": 287,
+              "p95": 527,
+              "p99": 751,
+              "max": 751,
+              "weakP95": true,
+              "weakP99": true
+            }
+          }
+        }
+      ],
+      "power": "AC Power",
+      "sha256": "53ee995e02f07e42782d1db960fc88859168bbefb20913ed5301364e6c9f6fae"
+    }
+  ],
+  "passed": true,
+  "ended": "2026-12-24T04:19:39.869Z"
+}

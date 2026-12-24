@@ -1,0 +1,4611 @@
+{
+  "format": 3,
+  "status": "checked",
+  "started": "2026-12-23T22:21:40.343Z",
+  "command": "node standalone/bench/run.mjs --engines=standalone --workers=1 --pages=100 --only=http --workloads=ssr,json,hit,miss --samples=2500 --warmup=192 --idle-ms=500 --rounds=3",
+  "config": {
+    "label": "workers-1",
+    "quick": false,
+    "keep": false,
+    "engines": [
+      "standalone"
+    ],
+    "only": [
+      "http"
+    ],
+    "workloads": [
+      "ssr",
+      "json",
+      "hit",
+      "miss"
+    ],
+    "concurrency": [
+      1,
+      32
+    ],
+    "targets": [
+      "standalone"
+    ],
+    "timeout": 10000,
+    "workers": 1,
+    "pages": 100,
+    "rounds": 3,
+    "samples": 2500,
+    "warmup": 192,
+    "idleMs": 500,
+    "delayMs": 10
+  },
+  "workspace": ".work/paired-rfiBHO",
+  "fixtures": {
+    "standalone": {
+      "pages": 100,
+      "api": 1,
+      "sha256": "046179d4e3dc1622ede5526b5b78140d32bce39cb82c61e15853687a1bd4e57e",
+      "additions": [],
+      "app": {
+        "bytes": 30965,
+        "files": 105,
+        "sha256": "aba9a8ff93936de54256ee804535bb8b8038f766d16500cd38f35cd1b88f72d4"
+      },
+      "public": {
+        "bytes": 10404,
+        "files": 2,
+        "sha256": "26a87ad4613b2baa017f8c56aebf8d039e44ba4b0cdf2bb20d5a0b20bd49e6b7"
+      }
+    }
+  },
+  "artifacts": {
+    "standalone": {
+      "buildId": "54e38085fe26127c",
+      "browser": {
+        "bytes": 338930,
+        "files": 112,
+        "sha256": "2a55fea581a5db58326ba8f552eb336700fd4dc69e9c8ac85843f81c5047de8d"
+      },
+      "server": {
+        "bytes": 31914,
+        "files": 103,
+        "sha256": "0a8897ab9e150e1db10da9d7200017b26d26ee8f27dcada25195b960428b24bb"
+      },
+      "executable": {
+        "name": "bless-bench-local",
+        "version": "0.1.0-alpha.1",
+        "target": "darwin-arm64",
+        "engine": "standalone",
+        "blood": "0.0.19",
+        "js": "QuickJS-NG 0.18.0",
+        "sqlite": "3.55.0",
+        "format": 1,
+        "build": "54e38085fe26127c",
+        "routes": 101,
+        "files": 111,
+        "packages": [
+          {
+            "name": "react-dom",
+            "version": "19.3.1",
+            "license": "MIT"
+          },
+          {
+            "name": "react",
+            "version": "19.3.1",
+            "license": "MIT"
+          },
+          {
+            "name": "scheduler",
+            "version": "0.28.0",
+            "license": "MIT"
+          }
+        ],
+        "sizes": {
+          "routes": 17044,
+          "server": 334060,
+          "licenses": 32934,
+          "assets": 275151,
+          "compressed": 76422
+        },
+        "bytes": 3433568,
+        "hostBytes": 2671752,
+        "sha256": "f42d288e461b736fa9bf1a968522c7587aa4bc6d7b2066067ee4d6ad41b7f45b",
+        "payload": 58480442,
+        "output": "dist/bless-bench-local",
+        "hostSha256": "4fa5c06b461096eed080d2f9391f9027e4bc1d5d856938a3a7d8fa23b67397a9",
+        "totalMs": 961,
+        "gzip6": 1635740
+      }
+    }
+  },
+  "builds": [
+    {
+      "engine": "standalone",
+      "phase": "clean",
+      "index": 0,
+      "argv": [
+        "node",
+        "packages/blessjs/bin/bless.mjs",
+        "build",
+        "--standalone"
+      ],
+      "cwd": ".work/paired-rfiBHO/standalone",
+      "code": 0,
+      "log": "✦ Bless · 101 routes · 961 ms\n  Blood 0.0.19 + QuickJS-NG 0.18.0 · darwin-arm64 · 3433568 bytes\n  Run ./dist/bless-bench-local --host 127.0.0.1 --port 3000\n  Report .bless/build/standalone.json\n",
+      "viewSha256": "f4a006ff2f637d7d4efdedd89225947ee53ff6620460c17cdeed81150a865762",
+      "sha256": "f42d288e461b736fa9bf1a968522c7587aa4bc6d7b2066067ee4d6ad41b7f45b",
+      "bytes": 3433568,
+      "ms": 1135.31029
+    }
+  ],
+  "checks": [
+    {
+      "engine": "standalone",
+      "pages": 100,
+      "requests": 107,
+      "verified": true,
+      "port": 62438,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ]
+    }
+  ],
+  "servers": [
+    {
+      "index": 0,
+      "engine": "standalone",
+      "pid": 30902,
+      "port": 62455,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ],
+      "roles": {
+        "main": 30902,
+        "listener": 30902
+      },
+      "readyMs": 18.02308,
+      "startup": {
+        "processes": [
+          [
+            30902,
+            15.930583,
+            9404416,
+            10
+          ]
+        ],
+        "cpuMs": 15.93058,
+        "rssMiB": 8.96875,
+        "fds": 10
+      },
+      "idle": {
+        "ms": 501.48471,
+        "before": {
+          "processes": [
+            [
+              30902,
+              15.938875,
+              9404416,
+              10
+            ]
+          ],
+          "cpuMs": 15.93887,
+          "rssMiB": 8.96875,
+          "fds": 10
+        },
+        "after": {
+          "processes": [
+            [
+              30902,
+              16.005375,
+              9404416,
+              10
+            ]
+          ],
+          "cpuMs": 16.00538,
+          "rssMiB": 8.96875,
+          "fds": 10
+        },
+        "cost": {
+          "stable": true,
+          "cpuMs": 0.06651,
+          "cpuPercent": 0.01326,
+          "rssMiB": 8.96875,
+          "processes": 1
+        }
+      }
+    },
+    {
+      "index": 1,
+      "engine": "standalone",
+      "pid": 31001,
+      "port": 62594,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ],
+      "roles": {
+        "main": 31001,
+        "listener": 31001
+      },
+      "readyMs": 16.79,
+      "startup": {
+        "processes": [
+          [
+            31001,
+            15.561292,
+            9437184,
+            10
+          ]
+        ],
+        "cpuMs": 15.56129,
+        "rssMiB": 9,
+        "fds": 10
+      },
+      "idle": {
+        "ms": 501.42037,
+        "before": {
+          "processes": [
+            [
+              31001,
+              15.561292,
+              9437184,
+              10
+            ]
+          ],
+          "cpuMs": 15.56129,
+          "rssMiB": 9,
+          "fds": 10
+        },
+        "after": {
+          "processes": [
+            [
+              31001,
+              15.637542,
+              9437184,
+              10
+            ]
+          ],
+          "cpuMs": 15.63754,
+          "rssMiB": 9,
+          "fds": 10
+        },
+        "cost": {
+          "stable": true,
+          "cpuMs": 0.07625,
+          "cpuPercent": 0.01521,
+          "rssMiB": 9,
+          "processes": 1
+        }
+      }
+    },
+    {
+      "index": 2,
+      "engine": "standalone",
+      "pid": 31053,
+      "port": 62738,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ],
+      "roles": {
+        "main": 31053,
+        "listener": 31053
+      },
+      "readyMs": 21.05754,
+      "startup": {
+        "processes": [
+          [
+            31053,
+            18.066417,
+            9338880,
+            10
+          ]
+        ],
+        "cpuMs": 18.06642,
+        "rssMiB": 8.90625,
+        "fds": 10
+      },
+      "idle": {
+        "ms": 501.15179,
+        "before": {
+          "processes": [
+            [
+              31053,
+              18.066417,
+              9338880,
+              10
+            ]
+          ],
+          "cpuMs": 18.06642,
+          "rssMiB": 8.90625,
+          "fds": 10
+        },
+        "after": {
+          "processes": [
+            [
+              31053,
+              18.152708,
+              9338880,
+              10
+            ]
+          ],
+          "cpuMs": 18.15271,
+          "rssMiB": 8.90625,
+          "fds": 10
+        },
+        "cost": {
+          "stable": true,
+          "cpuMs": 0.08629,
+          "cpuPercent": 0.01722,
+          "rssMiB": 8.90625,
+          "processes": 1
+        }
+      }
+    }
+  ],
+  "browser": [
+    {
+      "slug": "index",
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air index\n\nPicks <count>\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nPlay Blue Hour\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "button": "Picks 1",
+      "verifiedMs": 73.38279,
+      "interactiveMs": 86.00008,
+      "serial": "6f548c8e-0d8f-42a3-96c4-bb03aaeb4718",
+      "initial": {
+        "resources": [
+          {
+            "path": "/",
+            "type": "document",
+            "script": false,
+            "bytes": 2103,
+            "gzip": 897,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+            "type": "stylesheet",
+            "script": false,
+            "bytes": 583,
+            "gzip": 351,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/leca96d2c09f31517-PNG4SWKE.js",
+            "type": "script",
+            "script": true,
+            "bytes": 224,
+            "gzip": 185,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/r6efdf509a785a065-EEVV746L.js",
+            "type": "script",
+            "script": true,
+            "bytes": 218,
+            "gzip": 173,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-427Z5ASM.js",
+            "type": "script",
+            "script": true,
+            "bytes": 577,
+            "gzip": 361,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-6B5HD5OV.js",
+            "type": "script",
+            "script": true,
+            "bytes": 8031,
+            "gzip": 3081,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-3YOCMWMF.js",
+            "type": "script",
+            "script": true,
+            "bytes": 448,
+            "gzip": 312,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-7VLHGNMB.js",
+            "type": "script",
+            "script": true,
+            "bytes": 903,
+            "gzip": 509,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/app-6QSVIMFP.js",
+            "type": "script",
+            "script": true,
+            "bytes": 220243,
+            "gzip": 68944,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/routes-d6bb18442f4932e0.json",
+            "type": "fetch",
+            "script": false,
+            "bytes": 491,
+            "gzip": 259,
+            "encoding": "identity"
+          }
+        ],
+        "jsGzip": 73565,
+        "jsBytes": 230644
+      },
+      "inline": {
+        "count": 0,
+        "bytes": 0,
+        "gzip": 0
+      },
+      "navMs": 20.7,
+      "navigation": {
+        "resources": [
+          {
+            "path": "/_bless/r9698c3fad4ada143-7AF2GBOM.js",
+            "type": "script",
+            "script": true,
+            "bytes": 218,
+            "gzip": 176,
+            "encoding": "identity"
+          },
+          {
+            "path": "/records/blue-hour",
+            "type": "fetch",
+            "script": false,
+            "bytes": 770,
+            "gzip": 419,
+            "encoding": "identity"
+          }
+        ],
+        "jsGzip": 176,
+        "jsBytes": 218
+      },
+      "index": 0,
+      "engine": "standalone",
+      "readyMs": 18.48054,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ]
+    },
+    {
+      "slug": "blue-hour",
+      "textAndStyle": {
+        "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+        "layout": "FREQUENCY FM",
+        "font": "700 36px / 45px Georgia, serif",
+        "paper": "rgb(250, 246, 236)",
+        "button": "rgb(172, 34, 21)"
+      },
+      "button": "Picks 1",
+      "verifiedMs": 71.94142,
+      "interactiveMs": 74.208,
+      "serial": "8f2299dd-9d56-4370-8cbc-2acc7af8c5f7",
+      "initial": {
+        "resources": [
+          {
+            "path": "/records/blue-hour",
+            "type": "document",
+            "script": false,
+            "bytes": 2108,
+            "gzip": 897,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+            "type": "stylesheet",
+            "script": false,
+            "bytes": 583,
+            "gzip": 351,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/leca96d2c09f31517-PNG4SWKE.js",
+            "type": "script",
+            "script": true,
+            "bytes": 224,
+            "gzip": 185,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/r9698c3fad4ada143-7AF2GBOM.js",
+            "type": "script",
+            "script": true,
+            "bytes": 218,
+            "gzip": 176,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-427Z5ASM.js",
+            "type": "script",
+            "script": true,
+            "bytes": 577,
+            "gzip": 361,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-6B5HD5OV.js",
+            "type": "script",
+            "script": true,
+            "bytes": 8031,
+            "gzip": 3081,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-3YOCMWMF.js",
+            "type": "script",
+            "script": true,
+            "bytes": 448,
+            "gzip": 312,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/c-7VLHGNMB.js",
+            "type": "script",
+            "script": true,
+            "bytes": 903,
+            "gzip": 509,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/app-6QSVIMFP.js",
+            "type": "script",
+            "script": true,
+            "bytes": 220243,
+            "gzip": 68944,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/routes-d6bb18442f4932e0.json",
+            "type": "fetch",
+            "script": false,
+            "bytes": 491,
+            "gzip": 259,
+            "encoding": "identity"
+          }
+        ],
+        "jsGzip": 73568,
+        "jsBytes": 230644
+      },
+      "inline": {
+        "count": 0,
+        "bytes": 0,
+        "gzip": 0
+      },
+      "navMs": 25.7,
+      "navigation": {
+        "resources": [
+          {
+            "path": "/",
+            "type": "fetch",
+            "script": false,
+            "bytes": 752,
+            "gzip": 403,
+            "encoding": "identity"
+          },
+          {
+            "path": "/_bless/r6efdf509a785a065-EEVV746L.js",
+            "type": "script",
+            "script": true,
+            "bytes": 218,
+            "gzip": 173,
+            "encoding": "identity"
+          }
+        ],
+        "jsGzip": 173,
+        "jsBytes": 218
+      },
+      "index": 0,
+      "engine": "standalone",
+      "readyMs": 19.71842,
+      "argv": [
+        ".work/paired-rfiBHO/service/listening-room",
+        "--host",
+        "127.0.0.1",
+        "--workers",
+        "1",
+        "--port",
+        "0"
+      ]
+    }
+  ],
+  "http": [
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 958.18988,
+      "prefix": "36c698c1-870",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.004, load;dur=0.07, render;dur=0.195, handler;dur=0.352"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2609.08621,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.30338,
+        "p50": 0.33346,
+        "p95": 0.42071,
+        "p99": 0.74963,
+        "max": 3.08529,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.30579,
+        "p50": 0.33775,
+        "p95": 0.42683,
+        "p99": 0.75313,
+        "max": 3.10579,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.31325,
+        "p50": 0.34704,
+        "p95": 0.44012,
+        "p99": 0.76404,
+        "max": 3.13317,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            73.208667,
+            10829824,
+            11
+          ]
+        ],
+        "cpuMs": 73.20867,
+        "rssMiB": 10.32813,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            775.360542,
+            10829824,
+            11
+          ]
+        ],
+        "cpuMs": 775.36054,
+        "rssMiB": 10.32813,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.002,
+          "max": 0.014,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.038,
+          "p50": 0.044,
+          "p95": 0.053,
+          "p99": 0.063,
+          "max": 0.148,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.122,
+          "p50": 0.144,
+          "p95": 0.171,
+          "p99": 0.528,
+          "max": 0.691,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.194,
+          "p50": 0.224,
+          "p95": 0.276,
+          "p99": 0.615,
+          "max": 0.78,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:46.920Z",
+      "hostBusyPercentIncludingWarmup": 44.95913,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 702.15187,
+        "cpuPercent": 73.27899,
+        "rssMiB": 10.32813,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-ssr-1.json.gz",
+      "sha256": "9b71ce0d5b84f8f65a266589c0999faf2d16a3b9a4975ffb9f0667c81cac33c2"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 295.007,
+      "prefix": "a08025e4-67a",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.001, load;dur=0.014, handler;dur=0.066"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 8474.37518,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.06775,
+        "p50": 0.09596,
+        "p95": 0.13738,
+        "p99": 0.17079,
+        "max": 1.8955,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.06975,
+        "p50": 0.0985,
+        "p95": 0.14171,
+        "p99": 0.17683,
+        "max": 1.90096,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.07408,
+        "p50": 0.10383,
+        "p95": 0.15138,
+        "p99": 0.18942,
+        "max": 1.90979,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            792.531542,
+            10846208,
+            11
+          ]
+        ],
+        "cpuMs": 792.53154,
+        "rssMiB": 10.34375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            981.263917,
+            10846208,
+            11
+          ]
+        ],
+        "cpuMs": 981.26392,
+        "rssMiB": 10.34375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.012,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.008,
+          "p50": 0.01,
+          "p95": 0.014,
+          "p99": 0.022,
+          "max": 0.04,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.028,
+          "p50": 0.04,
+          "p95": 0.056,
+          "p99": 0.072,
+          "max": 0.116,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:47.982Z",
+      "hostBusyPercentIncludingWarmup": 49.24731,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 188.73238,
+        "cpuPercent": 63.97556,
+        "rssMiB": 10.34375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-json-1.json.gz",
+      "sha256": "bbe1a7a3eb36346c57acd700b0d0a709242b5e6b151de1ce53e0724d7f373931"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 727.91971,
+      "prefix": "ea08a4e4-e50",
+      "cached": "4430cf60-3069-4fb7-a38b-7af9a8106ab9",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.01, render;dur=0.629, handler;dur=0.699"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3434.44471,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.22025,
+        "p50": 0.25362,
+        "p95": 0.33683,
+        "p99": 0.67283,
+        "max": 1.55842,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.22158,
+        "p50": 0.25554,
+        "p95": 0.34033,
+        "p99": 0.67496,
+        "max": 1.57913,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.22513,
+        "p50": 0.26096,
+        "p95": 0.34837,
+        "p99": 0.682,
+        "max": 1.59896,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            1028.600958,
+            10846208,
+            11
+          ]
+        ],
+        "cpuMs": 1028.60096,
+        "rssMiB": 10.34375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            1634.79675,
+            10846208,
+            11
+          ]
+        ],
+        "cpuMs": 1634.79675,
+        "rssMiB": 10.34375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.002,
+          "max": 0.008,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.006,
+          "p50": 0.007,
+          "p95": 0.01,
+          "p99": 0.018,
+          "max": 0.048,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.121,
+          "p50": 0.144,
+          "p95": 0.184,
+          "p99": 0.56,
+          "max": 0.724,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.162,
+          "p50": 0.19,
+          "p95": 0.246,
+          "p99": 0.604,
+          "max": 0.79,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:48.324Z",
+      "hostBusyPercentIncludingWarmup": 41.01174,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 606.19579,
+        "cpuPercent": 83.27784,
+        "rssMiB": 10.34375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-hit-1.json.gz",
+      "sha256": "ef8c6e3bbb7936f7090875a897c8f67bb1706bdba42fb3656b8ddb7e6ba2c35c"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 1012.70275,
+      "prefix": "651c30b3-1a5",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.098, render;dur=0.288, handler;dur=0.483"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2468.64146,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.28746,
+        "p50": 0.34692,
+        "p95": 0.50592,
+        "p99": 1.015,
+        "max": 3.33187,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.28904,
+        "p50": 0.34933,
+        "p95": 0.51313,
+        "p99": 1.02525,
+        "max": 3.35438,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.29537,
+        "p50": 0.35558,
+        "p95": 0.52633,
+        "p99": 1.06238,
+        "max": 3.39792,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            1699.421458,
+            10960896,
+            11
+          ]
+        ],
+        "cpuMs": 1699.42146,
+        "rssMiB": 10.45313,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            2505.461125,
+            11354112,
+            11
+          ]
+        ],
+        "cpuMs": 2505.46112,
+        "rssMiB": 10.82813,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.018,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.055,
+          "p50": 0.065,
+          "p95": 0.093,
+          "p99": 0.131,
+          "max": 0.564,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.129,
+          "p50": 0.149,
+          "p95": 0.203,
+          "p99": 0.674,
+          "max": 2.7,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.219,
+          "p50": 0.258,
+          "p95": 0.341,
+          "p99": 0.817,
+          "max": 2.822,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:49.126Z",
+      "hostBusyPercentIncludingWarmup": 49.77405,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 806.03966,
+        "cpuPercent": 79.59292,
+        "rssMiB": 10.82813,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-miss-1.json.gz",
+      "sha256": "61f62b6ceab48789cc40651d1224c42237ea084b54f4ea6f6da4f07510d011b7"
+    },
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 623.29613,
+      "prefix": "314cf3c6-aa6",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.067, render;dur=0.2, handler;dur=0.343"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4010.93458,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.66929,
+        "p50": 7.85304,
+        "p95": 8.98133,
+        "p99": 10.28067,
+        "max": 11.33683,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.67758,
+        "p50": 7.85554,
+        "p95": 8.98321,
+        "p99": 10.28317,
+        "max": 11.33967,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.69708,
+        "p50": 7.861,
+        "p95": 8.98796,
+        "p99": 10.28912,
+        "max": 11.34717,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            2556.386208,
+            11976704,
+            42
+          ]
+        ],
+        "cpuMs": 2556.38621,
+        "rssMiB": 11.42188,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            3220.715167,
+            11976704,
+            42
+          ]
+        ],
+        "cpuMs": 3220.71517,
+        "rssMiB": 11.42188,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.006,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.039,
+          "p50": 0.042,
+          "p95": 0.056,
+          "p99": 0.082,
+          "max": 0.871,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.131,
+          "p50": 0.139,
+          "p95": 0.184,
+          "p99": 0.576,
+          "max": 0.889,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.203,
+          "p50": 0.216,
+          "p95": 0.298,
+          "p99": 0.661,
+          "max": 1.375,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:50.247Z",
+      "hostBusyPercentIncludingWarmup": 59.53635,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 664.32896,
+        "cpuPercent": 106.5832,
+        "rssMiB": 11.42188,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-ssr-32.json.gz",
+      "sha256": "5a3d61c702afcdb850ec582315399c28d906d5f245317508de69b046fe3b3bdd"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 100.42942,
+      "prefix": "08956bf8-e88",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.003, load;dur=0.016, handler;dur=0.067"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 24893.10403,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.38083,
+        "p50": 1.22683,
+        "p95": 1.53546,
+        "p99": 1.753,
+        "max": 1.92958,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.38708,
+        "p50": 1.22842,
+        "p95": 1.53667,
+        "p99": 1.75417,
+        "max": 1.93154,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.40054,
+        "p50": 1.23279,
+        "p95": 1.54042,
+        "p99": 1.75833,
+        "max": 1.94442,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            3232.045625,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 3232.04563,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            3363.379417,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 3363.37942,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.001,
+          "max": 0.008,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.007,
+          "p50": 0.008,
+          "p95": 0.01,
+          "p99": 0.013,
+          "max": 0.062,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.025,
+          "p50": 0.027,
+          "p95": 0.033,
+          "p99": 0.052,
+          "max": 0.122,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:50.945Z",
+      "hostBusyPercentIncludingWarmup": 61.44578,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 131.33379,
+        "cpuPercent": 130.77223,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-json-32.json.gz",
+      "sha256": "1512f31ce5a303d97eec014bdcbfda79900d41bd442df3608d698109b5706193"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 523.68158,
+      "prefix": "161a1fa2-fe4",
+      "cached": "e2766e7e-362f-4aeb-8a37-ae27e2610d86",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.004, load;dur=0.019, render;dur=0.755, handler;dur=0.88"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4773.89333,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 1.25346,
+        "p50": 6.67408,
+        "p95": 7.20012,
+        "p99": 7.61721,
+        "max": 8.75804,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 1.26158,
+        "p50": 6.676,
+        "p95": 7.20179,
+        "p99": 7.61867,
+        "max": 8.76558,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 1.28696,
+        "p50": 6.68212,
+        "p95": 7.20613,
+        "p99": 7.62321,
+        "max": 8.78312,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            3406.166375,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 3406.16637,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            3963.97925,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 3963.97925,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.01,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.006,
+          "p50": 0.007,
+          "p95": 0.009,
+          "p99": 0.016,
+          "max": 0.038,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.121,
+          "p50": 0.14,
+          "p95": 0.178,
+          "p99": 0.528,
+          "max": 0.755,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.16,
+          "p50": 0.183,
+          "p95": 0.236,
+          "p99": 0.568,
+          "max": 0.88,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:51.073Z",
+      "hostBusyPercentIncludingWarmup": 44.68085,
+      "loadAverage": [
+        9.36376953125,
+        10.15576171875,
+        23.796875
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 557.81288,
+        "cpuPercent": 106.51757,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-hit-32.json.gz",
+      "sha256": "ad1f3fc982c72621d3e1f32f86574daf2574430d7456cc7cb619d95475ff51ff"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 662.00388,
+      "prefix": "4bd1c2b1-20a",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.004, load;dur=0.096, render;dur=0.145, handler;dur=0.324"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3776.41291,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.6805,
+        "p50": 8.41108,
+        "p95": 9.16317,
+        "p99": 9.47187,
+        "max": 10.08083,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.68662,
+        "p50": 8.41338,
+        "p95": 9.16688,
+        "p99": 9.47638,
+        "max": 10.08358,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.70075,
+        "p50": 8.41967,
+        "p95": 9.17592,
+        "p99": 9.48917,
+        "max": 10.08983,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            30902,
+            4019.037792,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 4019.03779,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            30902,
+            4723.789167,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 4723.78917,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.012,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.052,
+          "p50": 0.059,
+          "p95": 0.078,
+          "p99": 0.117,
+          "max": 0.197,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.13,
+          "p50": 0.137,
+          "p95": 0.182,
+          "p99": 0.561,
+          "max": 0.803,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.221,
+          "p50": 0.23,
+          "p95": 0.324,
+          "p99": 0.651,
+          "max": 0.897,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 0,
+      "started": "2026-12-23T22:21:51.653Z",
+      "hostBusyPercentIncludingWarmup": 48.71287,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 704.75138,
+        "cpuPercent": 106.45729,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/1-standalone-miss-32.json.gz",
+      "sha256": "4f5a76d63734e3bc21671d5afe21750b0707d1802df022e1399d8a1fcc7be5de"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 105.83362,
+      "prefix": "10622477-26a",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.004, load;dur=0.024, handler;dur=0.111"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 23621.98326,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.56971,
+        "p50": 1.27592,
+        "p95": 1.65042,
+        "p99": 1.83104,
+        "max": 2.13154,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.57958,
+        "p50": 1.27792,
+        "p95": 1.65275,
+        "p99": 1.83267,
+        "max": 2.13392,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.59721,
+        "p50": 1.28175,
+        "p95": 1.65746,
+        "p99": 1.836,
+        "max": 2.14054,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            27.372,
+            10403840,
+            42
+          ]
+        ],
+        "cpuMs": 27.372,
+        "rssMiB": 9.92188,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            165.904875,
+            10403840,
+            42
+          ]
+        ],
+        "cpuMs": 165.90488,
+        "rssMiB": 9.92188,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.001,
+          "max": 0.049,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.007,
+          "p50": 0.008,
+          "p95": 0.011,
+          "p99": 0.019,
+          "max": 0.078,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.025,
+          "p50": 0.028,
+          "p95": 0.038,
+          "p99": 0.073,
+          "max": 0.125,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:53.109Z",
+      "hostBusyPercentIncludingWarmup": 63.21839,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 138.53288,
+        "cpuPercent": 130.89685,
+        "rssMiB": 9.92188,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-json-32.json.gz",
+      "sha256": "cee847be74d3c63ef1eb0e9884b3be69d5d765c17ab15d2ea646251e944cc742"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 516.90733,
+      "prefix": "c01e4590-a01",
+      "cached": "486e5481-e198-466f-8ccd-a6ca2dcf958e",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.014, render;dur=0.179, handler;dur=0.274"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4836.45686,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.54117,
+        "p50": 6.56425,
+        "p95": 7.25642,
+        "p99": 7.62004,
+        "max": 9.25617,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.54704,
+        "p50": 6.56658,
+        "p95": 7.25871,
+        "p99": 7.62446,
+        "max": 9.26133,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.55896,
+        "p50": 6.57154,
+        "p95": 7.26383,
+        "p99": 7.64004,
+        "max": 9.27471,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            210.484833,
+            12042240,
+            42
+          ]
+        ],
+        "cpuMs": 210.48483,
+        "rssMiB": 11.48438,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            766.063125,
+            12042240,
+            42
+          ]
+        ],
+        "cpuMs": 766.06313,
+        "rssMiB": 11.48438,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.03,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.005,
+          "p50": 0.007,
+          "p95": 0.009,
+          "p99": 0.014,
+          "max": 0.107,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.128,
+          "p50": 0.136,
+          "p95": 0.182,
+          "p99": 0.44,
+          "max": 0.729,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.166,
+          "p50": 0.176,
+          "p95": 0.249,
+          "p99": 0.481,
+          "max": 0.772,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:53.239Z",
+      "hostBusyPercentIncludingWarmup": 44.59799,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 555.5783,
+        "cpuPercent": 107.48122,
+        "rssMiB": 11.48438,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-hit-32.json.gz",
+      "sha256": "3e0a85d07d7d9343fa248494e0257968443fb781e683d2258e6fb04a2f09110d"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 686.28921,
+      "prefix": "f2245854-e00",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.001, load;dur=0.062, render;dur=0.126, handler;dur=0.256"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3642.77911,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.59617,
+        "p50": 8.78121,
+        "p95": 9.40058,
+        "p99": 9.74608,
+        "max": 10.90796,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.61317,
+        "p50": 8.78367,
+        "p95": 9.40354,
+        "p99": 9.74829,
+        "max": 10.91354,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.64075,
+        "p50": 8.78975,
+        "p95": 9.41279,
+        "p99": 9.75425,
+        "max": 10.92812,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            820.150167,
+            12419072,
+            42
+          ]
+        ],
+        "cpuMs": 820.15017,
+        "rssMiB": 11.84375,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            1542.6295,
+            12812288,
+            42
+          ]
+        ],
+        "cpuMs": 1542.6295,
+        "rssMiB": 12.21875,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.015,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.051,
+          "p50": 0.063,
+          "p95": 0.087,
+          "p99": 0.11,
+          "max": 0.196,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.124,
+          "p50": 0.14,
+          "p95": 0.184,
+          "p99": 0.588,
+          "max": 0.777,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.217,
+          "p50": 0.242,
+          "p95": 0.319,
+          "p99": 0.688,
+          "max": 0.897,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:53.815Z",
+      "hostBusyPercentIncludingWarmup": 36.73077,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 722.47933,
+        "cpuPercent": 105.2733,
+        "rssMiB": 12.21875,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-miss-32.json.gz",
+      "sha256": "09273863f4488141f5df0129f64fca4d088432decc3a1319491011ce00551153"
+    },
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 616.93075,
+      "prefix": "e6f311e3-b98",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.059, render;dur=0.177, handler;dur=0.304"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4052.31868,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.61717,
+        "p50": 7.83562,
+        "p95": 8.55104,
+        "p99": 8.8425,
+        "max": 9.03471,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.62333,
+        "p50": 7.83813,
+        "p95": 8.55504,
+        "p99": 8.8445,
+        "max": 9.03746,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.6355,
+        "p50": 7.84342,
+        "p95": 8.56088,
+        "p99": 8.84979,
+        "max": 9.04292,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            1593.788542,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 1593.78854,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            2250.94275,
+            12861440,
+            42
+          ]
+        ],
+        "cpuMs": 2250.94275,
+        "rssMiB": 12.26563,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.009,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.036,
+          "p50": 0.042,
+          "p95": 0.058,
+          "p99": 0.085,
+          "max": 0.14,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.129,
+          "p50": 0.137,
+          "p95": 0.181,
+          "p99": 0.557,
+          "max": 0.906,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.199,
+          "p50": 0.213,
+          "p95": 0.298,
+          "p99": 0.632,
+          "max": 0.986,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:54.570Z",
+      "hostBusyPercentIncludingWarmup": 45.66596,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 657.15421,
+        "cpuPercent": 106.51993,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-ssr-32.json.gz",
+      "sha256": "c2a902c8d693abf301184b2beedca20ce9d14265028fa73f1746622fbbcd3868"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 293.00154,
+      "prefix": "a1fa296a-df6",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.004, load;dur=0.025, handler;dur=0.109"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 8532.37836,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.06575,
+        "p50": 0.09596,
+        "p95": 0.14462,
+        "p99": 0.18167,
+        "max": 2.66925,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.06683,
+        "p50": 0.09771,
+        "p95": 0.14792,
+        "p99": 0.18392,
+        "max": 2.68308,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.07025,
+        "p50": 0.10246,
+        "p95": 0.15446,
+        "p99": 0.19121,
+        "max": 2.71196,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            2266.093458,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 2266.09346,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            2458.998458,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 2458.99846,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.002,
+          "max": 0.013,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.008,
+          "p50": 0.01,
+          "p95": 0.015,
+          "p99": 0.027,
+          "max": 0.055,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.029,
+          "p50": 0.04,
+          "p95": 0.061,
+          "p99": 0.079,
+          "max": 0.339,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:55.255Z",
+      "hostBusyPercentIncludingWarmup": 47.32143,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 192.905,
+        "cpuPercent": 65.83754,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-json-1.json.gz",
+      "sha256": "65134920c16e58a5c387a50ce7ae9b9294e413bb77df308ea32cc8086d5ba8a8"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 791.652,
+      "prefix": "07df9c94-fee",
+      "cached": "1158eddd-f6ee-44a9-8bb6-761cd6161de8",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.01, render;dur=0.172, handler;dur=0.249"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3157.95324,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.22508,
+        "p50": 0.27325,
+        "p95": 0.3815,
+        "p99": 0.77579,
+        "max": 2.51487,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.22679,
+        "p50": 0.27583,
+        "p95": 0.38654,
+        "p99": 0.77867,
+        "max": 2.57233,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.23129,
+        "p50": 0.282,
+        "p95": 0.39487,
+        "p99": 0.78583,
+        "max": 2.62367,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            2508.6495,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 2508.6495,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            3152.762042,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 3152.76204,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.015,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.006,
+          "p50": 0.008,
+          "p95": 0.011,
+          "p99": 0.02,
+          "max": 0.047,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.128,
+          "p50": 0.15,
+          "p95": 0.21,
+          "p99": 0.611,
+          "max": 0.954,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.174,
+          "p50": 0.2,
+          "p95": 0.276,
+          "p99": 0.662,
+          "max": 1,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:55.585Z",
+      "hostBusyPercentIncludingWarmup": 50.87719,
+      "loadAverage": [
+        9.41455078125,
+        10.15283203125,
+        23.7158203125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 644.11254,
+        "cpuPercent": 81.36309,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-hit-1.json.gz",
+      "sha256": "5e00b1ac0a28c85f18e2dcac73338f1f177829bd1e301af601b70f1882a06c91"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 893.15587,
+      "prefix": "3b1cd5d0-c73",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.08, render;dur=0.169, handler;dur=0.313"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2799.06351,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.28158,
+        "p50": 0.31333,
+        "p95": 0.40908,
+        "p99": 0.84812,
+        "max": 5.02367,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.28288,
+        "p50": 0.31608,
+        "p95": 0.41296,
+        "p99": 0.85146,
+        "max": 5.08954,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.28642,
+        "p50": 0.32283,
+        "p95": 0.42871,
+        "p99": 0.86112,
+        "max": 5.14675,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            3214.658458,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 3214.65846,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            3973.443958,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 3973.44396,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.008,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.054,
+          "p50": 0.062,
+          "p95": 0.082,
+          "p99": 0.097,
+          "max": 0.18,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.125,
+          "p50": 0.145,
+          "p95": 0.183,
+          "p99": 0.651,
+          "max": 0.97,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.218,
+          "p50": 0.248,
+          "p95": 0.313,
+          "p99": 0.761,
+          "max": 1.112,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:56.451Z",
+      "hostBusyPercentIncludingWarmup": 39.7786,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 758.7855,
+        "cpuPercent": 84.95555,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-miss-1.json.gz",
+      "sha256": "4e876a6ef60ce24e41b8ec5c10ddd551aeac7169fe6f856ea322a271e914d68d"
+    },
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 919.93842,
+      "prefix": "fabc7a55-48e",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.05, render;dur=0.159, handler;dur=0.262"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2717.5732,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.26283,
+        "p50": 0.32392,
+        "p95": 0.43904,
+        "p99": 0.8155,
+        "max": 2.31442,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.26458,
+        "p50": 0.32642,
+        "p95": 0.4465,
+        "p99": 0.82071,
+        "max": 2.34467,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.26871,
+        "p50": 0.33204,
+        "p95": 0.45942,
+        "p99": 0.83054,
+        "max": 2.42029,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31001,
+            4029.585917,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 4029.58592,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31001,
+            4747.225042,
+            12861440,
+            11
+          ]
+        ],
+        "cpuMs": 4747.22504,
+        "rssMiB": 12.26563,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.003,
+          "max": 0.022,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.038,
+          "p50": 0.044,
+          "p95": 0.057,
+          "p99": 0.077,
+          "max": 0.152,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.126,
+          "p50": 0.145,
+          "p95": 0.184,
+          "p99": 0.605,
+          "max": 1.006,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.2,
+          "p50": 0.226,
+          "p95": 0.303,
+          "p99": 0.684,
+          "max": 1.113,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 1,
+      "started": "2026-12-23T22:21:57.433Z",
+      "hostBusyPercentIncludingWarmup": 44.19771,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 717.63912,
+        "cpuPercent": 78.00947,
+        "rssMiB": 12.26563,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/2-standalone-ssr-1.json.gz",
+      "sha256": "3971072e7bf1ede4b182f0a2a3d6de8d5d56a445c1b477bdb6760a29701bcaf1"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 526.69787,
+      "prefix": "9bb0149a-085",
+      "cached": "3258e04d-e5ba-413b-830e-642c09c06b08",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.014, render;dur=0.199, handler;dur=0.307"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4746.55422,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.66375,
+        "p50": 6.72025,
+        "p95": 7.29179,
+        "p99": 7.671,
+        "max": 8.86371,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.67167,
+        "p50": 6.72304,
+        "p95": 7.29404,
+        "p99": 7.67333,
+        "max": 8.894,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.68762,
+        "p50": 6.72867,
+        "p95": 7.30029,
+        "p99": 7.6915,
+        "max": 8.9165,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            72.59525,
+            11730944,
+            42
+          ]
+        ],
+        "cpuMs": 72.59525,
+        "rssMiB": 11.1875,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            635.355792,
+            11730944,
+            42
+          ]
+        ],
+        "cpuMs": 635.35579,
+        "rssMiB": 11.1875,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.01,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.005,
+          "p50": 0.007,
+          "p95": 0.009,
+          "p99": 0.018,
+          "max": 0.078,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.128,
+          "p50": 0.139,
+          "p95": 0.184,
+          "p99": 0.463,
+          "max": 0.661,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.165,
+          "p50": 0.181,
+          "p95": 0.249,
+          "p99": 0.508,
+          "max": 0.714,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:21:59.170Z",
+      "hostBusyPercentIncludingWarmup": 42.60143,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 562.76054,
+        "cpuPercent": 106.84694,
+        "rssMiB": 11.1875,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-hit-32.json.gz",
+      "sha256": "68bd691a6b8273a49c78eb280d89f4a6af5560d09c36d2cb42e70b6ae3c9cf9e"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 683.69717,
+      "prefix": "26c1d117-ac9",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.087, render;dur=0.176, handler;dur=0.341"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3656.58966,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.62804,
+        "p50": 8.72962,
+        "p95": 9.36383,
+        "p99": 9.61717,
+        "max": 11.97321,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.63375,
+        "p50": 8.73221,
+        "p95": 9.36596,
+        "p99": 9.62167,
+        "max": 11.98904,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.64538,
+        "p50": 8.73763,
+        "p95": 9.37162,
+        "p99": 9.63742,
+        "max": 12.02425,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            691.291792,
+            11878400,
+            42
+          ]
+        ],
+        "cpuMs": 691.29179,
+        "rssMiB": 11.32813,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            1411.057375,
+            12255232,
+            42
+          ]
+        ],
+        "cpuMs": 1411.05738,
+        "rssMiB": 11.6875,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.009,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.053,
+          "p50": 0.062,
+          "p95": 0.086,
+          "p99": 0.116,
+          "max": 0.175,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.127,
+          "p50": 0.14,
+          "p95": 0.184,
+          "p99": 0.586,
+          "max": 0.96,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.217,
+          "p50": 0.24,
+          "p95": 0.325,
+          "p99": 0.688,
+          "max": 1.07,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:21:59.776Z",
+      "hostBusyPercentIncludingWarmup": 37.39214,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 719.76559,
+        "cpuPercent": 105.2755,
+        "rssMiB": 11.6875,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-miss-32.json.gz",
+      "sha256": "7d95ef95e2c634074dc1eb1b2f218a844177746bcf62bbdb9c99d6fe89e8d815"
+    },
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 617.10333,
+      "prefix": "9fedbff0-d03",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.003, load;dur=0.063, render;dur=0.17, handler;dur=0.317"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 4051.1854,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.64871,
+        "p50": 7.81275,
+        "p95": 8.70637,
+        "p99": 9.62729,
+        "max": 10.80129,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.6575,
+        "p50": 7.81504,
+        "p95": 8.70842,
+        "p99": 9.62946,
+        "max": 10.83488,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.676,
+        "p50": 7.81942,
+        "p95": 8.71542,
+        "p99": 9.63454,
+        "max": 10.88242,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            1462.599125,
+            12992512,
+            42
+          ]
+        ],
+        "cpuMs": 1462.59912,
+        "rssMiB": 12.39063,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            2115.2325,
+            12992512,
+            42
+          ]
+        ],
+        "cpuMs": 2115.2325,
+        "rssMiB": 12.39063,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.051,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.037,
+          "p50": 0.042,
+          "p95": 0.059,
+          "p99": 0.076,
+          "max": 0.184,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.128,
+          "p50": 0.137,
+          "p95": 0.182,
+          "p99": 0.52,
+          "max": 1.387,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.199,
+          "p50": 0.213,
+          "p95": 0.293,
+          "p99": 0.628,
+          "max": 1.484,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:00.531Z",
+      "hostBusyPercentIncludingWarmup": 39.5966,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 652.63338,
+        "cpuPercent": 105.75755,
+        "rssMiB": 12.39063,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-ssr-32.json.gz",
+      "sha256": "64c26d3827563b7c92caec8c43112f058f1534a06137c82ff7f04fd4c8ecc76a"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 32,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 104.88562,
+      "prefix": "fd4f9f6f-7ce",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.002, load;dur=0.011, handler;dur=0.076"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 23835.4886,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.4385,
+        "p50": 1.23971,
+        "p95": 1.70675,
+        "p99": 3.56325,
+        "max": 4.16996,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.44533,
+        "p50": 1.24121,
+        "p95": 1.70808,
+        "p99": 3.56462,
+        "max": 4.17212,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.45942,
+        "p50": 1.24525,
+        "p95": 1.71333,
+        "p99": 3.56771,
+        "max": 4.17687,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            2125.561042,
+            13041664,
+            42
+          ]
+        ],
+        "cpuMs": 2125.56104,
+        "rssMiB": 12.4375,
+        "fds": 42
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            2256.965625,
+            13041664,
+            42
+          ]
+        ],
+        "cpuMs": 2256.96562,
+        "rssMiB": 12.4375,
+        "fds": 42
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.001,
+          "max": 0.021,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.007,
+          "p50": 0.008,
+          "p95": 0.01,
+          "p99": 0.019,
+          "max": 0.051,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.024,
+          "p50": 0.027,
+          "p95": 0.035,
+          "p99": 0.067,
+          "max": 0.154,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:01.215Z",
+      "hostBusyPercentIncludingWarmup": 42.44186,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 131.40458,
+        "cpuPercent": 125.28369,
+        "rssMiB": 12.4375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-json-32.json.gz",
+      "sha256": "6a0ff88bf66c5e7a00f61f3a5e8348e03ad40faaea9525e967f2322af69e4111"
+    },
+    {
+      "engine": "standalone",
+      "workload": "hit",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 719.25538,
+      "prefix": "cef754ce-f89",
+      "cached": "0c77ff49-be7b-4c01-89ec-03b544e58f71",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "hit",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.001, load;dur=0.008, render;dur=0.148, handler;dur=0.194"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 3475.81689,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.22921,
+        "p50": 0.25238,
+        "p95": 0.33867,
+        "p99": 0.71363,
+        "max": 1.30525,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.23112,
+        "p50": 0.25421,
+        "p95": 0.34271,
+        "p99": 0.71596,
+        "max": 1.31625,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.23604,
+        "p50": 0.25958,
+        "p95": 0.34962,
+        "p99": 0.72283,
+        "max": 1.32908,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            2303.506708,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 2303.50671,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            2905.547417,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 2905.54742,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.011,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.006,
+          "p50": 0.007,
+          "p95": 0.009,
+          "p99": 0.016,
+          "max": 0.045,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.129,
+          "p50": 0.143,
+          "p95": 0.185,
+          "p99": 0.595,
+          "max": 0.839,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.173,
+          "p50": 0.19,
+          "p95": 0.245,
+          "p99": 0.638,
+          "max": 0.889,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:01.343Z",
+      "hostBusyPercentIncludingWarmup": 35.19196,
+      "loadAverage": [
+        9.06103515625,
+        10.06689453125,
+        23.60595703125
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 602.04071,
+        "cpuPercent": 83.70333,
+        "rssMiB": 12.4375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-hit-1.json.gz",
+      "sha256": "0e4152ec91044fc5969e3842d611a3f99bd0f7e0b0f2be277edb2f06177ed33c"
+    },
+    {
+      "engine": "standalone",
+      "workload": "miss",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 929.93125,
+      "prefix": "3abe8a66-836",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "miss",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.002, load;dur=0.083, render;dur=0.174, handler;dur=0.349"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2688.37078,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.28446,
+        "p50": 0.32829,
+        "p95": 0.43896,
+        "p99": 0.85621,
+        "max": 2.00746,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.28563,
+        "p50": 0.33079,
+        "p95": 0.44279,
+        "p99": 0.85821,
+        "max": 2.01225,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.28917,
+        "p50": 0.33708,
+        "p95": 0.45179,
+        "p99": 0.86492,
+        "max": 2.02275,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2138,
+        "p50": 2138,
+        "p95": 2138,
+        "p99": 2138,
+        "max": 2138,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            2971.924583,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 2971.92458,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            3760.943833,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 3760.94383,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.002,
+          "max": 0.011,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.054,
+          "p50": 0.064,
+          "p95": 0.089,
+          "p99": 0.121,
+          "max": 0.17,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.129,
+          "p50": 0.149,
+          "p95": 0.2,
+          "p99": 0.652,
+          "max": 0.858,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.223,
+          "p50": 0.257,
+          "p95": 0.338,
+          "p99": 0.756,
+          "max": 0.964,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:02.137Z",
+      "hostBusyPercentIncludingWarmup": 41.90141,
+      "loadAverage": [
+        8.6552734375,
+        9.9658203125,
+        23.49072265625
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 789.01925,
+        "cpuPercent": 84.84705,
+        "rssMiB": 12.4375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-miss-1.json.gz",
+      "sha256": "d14b35ea052c1b22f2fff813a2b93b3aba9503f9db3b00920f6273a951b71d40"
+    },
+    {
+      "engine": "standalone",
+      "workload": "ssr",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 865.84737,
+      "prefix": "377fe352-9d7",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "private, no-store",
+        "x-bless-cache": "fresh",
+        "content-type": "text/html; charset=utf-8",
+        "server-timing": "modules;dur=0.004, load;dur=0.075, render;dur=0.179, handler;dur=0.367"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 2887.34491,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.26383,
+        "p50": 0.31438,
+        "p95": 0.38579,
+        "p99": 0.78433,
+        "max": 2.35583,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.26513,
+        "p50": 0.31629,
+        "p95": 0.389,
+        "p99": 0.78608,
+        "max": 2.36438,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.26863,
+        "p50": 0.32163,
+        "p95": 0.39671,
+        "p99": 0.79129,
+        "max": 2.38375,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 2108,
+        "p50": 2108,
+        "p95": 2108,
+        "p99": 2108,
+        "max": 2108,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            3821.218208,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 3821.21821,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            4515.099292,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 4515.09929,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.002,
+          "p99": 0.002,
+          "max": 0.012,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.037,
+          "p50": 0.043,
+          "p95": 0.053,
+          "p99": 0.067,
+          "max": 0.2,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "render": {
+          "n": 2500,
+          "min": 0.133,
+          "p50": 0.143,
+          "p95": 0.174,
+          "p99": 0.603,
+          "max": 0.833,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.206,
+          "p50": 0.223,
+          "p95": 0.279,
+          "p99": 0.684,
+          "max": 0.92,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:03.168Z",
+      "hostBusyPercentIncludingWarmup": 38.84674,
+      "loadAverage": [
+        8.6552734375,
+        9.9658203125,
+        23.49072265625
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 693.88108,
+        "cpuPercent": 80.13896,
+        "rssMiB": 12.4375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-ssr-1.json.gz",
+      "sha256": "7a8e1d0ce815c32d2c397ac2ba1da518f9bc915728b37d674ea799afc6f3cad6"
+    },
+    {
+      "engine": "standalone",
+      "workload": "json",
+      "concurrency": 1,
+      "count": 2500,
+      "warmup": 192,
+      "ms": 264.13717,
+      "prefix": "ee6543f2-6b7",
+      "exampleHeaders": {
+        "x-bless-engine": "standalone",
+        "cache-control": "no-store",
+        "x-bless-cache": "none",
+        "content-type": "application/json",
+        "server-timing": "modules;dur=0.004, load;dur=0.023, handler;dur=0.098"
+      },
+      "failed": 0,
+      "errorRate": 0,
+      "errors": [],
+      "okPerSecond": 9464.77923,
+      "reused": 2500,
+      "ttfb": {
+        "n": 2500,
+        "min": 0.06254,
+        "p50": 0.08846,
+        "p95": 0.13017,
+        "p99": 0.17462,
+        "max": 1.97487,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "headers": {
+        "n": 2500,
+        "min": 0.0635,
+        "p50": 0.09004,
+        "p95": 0.13346,
+        "p99": 0.18163,
+        "max": 1.97875,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "complete": {
+        "n": 2500,
+        "min": 0.06675,
+        "p50": 0.09425,
+        "p95": 0.13975,
+        "p99": 0.18687,
+        "max": 1.98762,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "bytes": {
+        "n": 2500,
+        "min": 88,
+        "p50": 88,
+        "p95": 88,
+        "p99": 88,
+        "max": 88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "before": {
+        "processes": [
+          [
+            31053,
+            4528.580875,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 4528.58087,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "after": {
+        "processes": [
+          [
+            31053,
+            4701.955833,
+            13041664,
+            11
+          ]
+        ],
+        "cpuMs": 4701.95583,
+        "rssMiB": 12.4375,
+        "fds": 11
+      },
+      "phases": {
+        "modules": {
+          "n": 2500,
+          "min": 0,
+          "p50": 0.001,
+          "p95": 0.001,
+          "p99": 0.002,
+          "max": 0.009,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "load": {
+          "n": 2500,
+          "min": 0.007,
+          "p50": 0.009,
+          "p95": 0.013,
+          "p99": 0.021,
+          "max": 0.072,
+          "weakP95": false,
+          "weakP99": false
+        },
+        "handler": {
+          "n": 2500,
+          "min": 0.026,
+          "p50": 0.036,
+          "p95": 0.05,
+          "p99": 0.075,
+          "max": 0.139,
+          "weakP95": false,
+          "weakP99": false
+        }
+      },
+      "columns": [
+        "index",
+        "startMs",
+        "ttfbMs",
+        "headersMs",
+        "completeMs",
+        "status",
+        "bytes",
+        "reused",
+        "uuid",
+        "error",
+        "serverTiming"
+      ],
+      "index": 2,
+      "started": "2026-12-23T22:22:04.122Z",
+      "hostBusyPercentIncludingWarmup": 36.86747,
+      "loadAverage": [
+        8.6552734375,
+        9.9658203125,
+        23.49072265625
+      ],
+      "cost": {
+        "stable": true,
+        "cpuMs": 173.37496,
+        "cpuPercent": 65.63823,
+        "rssMiB": 12.4375,
+        "processes": 1
+      },
+      "timeouts": 0,
+      "disconnects": 0,
+      "file": "samples/3-standalone-json-1.json.gz",
+      "sha256": "d8d7ab9cd859373b842e72ae95bf3fefb06ae2ffbb1dc96160ca3d972b68c15e"
+    }
+  ],
+  "host": {
+    "os": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "memory": 51539607552,
+    "node": "v22.18.0",
+    "loadAverage": [
+      9.61962890625,
+      10.22998046875,
+      23.98388671875
+    ],
+    "power": "AC Power",
+    "versions": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "typescript": "6.0.3",
+      "@types/node": "22.18.0",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "playwright": "1.66.1",
+      "esbuild": "0.28.2",
+      "blessjs": "0.1.0-alpha.1"
+    },
+    "hashes": {
+      "package-lock.json": "dfb8affd1eea5eb6a8bd1480cee9686e2df010f4ac97a86c2798479f1d05397d",
+      "packages/blessjs/package.json": "e2dad4bbc52704ae0164bf6f00f490885afa7f4247c0b4f0899e64da56401d48",
+      "bench/next/package-lock.json": "a63d96ba986feb449edbe91ad8fb7fb9044e588715533c63da9e9587c2691404",
+      "bench/next/next.config.mjs": "040467d60233997668f8e09637a3d52fa23ce98be63beec114d8d3904d1f423d",
+      "bench/next/tsconfig.json": "2d28aa28d84e28bd309854031702e339fe8e28dd33e1e9bf6594267eb26d2320",
+      "bench/bless/tsconfig.json": "8843855078bb15585d9834db72b03c56f270c2b0cb82bae3cdb36d82c88abbe9",
+      "artifacts/manifest.json": "e78a5c58015b5aa05ccc9d61583c622b52f06e2bd0b61024deec95197f49bf92",
+      "artifacts/blessjs-0.1.0-alpha.1.tgz": "d3f75fd9e5701b7a0799ffd86b29a50289139bc9eccd4960ababd624bd363ac6",
+      "artifacts/create-bless-0.1.0-alpha.1.tgz": "98c12c4379e1071c76bbb6bc3cd4b6d7b0ec9e7e13f0c53dd55367dea5fe71ce",
+      "packages/blessjs/bin/bless-darwin-arm64": "7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1",
+      "packages/blessjs/bin/bless-linux-arm64": "b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c",
+      "packages/blessjs/bin/bless.mjs": "7773fabb68565ae5e0a190d5e823fc5afc54892a6bb95f52bd04a60ef672e923",
+      "packages/blessjs/src/assets.mjs": "fae845d49a6c533489caff06fdac98e066a9e4e612416667dc994f5efba6143e",
+      "packages/blessjs/src/build.mjs": "0d74ab78644e69e3834267c860e4291235fc2e7eb3f15c0c3cb2087d6b45089d",
+      "packages/blessjs/src/cache.mjs": "e7fe95507479e96b65c97e9d7ab7eb1841a3a9f4b8bbbc352415ce6de85dcaff",
+      "packages/blessjs/src/client.mjs": "835c561f5fe5daf1d00db80030eb2f3db213b6221283f32def9342087b1661c4",
+      "packages/blessjs/src/compile-plugins.mjs": "d7cf1619ec8625ee418cafab62f9f79c8bda191002730c2614089fd2aa71898b",
+      "packages/blessjs/src/css.d.ts": "67f96812e30ba8a7efe1a63950583f1c938ab8dd83ae3c99fc1588c31431a36c",
+      "packages/blessjs/src/dev-deps.mjs": "ed726432eb9bd1e0ffd4452b46a90028b38768ee9809c4c8a52972b54aee1f2b",
+      "packages/blessjs/src/dev-entry.mjs": "01d7ee91b4264a453d997c144acb99aebc838853c40e71e2505d415ed74659c3",
+      "packages/blessjs/src/dev-outputs.mjs": "26e276d34c541a722f7dad643c3b3d05723c13b918d7ed70a9e0f100b0e8a23d",
+      "packages/blessjs/src/dev.mjs": "5f6fe1bb9a3c621833e629773c6552be512a8b42db1a7dda77f40a1471682bf4",
+      "packages/blessjs/src/document.mjs": "726a37ff1d726cc01e534c88740d0c7dfa05ad4658ef8e0a4c6fd36d49f42fd8",
+      "packages/blessjs/src/explain.mjs": "d348e9273d6665f718db8ed7985f80d7931c1041652d1e06e55552013b41d942",
+      "packages/blessjs/src/footprint.mjs": "9b31e8272e83e850f5ef150a7f3b71e1c1897f4e7517003a180fa9c603ac20d9",
+      "packages/blessjs/src/index.d.ts": "e2a2864a7b961e1845f91755473f49b93a1b85fad6a9ac4913715ba24f0d22a9",
+      "packages/blessjs/src/index.mjs": "4bb4a480c7318e7062ad47d77b5293e8c166a0e2c6d53ebe4ff2066701fb8451",
+      "packages/blessjs/src/manifest.mjs": "660e3e11437e0aed46f7a2b0b722fba0a4e3cfc5013798d24ef047ee694d4b63",
+      "packages/blessjs/src/match.mjs": "20d30c60e7a02f60810fa6273049c25a140c77a2244b3993a74921e4c0662b6f",
+      "packages/blessjs/src/nav-index.mjs": "b91b8f412390c34d58913b2ecdd9b1f16359c52a55f4ca2ee6963222067828a1",
+      "packages/blessjs/src/origin.mjs": "c06113dd0e892b4de07b1905af8f21c329d2934bc25cdb06ad8a929b1aca8e08",
+      "packages/blessjs/src/refresh.mjs": "c70c0c91635791e5a29f791e44a81d5d6ff5972e5f0e1f7b9cfabd527476e66e",
+      "packages/blessjs/src/renderer.mjs": "f214afc4244db65d55b84c0c21229153d21624fac80bb19016e72d32fd9b33b9",
+      "packages/blessjs/src/responses.mjs": "9a31519b01dc48c392e4e54f5778a7106df0c0a0f1ab46ae0254d012fbb3b754",
+      "packages/blessjs/src/routes.mjs": "c45e5b72c0fc4506c8814da6330489396e5ae159fd315109846adec935f08aca",
+      "packages/blessjs/src/runtime.mjs": "fbf8043449620660788c80df4b0453a054168ac794a02c18109d7f09c54501b8",
+      "packages/blessjs/src/serialize.mjs": "d26261a0ded6cf523e549bc40afc20788e258e7432cd7647dd757ee23d5d6d5d",
+      "packages/blessjs/src/serve.mjs": "849a8f6355f823140e73e35f42e25c1d4e88658bde6eda46ce19461a4489fd30",
+      "packages/blessjs/src/server.d.ts": "46fa6842a207bebad71d33969bfb5edc2f14f06fd3f5b8b58fc9769e464d71ba",
+      "packages/blessjs/src/server.mjs": "20dae810359122a68a409081e3094ab8a5e19c6c6f94d50d00de517b6072153d",
+      "packages/blessjs/src/split.mjs": "a1b0dad0be8996200d1eee3ad46f48fb357de295bfa1682a72ae480933ab559f",
+      "packages/blessjs/src/trace.mjs": "9309140442995e0538f83d4f56c107d032a198a120aec64dfeac2050650913fd",
+      "packages/blessjs/src/tree.mjs": "f2a34e8a4b8449cdf24d7be2970c36345aee4feb4e4b263e9c3aabbcbceedb6d",
+      "bench/audit.mjs": "cdd77f273cb0b05e515080b958f4c703fe589aef5b5a9c6186f9bc305144a338",
+      "bench/browser.mjs": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+      "bench/compare.mjs": "ceb21456b0263de6cb4dbc8574215dea9c55f41eebfd01912d0c30f0f93e057a",
+      "bench/edit-pairs.mjs": "0a6fe9a8f6a410245270d7fc620893c03997d6d53b924776bf16aec915f4d96d",
+      "bench/edit-profile.mjs": "7e9bd9483dfd0a7c41f3093662aee486301555b07bc707c10303af277096682e",
+      "bench/fixture.mjs": "8052ac5803b1887645e9b064b12113c30b4559b624c621c229469c4deac02e2f",
+      "bench/harness.test.mjs": "017b94d6f320a67dc95986c05a9028bac69afd8b5dac26d023d196951c3379e3",
+      "bench/http.mjs": "16a8af91a9c3fb57fcc1cbbfae5889b5b940cdfb881e53ac201aa34f29e889e9",
+      "bench/meter.c": "490180b874f3545d5740447f6f568f64ba0fb85ea24a3ae7c8d91f72f1925c59",
+      "bench/options.mjs": "b619907bd1bc47b27b42c8d33ddaaaf546d0015e7bb579472158c61ac50c86ec",
+      "bench/power.mjs": "acf46f9600f7448cc65a01be2ba61b7c6fdc86f7be84ae84a322e2e98e964f97",
+      "bench/report.mjs": "894f9f41ef75f01af9a5b6129f78f778f0886d21ef241e39cc825eba2f140a5e",
+      "bench/response-pairs.mjs": "3d31bbb9a96cb9c6c97592128ae5f9e823b975cf1b95225b1f725c4224065a95",
+      "bench/run.mjs": "784f6e0a880954c70cdd5929c5d4eee8c67ebb740953cf6f72f0edd87148d12d",
+      "bench/score.mjs": "6c5bd27ec70832b11f677286a49a8b8b892df9558594cdd44e4146f049805f63",
+      "bench/system.mjs": "f481b1ff9e5e661cc3ea53246a5c945017825a4d78ca7d7cff646fd1a8642e98",
+      "bench/shared/catalog.server.ts": "da398fa98f5a03e8da4997248bbfcedcd63b81c62d2f7ef6079d18f4c661ae5a",
+      "bench/shared/poster.svg": "58c25e4faca61705e8e5ecf9f1a51a23b7d55bad528993b48156e55949ece2bb",
+      "bench/shared/route.ts": "6f1f8e55161e244ca425d2a9b6e5ae00e91f6264263861f3266ab7fdba5e1e04",
+      "bench/shared/style.css": "c16aab7d3145ad353b2da3cc33032de1ad69afb44782a0c9c08588b356273b95",
+      "bench/shared/view.tsx": "1d5640f0ffa347643d53308012ba077ee923d8e008ad2443d05fc62d4cc15058",
+      "Node executable": "89f912a473528ef70577bd0299a7c5742ff152f57f68097b5067952304eef34f",
+      "standalone/bench/apps.mjs": "20361c18837152c0c571fa0c5382bdcf746a1af94339a900349490b84af2910d",
+      "standalone/bench/audit.mjs": "9c836acc87d72e109fdb50d80d4acb7335b71403588ff7cd88ff64aafa372294",
+      "standalone/bench/config.mjs": "ef272a7d3b9f14c2ba682f3f459164f9de4c6c45ad86f4bff690fcf664613346",
+      "standalone/bench/processes.mjs": "ea1656e46d0221dbeb51b1e48c40b19c74cb5effde3c1f6ecbe97cb01d70574b",
+      "standalone/bench/report.mjs": "c288a6f2283653d4d13f6a7297d0195540eca4aba197b3a1ec84c38f2c53df63",
+      "standalone/bench/run.mjs": "67c1088243fc359b25a8c4428c6de51fa79aba4963b74a86295262656b7d0501",
+      "standalone/bench/trials.mjs": "24c35e071554d37c679c655ec739468e76c4db369d4426d44062f97dbccbdca6",
+      "packages/blessjs/src/standalone/bundle.mjs": "441d84b946d46cfeb157dc3fa723532a3fa53c9ad962712ade6a406e74a8dfb8",
+      "packages/blessjs/src/standalone/compiler-inputs.mjs": "5b83f53fc31cd4947fd8520b1055112171e9f7e75db743d7d1f57785de482221",
+      "packages/blessjs/src/standalone/compiler-notices.mjs": "ff3b5beb47cfe63e63577b1dd0ef32da37b84e0ec319ff31c391a3ef95c299f4",
+      "packages/blessjs/src/standalone/globals.mjs": "26fed70b1b59c7c2d743619b1d7bd6e1e917ee3c44498e06596212cd6d22e6b2",
+      "packages/blessjs/src/standalone/inspect.mjs": "40ff620456072728c0931164daf4a6deafe2c90c6afa2632147ee6867fa55e15",
+      "packages/blessjs/src/standalone/package.mjs": "291f28bd71d601983e2b7c9bde52fc6d591741971070145b1d000d8cabac0a45",
+      "packages/blessjs/src/standalone/renderer.mjs": "fc6d8606f0e9a313b16d902db4aa243c1d56a66e1edb148cebe1f924327edd14",
+      "packages/blessjs/src/standalone/shims/crypto.mjs": "d48c4115e7d03bc336651e686279dfc6e9022a77f203367ff72bd7fcd1c540a6",
+      "packages/blessjs/src/standalone/shims/fs-promises.mjs": "ed5ed9f76234d420755f7f98ff32d9ee596688d8ab761c8a662621aa4d95541f",
+      "packages/blessjs/src/standalone/shims/fs.mjs": "b797ec4c4f4171c2b48394c09bd793b2954c3d9abdfc737e9560fe70ddf3b5e8",
+      "packages/blessjs/src/standalone/shims/path.mjs": "0494bf7260f67b9babaccfdb7f24ef13f7c5b7b501723d555de75e31f14729f0",
+      "packages/blessjs/src/standalone/shims/sqlite.mjs": "15aa2eacb927edc4a24df77f17c6f57171c1595715ae9d071d4114d80c7e127d",
+      "packages/blessjs/src/standalone/shims/timers-promises.mjs": "5adc712b71e6f6a14303f01f9953c85379bb20f8d90912a29fc56cee834b2419",
+      "packages/blessjs/src/standalone/web-base.mjs": "6118c368e807eb44e61ff9c127dbb44536d91319dfe4cce1a6ad1fdfd3c4e462",
+      "packages/blessjs/src/standalone/web-http.mjs": "84236ca708997eb401e1721a5bad1162df94994697315aa5371db039883fbd4e",
+      "packages/blessjs/src/standalone/web-streams.mjs": "91f5d9b5abb93dbf5d63ab24ca260eb56c685ccb617fae8f88677e863cdccfcc",
+      "packages/blessjs/src/standalone/web-url.mjs": "e7c5221fb401a87441ff89194fc316871c6d43f4ed5c657ef1b051bae8e421be",
+      "standalone/native/build.sh": "185a11e994046163d72d2ca596b247af42d645412d2951120703565078c7d3b9",
+      "standalone/native/linux.sh": "905ed5cfae1419e37570174ed9e895046611e62be028eb5f1cd677919ef2d4d7",
+      "standalone/native/package.blood": "b4c84fa45fe6449f620522b7a48c95e323355cbcb60e140138129eb39726d3c1",
+      "standalone/native/src/embedded.blood": "0b5757f736e9273d8503b5a518e7c11f39fa7cb0990e013ccdb2af51523e41a5",
+      "standalone/native/src/server.blood": "71ddb559222ebdc4b51a8600541b7ac6b5d15244ce84792502cd5fb1937fc677",
+      "standalone/native/src/static.blood": "d6aa00c275c782d2a121eafcea6eeeaad36fdb1d956b299997b0b1d014b44a6f",
+      "standalone/native/src/transport.blood": "4d71f826e80c58db31fae7539b344f083e1528be6dc55cc453b9b47d68afbae0",
+      "packages/blessjs/bin/standalone/darwin-arm64/bless": "4fa5c06b461096eed080d2f9391f9027e4bc1d5d856938a3a7d8fa23b67397a9",
+      "packages/blessjs/bin/standalone/darwin-arm64/host.json": "3962569ef7ff3dec7ee9deeedbb4c48059e39dca07027bc617bbde279abdc6b0",
+      "packages/blessjs/bin/standalone/darwin-arm64/licenses.txt": "2ccea52a7e4e4be35564e4a9ea503993dc0ff908dd759197db39acc33e5cce36"
+    },
+    "macOS": "26.6.2",
+    "charging": "74%; charging",
+    "standalone": {
+      "target": "darwin-arm64",
+      "sha256": "4fa5c06b461096eed080d2f9391f9027e4bc1d5d856938a3a7d8fa23b67397a9",
+      "blood": "0.0.19",
+      "js": "QuickJS-NG 0.18.0",
+      "sqlite": "3.55.0"
+    },
+    "meter": "macOS proc_pidinfo, CPU in Mach ticks scaled to ms"
+  },
+  "chrome": "159.0.8154.113",
+  "audit": {
+    "requests": 60000,
+    "errors": 0,
+    "timeouts": 0,
+    "disconnects": 0,
+    "blocks": 24,
+    "browserLoads": 2,
+    "freshUUIDs": 45002
+  },
+  "finished": "2026-12-23T22:22:04.662Z",
+  "finalLoadAverage": [
+    8.6552734375,
+    9.9658203125,
+    23.49072265625
+  ]
+}

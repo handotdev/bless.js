@@ -1,0 +1,287 @@
+// Loaded once per embedded runtime. Blood chooses the route. JS validates
+// that choice, extracts parameters and runs only that module chain.
+import './globals.mjs'
+import { renderToString } from 'react-dom/server.edge'
+import { SharedDataCache } from './shared-cache.mjs'
+import { DataCache } from '../cache.mjs'
+import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
+import { pathname, parameters } from '../match.mjs'
+import { publicOrigin } from '../origin.mjs'
+import { serialize } from '../serialize.mjs'
+import { pageTree } from '../tree.mjs'
+import { native } from './web-base.mjs'
+import { responsePayload, transportHeaders } from './web-http.mjs'
+
+const httpMethods = ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']
+const skip = new Set(['connection','keep-alive','transfer-encoding','content-length','upgrade','te','trailer'])
+const json = 'application/json; charset=utf-8'
+const html = 'text/html; charset=utf-8'
+const advice = {
+  modules: 'Check server imports and top-level initializers.',
+  load: 'Check the data source and throw a Response for expected HTTP failures.',
+  serialization: 'Return plain JSON data without cycles, class instances or undefined.',
+  render: 'Check the component and data shape.',
+  api: 'Check the method and return a Response.',
+  stream: 'Check the response stream and send only byte chunks.'
+}
+
+function filter(headers, incoming = false) {
+  const pairs = []
+  let cookie
+  for (const [key, value] of headers) {
+    const name = key.toLowerCase()
+    if (skip.has(name) || name.startsWith('x-bless-')) continue
+    // Node's HTTP parser joins split Cookie lines with semicolons. A comma
+    // would turn the second cookie into part of the preceding value.
+    if (incoming && name === 'cookie') {
+      if (cookie) cookie[1] += '; ' + value
+      else pairs.push(cookie = [name, value])
+    } else pairs.push([name, value])
+  }
+  return pairs
+}
+
+function incoming(call, target, pairs, body, origin) {
+  const headers = new Headers(filter(pairs, true))
+  const host = headers.get('host') ?? 'localhost'
+  if (!/^(?:\[[0-9a-f:]+\]|[a-z0-9._-]+)(?::\d{1,5})?$/i.test(host)) throw new TypeError('Invalid host.')
+  call.navigation = headers.get('accept') === 'application/vnd.bless+json'
+  return new Request((origin ?? 'http://' + host) + target, {
+    [transportHeaders]:true, headers, method:call.method, signal:call.controller.signal,
+    body:call.method === 'HEAD' || call.method === 'GET' || !body?.length ? null : body
+  })
+}
+
+function allowed(page) {
+  const result = httpMethods.filter(name => typeof page[name] === 'function')
+  if (result.includes('GET') && !result.includes('HEAD')) result.push('HEAD')
+  if (!result.includes('OPTIONS')) result.push('OPTIONS')
+  return result
+}
+
+class Call {
+  controller = new AbortController()
+  begin = native.now()
+  timings = {}
+  phase = 'modules'
+  cache = 'none'
+  navigation = false
+  committed = false
+  done = false
+  reader
+  constructor(id, method, api) {
+    this.id = id
+    this.method = method
+    this.api = api
+  }
+  time(key, since) {
+    this.timings[key] = Math.round((native.now() - since) * 1000) / 1000
+  }
+  headers(status, source, type) {
+    // The common case is a page without application response headers.
+    // Preserve duplicate cookies, custom Vary and other headers on the full path.
+    let pairs, headers
+    if (type && (!source || (source instanceof Headers && Headers.empty(source)))) {
+      pairs = [['cache-control','private, no-store'], ['content-type',type], ['vary','Accept, Accept-Encoding']]
+    } else {
+      headers = new Headers(source)
+      if (type) {
+        headers.set('content-type', type)
+        headers.set('cache-control', 'private, no-store')
+        headers.append('vary', 'Accept, Accept-Encoding')
+      }
+      if (!headers.has('cache-control')) headers.set('cache-control','no-store')
+    }
+    this.time('handler', this.begin)
+    const timing = Object.entries(this.timings).map(([key, ms]) => key + ';dur=' + ms).join(', ')
+    if (headers) {
+      headers.set('server-timing', timing)
+      pairs = filter(headers)
+    } else pairs.push(['server-timing',timing])
+    pairs.push(['x-bless-cache', this.cache])
+    if (native.tracing && typeof native.trace === 'function') {
+      const { modules = -1, load = -1, render = -1 } = this.timings
+      const kind = this.api ? 'api' : this.navigation ? 'data' : 'html'
+      try { native.trace(this.id, kind, status, modules, load, render, this.cache) }
+      catch { native.log('Bless · Could not record request timings.') }
+    }
+    return pairs
+  }
+  send(status, body, headers, type) {
+    if (this.done) return
+    native.respond(this.id, status, this.headers(status, headers, type), body)
+    this.done = true
+  }
+  problem(status, headers) {
+    if (this.done) return
+    if (this.committed) {
+      native.fail(this.id)
+      this.done = true
+      return
+    }
+    const error = problemDetails(status)
+    const body = this.navigation ? JSON.stringify({error}) : problemDocument(error)
+    this.send(status, body, headers, this.navigation ? json : html)
+  }
+  abort() {
+    this.done = true
+    this.controller.abort()
+    this.reader?.cancel().catch(() => {})
+  }
+  async respond(response) {
+    if (!(response instanceof Response)) throw new TypeError('An API handler must return a Response.')
+    const {status, headers} = response
+    const body = responsePayload(response)
+    if (!(body instanceof ReadableStream)) return this.send(status, body, headers)
+    this.phase = 'stream'
+    if (this.method === 'HEAD') {
+      await body.cancel()
+      return this.send(status, null, headers)
+    }
+    const reader = this.reader = body.getReader()
+    try {
+      while (!this.done) {
+        const item = await reader.read()
+        if (this.done) return
+        if (item.done) {
+          if (!this.committed) return this.send(status, null, headers)
+          native.end(this.id)
+          this.done = true
+          return
+        }
+        if (!(item.value instanceof Uint8Array)) throw new TypeError('Expected bytes in a Response stream.')
+        if (!item.value.length) continue
+        // Delay commitment so a failing first read still becomes an HTTP 500.
+        if (!this.committed) {
+          native.start(this.id, status, this.headers(status, headers))
+          this.committed = true
+        }
+        const ok = await new Promise(resolve => native.write(this.id, item.value, resolve))
+        if (!ok) return this.abort()
+      }
+    } catch (error) {
+      reader.cancel().catch(() => {})
+      throw error
+    } finally {
+      this.reader = undefined
+      reader.releaseLock()
+    }
+  }
+}
+
+export function install(manifest, modules) {
+  const origin = publicOrigin(native.env('BLESS_ORIGIN'))
+  const routes = new Map(manifest.routes.map(route => [route.id, route]))
+  const imported = new Map()
+  const templates = new Map()
+  const active = new Map()
+  const cache = native.workers > 1 ? new SharedDataCache(native) : new DataCache()
+  globalThis[Symbol.for('bless.invalidate')] = () => cache.clear()
+
+  function release(call) {
+    if (active.get(call.id) !== call) return
+    active.delete(call.id)
+    if (call.deadline !== undefined) native.cancelTimer(call.deadline)
+  }
+  globalThis.__blessCancel = id => {
+    const call = active.get(id)
+    if (call) { release(call); call.abort() }
+  }
+
+  async function render(call, route, params, request) {
+    const signal = request.signal
+    const start = native.now()
+    if (!imported.has(route.id)) imported.set(route.id, modules[route.id]())
+    const components = await imported.get(route.id)
+    signal.throwIfAborted()
+    call.time('modules', start)
+    const page = components.at(-1)
+    if (route.kind === 'api') {
+      const methods = allowed(page)
+      const allow = { allow:methods.join(', ') }
+      if (!methods.includes(call.method)) return call.problem(405, allow)
+      if (call.method === 'OPTIONS' && !page.OPTIONS) return call.send(204, null, allow)
+      const handler = page[call.method] ?? page.GET
+      const before = native.now()
+      call.phase = 'api'
+      let result
+      try { result = await handler(request, {params}) }
+      catch (error) {
+        if (!(error instanceof Response)) throw error
+        result = error
+      }
+      signal.throwIfAborted()
+      call.time('load', before)
+      return call.respond(result)
+    }
+    let dataJSON = 'null', headers
+    if (route.loader) {
+      const before = native.now()
+      call.phase = 'load'
+      const result = await cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
+        const headers = new Headers()
+        const loaderRequest = shared ? new Request(request, {method:'GET', headers:[], signal:workSignal}) : request
+        const data = await page.load({params, request:loaderRequest, headers})
+        call.phase = 'serialization'
+        return {json:serialize(data), headers}
+      })
+      signal.throwIfAborted()
+      call.time('load', before)
+      dataJSON = result.json
+      headers = result.headers
+      call.cache = result.decision
+    }
+    let template = templates.get(route.id)
+    if (!template) {
+      const info = {build:manifest.id, route:route.browser, index:manifest.index}
+      template = {
+        prefix: JSON.stringify(info).slice(0, -1) + ',"data":',
+        document: prepareDocument(manifest, route)
+      }
+      templates.set(route.id, template)
+    }
+    const snapshot = template.prefix + dataJSON + '}'
+    if (call.navigation) return call.send(200, snapshot, headers, json)
+    const before = native.now()
+    call.phase = 'render'
+    const markup = renderToString(pageTree(components, JSON.parse(dataJSON)))
+    const output = template.document(markup, snapshot)
+    call.time('render', before)
+    call.send(200, output, headers, html)
+  }
+
+  globalThis.__blessDispatch = async (id, routeId, method, target, pairs, body) => {
+    const route = routes.get(routeId)
+    const call = new Call(id, method, route?.kind === 'api')
+    const path = pathname(target)
+    if (!path) return call.problem(400)
+    const params = route && parameters(route.pattern, path)
+    if (!params) return call.problem(404)
+    if (body?.length > 1024 * 1024) return call.problem(413)
+    let request
+    try { request = incoming(call, target, pairs, body, origin) }
+    catch { return call.problem(400) }
+    if (route.kind === 'page' && method !== 'GET' && method !== 'HEAD')
+      return call.problem(405, {allow:'GET, HEAD'})
+    active.set(id, call)
+    try {
+      try {
+        call.deadline = native.timer(9000, () => {
+          if (active.get(id) !== call) return
+          active.delete(id)
+          try { call.problem(504) } finally { call.abort() }
+        })
+      } catch { return call.problem(503) }
+      await render(call, route, params, request)
+    } catch (error) {
+      if (call.done) return
+      if (error instanceof Response && !call.committed) {
+        const {status, headers} = error
+        if (status >= 300 && status < 400 && headers.has('location')) return call.send(status, null, headers)
+        return call.problem(status, headers)
+      }
+      native.log('Bless · ' + call.phase + ' failed. ' + advice[call.phase])
+      call.problem(500)
+    } finally { release(call) }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "tag": "early-native-02",
+  "host": "early-host-01",
+  "source": {
+    "standalone/lab/early-write/native-test.mjs": "ef663b5b886e2c1c19fdb7cfa006095111f0fd19430790705ff9169ecb55bcfd",
+    "standalone/lab/early-write/permit.test.c": "4d6fa7ad81b3a14d72a203d42efcc7d50a91e5bb064d2c8649c3b573dd41a07e",
+    "standalone/evidence/vessel/hosts/early-host-01/darwin-arm64.json": "cdbb5ab52af31ab194ddf57c121546888e518dd00012a4d8018a6dfb5057a98a",
+    "standalone/evidence/vessel/hosts/early-host-01/linux-arm64.json": "a103c0b99745e5dae0027dd6cdf1c904fa1b55ed84988107edf76606416c586d"
+  },
+  "generated": {
+    "darwin-arm64": {
+      "queue.c": "c0e15c08290bf4d25994969d870ad158c4a044a6299626c1e45e80053f1ca20b",
+      "engine.h": "1938b231d4d5e7e5aeb6b4f26adf1190ffee3a24c748e9dcaa40a74ba64403ce",
+      "adapter.h": "99e17a36e913bc16e9fc0683b74d326f285914a9f44823e0d39f233f1aa3bc8e",
+      "payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49"
+    },
+    "linux-arm64": {
+      "queue.c": "c0e15c08290bf4d25994969d870ad158c4a044a6299626c1e45e80053f1ca20b",
+      "engine.h": "1938b231d4d5e7e5aeb6b4f26adf1190ffee3a24c748e9dcaa40a74ba64403ce",
+      "adapter.h": "99e17a36e913bc16e9fc0683b74d326f285914a9f44823e0d39f233f1aa3bc8e",
+      "payload.h": "85e9a0711000de6e83a542f30df3eb59cfe3c97f8149dcda0c16ff9d2447fe49"
+    }
+  },
+  "started": "2026-12-24T14:59:07.430Z",
+  "passed": true,
+  "runs": [
+    {
+      "target": "darwin-arm64",
+      "mode": "undefined",
+      "args": [
+        "-std=c11",
+        "-D_DARWIN_C_SOURCE",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "-pthread",
+        "permit.test.c",
+        "-o",
+        "probe"
+      ],
+      "out": "overlap 12000 sent 4000 canceled 8000\nPASS\n",
+      "err": "Vessel writes: 12270 1 4004 1 8007 1 12270 0\n",
+      "code": 0,
+      "signal": null,
+      "stats": {
+        "sent": 4000,
+        "canceled": 8000,
+        "grants": 12270,
+        "skipped": 1,
+        "complete": 4004,
+        "partial": 1,
+        "deferred": 8007,
+        "failures": 1,
+        "withdrawn": 12270,
+        "live": 0
+      }
+    },
+    {
+      "target": "linux-arm64",
+      "mode": "address,undefined",
+      "args": [
+        "-std=c11",
+        "-D_GNU_SOURCE",
+        "-isystem",
+        "/build/.work/standalone/download/sqlite-amalgamation-3550000",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-pthread",
+        "permit.test.c",
+        "-o",
+        "probe"
+      ],
+      "out": "overlap 12000 sent 4000 canceled 8000\nPASS\n",
+      "err": "Vessel writes: 12270 1 4004 1 8007 1 12270 0\n",
+      "code": 0,
+      "signal": null,
+      "stats": {
+        "sent": 4000,
+        "canceled": 8000,
+        "grants": 12270,
+        "skipped": 1,
+        "complete": 4004,
+        "partial": 1,
+        "deferred": 8007,
+        "failures": 1,
+        "withdrawn": 12270,
+        "live": 0
+      }
+    },
+    {
+      "target": "linux-arm64",
+      "mode": "thread",
+      "args": [
+        "-std=c11",
+        "-D_GNU_SOURCE",
+        "-isystem",
+        "/build/.work/standalone/download/sqlite-amalgamation-3550000",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-omit-frame-pointer",
+        "-fsanitize=thread",
+        "-fno-sanitize-recover=all",
+        "-pthread",
+        "permit.test.c",
+        "-o",
+        "probe"
+      ],
+      "out": "overlap 12000 sent 4000 canceled 8000\nPASS\n",
+      "err": "Vessel writes: 12270 1 4004 1 8007 1 12270 0\n",
+      "code": 0,
+      "signal": null,
+      "stats": {
+        "sent": 4000,
+        "canceled": 8000,
+        "grants": 12270,
+        "skipped": 1,
+        "complete": 4004,
+        "partial": 1,
+        "deferred": 8007,
+        "failures": 1,
+        "withdrawn": 12270,
+        "live": 0
+      }
+    }
+  ],
+  "image": "sha256:1f4973a3c9fd555c61f33d146f8bbf465e13e4324df40474d14092911b695350",
+  "command": [
+    "run",
+    "--rm",
+    "--pull=never",
+    "--platform",
+    "linux/arm64",
+    "--network",
+    "none",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--pids-limit",
+    "64",
+    "--user",
+    "65532:65532",
+    "--workdir",
+    "/tmp",
+    "--tmpfs",
+    "/tmp:rw,exec,nosuid,nodev,size=134217728,mode=1777",
+    "--mount",
+    "type=bind,src=<input>,dst=/src,readonly",
+    "--env",
+    "VESSEL_EARLY_REPORT=1",
+    "sha256:1f4973a3c9fd555c61f33d146f8bbf465e13e4324df40474d14092911b695350"
+  ],
+  "clang": {
+    "darwin-arm64": "Apple clang version 17.0.0 (clang-1700.3.19.1)",
+    "linux-arm64": "Debian clang version 19.1.7 (3~deb12u1)"
+  },
+  "ended": "2026-12-24T14:59:11.078Z"
+}

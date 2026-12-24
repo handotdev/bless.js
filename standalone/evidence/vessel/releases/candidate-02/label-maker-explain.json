@@ -1,0 +1,142 @@
+{
+  "build": {
+    "executable": {
+      "target": "darwin-arm64",
+      "js": "V8 15.8.62.23-rusty",
+      "blood": "0.0.19",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2",
+      "output": "dist/label-maker",
+      "bytes": 48478304,
+      "hostBytes": 45768216,
+      "sizes": {
+        "routes": 643,
+        "server": 345817,
+        "licenses": 1939372,
+        "assets": 234938,
+        "compressed": 74881
+      },
+      "sha256": "c1bfdd76f4565c784a808af3ee8eba65697ca3aab368af700e3efd63b4580f6b",
+      "payload": 4218860701,
+      "packages": [
+        {
+          "name": "react-dom",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "react",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "scheduler",
+          "version": "0.28.0",
+          "license": "MIT"
+        },
+        {
+          "name": "zod",
+          "version": "4.6.0",
+          "license": "MIT"
+        }
+      ],
+      "largest": [
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server.edge.production.js",
+          "bytes": 109617
+        },
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js",
+          "bytes": 99874
+        },
+        {
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "bytes": 20506
+        },
+        {
+          "path": "node_modules/zod/v4/core/util.js",
+          "bytes": 13561
+        },
+        {
+          "path": "node_modules/zod/v4/classic/schemas.js",
+          "bytes": 11184
+        },
+        {
+          "path": "node_modules/zod/v4/core/to-json-schema.js",
+          "bytes": 8846
+        }
+      ]
+    },
+    "id": "17b37b3bd7a42426",
+    "mode": "production",
+    "route": "/",
+    "kind": "page",
+    "file": "app/page.tsx",
+    "layouts": [],
+    "precedence": "Exact literal wins before parameters",
+    "serverOnly": [
+      "lib/label.server.ts"
+    ],
+    "loader": true,
+    "browser": {
+      "chunks": [
+        {
+          "url": "/_bless/app-K6SPKPY4.js",
+          "bytes": 220301,
+          "gzip": 68956,
+          "wireWithGzip": 68956,
+          "pages": 1
+        },
+        {
+          "url": "/_bless/r6efdf509a785a065-VZC4KC5H.js",
+          "bytes": 2842,
+          "gzip": 1275,
+          "wireWithGzip": 1275,
+          "pages": 1
+        },
+        {
+          "url": "/_bless/c-N5DGMJ25.js",
+          "bytes": 8471,
+          "gzip": 3252,
+          "wireWithGzip": 3252,
+          "pages": 1
+        }
+      ],
+      "css": [
+        "/_bless/r6efdf509a785a065-JCAV23YV.css"
+      ],
+      "gzipBytes": 73483,
+      "wireBytesWithGzip": 73483,
+      "pageOnlyGzipBytes": 4527,
+      "contributors": [
+        {
+          "file": "app/page.tsx",
+          "bytes": 2374,
+          "chain": [
+            "app/page.tsx"
+          ]
+        }
+      ],
+      "change": null,
+      "index": {
+        "url": "/_bless/routes-a95d70ec2950a368.json",
+        "bytes": 94,
+        "gzip": 103,
+        "wireBytesWithGzip": 94,
+        "deferred": {
+          "count": 0,
+          "wireBytesWithGzip": 0,
+          "forPath": null
+        }
+      }
+    },
+    "cache": {
+      "seconds": null,
+      "source": "app/page.tsx",
+      "policy": "Fresh loader on every request by default.",
+      "invalidation": null
+    }
+  },
+  "observed": null
+}

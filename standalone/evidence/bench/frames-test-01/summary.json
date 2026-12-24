@@ -1,0 +1,1345 @@
+{
+  "tag": "frames-test-01",
+  "pack": "local",
+  "source": "818e336fdafe5ad0b365ec6fbca2756f691deedc0c6ce5f1fb4760167409ba25",
+  "test": {
+    "mode": "test",
+    "rounds": 1,
+    "edits": 5,
+    "pages": 100,
+    "arms": [
+      "vessel",
+      "prior",
+      "node"
+    ]
+  },
+  "chrome": "159.0.8154.113",
+  "edits": 15,
+  "rows": [
+    {
+      "arm": "vessel",
+      "edits": 5,
+      "latency": {
+        "n": 5,
+        "min": 24.19337,
+        "p50": 34.64262,
+        "p95": 44.39258,
+        "p99": 44.39258,
+        "max": 44.39258,
+        "weakP95": true,
+        "weakP99": true
+      },
+      "timings": {
+        "n": 5,
+        "min": 24.19337,
+        "max": 44.39258,
+        "median": 34.64262
+      },
+      "medians": [
+        34.64262
+      ],
+      "ready": {
+        "n": 1,
+        "min": 1161.01863,
+        "max": 1161.01863,
+        "median": 1161.01863
+      },
+      "html": {
+        "n": 1,
+        "min": 1200.82967,
+        "max": 1200.82967,
+        "median": 1200.82967
+      },
+      "click": {
+        "n": 1,
+        "min": 1252.65588,
+        "max": 1252.65588,
+        "median": 1252.65588
+      },
+      "busy": {
+        "n": 1,
+        "min": 37.51004,
+        "max": 37.51004,
+        "median": 37.51004
+      }
+    },
+    {
+      "arm": "prior",
+      "edits": 5,
+      "latency": {
+        "n": 5,
+        "min": 24.64937,
+        "p50": 25.79525,
+        "p95": 26.64213,
+        "p99": 26.64213,
+        "max": 26.64213,
+        "weakP95": true,
+        "weakP99": true
+      },
+      "timings": {
+        "n": 5,
+        "min": 24.64937,
+        "max": 26.64213,
+        "median": 25.79525
+      },
+      "medians": [
+        25.79525
+      ],
+      "ready": {
+        "n": 1,
+        "min": 739.47175,
+        "max": 739.47175,
+        "median": 739.47175
+      },
+      "html": {
+        "n": 1,
+        "min": 770.01833,
+        "max": 770.01833,
+        "median": 770.01833
+      },
+      "click": {
+        "n": 1,
+        "min": 818.10092,
+        "max": 818.10092,
+        "median": 818.10092
+      },
+      "busy": {
+        "n": 1,
+        "min": 28.90521,
+        "max": 28.90521,
+        "median": 28.90521
+      }
+    },
+    {
+      "arm": "node",
+      "edits": 5,
+      "latency": {
+        "n": 5,
+        "min": 23.12867,
+        "p50": 24.14779,
+        "p95": 30.12475,
+        "p99": 30.12475,
+        "max": 30.12475,
+        "weakP95": true,
+        "weakP99": true
+      },
+      "timings": {
+        "n": 5,
+        "min": 23.12867,
+        "max": 30.12475,
+        "median": 24.14779
+      },
+      "medians": [
+        24.14779
+      ],
+      "ready": {
+        "n": 1,
+        "min": 198.43117,
+        "max": 198.43117,
+        "median": 198.43117
+      },
+      "html": {
+        "n": 1,
+        "min": 228.29779,
+        "max": 228.29779,
+        "median": 228.29779
+      },
+      "click": {
+        "n": 1,
+        "min": 286.66842,
+        "max": 286.66842,
+        "median": 286.66842
+      },
+      "busy": {
+        "n": 1,
+        "min": 39.20266,
+        "max": 39.20266,
+        "median": 39.20266
+      }
+    }
+  ],
+  "matches": [
+    {
+      "control": "prior",
+      "difference": {
+        "n": 1,
+        "min": 8.84737,
+        "max": 8.84737,
+        "median": 8.84737
+      },
+      "wins": 0
+    },
+    {
+      "control": "node",
+      "difference": {
+        "n": 1,
+        "min": 10.49483,
+        "max": 10.49483,
+        "median": 10.49483
+      },
+      "wins": 0
+    }
+  ],
+  "details": [
+    {
+      "arm": "vessel",
+      "phases": {
+        "elapsed": {
+          "n": 5,
+          "min": 24.19337,
+          "max": 44.39258,
+          "median": 34.64262,
+          "p50": 34.64262,
+          "p95": 44.39258,
+          "p99": 44.39258,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 34.64328,
+          "firstSave": {
+            "n": 1,
+            "min": 34.64262,
+            "max": 34.64262,
+            "median": 34.64262
+          },
+          "later": {
+            "n": 4,
+            "min": 24.19337,
+            "max": 44.39258,
+            "median": 34.99392
+          },
+          "rounds": [
+            34.64262
+          ]
+        },
+        "write": {
+          "n": 5,
+          "min": 0.22608,
+          "max": 0.47329,
+          "median": 0.40171,
+          "p50": 0.40171,
+          "p95": 0.47329,
+          "p99": 0.47329,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 0.36429,
+          "firstSave": {
+            "n": 1,
+            "min": 0.26954,
+            "max": 0.26954,
+            "median": 0.26954
+          },
+          "later": {
+            "n": 4,
+            "min": 0.22608,
+            "max": 0.47329,
+            "median": 0.42627
+          },
+          "rounds": [
+            0.40171
+          ]
+        },
+        "arm": {
+          "n": 5,
+          "min": 0.75979,
+          "max": 1.68242,
+          "median": 1.22242,
+          "p50": 1.22242,
+          "p95": 1.68242,
+          "p99": 1.68242,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 1.19077,
+          "firstSave": {
+            "n": 1,
+            "min": 0.92221,
+            "max": 0.92221,
+            "median": 0.92221
+          },
+          "later": {
+            "n": 4,
+            "min": 0.75979,
+            "max": 1.68242,
+            "median": 1.29471
+          },
+          "rounds": [
+            1.22242
+          ]
+        },
+        "lower": {
+          "n": 5,
+          "min": 14.36758,
+          "max": 18.06779,
+          "median": 16.023,
+          "p50": 16.023,
+          "p95": 18.06779,
+          "p99": 18.06779,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 16.21923,
+          "firstSave": {
+            "n": 1,
+            "min": 18.06779,
+            "max": 18.06779,
+            "median": 18.06779
+          },
+          "later": {
+            "n": 4,
+            "min": 14.36758,
+            "max": 17.63021,
+            "median": 15.51529
+          },
+          "rounds": [
+            16.023
+          ]
+        },
+        "upper": {
+          "n": 5,
+          "min": 15.81,
+          "max": 19.21,
+          "median": 17.61,
+          "p50": 17.61,
+          "p95": 19.21,
+          "p99": 19.21,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 17.58867,
+          "firstSave": {
+            "n": 1,
+            "min": 19.21,
+            "max": 19.21,
+            "median": 19.21
+          },
+          "later": {
+            "n": 4,
+            "min": 15.81,
+            "max": 18.61,
+            "median": 17.15668
+          },
+          "rounds": [
+            17.61
+          ]
+        },
+        "first": {
+          "n": 5,
+          "min": 0.2,
+          "max": 12.4,
+          "median": 0.3,
+          "p50": 0.3,
+          "p95": 12.4,
+          "p99": 12.4,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 4.5,
+          "firstSave": {
+            "n": 1,
+            "min": 0.3,
+            "max": 0.3,
+            "median": 0.3
+          },
+          "later": {
+            "n": 4,
+            "min": 0.2,
+            "max": 12.4,
+            "median": 4.8
+          },
+          "rounds": [
+            0.3
+          ]
+        },
+        "second": {
+          "n": 5,
+          "min": 7.4,
+          "max": 16,
+          "median": 15,
+          "p50": 15,
+          "p95": 16,
+          "p99": 16,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 12.44,
+          "firstSave": {
+            "n": 1,
+            "min": 15,
+            "max": 15,
+            "median": 15
+          },
+          "later": {
+            "n": 4,
+            "min": 7.4,
+            "max": 16,
+            "median": 11.9
+          },
+          "rounds": [
+            15
+          ]
+        },
+        "frames": {
+          "n": 5,
+          "min": 7.6,
+          "max": 28.4,
+          "median": 15.3,
+          "p50": 15.3,
+          "p95": 28.4,
+          "p99": 28.4,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 16.94,
+          "firstSave": {
+            "n": 1,
+            "min": 15.3,
+            "max": 15.3,
+            "median": 15.3
+          },
+          "later": {
+            "n": 4,
+            "min": 7.6,
+            "max": 28.4,
+            "median": 16.7
+          },
+          "rounds": [
+            15.3
+          ]
+        },
+        "rebuild": {
+          "n": 5,
+          "min": 9,
+          "max": 10,
+          "median": 10,
+          "p50": 10,
+          "p95": 10,
+          "p99": 10,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 9.6,
+          "firstSave": {
+            "n": 1,
+            "min": 9,
+            "max": 9,
+            "median": 9
+          },
+          "later": {
+            "n": 4,
+            "min": 9,
+            "max": 10,
+            "median": 10
+          },
+          "rounds": [
+            10
+          ]
+        },
+        "outside": {
+          "n": 5,
+          "min": 15.77313,
+          "max": 19.34262,
+          "median": 17.71471,
+          "p50": 17.71471,
+          "p95": 19.34262,
+          "p99": 19.34262,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 17.70328,
+          "firstSave": {
+            "n": 1,
+            "min": 19.34262,
+            "max": 19.34262,
+            "median": 19.34262
+          },
+          "later": {
+            "n": 4,
+            "min": 15.77313,
+            "max": 19.09258,
+            "median": 17.15404
+          },
+          "rounds": [
+            17.71471
+          ]
+        },
+        "remaining": {
+          "n": 5,
+          "min": 6.59337,
+          "max": 10.34262,
+          "median": 7.71471,
+          "p50": 7.71471,
+          "p95": 10.34262,
+          "p99": 10.34262,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 8.10328,
+          "firstSave": {
+            "n": 1,
+            "min": 10.34262,
+            "max": 10.34262,
+            "median": 10.34262
+          },
+          "later": {
+            "n": 4,
+            "min": 6.59337,
+            "max": 9.09258,
+            "median": 7.24392
+          },
+          "rounds": [
+            7.71471
+          ]
+        }
+      }
+    },
+    {
+      "arm": "prior",
+      "phases": {
+        "elapsed": {
+          "n": 5,
+          "min": 24.64937,
+          "max": 26.64213,
+          "median": 25.79525,
+          "p50": 25.79525,
+          "p95": 26.64213,
+          "p99": 26.64213,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 25.85844,
+          "firstSave": {
+            "n": 1,
+            "min": 24.64937,
+            "max": 24.64937,
+            "median": 24.64937
+          },
+          "later": {
+            "n": 4,
+            "min": 25.64187,
+            "max": 26.64213,
+            "median": 26.17941
+          },
+          "rounds": [
+            25.79525
+          ]
+        },
+        "write": {
+          "n": 5,
+          "min": 0.35075,
+          "max": 0.55033,
+          "median": 0.42821,
+          "p50": 0.42821,
+          "p95": 0.55033,
+          "p99": 0.55033,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 0.45201,
+          "firstSave": {
+            "n": 1,
+            "min": 0.55033,
+            "max": 0.55033,
+            "median": 0.55033
+          },
+          "later": {
+            "n": 4,
+            "min": 0.35075,
+            "max": 0.53004,
+            "median": 0.41446
+          },
+          "rounds": [
+            0.42821
+          ]
+        },
+        "arm": {
+          "n": 5,
+          "min": 1.14425,
+          "max": 1.50479,
+          "median": 1.36817,
+          "p50": 1.36817,
+          "p95": 1.50479,
+          "p99": 1.50479,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 1.31163,
+          "firstSave": {
+            "n": 1,
+            "min": 1.50479,
+            "max": 1.50479,
+            "median": 1.50479
+          },
+          "later": {
+            "n": 4,
+            "min": 1.14425,
+            "max": 1.39021,
+            "median": 1.25944
+          },
+          "rounds": [
+            1.36817
+          ]
+        },
+        "lower": {
+          "n": 5,
+          "min": 15.79979,
+          "max": 18.44575,
+          "median": 17.62183,
+          "p50": 17.62183,
+          "p95": 18.44575,
+          "p99": 18.44575,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 17.35837,
+          "firstSave": {
+            "n": 1,
+            "min": 16.98521,
+            "max": 16.98521,
+            "median": 16.98521
+          },
+          "later": {
+            "n": 4,
+            "min": 15.79979,
+            "max": 18.44575,
+            "median": 17.78056
+          },
+          "rounds": [
+            17.62183
+          ]
+        },
+        "upper": {
+          "n": 5,
+          "min": 17.15187,
+          "max": 19.81,
+          "median": 19.07358,
+          "p50": 19.07358,
+          "p95": 19.81,
+          "p99": 19.81,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 18.80001,
+          "firstSave": {
+            "n": 1,
+            "min": 18.65937,
+            "max": 18.65937,
+            "median": 18.65937
+          },
+          "later": {
+            "n": 4,
+            "min": 17.15187,
+            "max": 19.81,
+            "median": 19.18942
+          },
+          "rounds": [
+            19.07358
+          ]
+        },
+        "first": {
+          "n": 5,
+          "min": 0.2,
+          "max": 0.3,
+          "median": 0.3,
+          "p50": 0.3,
+          "p95": 0.3,
+          "p99": 0.3,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 0.28,
+          "firstSave": {
+            "n": 1,
+            "min": 0.3,
+            "max": 0.3,
+            "median": 0.3
+          },
+          "later": {
+            "n": 4,
+            "min": 0.2,
+            "max": 0.3,
+            "median": 0.3
+          },
+          "rounds": [
+            0.3
+          ]
+        },
+        "second": {
+          "n": 5,
+          "min": 5.8,
+          "max": 8.4,
+          "median": 6.6,
+          "p50": 6.6,
+          "p95": 8.4,
+          "p99": 8.4,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 6.88,
+          "firstSave": {
+            "n": 1,
+            "min": 5.8,
+            "max": 5.8,
+            "median": 5.8
+          },
+          "later": {
+            "n": 4,
+            "min": 6.3,
+            "max": 8.4,
+            "median": 6.95
+          },
+          "rounds": [
+            6.6
+          ]
+        },
+        "frames": {
+          "n": 5,
+          "min": 6.1,
+          "max": 8.6,
+          "median": 6.9,
+          "p50": 6.9,
+          "p95": 8.6,
+          "p99": 8.6,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 7.16,
+          "firstSave": {
+            "n": 1,
+            "min": 6.1,
+            "max": 6.1,
+            "median": 6.1
+          },
+          "later": {
+            "n": 4,
+            "min": 6.6,
+            "max": 8.6,
+            "median": 7.25
+          },
+          "rounds": [
+            6.9
+          ]
+        },
+        "rebuild": {
+          "n": 5,
+          "min": 9,
+          "max": 12,
+          "median": 10,
+          "p50": 10,
+          "p95": 12,
+          "p99": 12,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 10.4,
+          "firstSave": {
+            "n": 1,
+            "min": 9,
+            "max": 9,
+            "median": 9
+          },
+          "later": {
+            "n": 4,
+            "min": 9,
+            "max": 12,
+            "median": 11
+          },
+          "rounds": [
+            10
+          ]
+        },
+        "outside": {
+          "n": 5,
+          "min": 17.04187,
+          "max": 19.74213,
+          "median": 18.96358,
+          "p50": 18.96358,
+          "p95": 19.74213,
+          "p99": 19.74213,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 18.69844,
+          "firstSave": {
+            "n": 1,
+            "min": 18.54937,
+            "max": 18.54937,
+            "median": 18.54937
+          },
+          "later": {
+            "n": 4,
+            "min": 17.04187,
+            "max": 19.74213,
+            "median": 19.07942
+          },
+          "rounds": [
+            18.96358
+          ]
+        },
+        "remaining": {
+          "n": 5,
+          "min": 6.96358,
+          "max": 9.54937,
+          "median": 8.04187,
+          "p50": 8.04187,
+          "p95": 9.54937,
+          "p99": 9.54937,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 8.29844,
+          "firstSave": {
+            "n": 1,
+            "min": 9.54937,
+            "max": 9.54937,
+            "median": 9.54937
+          },
+          "later": {
+            "n": 4,
+            "min": 6.96358,
+            "max": 9.19525,
+            "median": 7.892
+          },
+          "rounds": [
+            8.04187
+          ]
+        }
+      }
+    },
+    {
+      "arm": "node",
+      "phases": {
+        "elapsed": {
+          "n": 5,
+          "min": 23.12867,
+          "max": 30.12475,
+          "median": 24.14779,
+          "p50": 24.14779,
+          "p95": 30.12475,
+          "p99": 30.12475,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 25.50989,
+          "firstSave": {
+            "n": 1,
+            "min": 23.12867,
+            "max": 23.12867,
+            "median": 23.12867
+          },
+          "later": {
+            "n": 4,
+            "min": 24.02979,
+            "max": 30.12475,
+            "median": 25.13312
+          },
+          "rounds": [
+            24.14779
+          ]
+        },
+        "write": {
+          "n": 5,
+          "min": 0.15708,
+          "max": 0.58383,
+          "median": 0.39296,
+          "p50": 0.39296,
+          "p95": 0.58383,
+          "p99": 0.58383,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 0.37906,
+          "firstSave": {
+            "n": 1,
+            "min": 0.15708,
+            "max": 0.15708,
+            "median": 0.15708
+          },
+          "later": {
+            "n": 4,
+            "min": 0.368,
+            "max": 0.58383,
+            "median": 0.39319
+          },
+          "rounds": [
+            0.39296
+          ]
+        },
+        "arm": {
+          "n": 5,
+          "min": 0.76638,
+          "max": 2.943,
+          "median": 1.65175,
+          "p50": 1.65175,
+          "p95": 2.943,
+          "p99": 2.943,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 1.64387,
+          "firstSave": {
+            "n": 1,
+            "min": 0.76638,
+            "max": 0.76638,
+            "median": 0.76638
+          },
+          "later": {
+            "n": 4,
+            "min": 1.1985,
+            "max": 2.943,
+            "median": 1.65573
+          },
+          "rounds": [
+            1.65175
+          ]
+        },
+        "lower": {
+          "n": 5,
+          "min": 12.947,
+          "max": 16.5915,
+          "median": 13.93825,
+          "p50": 13.93825,
+          "p95": 16.5915,
+          "p99": 16.5915,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 14.40613,
+          "firstSave": {
+            "n": 1,
+            "min": 15.32362,
+            "max": 15.32362,
+            "median": 15.32362
+          },
+          "later": {
+            "n": 4,
+            "min": 12.947,
+            "max": 16.5915,
+            "median": 13.58427
+          },
+          "rounds": [
+            13.93825
+          ]
+        },
+        "upper": {
+          "n": 5,
+          "min": 14.75779,
+          "max": 18.01,
+          "median": 15.81,
+          "p50": 15.81,
+          "p95": 18.01,
+          "p99": 18.01,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 15.99956,
+          "firstSave": {
+            "n": 1,
+            "min": 16.31,
+            "max": 16.31,
+            "median": 16.31
+          },
+          "later": {
+            "n": 4,
+            "min": 14.75779,
+            "max": 18.01,
+            "median": 15.46
+          },
+          "rounds": [
+            15.81
+          ]
+        },
+        "first": {
+          "n": 5,
+          "min": 0.2,
+          "max": 0.3,
+          "median": 0.3,
+          "p50": 0.3,
+          "p95": 0.3,
+          "p99": 0.3,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 0.26,
+          "firstSave": {
+            "n": 1,
+            "min": 0.3,
+            "max": 0.3,
+            "median": 0.3
+          },
+          "later": {
+            "n": 4,
+            "min": 0.2,
+            "max": 0.3,
+            "median": 0.25
+          },
+          "rounds": [
+            0.3
+          ]
+        },
+        "second": {
+          "n": 5,
+          "min": 6.5,
+          "max": 11.9,
+          "median": 9.2,
+          "p50": 9.2,
+          "p95": 11.9,
+          "p99": 11.9,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 9.32,
+          "firstSave": {
+            "n": 1,
+            "min": 6.5,
+            "max": 6.5,
+            "median": 6.5
+          },
+          "later": {
+            "n": 4,
+            "min": 8.8,
+            "max": 11.9,
+            "median": 9.7
+          },
+          "rounds": [
+            9.2
+          ]
+        },
+        "frames": {
+          "n": 5,
+          "min": 6.8,
+          "max": 12.2,
+          "median": 9.5,
+          "p50": 9.5,
+          "p95": 12.2,
+          "p99": 12.2,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 9.58,
+          "firstSave": {
+            "n": 1,
+            "min": 6.8,
+            "max": 6.8,
+            "median": 6.8
+          },
+          "later": {
+            "n": 4,
+            "min": 9,
+            "max": 12.2,
+            "median": 9.95
+          },
+          "rounds": [
+            9.5
+          ]
+        },
+        "rebuild": {
+          "n": 5,
+          "min": 7,
+          "max": 10,
+          "median": 8,
+          "p50": 8,
+          "p95": 10,
+          "p99": 10,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 8.4,
+          "firstSave": {
+            "n": 1,
+            "min": 7,
+            "max": 7,
+            "median": 7
+          },
+          "later": {
+            "n": 4,
+            "min": 8,
+            "max": 10,
+            "median": 8.5
+          },
+          "rounds": [
+            8
+          ]
+        },
+        "outside": {
+          "n": 5,
+          "min": 14.64779,
+          "max": 17.92475,
+          "median": 15.71846,
+          "p50": 15.71846,
+          "p95": 17.92475,
+          "p99": 17.92475,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 15.92989,
+          "firstSave": {
+            "n": 1,
+            "min": 16.32867,
+            "max": 16.32867,
+            "median": 16.32867
+          },
+          "later": {
+            "n": 4,
+            "min": 14.64779,
+            "max": 17.92475,
+            "median": 15.37412
+          },
+          "rounds": [
+            15.71846
+          ]
+        },
+        "remaining": {
+          "n": 5,
+          "min": 6.64779,
+          "max": 9.32867,
+          "median": 7.02979,
+          "p50": 7.02979,
+          "p95": 9.32867,
+          "p99": 9.32867,
+          "weakP95": true,
+          "weakP99": true,
+          "mean": 7.52989,
+          "firstSave": {
+            "n": 1,
+            "min": 9.32867,
+            "max": 9.32867,
+            "median": 9.32867
+          },
+          "later": {
+            "n": 4,
+            "min": 6.64779,
+            "max": 7.92475,
+            "median": 6.87413
+          },
+          "rounds": [
+            7.02979
+          ]
+        }
+      }
+    }
+  ],
+  "deltas": [
+    {
+      "arm": "prior",
+      "differences": {
+        "elapsed": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 8.84737,
+            "max": 8.84737,
+            "median": 8.84737
+          },
+          "meanChange": 8.78484
+        },
+        "write": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -0.0265,
+            "max": -0.0265,
+            "median": -0.0265
+          },
+          "meanChange": -0.08772
+        },
+        "arm": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -0.14575,
+            "max": -0.14575,
+            "median": -0.14575
+          },
+          "meanChange": -0.12086
+        },
+        "lower": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -1.59883,
+            "max": -1.59883,
+            "median": -1.59883
+          },
+          "meanChange": -1.13914
+        },
+        "upper": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -1.46358,
+            "max": -1.46358,
+            "median": -1.46358
+          },
+          "meanChange": -1.21134
+        },
+        "first": {
+          "wins": 0,
+          "ties": 1,
+          "median": {
+            "n": 1,
+            "min": 0,
+            "max": 0,
+            "median": 0
+          },
+          "meanChange": 4.22
+        },
+        "second": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 8.4,
+            "max": 8.4,
+            "median": 8.4
+          },
+          "meanChange": 5.56
+        },
+        "frames": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 8.4,
+            "max": 8.4,
+            "median": 8.4
+          },
+          "meanChange": 9.78
+        },
+        "rebuild": {
+          "wins": 0,
+          "ties": 1,
+          "median": {
+            "n": 1,
+            "min": 0,
+            "max": 0,
+            "median": 0
+          },
+          "meanChange": -0.8
+        },
+        "outside": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -1.24887,
+            "max": -1.24887,
+            "median": -1.24887
+          },
+          "meanChange": -0.99516
+        },
+        "remaining": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -0.32716,
+            "max": -0.32716,
+            "median": -0.32716
+          },
+          "meanChange": -0.19516
+        }
+      }
+    },
+    {
+      "arm": "node",
+      "differences": {
+        "elapsed": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 10.49483,
+            "max": 10.49483,
+            "median": 10.49483
+          },
+          "meanChange": 9.13339
+        },
+        "write": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 0.00875,
+            "max": 0.00875,
+            "median": 0.00875
+          },
+          "meanChange": -0.01477
+        },
+        "arm": {
+          "wins": 1,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": -0.42933,
+            "max": -0.42933,
+            "median": -0.42933
+          },
+          "meanChange": -0.4531
+        },
+        "lower": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 2.08475,
+            "max": 2.08475,
+            "median": 2.08475
+          },
+          "meanChange": 1.8131
+        },
+        "upper": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 1.8,
+            "max": 1.8,
+            "median": 1.8
+          },
+          "meanChange": 1.58911
+        },
+        "first": {
+          "wins": 0,
+          "ties": 1,
+          "median": {
+            "n": 1,
+            "min": 0,
+            "max": 0,
+            "median": 0
+          },
+          "meanChange": 4.24
+        },
+        "second": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 5.8,
+            "max": 5.8,
+            "median": 5.8
+          },
+          "meanChange": 3.12
+        },
+        "frames": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 5.8,
+            "max": 5.8,
+            "median": 5.8
+          },
+          "meanChange": 7.36
+        },
+        "rebuild": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 2,
+            "max": 2,
+            "median": 2
+          },
+          "meanChange": 1.2
+        },
+        "outside": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 1.99625,
+            "max": 1.99625,
+            "median": 1.99625
+          },
+          "meanChange": 1.77339
+        },
+        "remaining": {
+          "wins": 0,
+          "ties": 0,
+          "median": {
+            "n": 1,
+            "min": 0.68492,
+            "max": 0.68492,
+            "median": 0.68492
+          },
+          "meanChange": 0.57339
+        }
+      }
+    }
+  ]
+}

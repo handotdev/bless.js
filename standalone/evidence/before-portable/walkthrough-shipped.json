@@ -1,0 +1,75 @@
+{
+  "started": "2026-12-24T00:09:33.913Z",
+  "node": "v22.18.0",
+  "source": "1c6e27e4d1e0cbeab16a26559dde313b88d6a5849d58483b2b4350f99cb2f25d",
+  "framework": "57002adbd2da5e38ccc57cb4c43e8330c01f20106302149f73e92d3708d37343",
+  "generator": "f1026a973c08eca847d94fff4ace878afa39659dab8067c8f5a183bc6147af72",
+  "commands": [
+    {
+      "cmd": [
+        "npm",
+        "run",
+        "create:standalone",
+        "--",
+        "<temp>/my-first",
+        "--offline"
+      ],
+      "ms": 1104,
+      "excerpt": "> bless-workspace@0.1.0-alpha.1 create:standalone\n> node tools/create.mjs --standalone <temp>/my-first --offline\n\n\nadded 36 packages in 728ms\n\n✦ Bless is ready. Edit app/page.tsx to make it yours.\n\n  cd '<temp>/my-first'\n  npm run dev"
+    },
+    {
+      "cmd": [
+        "npm",
+        "run",
+        "build",
+        "--",
+        "--standalone"
+      ],
+      "ms": 1455,
+      "excerpt": "> my-first@0.0.0 build\n> bless build --standalone\n\n✦ Bless · 1 route · 816 ms\n  Blood 0.0.19 + QuickJS-NG 0.18.0 · darwin-arm64 · 4165696 bytes\n  Run ./dist/my-first --host 127.0.0.1 --port 3000\n  Report .bless/build/standalone.json"
+    },
+    {
+      "cmd": [
+        "./dist/my-first",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0"
+      ]
+    },
+    {
+      "cmd": [
+        "./dist/my-first",
+        "--inspect"
+      ],
+      "ms": 10,
+      "excerpt": "{\n  \"name\": \"my-first\",\n  \"version\": \"0.1.0-alpha.1\",\n  \"target\": \"darwin-arm64\",\n  \"engine\": \"standalone\",\n  \"blood\": \"0.0.19\",\n  \"js\": \"QuickJS-NG 0.18.0\",\n  \"sqlite\": \"3.55.0\",\n  \"curl\": \"8.24.0\",\n  \"mbedtls\": \"4.1.2\",\n  \"format\": 1,\n  \"build\": \"2ea1cf2b28923747\",\n  \"routes\": 1,\n  \"files\": 7,\n  \"packages\": [\n    {\n      \"name\": \"react-dom\",\n      \"version\": \"19.3.1\",\n      \"license\": "
+    },
+    {
+      "cmd": [
+        "./dist/my-first",
+        "--licenses"
+      ],
+      "ms": 8,
+      "excerpt": "QuickJS-NG 0.18.0\nThe MIT License (MIT)\n \nCopyright (c) 2017-2026 Fabrice Bellard\nCopyright (c) 2017-2024 Charlie Gordon\nCopyright (c) 2023-2026 Ben Noordhuis\nCopyright (c) 2023-2026 Saúl Ibarra Corretgé\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restri"
+    },
+    {
+      "cmd": [
+        "npm",
+        "run",
+        "explain",
+        "--",
+        "/",
+        "--json"
+      ],
+      "ms": 174,
+      "excerpt": "> my-first@0.0.0 explain\n> bless explain / --json\n\n{\n  \"build\": {\n    \"executable\": {\n      \"target\": \"darwin-arm64\",\n      \"js\": \"QuickJS-NG 0.18.0\",\n      \"blood\": \"0.0.19\",\n      \"sqlite\": \"3.55.0\",\n      \"curl\": \"8.24.0\",\n      \"mbedtls\": \"4.1.2\",\n      \"output\": \"dist/my-first\",\n      \"bytes\": 4165696,\n      \"hostBytes\": 3480976,\n      \"sizes\": {\n        \"routes\": 767,\n        \"serv"
+    }
+  ],
+  "passed": true,
+  "binary": "9c21df9866507590d0aa6818d190ba087563e83698565d917fd113c1820a9c9f",
+  "creationToHTMLms": 2900,
+  "creationToClickMs": 3727,
+  "chrome": "159.0.8154.113",
+  "finished": "2026-12-24T00:09:37.873Z"
+}

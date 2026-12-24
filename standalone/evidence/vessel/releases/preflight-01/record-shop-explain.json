@@ -1,0 +1,199 @@
+{
+  "build": {
+    "executable": {
+      "target": "darwin-arm64",
+      "js": "V8 15.8.62.23-rusty",
+      "blood": "0.0.19",
+      "sqlite": "3.55.0",
+      "curl": "8.24.0",
+      "mbedtls": "4.1.2",
+      "output": "dist/record-shop",
+      "bytes": 48695024,
+      "hostBytes": 45768208,
+      "sizes": {
+        "routes": 3717,
+        "server": 285605,
+        "licenses": 1938283,
+        "assets": 468892,
+        "compressed": 115306
+      },
+      "sha256": "edfe00c4f9581a90f4b7807f02ed77726ae2681d16cdce349f28150dc1b026f2",
+      "payload": 4007792900,
+      "packages": [
+        {
+          "name": "react-dom",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "react",
+          "version": "19.3.1",
+          "license": "MIT"
+        },
+        {
+          "name": "scheduler",
+          "version": "0.28.0",
+          "license": "MIT"
+        }
+      ],
+      "largest": [
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server.edge.production.js",
+          "bytes": 109547
+        },
+        {
+          "path": "node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js",
+          "bytes": 99796
+        },
+        {
+          "path": "node_modules/react/cjs/react.production.js",
+          "bytes": 8203
+        },
+        {
+          "path": "vesseljs/src/standalone/renderer.mjs",
+          "bytes": 6230
+        },
+        {
+          "path": "vesseljs/src/standalone/web-http.mjs",
+          "bytes": 5704
+        },
+        {
+          "path": "lib/seed.server.ts",
+          "bytes": 5320
+        }
+      ]
+    },
+    "id": "9008a77093607677",
+    "mode": "production",
+    "route": "/",
+    "kind": "page",
+    "file": "app/page.tsx",
+    "layouts": [
+      "app/layout.tsx"
+    ],
+    "precedence": "Exact literal wins before parameters",
+    "serverOnly": [
+      "lib/catalog.server.ts",
+      "lib/seed.server.ts"
+    ],
+    "loader": true,
+    "browser": {
+      "chunks": [
+        {
+          "url": "/_bless/app-STZGQG5N.js",
+          "bytes": 220216,
+          "gzip": 68938,
+          "wireWithGzip": 68938,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/leca96d2c09f31517-FLSTRCTA.js",
+          "bytes": 1389,
+          "gzip": 635,
+          "wireWithGzip": 635,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/r6efdf509a785a065-H6V7XLHQ.js",
+          "bytes": 3479,
+          "gzip": 1457,
+          "wireWithGzip": 1457,
+          "pages": 1
+        },
+        {
+          "url": "/_bless/c-H23GH23J.js",
+          "bytes": 8570,
+          "gzip": 3300,
+          "wireWithGzip": 3300,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/c-MD6BXBOZ.js",
+          "bytes": 3020,
+          "gzip": 1531,
+          "wireWithGzip": 1531,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/c-TFLTZ4BM.js",
+          "bytes": 448,
+          "gzip": 310,
+          "wireWithGzip": 448,
+          "pages": 5
+        },
+        {
+          "url": "/_bless/c-Y3LRTDK3.js",
+          "bytes": 1579,
+          "gzip": 676,
+          "wireWithGzip": 676,
+          "pages": 2
+        }
+      ],
+      "css": [
+        "/_bless/leca96d2c09f31517-F4HJCULA.css"
+      ],
+      "gzipBytes": 76847,
+      "wireBytesWithGzip": 76985,
+      "pageOnlyGzipBytes": 1457,
+      "contributors": [
+        {
+          "file": "app/page.tsx",
+          "bytes": 3292,
+          "chain": [
+            "app/page.tsx"
+          ]
+        },
+        {
+          "file": "app/picks.tsx",
+          "bytes": 1697,
+          "chain": [
+            "app/layout.tsx",
+            "app/picks.tsx"
+          ]
+        },
+        {
+          "file": "app/shelf.tsx",
+          "bytes": 1427,
+          "chain": [
+            "app/page.tsx",
+            "app/shelf.tsx"
+          ]
+        },
+        {
+          "file": "app/layout.tsx",
+          "bytes": 1236,
+          "chain": [
+            "app/layout.tsx"
+          ]
+        },
+        {
+          "file": "app/icons.tsx",
+          "bytes": 1200,
+          "chain": [
+            "app/layout.tsx",
+            "app/icons.tsx"
+          ]
+        }
+      ],
+      "change": null,
+      "index": {
+        "url": "/_bless/routes-10fc30710967c2f2.json",
+        "bytes": 1360,
+        "gzip": 441,
+        "wireBytesWithGzip": 441,
+        "deferred": {
+          "count": 0,
+          "wireBytesWithGzip": 0,
+          "forPath": null
+        }
+      }
+    },
+    "cache": {
+      "seconds": 60,
+      "source": "app/page.tsx",
+      "policy": "Public loader data by route and full URL. Cookie, authorization, range, custom or no-cache requests and response headers bypass.",
+      "invalidation": "Expiry, invalidate(), rebuild or process restart."
+    }
+  },
+  "observed": null
+}

@@ -1,0 +1,256 @@
+{
+  "study": "engine-smoke-01",
+  "label": "native-smoke-01",
+  "started": "2026-12-24T04:19:35.295Z",
+  "ended": "2026-12-24T04:19:39.869Z",
+  "host": {
+    "os": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "cores": 14,
+    "sdk": "26.0",
+    "mac": "26.6.2",
+    "compiler": "Apple clang version 17.0.0 (clang-1700.3.19.1)"
+  },
+  "programs": {
+    "quickjs": {
+      "sha256": "13cc5ce3129067552970b7a7883e862deaa35c049283511813e0411bcc1d3954",
+      "bytes": 1084408,
+      "libraries": [
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=0",
+        "standalone/lab/apple/host.c",
+        "-I.work/standalone/download/quickjs-0.18.0",
+        ".work/standalone/lib/libvm.a",
+        "-lm"
+      ]
+    },
+    "jsc": {
+      "sha256": "033270195f3d36f270e230d626c534d1d10a8b8235a943eb782e9533a5c1cbd8",
+      "bytes": 35200,
+      "libraries": [
+        "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore (compatibility version 1.0.0, current version 622.1.22)",
+        "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)"
+      ],
+      "flags": [
+        "-mmacosx-version-min=15.0",
+        "-std=c11",
+        "-O3",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-DUSE_JSC=1",
+        "standalone/lab/apple/host.c",
+        "-framework",
+        "JavaScriptCore"
+      ]
+    }
+  },
+  "info": {
+    "trial": "verify-quick",
+    "run": "81c90f36c04744be4e90f0515791bb122575c8456a6d7be986dba695b955f161",
+    "executable": "31910336afde4bdb400654c7ba1f38bd346e8846d545cbe3614b392f18915e71",
+    "application": "f2e1b0d86740bb91e8e75698a4f732627410fe7a0dcd4a1bcebc36176268087d",
+    "bytes": 262436,
+    "route": "r9698c3fad4ada143",
+    "js": "QuickJS-NG 0.18.0",
+    "react": "19.3.1",
+    "reactDOM": "19.3.1"
+  },
+  "rounds": 1,
+  "samples": 50,
+  "warmup": 32,
+  "reference": "c41df108246bb9bcb778a1ce1be595a238daa3c51e92951a182b5558a4f8e8ab",
+  "busy": {
+    "n": 2,
+    "min": 100,
+    "max": 100,
+    "median": 100
+  },
+  "load": {
+    "n": 2,
+    "min": 94.99658203125,
+    "max": 94.99658203125,
+    "median": 94.99658
+  },
+  "observations": [
+    {
+      "quickjs": {
+        "cpuMs": 34.297,
+        "clockNs": 0,
+        "render50": 135,
+        "render95": 381,
+        "render99": 564,
+        "dispatch50": 206,
+        "dispatch95": 518,
+        "dispatch99": 666
+      },
+      "jsc": {
+        "cpuMs": 50.553,
+        "clockNs": 0,
+        "render50": 177,
+        "render95": 319,
+        "render99": 374,
+        "dispatch50": 287,
+        "dispatch95": 527,
+        "dispatch99": 751
+      }
+    }
+  ],
+  "times": {
+    "quickjs": {
+      "cpuMs": {
+        "n": 1,
+        "min": 34.297,
+        "max": 34.297,
+        "median": 34.297
+      },
+      "clockNs": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "render50": {
+        "n": 1,
+        "min": 135,
+        "max": 135,
+        "median": 135
+      },
+      "render95": {
+        "n": 1,
+        "min": 381,
+        "max": 381,
+        "median": 381
+      },
+      "render99": {
+        "n": 1,
+        "min": 564,
+        "max": 564,
+        "median": 564
+      },
+      "dispatch50": {
+        "n": 1,
+        "min": 206,
+        "max": 206,
+        "median": 206
+      },
+      "dispatch95": {
+        "n": 1,
+        "min": 518,
+        "max": 518,
+        "median": 518
+      },
+      "dispatch99": {
+        "n": 1,
+        "min": 666,
+        "max": 666,
+        "median": 666
+      }
+    },
+    "jsc": {
+      "cpuMs": {
+        "n": 1,
+        "min": 50.553,
+        "max": 50.553,
+        "median": 50.553
+      },
+      "clockNs": {
+        "n": 1,
+        "min": 0,
+        "max": 0,
+        "median": 0
+      },
+      "render50": {
+        "n": 1,
+        "min": 177,
+        "max": 177,
+        "median": 177
+      },
+      "render95": {
+        "n": 1,
+        "min": 319,
+        "max": 319,
+        "median": 319
+      },
+      "render99": {
+        "n": 1,
+        "min": 374,
+        "max": 374,
+        "median": 374
+      },
+      "dispatch50": {
+        "n": 1,
+        "min": 287,
+        "max": 287,
+        "median": 287
+      },
+      "dispatch95": {
+        "n": 1,
+        "min": 527,
+        "max": 527,
+        "median": 527
+      },
+      "dispatch99": {
+        "n": 1,
+        "min": 751,
+        "max": 751,
+        "median": 751
+      }
+    }
+  },
+  "jscOverQuickjs": {
+    "cpuMs": {
+      "n": 1,
+      "min": 1.4739773158002158,
+      "max": 1.4739773158002158,
+      "median": 1.47398
+    },
+    "clockNs": null,
+    "render50": {
+      "n": 1,
+      "min": 1.3111111111111111,
+      "max": 1.3111111111111111,
+      "median": 1.31111
+    },
+    "render95": {
+      "n": 1,
+      "min": 0.8372703412073491,
+      "max": 0.8372703412073491,
+      "median": 0.83727
+    },
+    "render99": {
+      "n": 1,
+      "min": 0.6631205673758865,
+      "max": 0.6631205673758865,
+      "median": 0.66312
+    },
+    "dispatch50": {
+      "n": 1,
+      "min": 1.3932038834951457,
+      "max": 1.3932038834951457,
+      "median": 1.3932
+    },
+    "dispatch95": {
+      "n": 1,
+      "min": 1.0173745173745175,
+      "max": 1.0173745173745175,
+      "median": 1.01737
+    },
+    "dispatch99": {
+      "n": 1,
+      "min": 1.1276276276276276,
+      "max": 1.1276276276276276,
+      "median": 1.12763
+    }
+  }
+}
