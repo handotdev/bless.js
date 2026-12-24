@@ -1,0 +1,322 @@
+{
+  "checkout": "366c5bcbf08dbcfde51f56ff1a916e81b313b855",
+  "target": "linux-x64",
+  "engine": "linux/arm64",
+  "translated": true,
+  "image": "node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e",
+  "network": "none",
+  "user": "65532:65532",
+  "sources": {
+    "package-lock.json": "c65a05fe082189bca048c3092f3ddf1d39e87fec5de1c12e56ed9d3eebb1f483",
+    "standalone/production/portable/dependencies.json": "95c6279f15abd1fa6358f9965a03b01220e0a66affaa222f52c6808f9101342d",
+    "standalone/examples/reading-list/lock.json": "aeab68681ae36dde7506a8c92e1e4898f5e8f80223c61bf13129a5454cb0591c",
+    "standalone/production/prepare.mjs": "13f33097bc922e6b28efc46a0f02cd5bcf8ea1c4846cab0af18900840ea3c7b0",
+    "standalone/production/portable.mjs": "6e0c3da30c87df4806095e768d65c17d31e5083f746b391bd93f4e6d0eb265db",
+    "standalone/production/build-apps.mjs": "92995c72e2b618f8d95326f9bd7a44c0ef7fcc007ba0e48c998a5ddb548fbbc5",
+    "standalone/production/inspect.mjs": "d034f3fbc896c02b19fbcf96a40824ca28a2dd9877d0e0aad082182a5fbf9cfa",
+    "standalone/production/release.mjs": "950f8cbed7a400064743344b5eaa55654afde34f0708916a5413e0e89c6ada14"
+  },
+  "repack": {
+    "run": "clean-repack",
+    "started": "2026-12-24T22:20:47.293Z",
+    "ended": "2026-12-24T22:20:56.256Z",
+    "inventory": "be72d5c72ec884c72e8d1209801b2963020e7074c08a25f0084da6740dea948a"
+  },
+  "report": {
+    "version": "0.2.0-alpha.2",
+    "manifest": "fb349afc6024232658294b6c1a4e8c0f00253dca14a5384cc800ec57d1200033",
+    "architectures": {
+      "linux-arm64": {
+        "host": "1971be6656d5745bcec0211555c9b4dc8837325a11cd45d7774dcf1bd2167cde",
+        "abi": {
+          "format": "ELF64 little endian",
+          "arch": "aarch64",
+          "loader": "/lib/ld-linux-aarch64.so.1",
+          "linked": [
+            "libm.so.6",
+            "libz.so.1",
+            "libstdc++.so.6",
+            "libgcc_s.so.1",
+            "libc.so.6",
+            "ld-linux-aarch64.so.1"
+          ],
+          "highest": {
+            "GLIBC": "GLIBC_2.34",
+            "GLIBCXX": "GLIBCXX_3.4.30",
+            "GCC": "GCC_4.2.0",
+            "ZLIB": "ZLIB_1.2.3.4"
+          },
+          "requirements": {
+            "libm.so.6": [
+              "GLIBC_2.17",
+              "GLIBC_2.27",
+              "GLIBC_2.29"
+            ],
+            "libz.so.1": [
+              "ZLIB_1.2.0",
+              "ZLIB_1.2.3.4"
+            ],
+            "libstdc++.so.6": [
+              "GLIBCXX_3.4.11",
+              "GLIBCXX_3.4.19",
+              "GLIBCXX_3.4.22",
+              "GLIBCXX_3.4.30"
+            ],
+            "libgcc_s.so.1": [
+              "GCC_3.0",
+              "GCC_3.3",
+              "GCC_4.2.0"
+            ],
+            "libc.so.6": [
+              "GLIBC_2.17",
+              "GLIBC_2.18",
+              "GLIBC_2.25",
+              "GLIBC_2.27",
+              "GLIBC_2.28",
+              "GLIBC_2.30",
+              "GLIBC_2.32",
+              "GLIBC_2.33",
+              "GLIBC_2.34"
+            ],
+            "ld-linux-aarch64.so.1": [
+              "GLIBC_2.17"
+            ]
+          }
+        },
+        "apps": {
+          "record-shop": {
+            "sha256": "b3eeab66cbffae72cd387dad1df95b55a4aca38686a5b15a9a9170270f2c34a5",
+            "bytes": 54352700,
+            "inputs": "b97ab4dedfa5f09256808c146672a83cc923a65245e4973e01b8e9e9eae57ddd"
+          },
+          "stress": {
+            "sha256": "1b86488f382105161314deca445bd56e406933139aa7d858bb145ecb9b212714",
+            "bytes": 54059201,
+            "inputs": "13001e8c443a193a802f2111905502e7565b43f1c94c9481b345bbd389c8d17f"
+          },
+          "starter": {
+            "sha256": "8f4425f1b7a00f64fa5fb46c38f58f0c7aa858f247af08b57160dcb9fef7d26d",
+            "bytes": 54118084,
+            "inputs": "3bedf9d32a31127f9a533d95b98407514aa266f6311c850094c726073f64355d"
+          },
+          "portable": {
+            "sha256": "10c3c2b1af603d6c15d432fdb0817ecd127d57fb3e193d097343f6ca10a658ce",
+            "bytes": 54850600,
+            "inputs": "6b2d08177f14dd591bd9935ed70d19a66d8d8e457409cbc5a4b266398b93fa39"
+          },
+          "faults": {
+            "sha256": "1af5280025810f8e86b20018a0f43583127e2ecd88f0dd55595a51b7e26a5018",
+            "bytes": 54038292,
+            "inputs": "9a24b090b5b17336e4a0afe9d40d969252958a4b9542e31ce0bb79aa2f7a6b74"
+          },
+          "library": {
+            "sha256": "679e1972f2fd7757193a2cf2c52104b38f43010bc61911ec6db51873b6bc29b1",
+            "bytes": 54158727,
+            "inputs": "e8bbd6902c85544bd6a209dbd2d24a857085be10d5d251b9a4ab4dae069d37a2"
+          }
+        }
+      },
+      "linux-x64": {
+        "host": "69c29389208f2b889c59954cefe9e6f502716ec25c73b4f182ce5fd597d3809f",
+        "abi": {
+          "format": "ELF64 little endian",
+          "arch": "x86_64",
+          "loader": "/lib64/ld-linux-x86-64.so.2",
+          "linked": [
+            "libm.so.6",
+            "libz.so.1",
+            "libstdc++.so.6",
+            "libgcc_s.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "highest": {
+            "GLIBC": "GLIBC_2.34",
+            "GLIBCXX": "GLIBCXX_3.4.30",
+            "GCC": "GCC_4.2.0",
+            "ZLIB": "ZLIB_1.2.3.4"
+          },
+          "requirements": {
+            "libm.so.6": [
+              "GLIBC_2.2.5",
+              "GLIBC_2.27",
+              "GLIBC_2.29"
+            ],
+            "libz.so.1": [
+              "ZLIB_1.2.0",
+              "ZLIB_1.2.3.4"
+            ],
+            "libstdc++.so.6": [
+              "GLIBCXX_3.4.11",
+              "GLIBCXX_3.4.19",
+              "GLIBCXX_3.4.22",
+              "GLIBCXX_3.4.30"
+            ],
+            "libgcc_s.so.1": [
+              "GCC_3.0",
+              "GCC_3.3",
+              "GCC_4.2.0"
+            ],
+            "libc.so.6": [
+              "GLIBC_2.2.5",
+              "GLIBC_2.3",
+              "GLIBC_2.3.2",
+              "GLIBC_2.3.4",
+              "GLIBC_2.4",
+              "GLIBC_2.7",
+              "GLIBC_2.9",
+              "GLIBC_2.14",
+              "GLIBC_2.16",
+              "GLIBC_2.17",
+              "GLIBC_2.18",
+              "GLIBC_2.25",
+              "GLIBC_2.27",
+              "GLIBC_2.28",
+              "GLIBC_2.30",
+              "GLIBC_2.32",
+              "GLIBC_2.33",
+              "GLIBC_2.34"
+            ],
+            "ld-linux-x86-64.so.2": [
+              "GLIBC_2.2.5",
+              "GLIBC_2.3"
+            ]
+          }
+        },
+        "apps": {
+          "record-shop": {
+            "sha256": "d75dba4d7cb1829eb53962fef0526e8ff3d7ccadd5270cf8a6ffdc1e9d7a4040",
+            "bytes": 55572857,
+            "inputs": "b97ab4dedfa5f09256808c146672a83cc923a65245e4973e01b8e9e9eae57ddd"
+          },
+          "stress": {
+            "sha256": "2ffcef8e180478ae87d10ab6027ab9a1c438de0449d04f20f07d26ae0ceb8e07",
+            "bytes": 55279358,
+            "inputs": "13001e8c443a193a802f2111905502e7565b43f1c94c9481b345bbd389c8d17f"
+          },
+          "starter": {
+            "sha256": "fc09a6624c67ce0d125555dc27bf858168ab872cbb15581f81b44872ce38b7e0",
+            "bytes": 55338241,
+            "inputs": "3bedf9d32a31127f9a533d95b98407514aa266f6311c850094c726073f64355d"
+          },
+          "portable": {
+            "sha256": "a808e5b057e3bead54840d7116cbcedeaee8ebf75e768e0928f781991de29004",
+            "bytes": 56070757,
+            "inputs": "6b2d08177f14dd591bd9935ed70d19a66d8d8e457409cbc5a4b266398b93fa39"
+          },
+          "faults": {
+            "sha256": "57c8abd78f623e0263d3888133d17631b495814e02f6fa1966ad9c6fb9fb0027",
+            "bytes": 55258449,
+            "inputs": "9a24b090b5b17336e4a0afe9d40d969252958a4b9542e31ce0bb79aa2f7a6b74"
+          },
+          "library": {
+            "sha256": "0de15d993f29af20aebd4b05cc875ea6fff07b9627e347ab0fe510d8f2b6f376",
+            "bytes": 55378884,
+            "inputs": "e8bbd6902c85544bd6a209dbd2d24a857085be10d5d251b9a4ab4dae069d37a2"
+          }
+        }
+      }
+    }
+  },
+  "results": {
+    "version": "0.2.0-alpha.2",
+    "tag": "clean",
+    "build": "apps-clean",
+    "target": "linux-x64",
+    "host": "linux-x64",
+    "started": "2026-12-24T22:22:13.037Z",
+    "cases": [
+      {
+        "id": "capacity",
+        "app": "stress",
+        "started": "2026-12-24T22:22:13.673Z",
+        "passed": true,
+        "sha256": "2ffcef8e180478ae87d10ab6027ab9a1c438de0449d04f20f07d26ae0ceb8e07",
+        "output": "cbdf116ddf1f2bb481248c74eedbd43a08df781ea90b1757c33c0a9ccd4ed93b",
+        "ended": "2026-12-24T22:22:15.247Z"
+      },
+      {
+        "id": "http",
+        "app": "stress",
+        "started": "2026-12-24T22:22:15.251Z",
+        "passed": true,
+        "sha256": "2ffcef8e180478ae87d10ab6027ab9a1c438de0449d04f20f07d26ae0ceb8e07",
+        "output": "788a6eca4075be04d3a8962ab1a5e5ecf42757596c2a3e786ad521ac5aed1eb6",
+        "ended": "2026-12-24T22:22:17.520Z"
+      },
+      {
+        "id": "faults",
+        "app": "faults",
+        "started": "2026-12-24T22:22:17.521Z",
+        "passed": true,
+        "sha256": "57c8abd78f623e0263d3888133d17631b495814e02f6fa1966ad9c6fb9fb0027",
+        "output": "ed3a677648b34812d4a4c3eb5574e74fa179de75958a9d05c665f024a59f5d7d",
+        "ended": "2026-12-24T22:22:27.751Z"
+      },
+      {
+        "id": "packages-test",
+        "app": "portable",
+        "started": "2026-12-24T22:22:27.752Z",
+        "passed": true,
+        "sha256": "a808e5b057e3bead54840d7116cbcedeaee8ebf75e768e0928f781991de29004",
+        "output": "c35dfe166683fc6c62e4efb7d82ea650e286a9c1c4f9651402a45c9ff09b03de",
+        "ended": "2026-12-24T22:22:29.552Z"
+      },
+      {
+        "id": "library-test",
+        "app": "library",
+        "started": "2026-12-24T22:22:29.553Z",
+        "passed": true,
+        "sha256": "0de15d993f29af20aebd4b05cc875ea6fff07b9627e347ab0fe510d8f2b6f376",
+        "output": "90f9a3a498086b2833b7ae4235f4ae208e8cc690ae1261499689498302f7abb0",
+        "ended": "2026-12-24T22:22:33.986Z"
+      },
+      {
+        "id": "recovery",
+        "app": "record-shop",
+        "started": "2026-12-24T22:22:33.987Z",
+        "passed": true,
+        "sha256": "d75dba4d7cb1829eb53962fef0526e8ff3d7ccadd5270cf8a6ffdc1e9d7a4040",
+        "output": "d297c72bba9a115988a0272b104027195bfb54c7841c5bf8cfaaa99b178d389f",
+        "ended": "2026-12-24T22:22:45.472Z"
+      },
+      {
+        "id": "storage",
+        "app": "record-shop",
+        "started": "2026-12-24T22:22:45.473Z",
+        "passed": true,
+        "sha256": "d75dba4d7cb1829eb53962fef0526e8ff3d7ccadd5270cf8a6ffdc1e9d7a4040",
+        "output": "3aef23f7ba5e47e8b5e533815346fd3c0324192104cb6e48de6a98da87665c33",
+        "ended": "2026-12-24T22:23:11.301Z"
+      },
+      {
+        "id": "db-client",
+        "app": "record-shop",
+        "started": "2026-12-24T22:23:11.301Z",
+        "passed": true,
+        "sha256": "d75dba4d7cb1829eb53962fef0526e8ff3d7ccadd5270cf8a6ffdc1e9d7a4040",
+        "output": "266557a6c3afb80ebdda3df8d92bed52a9f809773319c8e0a739c270dd50e839",
+        "ended": "2026-12-24T22:23:30.127Z"
+      }
+    ],
+    "sources": {
+      "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+      "standalone/production/diagnostics.mjs": "a3743af714775a70c3e0363ec42c81e272e0a2bb1b4b5ea2ef555fd9c5b2a339",
+      "standalone/vessel/db-client.mjs": "07556eaf8982eefe820d32b598619868b40baf3503f8293d01f704885c167757",
+      "standalone/examples/reading-list/exercise.mjs": "2c327576ef7d81ed2e640ebe169e1c19f3ec22a87244f58b33c56e201dfee8b5",
+      "standalone/examples/reading-list/dependencies.json": "dbb822227c6cabd9af592410e401eefef161e1ef4eda214351f45b88d5eb4755",
+      "standalone/examples/reading-list/public/drizzle-license.txt": "148d9328301a603d2cdf55466db1573ecc6d9f6ae39aa0a2cbbe2e29ab4b0be7",
+      "standalone/production/capacity.mjs": "15694b43360a7d04c34804e29bd9b6c6b8449483b5b75ab51a6160dfe808254b",
+      "standalone/production/http.mjs": "23782c092df2be9926fbf145a50657035a9964adf184ab404d9f5a93d67f8c2d",
+      "standalone/production/faults.mjs": "c2763d2385c72dd7a19da5dc0b6c44a0d5c6730f5aa1e569155c87c46084cd9a",
+      "standalone/production/packages-test.mjs": "27b9d368e3528aeeac00387cfb7f4e54fdd7df5b1192f8a01a91e81f7134abe2",
+      "standalone/production/library-test.mjs": "fd573eeeed1abd32ada10d597fbe3244d85e2823aa5caa7525de797680436e25",
+      "standalone/production/recovery.mjs": "5ca4fab2022bd08a6dd9b91b36e0444f06d8c047986220fc72333ec8e8ee8dcb",
+      "standalone/production/storage.mjs": "f23fdb8d116a7089357a60317e50daee58006cd2778380fa1a2e26dcc75d23cf"
+    },
+    "passed": true,
+    "manifest": "fb349afc6024232658294b6c1a4e8c0f00253dca14a5384cc800ec57d1200033",
+    "ended": "2026-12-24T22:23:30.127Z",
+    "driver": "345a965987dfcf1f92ffbacf6591f168f7962ff5407c3043b06e46ebffaf9de9"
+  }
+}
