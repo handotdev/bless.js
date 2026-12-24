@@ -1,0 +1,110 @@
+{
+  "version": "0.2.0-alpha.2",
+  "tag": "p0-check-mac-02",
+  "build": "p0-release-02",
+  "target": "darwin-arm64",
+  "host": "darwin-arm64",
+  "started": "2026-12-24T21:26:19.537Z",
+  "cases": [
+    {
+      "id": "capacity",
+      "app": "stress",
+      "started": "2026-12-24T21:26:19.973Z",
+      "passed": true,
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "output": "e8de9ee54499c5bb6c5958fb9a11c215846250ca7df2de75b3733e2205711338",
+      "ended": "2026-12-24T21:26:20.762Z"
+    },
+    {
+      "id": "http",
+      "app": "stress",
+      "started": "2026-12-24T21:26:20.763Z",
+      "passed": true,
+      "sha256": "822a827e21b2aa4058314dfe29d81ec759a82b6a942e078778f01555f77094b3",
+      "output": "78e58faf66191a5095075ca4366ea3d40a0aa6aa78a2b4b7ea60740f167cb705",
+      "ended": "2026-12-24T21:26:21.344Z"
+    },
+    {
+      "id": "faults",
+      "app": "faults",
+      "started": "2026-12-24T21:26:21.345Z",
+      "passed": true,
+      "sha256": "111414d68823fb6e8d18464c8ca5da8f4ce1ac3532967d3c843c7b397fec6f34",
+      "output": "050c5f07311cbc8956bc0d41a58b741f1d27080259b04ebe81cabddbf8a4f7cd",
+      "ended": "2026-12-24T21:26:31.272Z"
+    },
+    {
+      "id": "packages-test",
+      "app": "portable",
+      "started": "2026-12-24T21:26:31.272Z",
+      "passed": true,
+      "sha256": "7db5e15d38e0f45568929f1ef316a5ce57cf24582603c5208a38a7425d060b36",
+      "output": "60152a310078cc39974c8db2169619f17504549bb6047024dd2e341799491bf5",
+      "ended": "2026-12-24T21:26:32.240Z"
+    },
+    {
+      "id": "library-test",
+      "app": "library",
+      "started": "2026-12-24T21:26:32.241Z",
+      "passed": true,
+      "sha256": "6112a002ce0d89f0275d11db96df64b3b4dd78a5f7fc788ae310f9f36db56d47",
+      "output": "04ebb316cc8eef1d08f1360245bbce29557448caba9883285b3e3fed35cf6abe",
+      "ended": "2026-12-24T21:26:37.280Z"
+    },
+    {
+      "id": "storage",
+      "app": "record-shop",
+      "started": "2026-12-24T21:26:37.281Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "e1b5e6ceb6ee7766e33417e28b173174b28d101e7a27a081c349f55b07fe5ce6",
+      "ended": "2026-12-24T21:27:45.395Z"
+    },
+    {
+      "id": "db-client",
+      "app": "record-shop",
+      "started": "2026-12-24T21:27:45.395Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "92ad84df8c148c352c77a3c686b724c97780851ea96b169588f0abd4a82c05d5",
+      "ended": "2026-12-24T21:29:31.640Z"
+    },
+    {
+      "id": "upgrade",
+      "app": "record-shop",
+      "started": "2026-12-24T21:29:31.650Z",
+      "passed": true,
+      "sha256": "8329eaacf2009889e1f1f305a67acab0d8e2ee82cb4c8012fc9957d89870b27c",
+      "output": "352e602d441fe007bdd4b6594802c202863edcf32c9b5b05a2705ae10fb119a0",
+      "ended": "2026-12-24T21:29:34.632Z"
+    },
+    {
+      "id": "browser",
+      "app": "portable",
+      "started": "2026-12-24T21:29:34.633Z",
+      "passed": true,
+      "sha256": "7db5e15d38e0f45568929f1ef316a5ce57cf24582603c5208a38a7425d060b36",
+      "output": "e039e89fed67f8ff2330c3ca193b6aee29f4ed44dbb52714da8b3c8ee0cbf9e1",
+      "ended": "2026-12-24T21:29:47.875Z"
+    }
+  ],
+  "sources": {
+    "standalone/tests/service.mjs": "2979ecab1d129ae8936573d41baa9b25980eea5b4589a8cb5fa5379224d99323",
+    "standalone/vessel/db-client.mjs": "07556eaf8982eefe820d32b598619868b40baf3503f8293d01f704885c167757",
+    "standalone/examples/reading-list/exercise.mjs": "2c327576ef7d81ed2e640ebe169e1c19f3ec22a87244f58b33c56e201dfee8b5",
+    "standalone/examples/reading-list/dependencies.json": "dbb822227c6cabd9af592410e401eefef161e1ef4eda214351f45b88d5eb4755",
+    "standalone/examples/reading-list/public/drizzle-license.txt": "148d9328301a603d2cdf55466db1573ecc6d9f6ae39aa0a2cbbe2e29ab4b0be7",
+    "standalone/production/capacity.mjs": "15694b43360a7d04c34804e29bd9b6c6b8449483b5b75ab51a6160dfe808254b",
+    "standalone/production/http.mjs": "23782c092df2be9926fbf145a50657035a9964adf184ab404d9f5a93d67f8c2d",
+    "standalone/production/faults.mjs": "c2763d2385c72dd7a19da5dc0b6c44a0d5c6730f5aa1e569155c87c46084cd9a",
+    "standalone/production/packages-test.mjs": "27b9d368e3528aeeac00387cfb7f4e54fdd7df5b1192f8a01a91e81f7134abe2",
+    "standalone/production/library-test.mjs": "fd573eeeed1abd32ada10d597fbe3244d85e2823aa5caa7525de797680436e25",
+    "standalone/production/storage.mjs": "f23fdb8d116a7089357a60317e50daee58006cd2778380fa1a2e26dcc75d23cf",
+    "standalone/production/upgrade.mjs": "0134201813659fa9e4dbe6e70ccdbdf0722cf9ddcfc239ca780044ba5d7482b0",
+    "standalone/production/browser.mjs": "6e7803c4427a5c7e725a5eea7bad5123e6de431fbdb4d55dc0444059b999a818"
+  },
+  "passed": true,
+  "manifest": "fb349afc6024232658294b6c1a4e8c0f00253dca14a5384cc800ec57d1200033",
+  "ended": "2026-12-24T21:29:47.875Z",
+  "driver": "fa44f549dbb6ed491ce657eb649537fb83206d3648686460d8bc07924ac8768a"
+}
