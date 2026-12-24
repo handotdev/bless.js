@@ -5,10 +5,11 @@ import {execFileSync} from 'node:child_process'
 import {existsSync,mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {artifacts,digest,files,json,root} from '../standalone/vessel/shared.mjs'
+import {artifacts,current,digest,files,json,root,sdkVersion} from '../standalone/vessel/shared.mjs'
 
 const temp=mkdtempSync(join(tmpdir(),'vessel-checkout-'))
-const {framework,generator}=json(join(artifacts,'packages/manifest.json'))
+const {framework,generator}=json(join(current,'manifest.json'))
+const recorded=json(join(artifacts,'packages/manifest.json'))
 const publicRelease=json(join(root,'artifacts/manifest.json'))
 const template=join(root,'packages/create-bless/template')
 const run=(script,folder)=>execFileSync('npm',['run',script,'--',join(temp,folder),'--no-install'],
@@ -18,9 +19,11 @@ try{
     assert.equal(digest(join(root,'artifacts',item.file)),item.sha256)
   }
   assert.equal(digest(join(root,'examples/docs/public',publicRelease.generator.file)),publicRelease.generator.sha256)
-  assert.equal(digest(join(artifacts,'packages',generator.name)),generator.sha256)
+  assert.equal(digest(join(artifacts,'packages',recorded.generator.name)),recorded.generator.sha256)
+  assert.equal(recorded.generator.members['runtime/vesseljs.tgz'],recorded.framework.sha256)
+  assert.equal(digest(join(current,generator.name)),generator.sha256)
   assert.equal(generator.members['runtime/vesseljs.tgz'],framework.sha256)
-  for(const [script,name] of [['create','workspace'],['create:legacy','public'],['create:shop','record-shop'],['create:library','reading-list']]){
+  for(const [script,name] of [['create','workspace'],['create:vessel','vessel'],['create:legacy','public'],['create:shop','record-shop'],['create:library','reading-list']]){
     run(script,name)
     const app=join(temp,name), legacy=script==='create:legacy'
     const pkg=legacy?'blessjs':'vesseljs'
@@ -30,9 +33,12 @@ try{
     assert.equal(json(join(app,'package.json')).dependencies[pkg],'file:'+archive)
     const lock=json(join(app,'package-lock.json')).packages['node_modules/'+pkg]
     assert.equal(lock.resolved,'file:'+archive)
-    if(!legacy)assert.equal(lock.integrity,runtime.integrity)
+    if(!legacy){
+      assert.equal(lock.integrity,runtime.integrity)
+      assert.equal(lock.version,sdkVersion)
+    }
     assert(!existsSync(join(app,'node_modules')))
-    if(script==='create'||legacy){
+    if(script==='create'||script==='create:vessel'||legacy){
       for(const group of ['app','lib','public']){
         const source=join(template,group),out=join(app,group)
         assert.deepEqual(files(out),files(source))

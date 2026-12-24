@@ -1,6 +1,6 @@
 # Runout Records
 
-This is an editable Vessel app. The server uses React and TypeScript, a Blood HTTP listener and a small SQLite database. The example uses the local 0.2.0-alpha.1 SDK inside `vendor/`. Keep that folder and the lockfile with the source.
+This is an editable Vessel app. The server uses React and TypeScript, a Blood HTTP listener and a small SQLite database. The example uses the local 0.2.0-alpha.2 SDK inside `vendor/`. Keep that folder and the lockfile with the source.
 
 ## Browse and save
 
@@ -29,7 +29,9 @@ npm run build -- --standalone
 ./dist/record-shop --host 127.0.0.1 --port 3000
 ```
 
-The build needs Node. The executable embeds V8 and React. On Apple silicon, use macOS 15 or later with `codesign` for the build. For Linux, choose a compatible glibc arm64 or x64 host. Standalone cross-build targets are `--target linux-arm64` and `--target linux-x64`. Keep one worker for this SQLite example.
+The build needs Node. The executable embeds V8 and React. On Apple silicon, use macOS 15 or later with `codesign` for the build. For Linux, choose a compatible glibc arm64 or x64 host. Standalone cross-build targets are `--target linux-arm64` and `--target linux-x64`. Linux x64 has been exercised under translation. Native hardware verification remains open.
+
+One worker is the default. For a local load test, try `--workers 8` with the same database path. Each worker uses a separate connection. A save creates a new session and its first pick together. If another writer holds the lock past the configured wait, expect a 503 with `Retry-After: 1`. Wait before retrying. Keep transactions synchronous and never retry arbitrary mutations automatically.
 
 The default data path is `.data/shop.sqlite` relative to the server’s working directory. Set `VESSEL_SHOP_DB` to an absolute path in a writable directory when moving the executable. Keep the SQLite journal files together with the database. Session keys live in browser cookies, so use the same hostname after a restart.
 

@@ -85,7 +85,8 @@ export function framework(dest,record,platforms,adapters){
     else if(t!=='linux-x64')copy(from('bin/bless-'+t),join(dest,'bin/vessel-'+t))
     else throw Error('The linux-x64 distribution requires a compiled Vessel listener.')
   }
-  for(const f of files(join(sdk,'bin/notices')))copy(from('bin/notices/'+f),join(dest,'bin/notices',f))
+  const notices=join(root,'native/notices')
+  for(const f of files(notices))copy(record(join(notices,f)),join(dest,'bin/notices',f))
   copy(record(join(here,'SDK.md')),join(dest,'README.md'))
   return pkg
 }

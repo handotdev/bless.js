@@ -6,15 +6,16 @@ import {mkdirSync,lstatSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve,basename,dirname} from 'node:path'
 import {parseArgs} from 'node:util'
-import {artifacts,evidence,here,root,digest,label,save,json,hash,text} from './shared.mjs'
+import {current,here,root,digest,save,json,hash,text,sdkVersion} from './shared.mjs'
 
 const help='Usage  npm run create:shop -- [directory] [--offline] [--no-install]'
 const quote=value=>"'"+value.replaceAll("'","'\\''")+"'"
 function filesFromShop(){
-  const release=json(join(artifacts,'release.json'))
-  const lock=join(evidence,'releases',label(release.tag))
-  if(digest(join(lock,'release.json'))!==release.proof)throw Error('The local release record changed.')
-  const {rows}=json(join(lock,'record-shop-inputs.json'))
+  const release=json(join(current,'../release.json'))
+  const lock=join(current,'../evidence/apps.json')
+  if(release.version!==sdkVersion || digest(lock)!==release.builds ||
+      digest(join(current,'manifest.json'))!==release.manifest)throw Error('The local release record changed.')
+  const {rows}=json(lock).apps['record-shop'].source
   const items=[]
   for(const [file,sha] of Object.entries(rows)){
     if(!/^(app\/|lib\/|public\/|tsconfig\.json$)/.test(file))continue
@@ -52,7 +53,7 @@ export function installShop(args,cwd=process.env.INIT_CWD||process.cwd()){
     execFileSync(process.execPath,[join(here,'create.mjs'),'--no-install','--',app],{cwd:work,env})
     const seed=join(work,app)
     const pkg=json(join(seed,'package.json'))
-    const sdk=json(join(artifacts,'packages/manifest.json')).framework
+    const sdk=json(join(current,'manifest.json')).framework
     if(digest(join(seed,'vendor/vesseljs.tgz'))!==sdk.sha256)throw Error('Unexpected SDK in starter.')
     for(const f of ['.gitignore','package.json','package-lock.json','vendor/vesseljs.tgz'])items.push([f,readFileSync(join(seed,f))])
     items.push(['README.md',text(join(here,'Shop.md')).replaceAll('../../examples/shop/','').replaceAll('dist/record-shop','dist/'+pkg.name)])

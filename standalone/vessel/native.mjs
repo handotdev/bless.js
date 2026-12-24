@@ -104,7 +104,12 @@ export function buildHost(run,target,variant){
   record(join(v8,'v8-158.1.0.crate'))
   const vm=join(v8,target==='darwin-arm64'?'':target,'libv8.a')
   assert.equal(digest(vm),v8Hashes[target])
-  const meta=json(record('packages/blessjs/bin/standalone/'+target+'/host.json'))
+  // The compact build metadata is versioned. The corresponding ignored
+  // host.json only exists after a separate QuickJS build on this machine.
+  const compact=json(record('standalone/evidence/release-final/release.json'))
+  assert(compact.passed)
+  const meta=compact.hosts.find(host=>host.target===target)
+  assert(meta,target)
   assert.equal(meta.blood,'0.0.19')
   const recipe=text(record('standalone/native/package.blood'))
     .replace('"SystemConfiguration"','"SystemConfiguration", "Security"')

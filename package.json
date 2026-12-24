@@ -1,6 +1,6 @@
 {
   "name": "vessel-workspace",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "private": true,
   "type": "module",
   "description": "React framework, built with Blood",
@@ -34,11 +34,16 @@
     "create:vessel": "node standalone/vessel/create.mjs",
     "create:legacy": "node tools/create.mjs",
     "pack:vessel": "node tools/recorded-vessel.mjs repack",
+    "pack:production": "node standalone/production/release.mjs repack",
+    "check:production": "node standalone/production/release.mjs check && node --test standalone/production/*.test.mjs",
+    "build:production": "node standalone/production/build-apps.mjs",
+    "test:production": "node standalone/production/run.mjs",
+    "test:production:x64": "node standalone/production/native-result.mjs",
     "verify:vessel": "node standalone/vessel/verify.mjs",
     "test:vessel": "node tools/recorded-vessel.mjs check",
     "review:vessel": "node tools/recorded-vessel.mjs review",
     "bench:vessel": "node standalone/frameworks/run.mjs",
-    "test:checkout": "npm test && npm run test:standalone && node tests/checkout.mjs && npm run build:docs"
+    "test:checkout": "npm test && npm run test:standalone && npm run check:production && node tests/checkout.mjs && npm run build:docs"
   },
   "engines": {
     "node": ">=22.18.0"
