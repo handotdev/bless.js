@@ -16,7 +16,7 @@ export function load() { return { greeting: album.greeting } }
     for(const tab of tabs) {
       await tab.waitForFunction(tone=>getComputedStyle(document.documentElement).getPropertyValue('--sleeve').trim()===tone,color)
       await tab.getByRole('heading',{name:greeting+', world.',exact:true}).waitFor()
-      assert.equal(await tab.title(),greeting+', world. · Bless')
+      assert.equal(await tab.title(),greeting+', world. · Vessel')
       assert.equal(await tab.locator('button span').innerText(),'✦ 2')
       assert.ok(!(await tab.content()).includes('TEST_ROOT_INPUT_e330d2'))
     }

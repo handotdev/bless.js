@@ -29,7 +29,7 @@ Runtime and generator frozen at `8a0fb90`. [Inventory and file list](artifacts/m
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | [blessjs-0.1.0-alpha.1.tgz](artifacts/blessjs-0.1.0-alpha.1.tgz) | 582,507 | `fafdafb02594d93d556bd18fb0310a91c37013d8f38859e9fbd5c53e8876d5b7` |
-| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 596,056 | `df158c3b459d713788d8ce7c1779b1352833786ba67f3815efb28efd0429d211` |
+| [create-bless-0.1.0-alpha.1.tgz](artifacts/create-bless-0.1.0-alpha.1.tgz) | 648,598 | `c944bc07719eb82ca64823d74c67d066ae5c69166ea4525c7f754f078549520a` |
 | macOS arm64 listener | 551,958 | `7f782ec98be121e0a9d8f42fb29983d99f1c0d3c649b0260d31d2630e22584c1` |
 | Linux arm64 glibc listener | 501,680 | `b7f2563da9f1f812526d558d2c342a4860809846e58d78123ea3e948cbe80d8c` |
 

@@ -1,24 +1,25 @@
 import { useState } from "react"
+import { Afterglow, Header, useTheme } from "../lib/afterglow"
 import "./style.css"
 
 export default function Page() {
   const greeting = "Hello"
   const [stars, setStars] = useState(0)
+  const [theme, toggleTheme] = useTheme()
 
   return (
-    <main>
+    <main className="starter" data-theme={theme}>
       <link rel="icon" href="/star.svg" />
-      <title>{`${greeting}, world. · Bless`}</title>
-      <header><img src="/star.svg" width="24" height="24" alt="" /> Bless</header>
+      <title>{`${greeting}, world. · Vessel`}</title>
+      <Header theme={theme} toggle={toggleTheme} />
       <section>
-        <div className="print" aria-hidden="true"
-          style={{ transform: `rotate(${stars * 15}deg)` }} />
         <h1>{greeting}, <em>world.</em></h1>
-        <p>Edit <code>app/page.tsx</code> to make this page yours.</p>
+        <p>Edit <code>app/page.tsx</code> and save to see your changes.</p>
         <button onClick={() => setStars(n => n + 1)}>
           Add a star <span aria-live="polite">✦ {stars}</span>
         </button>
       </section>
+      <Afterglow theme={theme} stars={stars} />
     </main>
   )
 }

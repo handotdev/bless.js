@@ -98,10 +98,10 @@ try {
   assert.equal(original.split('Hello').length,2,'Give the first edit a single target')
   writeFileSync(pageFile,original.replace('Hello','Welcome'))
   await tab.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Welcome'))
-  assert.equal(await tab.title(),'Welcome, world. · Bless')
+  assert.equal(await tab.title(),'Welcome, world. · Vessel')
   const repaintMs = Math.round(performance.now()-saved)
   assert.equal(await tab.evaluate(()=>window.smokeSession),ticket)
-  assert.match(await tab.locator('button').innerText(),/2/)
+  assert.match(await tab.getByRole('button',{name:/Add a star/}).innerText(),/2/)
   step('Blood dev, real Chrome and state-preserving edit', { observedMs: repaintMs })
   const readme = text(join(app,'README.md'))
   const example = readme.split('```tsx\n')[1].split('```')[0]

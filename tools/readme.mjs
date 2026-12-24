@@ -119,9 +119,9 @@ try {
   const key=await tab.evaluate(()=>window.kept=Math.random())
   writeFileSync(home,text(home).replace('Hello','Welcome'))
   await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
-  assert.equal(await tab.title(),'Welcome, world. · Bless')
+  assert.equal(await tab.title(),'Welcome, world. · Vessel')
   assert.equal(await tab.evaluate(()=>window.kept),key)
-  assert.match(await tab.locator('button').innerText(),/2/)
+  assert.match(await tab.getByRole('button',{name:/Add a star/}).innerText(),/2/)
   step('Opened npm run dev, added two stars and kept them through a live edit')
   const put = (name,source)=>{
     const file=join(app,name)

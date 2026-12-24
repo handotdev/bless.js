@@ -1,4 +1,4 @@
-# Your first Bless app
+# Your first Vessel app
 
 Run `npm run dev`, open [localhost](http://127.0.0.1:3000) and add two stars. Change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading and tab title change together. A compatible edit keeps both stars.
 

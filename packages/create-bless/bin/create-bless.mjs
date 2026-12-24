@@ -38,6 +38,6 @@ function main() {
       throw new Error('Files are ready, but dependency installation did not finish. Run npm ci from your new app.')
   }
   const quote = value => "'" + value.replaceAll("'", "'\\''") + "'"
-  console.log(`\n✦ Bless is ready. Edit app/page.tsx to make it yours.\n\n  cd ${quote(positionals[0])}\n${values['no-install'] ? '  npm ci\n' : ''}  npm run dev\n`)
+  console.log(`\n✦ Vessel is ready. Edit app/page.tsx to make it yours.\n\n  cd ${quote(positionals[0])}\n${values['no-install'] ? '  npm ci\n' : ''}  npm run dev\n`)
 }
 try { main() } catch (error) { console.error('create-bless · ' + error.message); process.exitCode = 1 }
