@@ -1808,8 +1808,8 @@ output,
   top: 181em;
 }
 #heroStart {
-  margin: 28em auto 0;
-  width: 596em;
+  margin: 28em 0 0;
+  width: fit-content;
   max-width: 100%;
 }
 .starter .modes {
@@ -1818,16 +1818,6 @@ output,
 }
 #heroStart .modes {
   justify-content: flex-start;
-}
-#heroStart .payload {
-  flex: 1;
-}
-#heroStart code {
-  display: block;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .modes button {
   display: flex;
@@ -1855,42 +1845,34 @@ output,
   height: auto;
 }
 .prompt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #fff;
-  min-height: 64em;
-  color: var(--accent);
-  padding: 8em 9em 8em 19em;
-  gap: 8em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: max(8px, 10em);
+  padding: max(15px, 18em) max(6px, 9em) max(15px, 18em) max(16px, 20em);
+  line-height: max(23px, 25em);
+  color: #b40028;
+  background: #f9dfe6;
   text-align: left;
 }
 .night .prompt {
-  background: #36232b;
+  background: #40212d;
+  color: #fff1f4;
 }
-#heroStart .prompt {
-  background: #f9dfe6;
+.night .prompt .copyPrompt,
+.night .modes button:is(:hover, [aria-selected="true"]) {
+  color: #ff91a7;
 }
-.night #heroStart .prompt {
-  background: #37222c;
-}
-.payload {
-  align-items: center;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.payload code {
-  font: 460 max(13px, 14em)/1.56 monospace;
-  letter-spacing: -0.025em;
-  grid-area: 1/1;
+.prompt code {
+  font: 500 max(15px, 16em) monospace;
+  line-height: inherit;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   user-select: all;
 }
-.payload code[aria-hidden="true"] {
-  visibility: hidden;
-  user-select: none;
-  pointer-events: none;
+.prompt .copyPrompt {
+  /* Center the touch target on the first line even when the text wraps. */
+  margin-block: calc((1lh - max(44px, 44em)) / 2);
 }
 .copyPrompt {
   flex: none;
@@ -1936,15 +1918,11 @@ output,
 #resources {
   top: 771em;
 }
-:root:not(.night) #command .prompt {
-  background: #f9dfe6;
-}
 #command .prompt {
-  min-height: 72em;
-  padding-inline: 24em 12em;
+  padding-inline: max(16px, 24em) max(6px, 12em);
 }
-#command .payload code {
-  font-size: max(13px, 17em);
+#command .prompt code {
+  font-size: max(15px, 17em);
 }
 #command .modes {
   justify-content: flex-start;
@@ -1954,12 +1932,7 @@ output,
     top: 168em;
   }
   #heroStart {
-    width: 634em;
     margin-top: 16em;
-  }
-  #heroStart .prompt {
-    padding: 9px 5px 9px 14px;
-    min-height: 66px;
   }
   #intro .readDocs {
     margin-top: 7px;
@@ -1976,9 +1949,6 @@ output,
   }
   #resources {
     top: calc(596em + 138px);
-  }
-  #command .prompt {
-    min-height: 62px;
   }
 }
 @media (min-width: 701px) and (max-width: 850px) {
@@ -1998,9 +1968,6 @@ output,
   #heroStart {
     margin-top: 8px;
   }
-  #heroStart .payload code {
-    font-size: 12px;
-  }
 }
 @media (max-width: 700px) {
   #intro {
@@ -2008,7 +1975,6 @@ output,
   }
   #heroStart {
     margin-top: 20px;
-    width: min(88vw, 485px);
   }
   #intro .readDocs {
     min-height: 44px;
@@ -2019,32 +1985,33 @@ output,
     gap: 22px;
   }
   #setup {
-    height: calc(70cqw + 270px);
+    height: auto;
+    padding-block: 70cqw 68px;
   }
   #fade {
     --fade-start: 47cqw;
     height: 33cqw;
   }
+  #command,
+  #resources {
+    position: relative;
+    top: auto;
+  }
   #command {
-    top: 70cqw;
     font-size: 1px;
   }
   #command .prompt,
   #heroStart .prompt {
-    min-height: 79px;
-    padding: 12px 4px 12px 15px;
-    gap: 4px;
+    padding: 14px 4px 14px 15px;
+    gap: 6px;
+    line-height: 21px;
   }
-  #heroStart .prompt {
-    min-height: 56px;
-    padding-block: 6px;
-  }
-  #command .payload code,
-  .payload code {
-    font-size: clamp(12px, 3.15vw, 14px);
+  #command .prompt code,
+  #heroStart .prompt code {
+    font-size: 14px;
   }
   #resources {
-    top: calc(70cqw + 150px);
+    margin-top: 24px;
   }
 }
 #table small.note {
@@ -2094,9 +2061,6 @@ output,
   #resources nav {
     flex-wrap: wrap;
     row-gap: 0;
-  }
-  #setup {
-    height: calc(70cqw + 260px);
   }
   #home header {
     position: absolute;
@@ -2177,10 +2141,6 @@ output,
   text-wrap: balance;
   margin: 1.18em 0 0;
 }
-.leftHero #heroStart {
-  margin-inline: 0;
-  width: 538em;
-}
 @media (min-width: 701px) and (max-width: 1070px) {
   .leftHero #intro {
     left: 6%;
@@ -2191,7 +2151,6 @@ output,
     font-size: 78em;
   }
   .leftHero #heroStart {
-    width: 600em;
     margin-top: 12px;
   }
   .leftHero .heroMark {
@@ -2346,26 +2305,49 @@ output,
   height: 100%;
   object-fit: cover;
 }
-.fieldItems article:first-child .fieldArt {
+:root:not(.night) .fieldArt[data-art="react"] {
   background:
     radial-gradient(ellipse 42% 7% at 50% 93%, #8e0b2938, transparent),
     linear-gradient(135deg, #fff4f5, #ffdbdf 65%, #fff2f3);
 }
-.fieldItems article:first-child img {
+.fieldArt[data-art="react"] img {
   width: 80%;
   left: 10%;
+}
+:root:not(.night) .fieldArt[data-art="react"] img {
   filter: brightness(1.055);
   mask-image: radial-gradient(ellipse 51% 52% at center, black 78%, transparent);
+}
+/* Keep the artwork and its silhouette together as it moves over the dark surface. */
+.night .fieldArt {
+  background:
+    radial-gradient(ellipse 42% 7% at 50% 93%, #0c0007c9, transparent),
+    radial-gradient(ellipse 68% 68% at 50% 60%, #931a34, #501524 56%, #301820 100%);
+}
+.night .fieldArt img {
+  mask: var(--silhouette) center / 100% 100% no-repeat;
+}
+.night .fieldArt[data-art="react"] img {
+  --silhouette: url("/art/react-mask.svg");
+  height: auto;
+  top: 50%;
+  translate: 0 -50%;
+}
+.night .fieldArt[data-art="field-blood"] img {
+  --silhouette: url("/art/field-blood-mask.svg");
+}
+.night .fieldArt[data-art="field-standalone"] img {
+  --silhouette: url("/art/field-standalone-mask.svg");
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .landing:not(.motion-off) .fieldArt {
     --x: 0;
     --y: 0;
   }
-  .fieldItems article:first-child .fieldArt {
+  .fieldArt[data-art="react"] {
     --turn: 7deg;
   }
-  .fieldItems article:last-child .fieldArt img {
+  .fieldArt[data-art="field-standalone"] img {
     --turn: -1.5deg;
     transform-origin: 50% 80%;
   }
