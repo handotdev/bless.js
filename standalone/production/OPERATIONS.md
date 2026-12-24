@@ -48,6 +48,19 @@ If the database volume fills up, the shop can return a non-cacheable 500. Look f
 
 Give logs and traces their own storage budget. If the event writer reports dropped events after a write failure, rotate the log and restart the process after fixing the destination. Verify that a new request ID appears. The [full-volume checks](README.md#check-recovery-when-storage-fills-up) exercise both failures using disposable storage.
 
+### Recover a shop backup
+
+Test the restore on an isolated path before changing the running service. The [recovery drill](backup.mjs) uses a separate client with SQLite's [online backup API](https://sqlite.org/backup.html). For a local practice run, build `local-apps` as in the [checkout instructions](README.md#reproduce-from-a-clean-checkout), then run
+
+```sh
+target=$(node -p 'process.platform + "-" + process.arch')
+node standalone/production/backup.mjs ".work/p0/local-apps/$target/record-shop"
+```
+
+This creates private test files and deletes them on exit. It accepts an executable and never opens your live store. The first snapshot holds a [WAL read transaction](https://sqlite.org/isolation.html) while 32 shoppers remove a pick and eight new shoppers join. The second snapshot includes those changes. Each restored copy must return the private lists from its own point in time, accept new saves and retain them across a worker-count change.
+
+For an actual restore, record the snapshot time and schema version. Keep backups private. They include session identifiers. Drain writers and retain the old database and its companion files together for rollback. Restore the completed backup to a **new directory** with no old WAL files. Check `PRAGMA integrity_check`, `PRAGMA foreign_key_check` and the expected `user_version`. Start the matching executable against the new path on loopback. Verify a known private list, a separate empty session and a write across a restart before moving traffic. Account for later changes that the chosen snapshot omits, including expired or revoked access.
+
 ## Diagnose a request
 
 The public `X-Vessel-Request-Id` is a decimal 64-bit identifier. Keep it as text. It changes for each exchange, including requests that reuse one connection. It is public diagnostic data. Keep authorization and identity checks independent of it.
