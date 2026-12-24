@@ -637,37 +637,6 @@
 #example .turntable .file {
   color: #efdae1;
 }
-html.starting #top,
-.river.arriving #home :is(header, .wrap),
-.river.arriving > section:not(#home),
-.river.arriving footer,
-#top:has(.arriving) .madeWith {
-  visibility: hidden;
-}
-html:has(.arriving) {
-  overflow: hidden;
-}
-.river .loader {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  background: transparent;
-  cursor: pointer;
-}
-.river .loader:focus-visible {
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .river.arriving #home :is(.wrap, header) {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  .river #home :is(.wrap, header) {
-    transition:
-      opacity 0.46s ease-out,
-      translate 0.46s ease-out;
-  }
-}
 @media (max-width: 1180px) {
   .river #heroStart {
     max-width: 44vw;
@@ -993,12 +962,8 @@ html:has(.arriving) {
   z-index: -1;
   mask-image: linear-gradient(black 52%, transparent 84%);
 }
-.river.arriving .hero {
-  height: max(900px, 100dvh);
-  mask-image: none;
-}
 @media (max-width: 700px) {
-  .river:not(.arriving) .hero {
+  .river .hero {
     height: 100%;
     mask-image: linear-gradient(
       transparent calc(100% - 346px),
@@ -1091,11 +1056,6 @@ html:has(.arriving) {
   }
 }
 
-html.starting body,
-.river.arriving,
-.river.arriving #home {
-  background: #0f0c0e;
-}
 :root.light .river .afterglow {
   --sky: 480px;
   color-scheme: dark;
@@ -1113,9 +1073,6 @@ html.starting body,
 :root.light .river .sunset {
   mask-image: linear-gradient(transparent 20%, #0002 30%, #0007 41%, black 60%, black 83%, transparent 99%);
 }
-:root.light .river #home :is(header, .wrap) {
-  transition-delay: 0.29s;
-}
 @media (max-width: 980px) {
   #top:has(.river) {
     background: #0f0c0e;
@@ -1126,32 +1083,6 @@ html.starting body,
     --sky: 340px;
   }
 }
-#home:before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: #0f0c0e;
-  opacity: 0;
-  z-index: -2;
-}
-.arriving #home:before {
-  opacity: 1;
-}
-.river.arriving #features,
-#top:has(.arriving) .madeWith {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .river:not(.arriving) #home:before {
-    transition: opacity 760ms cubic-bezier(0.33, 0, 0.67, 1);
-  }
-  .river:not(.arriving) #features,
-  #top:has(.river:not(.arriving)) .madeWith {
-    transition: opacity 0.56s ease-out 0.3s;
-  }
-}
-
 .contents .tocButton:hover {
   color: var(--rv-accent);
 }

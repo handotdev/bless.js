@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect } from "react"
+import { useState, useEffect } from "react"
 import { Link, type PageProps } from "blessjs"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
@@ -32,27 +32,9 @@ export default function Home({ data }: PageProps<typeof load>) {
     media.addEventListener("change", change)
     return () => media.removeEventListener("change", change)
   }, [])
-  const [arrival, enter] = useState(false)
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    const first = root.classList.contains("starting")
-    root.classList.remove("starting")
-    if (first && !window.scrollY) enter(true)
-  }, [])
-  useEffect(() => {
-    if (!arrival) return
-    const finish = () => enter(false)
-    // Keep navigation available even if drawing fails or the tab loses its context.
-    const timer = setTimeout(finish, 8500)
-    window.addEventListener("keydown", finish)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener("keydown", finish)
-    }
-  }, [arrival])
   return (
     <Site name={siteName}>
-      <main className={"river" + (paused ? " still" : "") + (arrival ? " arriving" : "")}>
+      <main className={"river" + (paused ? " still" : "")}>
         <title>{shareTitle}</title>
         <meta name="description" content={shareDescription} />
         <meta property="og:type" content="website" />
@@ -70,9 +52,8 @@ export default function Home({ data }: PageProps<typeof load>) {
         <meta name="twitter:description" content={shareDescription} />
         <meta name="twitter:image" content={shareImage} />
         <meta name="twitter:image:alt" content={shareTitle} />
-        {arrival && <button className="loader" aria-label="Skip introduction" onClick={() => enter(false)} />}
         <section id="home">
-          <Artwork kind="hero" paused={paused} arrival={arrival} onReveal={enter} />
+          <Artwork kind="hero" paused={paused} />
           <Header />
           <div className="wrap">
             <h1 id="content" tabIndex={-1}>

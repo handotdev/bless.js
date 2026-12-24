@@ -139,7 +139,7 @@ async function readEveryPair(tab,engine,studies) {
 }
 async function site(engine) {
   const server=await serve(docs,{engine})
-  const tab=await browser.newPage({viewport:{width:1440,height:960}})
+  const tab=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:'no-preference'})
   const issues=watchErrors(tab)
   tab.setDefaultTimeout(6500)
   tab.on('request',r=>{if(!r.url().startsWith(server.url+'/'))issues.push('External request')})
@@ -160,14 +160,22 @@ async function site(engine) {
     await tab.screenshot({path:join(out,name+'.jpg'),quality:94,scale:'css',animations:'disabled'})
     report.screenshots.push(name+'.jpg')
   }
+  const checkHome=async()=>assert.deepEqual(await tab.evaluate(()=>
+    ['#home header','#home h1','#heroStart'].filter(selector=>{
+      const el=document.querySelector(selector)
+      if(!el)return true
+      for(let node=el;node;node=node.parentElement)if(getComputedStyle(node).opacity!=='1')return true
+      const {x,y,width,height}=el.getBoundingClientRect()
+      return !el.contains(document.elementFromPoint(x+width/2,y+height/2))
+    })
+  ),[],'Homepage content hidden or covered on load')
   try {
-    const response=await tab.goto(server.url)
+    const response=await tab.goto(server.url,{waitUntil:'domcontentloaded'})
     assert.equal(response.status(),200)
     assert.equal(response.headers()['x-bless-engine'],engine)
+    await checkHome()
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
-    await tab.waitForSelector('.loader',{state:'detached'})
-    // The text fades in after the introduction. Audit the fully visible page.
-    await tab.waitForFunction(()=>getComputedStyle(document.querySelector('#home .wrap')).opacity==='1')
+    await checkHome()
     await clean('/')
     assert.equal(await tab.locator('#home canvas.hero').count(),1)
     assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')

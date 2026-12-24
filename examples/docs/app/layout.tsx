@@ -14,13 +14,7 @@ try {
   const theme = localStorage.getItem("bless-theme")
   document.documentElement.classList.toggle("light",theme === "light")
   document.documentElement.classList.toggle("night",theme !== "light")
-} catch { document.documentElement.classList.add("night") }
-try {
-  if(location.pathname==="/" && !location.hash && performance.getEntriesByType("navigation")[0]?.type!=="back_forward" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.documentElement.classList.add("starting")
-    setTimeout(()=>document.documentElement.classList.remove("starting"),4500)
-  }
-} catch {}`
+} catch { document.documentElement.classList.add("night") }`
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(true)

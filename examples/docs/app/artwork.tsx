@@ -2,24 +2,10 @@ import { useEffect, useContext, useRef, useState } from "react"
 import { illustration, type Scene } from "../lib/river"
 import { Theme } from "./theme"
 
-export function Artwork({
-  kind,
-  paused,
-  arrival = false,
-  onReveal,
-}: {
-  kind: Scene
-  paused?: boolean
-  arrival?: boolean
-  onReveal?: (active: boolean) => void
-}) {
+export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { dark } = useContext(Theme)
   const time = useRef(5600)
-  useEffect(() => {
-    if (arrival) time.current = 0
-    else if (time.current < 3280) time.current = 5600
-  }, [arrival])
   useEffect(() => {
     const canvas = ref.current!
     let paint: ((ms: number) => void) | undefined
@@ -28,21 +14,16 @@ export function Artwork({
       visible = false
     const motion = matchMedia("(prefers-reduced-motion: reduce)")
     function tick(now: number) {
-      if (arrival || now - previous >= 1000 / 60 - 1) {
+      if (now - previous >= 1000 / 60 - 1) {
         if (previous) time.current += Math.min(80, now - previous)
         previous = now
         paint?.(time.current)
-        if (arrival && time.current >= 3280) onReveal?.(false)
       }
       frame = requestAnimationFrame(tick)
     }
     function refresh() {
       cancelAnimationFrame(frame)
       previous = 0
-      if (paused ?? motion.matches) {
-        if (arrival) onReveal?.(false)
-        time.current = Math.max(time.current, 5600)
-      }
       if (document.hidden || !canvas.clientWidth || !canvas.clientHeight) return
       if (!paint) paint = illustration(canvas, kind, !dark)
       paint(time.current)
@@ -70,7 +51,7 @@ export function Artwork({
       document.removeEventListener("visibilitychange", refresh)
       motion.removeEventListener("change", refresh)
     }
-  }, [kind, paused, dark, arrival, onReveal])
+  }, [kind, paused, dark])
   return <canvas aria-hidden="true" ref={ref} className={"drawing " + kind} />
 }
 

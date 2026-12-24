@@ -148,6 +148,7 @@ try {
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
     if (guide) assert.equal(state.data.path, path)
     assert.doesNotMatch(document, /create-bless-|\bblessjs\b/, path)
+    assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
     if (path === '/') {
       assert.doesNotMatch(document, /VesselJS|Vessel on Node|Higher is better/)
       assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
