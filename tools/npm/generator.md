@@ -1,0 +1,17 @@
+# Create Vessel App
+
+Create a full-stack React and TypeScript app with Vessel. You need Node.js 22.18+ and npm 10+. Blood is bundled.
+
+```sh
+npx create-vessel-app@latest my-app
+cd my-app
+npm run dev
+```
+
+Open the address in your terminal. Click **Add a star** twice, then change `"Hello"` to `"Welcome"` in `app/page.tsx`. The page updates and keeps both stars.
+
+Omit the directory for a prompt or use `.` inside an empty folder. Use `--yes` for the default name, `--no-install` to write the project without downloading dependencies, or `--offline` to install from a populated npm cache. For a fully offline run, the generator must also be cached.
+
+This alpha includes native listeners for Apple silicon and glibc Linux on ARM64 and x64. Other platforms can try `npm run dev -- --engine node`. Standalone deployment is experimental.
+
+[Framework package](https://www.npmjs.com/package/vessel-react) · [Vessel](https://vesseljs.com)

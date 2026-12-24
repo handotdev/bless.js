@@ -7,7 +7,7 @@ import {artifacts,root,json,digest,version} from './shared.mjs'
 
 // Only the checkout's interactive starter uses Afterglow. The archived
 // generator and reproducibility runs keep their tested template and SDK.
-function afterglow(template){
+export function afterglow(template){
   const source=join(root,'packages/create-bless/template')
   for(const dir of ['app','public'])rmSync(join(template,dir),{recursive:true})
   const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/landscape.ts','public/star.svg']
@@ -33,7 +33,11 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
     if(digest(entry)!==generator.members['bin/create-vessel.mjs']||
         digest(join(tmp,'package/runtime/vesseljs.tgz'))!==manifest.framework.sha256)
       throw Error('The starter and framework packages do not match.')
-    if(workspace)afterglow(join(tmp,'package/template'))
+    if(workspace){
+      afterglow(join(tmp,'package/template'))
+      // Keep the archived CLI intact for the historical fixtures.
+      copyFileSync(join(root,'tools/npm/create.mjs'),entry)
+    }
     mkdirSync(cache,{recursive:true})
     const exit=spawnSync(node,[entry,...args],{cwd:cwd??resolve(process.env.INIT_CWD||process.cwd()),
       stdio:'inherit',env:{PATH:bin,HOME:tmp,LANG:'en_US.UTF-8',npm_config_cache:cache,
