@@ -214,7 +214,8 @@ async function main() {
     if (values.port || values.host || values.engine) throw Error('Static export does not start a listener.')
     header(labels.export)
     const { exportSite } = await import('../src/export.mjs')
-    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency })
+    const { finishProcess } = await import('../src/shutdown.mjs')
+    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency }).finally(finishProcess)
     for (const warning of warnings) err.write(clean(warning))
     const files = endpoints ? ' and ' + endpoints + (endpoints === 1 ? ' endpoint' : ' endpoints') : ''
     const summary = 'Exported ' + pages + (pages === 1 ? ' static page' : ' static pages') + files + ' to dist/'

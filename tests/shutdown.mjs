@@ -1,6 +1,7 @@
 // Exercise shutdown in a real renderer. Keep the database open through the
 // last write and make its commit observable from an independent process.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -71,8 +72,11 @@ try {
   check(env)
   console.log('Static export released its database after rendering')
   // A third-party dependency may leave a live timer even after normal cleanup.
-  writeFileSync(route, 'setInterval(() => {},60000); export function GET(){ return new Response("ready") }')
-  build(app, process.env, bin)
+  writeFileSync(route, 'export const prerender=true; setInterval(() => {},60000); export function GET(){ return new Response("ready") }')
+  const leaked = spawnSync(process.execPath, [bin, 'export'], { cwd:app, encoding:'utf8', timeout:20000 })
+  assert.equal(leaked.status, 0, leaked.stderr)
+  assert.match(leaked.stderr, /left handles open/)
+  console.log('Static export finished with a warning for an unregistered interval')
   for (const engine of ['node','blood']) {
     const server = await serve(app, {bin,engine})
     try { assert.equal(await (await server.get('/result.txt')).text(), 'ready') }
