@@ -49,6 +49,10 @@ export function interactiveForms(app, sdk) {
     }
     export async function action({params,formData,request,headers}:ActionContext<'slug'>) {
       if (request.method !== 'POST') throw Error('wrong method')
+      if (formData.get('intent')==='inspect') return {
+        error:formData.get('title')+' / '+formData.getAll('tag').join(','),
+        hint:await request.text()
+      }
       headers.set('CDN-Cache-Control','public')
       headers.set('Vercel-CDN-Cache-Control','public')
       if (formData.get('intent')==='go') return new Response(null, {status:303,headers:{location:'/studio/end?ok=1'}})
@@ -156,6 +160,12 @@ export async function checkPosts(server, packed, cache=true) {
   assert.equal(state.data.method,'GET')
   assert.equal(state.data.slug,'blue')
   assert.deepEqual(state.data.notes,[])
+  const inspected = await post('inspect','Blue + 雪','/studio/blue',{accept})
+  assert.equal(inspected.status,422)
+  assert.deepEqual((await inspected.json()).actionData,{
+    error:'Blue + 雪 / a,b',
+    hint:'intent=inspect&title=Blue+%2B+%E9%9B%AA&tag=a&tag=b'
+  })
   for (const [intent,status] of [['private',401],['fail',500]]) {
     const response=await post(intent,'test')
     assert.equal(response.status,status)

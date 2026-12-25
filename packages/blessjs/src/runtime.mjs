@@ -59,7 +59,10 @@ async function toRequest(req, signal, configured, route) {
     // Construct the Web Request only if this read actually runs a loader.
     if (pageRead && route.seconds)
       return { url: new URL(url).href, method: req.method, headers, signal }
-    return new Request(url, { method: req.method, headers, body, signal })
+    const request = new Request(url, { method: req.method, headers, body, signal })
+    // A page action needs both parsed fields and an untouched Web Request.
+    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
+    return request
   } catch { throw new Response(null, { status: 400 }) }
 }
 
@@ -357,7 +360,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (req.method === 'POST') {
       phase = 'action()'
       phaseStart = performance.now()
-      const result = await runAction(page.action, request, params, app.actionCache, wantsJSON)
+      const result = await runAction(page.action, incoming.request, params, app.actionCache, wantsJSON, incoming.bytes)
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }
