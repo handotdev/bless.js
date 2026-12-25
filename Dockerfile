@@ -1,5 +1,5 @@
 # Self-hosted Runout shop. Use the local generator's exact dependency tree.
-FROM node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e AS base
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 WORKDIR /srv/bless
 
 FROM base AS locked

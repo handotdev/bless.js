@@ -34,6 +34,7 @@ jobs:
     outputs:
       commit: ${{ steps.source.outputs.commit }}
       digest: ${{ steps.pack.outputs.digest }}
+      receipt: ${{ steps.receipt.outputs.digest }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       # A queued run or full rerun always builds the current main branch.
@@ -48,6 +49,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --include=dev --include=optional
       - run: npm test
+      - run: npm run check:production
       - id: pack
         run: node tools/npm/release.mjs prepare
       - name: Record the resolved release inputs
@@ -60,20 +62,38 @@ jobs:
             "$VERSION" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
       - run: bash .github/scripts/audit-release.sh
       - run: node tests/npm-install.mjs --browser
+      - id: receipt
+        run: node .github/scripts/release-receipt.mjs record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
           name: vessel-${{ steps.pack.outputs.version }}-${{ github.run_attempt }}
           path: |
             .work/npm-release/manifest.json
+            .work/npm-release/receipt.json
             .work/npm-release/*-${{ steps.pack.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vessel-inputs-${{ steps.pack.outputs.version }}-${{ github.run_attempt }}
+          path: .work/npm-release/receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+  native:
+    needs: build
+    uses: ./.github/workflows/native-checks.yml
+    with:
+      commit: ${{ needs.build.outputs.commit }}
+      artifact: ${{ needs.build.outputs.artifact }}
+      digest: ${{ needs.build.outputs.receipt }}
 
   publish:
-    needs: build
+    needs: [build, native]
     environment: npm-cli
     runs-on: ubuntu-24.04
     timeout-minutes: 30

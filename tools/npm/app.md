@@ -67,6 +67,13 @@ On a static host, configure redirects, slash rules and the status codes for `404
 | Build in `.vessel/build/` and serve | `npm run build && npm start` |
 | Create an experimental executable | `npm run build -- --standalone` |
 
-Commit the lockfile. On another machine, run `npm ci` using Node.js 22.18+ and npm 10+. Blood is bundled for Apple silicon and glibc Linux on ARM64 and x64. To use the direct Node renderer run `npm run dev -- --engine node` or `npm start -- --engine node`.
+Commit the lockfile. On another machine, run `npm ci --ignore-scripts --include=dev --include=optional` using a patched Node.js release (22.24.0 or newer) and npm 10+. Blood is bundled for Apple silicon and glibc Linux on ARM64 and x64. To use the direct Node renderer run `npm run dev -- --engine node` or `npm start -- --engine node`.
 
 The standalone executable embeds V8 and supports a subset of Node APIs. Use the ordinary build for apps that depend on native Node addons.
+
+## Before you deploy
+
+- Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
+- Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
+- For a server build, set `VESSEL_ORIGIN` to the exact public HTTPS origin. Terminate TLS at a trusted proxy, validate the hostname and replace incoming forwarding headers. Keep Blood and standalone listeners on a trusted network.
+- Set a referrer policy and test a content security policy for your app at the proxy. Check the [deployment guide](https://vesseljs.com/deployment) before exposing a service.

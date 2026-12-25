@@ -31,7 +31,7 @@ One worker starts by default. With `--workers 8`, Blood sends requests round-rob
 
 | Resource | Current limit or behavior |
 | --- | --- |
-| Front end | 256 clients, request heads up to 32 KiB and bodies up to 1 MiB. An overloaded listener can return 503. |
+| Front end | 256 clients, request heads up to 16 KiB and bodies up to 1 MiB. An overloaded listener can return 503. |
 | Queues | At most 256 pending submissions or 32 MiB of request bytes per input queue. The shared reply queue limits payload bytes to 64 MiB. Control and cancellation messages have separate handling. |
 | JS runtime | 1–16 workers. Each isolate is configured from a 192 MiB heap target and 2 MiB stack budget. These settings do not cap process RSS, external buffers, other native allocations, executable mappings or sockets. |
 | Per worker | Up to 4,096 timers, 64 fetches and 32 SQLite handles. Synchronous JS or database calls occupy their worker. Long-running native calls are outside JavaScript's interrupt mechanism. |

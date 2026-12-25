@@ -31,7 +31,7 @@ const pages: Record<string,Section[]> = {
       after:"The server build lives in `.vessel/build/`. For a static starter without the weather route, use `npm run export` to write `dist/`. See [Deployment](/deployment) for setup, hosting and standalone builds." },
     { title:"Installation options", anchor:"installation", text:[
       "Run `npx create-vessel-app@latest .` inside an empty directory to use it directly. Skip `cd my-app` in that case. Omit the directory to enter a name at the prompt, or run `npx create-vessel-app@latest --yes` to use `my-vessel-app`.",
-      "Add `--no-install` to write the project files now and install later. Run `npm ci` inside the new project when you are ready. This also works if installation failed after the files were created.",
+      "Add `--no-install` to write the project files now and install later. Run `npm ci --ignore-scripts --include=dev --include=optional` inside the new project when you are ready. This also works if installation failed after the files were created.",
       "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
     ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] }
   ],
@@ -156,7 +156,7 @@ const pages: Record<string,Section[]> = {
       after:"Visit the `.pages.dev` URL. Repeat the last command after each export. If you later want Git integration, create a new Pages project. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) projects can’t switch to Git." },
     { id:"render", title:"Render", text:[
       "Create a [Web Service](https://render.com/docs/web-services) and connect your GitHub repository. Select Node and use Node.js 22.18 or later. Enter the commands below in the build and start fields. The build includes TypeScript from the starter’s development dependencies."
-    ], examples:[shell("npm ci --include=dev && npm run build", "Build command"), startService],
+    ], examples:[shell("npm ci --ignore-scripts --include=dev --include=optional && npm run build", "Build command"), startService],
       after:"Select Deploy Web Service. Set `VESSEL_ORIGIN` to the assigned HTTPS origin, such as `https://my-app.onrender.com`, and redeploy. Open a dynamic route in a new tab and refresh it." },
     { id:"railway", title:"Railway", text:[
       "In a new Railway project, choose Deploy from GitHub repo and select your app. Railpack installs the dependencies. Use Node.js 22.18 or later and set the [build and start commands](https://docs.railway.com/builds/build-and-start-commands) in the service settings."

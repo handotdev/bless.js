@@ -42,7 +42,7 @@ docker run --rm --network none \
   -v "$PWD/native/reliability.mjs:/fixture/reliability.mjs:ro" \
   -v "$PWD/native/bin/bless-linux-arm64:/fixture/bin/bless-linux-arm64:ro" \
   --workdir /fixture \
-  node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e \
+  node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e \
   node reliability.mjs
 ```
 

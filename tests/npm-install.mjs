@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
 
@@ -113,11 +114,16 @@ try {
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
   const vercel = json(join(app, 'vercel.json'))
-  assert.equal(vercel.installCommand, 'npm ci --include=dev')
+  assert.equal(vercel.installCommand, 'npm ci --ignore-scripts --include=dev --include=optional')
   assert.equal(vercel.buildCommand, 'npm run export')
   assert.equal(vercel.outputDirectory, 'dist')
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
+  async function checkGreeting(server) {
+    const hello = await server.get('/hello/Emi')
+    assert.equal(hello.status, 200)
+    assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
+  }
   const page = join(app, 'app/page.tsx')
   const original = text(page)
   const exportSite = () => run('npm', ['run', 'export'], app)
@@ -241,8 +247,9 @@ try {
   assert.match(help, /--no-open/)
   assert.match(help, /\x1b\[/)
   let expected = ''
-  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood']]) {
-    if (mode === 'start') {
+  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
+    // Both production engines must serve the same build.
+    if (mode === 'start' && engine === 'blood') {
       const build = await invoke('build')
       assert.match(build.stdout, /Built 2 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
@@ -260,9 +267,7 @@ try {
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
       if (checkStarter) await checkStarter(server.url)
-      const hello = await server.get('/hello/Emi')
-      assert.equal(hello.status, 200)
-      assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
+      await checkGreeting(server)
       const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
       assert.equal(report.build.route, '/hello/[name]')
       assert.match((await invoke('explain', '/hello/Emi')).stdout, /LAST REQUEST/)
@@ -297,7 +302,17 @@ try {
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
   await invoke('build', '--standalone')
-  assert.equal(json(join(app, '.vessel/build/standalone.json')).version, version)
+  const report = json(join(app, '.vessel/build/standalone.json'))
+  assert.equal(report.version, version)
+  assert.equal(report.target, process.platform + '-' + process.arch)
+  assert.equal(report.output, 'dist/my-app')
+  const executable = join(dist, 'my-app')
+  assert.equal(digest(executable), report.sha256)
+  const standalone = await launch(executable, { cwd: home })
+  try {
+    await checkGreeting(standalone)
+    if (checkStarter) await checkStarter(standalone.url)
+  } finally { await standalone.stop() }
   console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()
