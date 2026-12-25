@@ -5,14 +5,14 @@ import {dirname,join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {current,root,json,digest,sdkVersion as version} from './shared.mjs'
 
-// Only the checkout's interactive starter uses Afterglow. The archived
-// generator and reproducibility runs keep their tested template and SDK.
+// Use the same current starter in the npm installer and both checkout commands.
+// Historical runs call create() directly and keep the measured template and SDK.
 export function afterglow(template){
-  const source=join(root,'packages/create-bless/template')
-  for(const dir of ['app','public'])rmSync(join(template,dir),{recursive:true})
-  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/landscape.ts','public/star.svg']
+  const source=join(root,'tools/npm/template')
+  for(const dir of ['app','lib','public'])rmSync(join(template,dir),{recursive:true})
+  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg']
   for(const face of ['ibm-plex-mono','inter','sora']){
-    files.push('public/type/'+face+'.woff2','public/type/'+face+'-LICENSE.txt')
+    files.push('public/type/'+face+'-LICENSE.txt')
   }
   for(const file of files){
     mkdirSync(dirname(join(template,file)),{recursive:true})
@@ -20,7 +20,7 @@ export function afterglow(template){
   }
 }
 
-export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.execPath,bin=process.env.PATH,workspace=false}={}){
+export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.execPath,bin=process.env.PATH,workspace=false,starter=workspace}={}){
   const manifest=json(join(dir,'manifest.json'))
   const {generator}=manifest
   if(generator?.name!=='create-vessel-'+version+'.tgz')throw Error('Missing or incompatible create-vessel package')
@@ -33,8 +33,8 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
     if(digest(entry)!==generator.members['bin/create-vessel.mjs']||
         digest(join(tmp,'package/runtime/vesseljs.tgz'))!==manifest.framework.sha256)
       throw Error('The starter and framework packages do not match.')
+    if(starter)afterglow(join(tmp,'package/template'))
     if(workspace){
-      afterglow(join(tmp,'package/template'))
       // Keep the archived CLI intact for the historical fixtures.
       copyFileSync(join(root,'tools/npm/create.mjs'),entry)
     }
@@ -48,7 +48,7 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
 }
 if(import.meta.filename===process.argv[1]){
   const workspace=process.argv[2]==='--afterglow'
-  try{process.exitCode=create(current,process.argv.slice(workspace?3:2),{workspace})}
+  try{process.exitCode=create(current,process.argv.slice(workspace?3:2),{workspace,starter:true})}
   catch(error){
     console.error('Vessel · '+(error.code==='ENOENT'?'Missing local starter. See standalone/START-HERE.md for the archive or build instructions.':error.message))
     process.exitCode=1
