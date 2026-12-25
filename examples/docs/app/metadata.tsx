@@ -1,21 +1,23 @@
 import { siteName } from "./site"
+import { siteOrigin } from "../lib/contents"
 import { images } from "../lib/social-images.json"
 
-const origin = "https://vesseljs.com"
 const cards: Record<string, string> = images
 
 type Props = { path: string; title: string; description: string }
 
 export function Metadata({ path, title, description }: Props) {
-  const image = origin + cards[path]
+  const url = siteOrigin + path
+  const image = siteOrigin + cards[path]
   const label = path === "/" ? siteName + " - " + title : title + " · " + siteName
   return (
     <>
       <title>{label}</title>
+      <link rel="canonical" href={url} />
       <meta name="description" content={description} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={siteName} />
-      <meta property="og:url" content={origin + path} />
+      <meta property="og:url" content={url} />
       <meta property="og:title" content={label} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />

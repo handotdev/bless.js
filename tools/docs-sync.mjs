@@ -64,14 +64,16 @@ assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Kee
 // The site and the benchmark fixture still build against the archived workspace SDK.
 const publishedSource = source => source.trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const published = path => publishedSource(read(path))
-// Historical replay verifies every byte of bench/fixture.mjs. Exercise its
-// existing generator in a disposable directory and quote the actual page.
+// Read the actual generated route. The benchmark fixture itself is pinned
+// byte for byte in the retained production reports.
 function recordPage(engine) {
-  const dir = mkdtempSync(join(tmpdir(),'vessel-docs-'))
+  const app = mkdtempSync(join(tmpdir(), 'vessel-docs-record-'))
   try {
-    generate(engine,3,dir)
-    return read(join(dir,'app/records/[slug]/page.tsx'))
-  } finally { rmSync(dir,{recursive:true,force:true}) }
+    generate(engine, 3, app)
+    return read(join(app, 'app/records/[slug]/page.tsx'))
+  } finally {
+    rmSync(app, { recursive: true, force: true })
+  }
 }
 const snippets = {
   nextRecord:recordPage('next').trimEnd(),

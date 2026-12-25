@@ -2,7 +2,7 @@
 // account or a pre-existing npx cache. Use local archives for the SDK,
 // generator and optional standalone build targets.
 import assert from 'node:assert/strict'
-import { execFile, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -59,6 +59,12 @@ async function checkStaticSite(types, checkStarter) {
 }
 
 try {
+  for (const { filename } of [generator, framework]) {
+    const file = join(release, filename)
+    const pkg = JSON.parse(execFileSync('tar', ['-xOzf', file, 'package/package.json']))
+    assert.equal(pkg.license, 'MIT')
+    assert.equal(execFileSync('tar', ['-xOzf', file, 'package/LICENSE'], { encoding: 'utf8' }), text(join(root, 'LICENSE')))
+  }
   const mirror = await localRegistry(release, home, app)
   registry = mirror.registry
   const { env, fetched } = mirror
@@ -68,7 +74,9 @@ try {
   const pkg = json(join(app, 'package.json'))
   assert.equal(pkg.scripts.export, 'vessel export')
   assert.equal(pkg.dependencies[framework.name], version)
-  assert.equal(json(join(app, 'package-lock.json')).packages['node_modules/' + framework.name].integrity, framework.integrity)
+  const pin = json(join(app, 'package-lock.json')).packages['node_modules/' + framework.name]
+  assert.equal(pin.integrity, framework.integrity)
+  assert.equal(pin.license, 'MIT')
   assert.ok(!existsSync(join(app, 'vendor')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))

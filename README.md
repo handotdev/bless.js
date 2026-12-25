@@ -303,3 +303,7 @@ The [archived run](evidence/bench/alpha-1-r2/SUMMARY.md) used a 100-page catalog
 </details>
 
 [Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)
+
+## License
+
+Vessel is licensed under the [MIT License](LICENSE). Bundled third-party components retain their own licenses and notices.

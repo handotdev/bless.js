@@ -69,6 +69,7 @@ try {
   delete pkg.private
   pkg.name = sdkName
   pkg.version = version
+  pkg.license = 'MIT'
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
@@ -79,6 +80,8 @@ try {
   stageDev(sdk)
   await precheck(sdk)
   const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
+  // Native runtime archives retain their own versioned license notices.
+  copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
   const framework = pack(sdk)
   assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
 
@@ -94,6 +97,7 @@ try {
   assert.equal(pin.integrity, release.framework.integrity)
   assert.equal(pin.version, release.version)
   pin.version = version
+  pin.license = pkg.license
   assert.deepEqual(pin.dependencies, pkg.dependencies)
   delete dependencies.vesseljs
   delete lock.packages['node_modules/vesseljs']
@@ -128,12 +132,13 @@ try {
   stageInstaller(entry)
   const tool = {
     name: cliName, version, type: 'module', description: 'Create a Vessel app with React and TypeScript.',
-    homepage: pkg.homepage, repository: pkg.repository,
+    homepage: pkg.homepage, repository: pkg.repository, license: pkg.license,
     bin: { [cliName]: 'bin/' + cliName + '.mjs' },
     engines: { ...pkg.engines, npm: '>=10' }, files: ['bin', 'template', 'runtime']
   }
   save(join(cli, 'package.json'), tool)
   copyFileSync(join(import.meta.dirname, 'generator.md'), join(cli, 'README.md'))
+  copyFileSync(join(root, 'LICENSE'), join(cli, 'LICENSE'))
   const generator = pack(cli)
   assert(generator.size < 1024 * 1024, 'The public installer should never bundle the SDK')
   save(join(output, 'manifest.json'), { version, framework, generator, runtimes })

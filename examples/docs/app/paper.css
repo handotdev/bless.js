@@ -115,7 +115,9 @@
   opacity: 0.9;
 }
 .manual aside a:hover,
-.manual aside a[aria-current] {
+.manual aside a[aria-current],
+.outline a:hover,
+.outline a[aria-current] {
   color: var(--accent);
 }
 .manual aside a[aria-current] {
@@ -123,6 +125,18 @@
 }
 .outline a {
   font-size: 14px;
+}
+.outline a[aria-current] {
+  position: relative;
+}
+.outline a[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  inset-block: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
 }
 .manual article {
   min-width: 0;
