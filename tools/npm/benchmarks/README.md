@@ -1,10 +1,30 @@
 # Measuring installed Vessel releases
 
-[Current results](RESULTS.md) · [100-page study](results/matched.json) · [First install](results/first.json) · [Mixed pages](results/mixed-prepared.json) · [Package inventory](results/matched-packages.json)
+## Server forms and automatic hydration
 
-The primary comparison uses the unmodified [upstream revision](results/main-packages.json) and a local build with the same version label. This holds routing, prerendering, the starter, CLI changes and release metadata constant. Identify exact bytes by tarball integrity. These preview labels do not identify public releases.
+Read the [private alpha 7 comparisons](DELIVERY.md) or the [matched Next.js App Router test](RECORD.md). Both use the same record, query and saved sessions. The reports include the slower cases and links to every recorded observation.
 
-## Inspect the recorded runs
+### Explore an offline copy
+
+The [React page](report/page.tsx) renders the same measurements as the Markdown tables. Its static export has a zero-byte initial script budget. Five pairs of radio buttons switch between the pre-rendered tables in CSS. The [builder](report/build.mjs) inlines the one generated stylesheet so the report opens directly from disk.
+
+With the workspace dependencies installed, run these commands from the repository root. The browser test uses local Chrome with network access and scripting disabled.
+
+```sh
+node --test tests/delivery-evidence.test.mjs tests/record-comparison.test.mjs
+node tools/npm/benchmarks/report/build.mjs
+node tests/delivery-report.mjs
+```
+
+Open `.work/vessel-report-dev.html`. To reproduce the copy from the exact SDK measured, pack the pinned preview as described in [the delivery report](DELIVERY.md#reproduce-or-audit) and add `--packed` to both the build and browser commands. This checks the SDK integrity and writes `.work/vessel-report.html`. Use `--screenshots` on the browser command to keep desktop and mobile images. The optional `--audit` flag runs axe in separate offline tabs with scripting enabled for the audit only.
+
+## Earlier lightweight SDK
+
+[Alpha 6 results](RESULTS.md) · [100-page study](results/matched.json) · [First install](results/first.json) · [Mixed pages](results/mixed-prepared.json) · [Package inventory](results/matched-packages.json)
+
+The alpha 6 comparison uses the unmodified [upstream revision](results/main-packages.json) and a local build with the same version label. This holds routing, prerendering, the starter, CLI changes and release metadata constant. Identify exact bytes by tarball integrity. These preview labels do not identify public releases.
+
+### Inspect the alpha 6 runs
 
 The recorded studies can be checked without starting any servers or installing the SDK. From the repository root, run the following commands.
 
@@ -17,7 +37,7 @@ node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/mixed-repeat.
 node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/mixed-prepared.json
 ```
 
-## Reproduce
+### Reproduce alpha 6
 
 Use the Node.js, npm and Chrome prerequisites in [Packaging Vessel](../README.md). Start with `npm ci --ignore-scripts --include=dev --include=optional` and `npm run prime:npm`. The comparison needs the upstream Git revision `02b108ea32f575a51478a3e13b8d31ce7df0233a` locally. It builds the reference in a temporary directory and checks its inventory. Reuse that directory on subsequent runs. The comparison uses only local files, browsers and loopback servers.
 

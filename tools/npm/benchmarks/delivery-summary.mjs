@@ -13,24 +13,32 @@ function median(values) {
 }
 const p95 = values => sorted(values)[Math.ceil(.95*values.length)-1]
 const format = (n,digits=0) => n.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits})
-function table(columns,rows) {
+function markdown(columns,rows) {
   return [columns,columns.map(()=> '---'),...rows].map(row=>'| '+row.join(' | ')+' |').join('\n')
 }
 
-function pair(label,rows,measure,digits=2,higher=false) {
+function pair(label,rows,measure,digits=2,higher=false,spread=false) {
   const [a,b]=['previous','candidate'].map(name=>rows.filter(row=>row.arm===name).sort((x,y)=>x.i-y.i))
   assert(a.length && a.length===b.length)
   const ratios=a.map((row,i)=>{
     assert.equal(row.i,b[i].i)
     return measure(b[i])/measure(row)
   })
-  const change=(median(ratios)-1)*100
-  const percent = Math.abs(change)<.005 ? '0.0%' : (change>0?'+':'')+format(change,Math.abs(change)<.1?2:1)+'%'
-  return [label,format(median(a.map(measure)),digits),format(median(b.map(measure)),digits),
-    percent,ratios.filter(x=>higher?x>1:x<1).length+'/'+ratios.length]
+  function percent(ratio) {
+    const change=(ratio-1)*100
+    return Math.abs(change)<.005 ? '0.0%' : (change>0?'+':'')+format(change,Math.abs(change)<.1?2:1)+'%'
+  }
+  const values=[label,format(median(a.map(measure)),digits),format(median(b.map(measure)),digits),
+    percent(median(ratios)),ratios.filter(x=>higher?x>1:x<1).length+'/'+ratios.length]
+  if (spread) {
+    const ordered=sorted(ratios)
+    const rank=q=>percent(ordered[Math.ceil(q*ordered.length)-1])
+    values.push(rank(.25)+' to '+rank(.75))
+  }
+  return values
 }
 
-function comparison(study,repeat,baseline) {
+function comparison(study,repeat,baseline,table) {
   const wire=table(['Page','Mode before','Mode after','Script bytes before','Script bytes after','HTML bytes before','HTML bytes after'],
     [['Native form',study.wire.form],['Form with counter',study.wire.control],['Interactive record',study.apps]]
       .map(([name,{previous:a,candidate:b}])=>[name,a.mode,b.mode,format(a.jsBytes),format(b.jsBytes),
@@ -65,19 +73,19 @@ function combined(label,first,second) {
       .map(row=>({...row,i:row.i+index*first.options.rounds})))
     for (const measure of ['requests/s','p95','p99']) {
       const throughput=measure==='requests/s'
-      const [,a,b,change,faster]=pair('',blocks,r=>throughput ? r.okPerSecond : r.complete[measure],throughput?0:3,throughput)
-      rows.push([label,clients,measure,a,b,change,faster])
+      const [, ...values]=pair('',blocks,r=>throughput ? r.okPerSecond : r.complete[measure],throughput?0:3,throughput,true)
+      rows.push([label,clients,measure,...values])
     }
   }
   return rows
 }
 
-export function tables() {
+export function tables(table=markdown) {
   const study=read('delivery-100'), repeat=read('delivery-repeat')
   const main=read('delivery-main'), mainRepeat=read('delivery-main-repeat')
   const writes=read('action-traffic'), platforms=read('delivery-platforms')
-  const primary=comparison(main,mainRepeat,'Main')
-  const prior=comparison(study,repeat,'Alpha 6')
+  const primary=comparison(main,mainRepeat,'Main',table)
+  const prior=comparison(study,repeat,'Alpha 6',table)
   const clicks=[], traffic=[]
   for(const [name,label] of [['api','JSON API'],['actions','Page action'],['redirect','Explicit redirect']]) {
     const arms=writes.rounds.map(round=>round.find(r=>r.name===name))
@@ -96,7 +104,7 @@ export function tables() {
   }
   return {
     ...primary,priorWire:prior.wire,priorTiming:prior.timing,priorHttp:prior.http,
-    pooled:table(['Reference','Clients','Measure','Before','Preview','Paired change','Preview faster'],
+    pooled:table(['Reference','Clients','Measure','Before','Preview','Paired change','Preview faster','Middle half of changes'],
       [...combined('Main',main,mainRepeat),...combined('Alpha 6',study,repeat)]),
     clicks:table(['Save flow','Added RTT (ms)','First median (ms)','Repeat median (ms)','Repeat p95 (ms)'],clicks),
     traffic:table(['Save flow','Clients','Confirmed/s','p50 (ms)','p95 (ms)','p99 (ms)','Body bytes/write'],traffic),
@@ -105,7 +113,7 @@ export function tables() {
   }
 }
 
-export function recordTables(input=read('record-comparison')) {
+export function recordTables(input=read('record-comparison'),table=markdown) {
   const labels={next:'Next.js',node:'Vessel Node',blood:'Vessel Blood + Node',standalone:'Vessel Blood + V8'}
   const wire=[],http=[]
   for(const variant of ['form','control']) for(const [engine,name] of Object.entries(labels)) {

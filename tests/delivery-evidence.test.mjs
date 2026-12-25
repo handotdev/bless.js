@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import { join } from 'node:path'
 import { json, root, text } from './support.mjs'
 import { sample } from '../tools/npm/benchmarks/action-traffic.mjs'
+import { parsePage, splitPage } from '../packages/blessjs/src/split.mjs'
+import { staticView } from '../packages/blessjs/src/static-view.mjs'
+import { getReport } from '../tools/npm/benchmarks/report/data.mjs'
 import { tables } from '../tools/npm/benchmarks/delivery-summary.mjs'
 
 const dir=join(root,'tools/npm/benchmarks')
@@ -173,6 +176,28 @@ test('demo checks cover both browser sizes, both script settings, all architectu
     if (r.javaScriptEnabled) assert.deepEqual(r.wire,mac.bytes)
     else for (const url of ['/tempo','/search']) assert.equal(r.wire[url],null)
   }
+})
+
+test('the offline report qualifies for HTML and uses a shared zero-based scale per comparison',()=>{
+  const file='app/page.tsx'
+  const page=splitPage(text(join(dir,'report/page.tsx')),file)
+  assert(page.exports.includes('prerender') && page.exports.includes('load'))
+  assert(staticView(parsePage(page.code,file),false,{loader:true}))
+  const data=getReport()
+  assert.equal(data.hash,reference.revision.slice(0,7))
+  assert.equal(data.version,candidate.version)
+  assert.deepEqual(data.charts.map(c=>c.id),['browser','reads','writes','builds','throughput'])
+  for(const chart of data.charts) {
+    assert.equal(chart.panels.length,2)
+    const rows=chart.panels.flatMap(p=>p.rows)
+    const size=row=>Number(String(row.primary).replaceAll(',',''))
+    const scale=Math.max(...rows.map(size))
+    for(const row of rows)
+      assert(Math.abs(parseFloat(row.bar.width)/100-size(row)/scale)<.000001)
+  }
+  const [form,control]=data.charts[0].panels
+  assert.equal(form.rows[0].primary,'0')
+  assert(Number(control.rows[0].primary.replaceAll(',',''))>0)
 })
 
 test('every delivery report table is reproducible',()=>{

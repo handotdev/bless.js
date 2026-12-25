@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { json, root } from '../../../tests/support.mjs'
 
 const delivery = process.argv.includes('--delivery')
-const revision = delivery ? 'b10ad164363f3345f4a3717aab525adf0b8a514d' : '02b108ea32f575a51478a3e13b8d31ce7df0233a'
+const revision = delivery ? '973f5a20a51cf4205a3ee9386eb9390758cca1e9' : '02b108ea32f575a51478a3e13b8d31ce7df0233a'
 const version = delivery ? '0.2.0-alpha.7' : '0.2.0-alpha.6'
 const output = join(root,'.work/npm-benchmarks')
 const dest = join(output,'main-'+revision.slice(0,7))
