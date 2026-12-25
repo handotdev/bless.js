@@ -58,6 +58,7 @@ test('loader JSON, validation and standard forms are safe only with a closed vie
   }
   for (const jsx of [
     '<main>{data.user.name} {actionData?.error}</main>',
+    '<main><a aria-current={data.active ? "page" : undefined}>Docs</a></main>',
     '<main>{data.tracks.map(({name}, i) => <p key={i}>{name}</p>)}</main>',
     '<form method="post"><input name="title"/><button>{data.saved ? "Remove" : "Save"}</button></form>',
     '<form method="post">{actionData && <p role="alert">{actionData.error}</p>}</form>',
@@ -75,6 +76,9 @@ test('loader JSON, validation and standard forms are safe only with a closed vie
   assert(!proof('<p>{data}</p>','data = useLoader()'))
   assert(!proof('<p>{data}</p>','data','const x = read()'))
   assert(!proof('<button>{pending}</button>','pending'))
+  assert(!proof('<main aria-label={unknown}/>'))
+  assert(!view('export default function undefined(){ return <main>{undefined}</main> }'))
+  assert(!view('import { x as undefined } from "./x"; export default () => <p>{undefined}</p>'))
 })
 
 test('a fully hydrated standalone app keeps the original document renderer', () => {

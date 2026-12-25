@@ -107,6 +107,7 @@ export function widgetPlan(ast, code, flags) {
   for (const item of ast.program.body) {
     if (item === page || erased(item) || styles(item)) continue
     if (item.type === 'ImportDeclaration') {
+      if (item.specifiers.some(spec => spec.local.name === 'undefined')) return
       if (!react(item)) {
         if (!importComponents(item,imports,names)) return
       }

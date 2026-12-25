@@ -135,6 +135,10 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     if (!props.size || !bind(fn.params[0],names,props,!!widgets)) return false
   }
   const inputs = widgets && new Set(names)
+  // An omitted attribute (e.g. aria-current={active ? 'page' : undefined})
+  // needs no browser code. Keep the global out of serialized widget inputs.
+  // The only other value bindings here are proven data and the view itself.
+  if (fn.id?.name !== 'undefined') names.add('undefined')
   const root = returnValue(fn, names)
   if (!root || !['JSXElement', 'JSXFragment'].includes(root.type)) return false
   let slots = 0
