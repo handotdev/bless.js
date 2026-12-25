@@ -1,7 +1,7 @@
 // Exercise both private pre-publication installers with a disconnected npm.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { digest, execute, json, root } from './support.mjs'
@@ -24,9 +24,14 @@ for (const kind of ['compact','bundled']) {
     const item = previews[kind]
     const tgz = join(preview,kind==='compact'?'compact':'.',item.filename)
     assert.equal('sha512-'+createHash('sha512').update(readFileSync(tgz)).digest('base64'),item.integrity)
+    // Reuse only dependency blobs. A stale extracted installer for the same
+    // preview version must never satisfy this test or accumulate in the repo.
+    const cache = join(home,'cache')
+    mkdirSync(cache)
+    symlinkSync(join(process.env.npm_config_cache || join(root,'.work/npm'),'_cacache'),join(cache,'_cacache'),'dir')
     const env = {
       PATH:process.env.PATH.split(':').filter(p=>!p.includes('node_modules')).join(':'),
-      HOME:home,CI:'1',npm_config_cache:process.env.npm_config_cache || join(root,'.work/npm'),
+      HOME:home,CI:'1',npm_config_cache:cache,
       npm_config_userconfig:'/dev/null',npm_config_globalconfig:join(home,'global.npmrc'),
       npm_config_offline:'true',npm_config_audit:'false',npm_config_fund:'false',npm_config_update_notifier:'false',
       VESSEL_RUNTIME_CACHE:join(home,'runtime cache')

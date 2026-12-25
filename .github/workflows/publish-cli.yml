@@ -43,7 +43,7 @@ jobs:
           node-version: 22.18.0
           package-manager-cache: false
       - run: npm ci --ignore-scripts --include=dev --include=optional
-      - run: npm ci --prefix tools/npm/typescript --cache "$PWD/.work/npm" --ignore-scripts --include=dev --include=optional
+      - run: npm run prime:npm
       - run: npm test
       - id: pack
         run: node tools/npm/release.mjs prepare

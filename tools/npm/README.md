@@ -8,12 +8,11 @@ Use Node.js 22.18.0, npm 10.9.3 and Chrome. From the repository root, populate t
 
 ```sh
 npm ci --ignore-scripts --include=dev --include=optional
-npm ci --prefix tools/npm/typescript --cache "$PWD/.work/npm" --ignore-scripts --include=dev --include=optional
 npm test
-npm run pack:npm -- --preview
-node tests/npm-preview.mjs
-node tests/npm-install.mjs --browser
+npm run test:npm -- --browser
 ```
+
+`npm run test:npm` runs `npm run prime:npm` to fetch the starter's locked compiler into the same npm cache, packs both previews and tests the private and public install paths. With a primed cache, set `npm_config_offline=true` for the top-level command. The public install test uses only its own loopback registry.
 
 The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. It builds the npm tarballs offline. Keep the historical archives and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
 

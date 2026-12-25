@@ -6,7 +6,7 @@ The experiment compares the published `0.2.0-alpha.2` packages with a **local bu
 
 ## Reproduce
 
-Use the Node.js, npm and Chrome prerequisites in [Packaging Vessel](../README.md). Run both `npm ci` commands there first. The comparison runs locally with outbound npm access disabled. For the original packages use the archived release files if available, or obtain them once before going offline.
+Use the Node.js, npm and Chrome prerequisites in [Packaging Vessel](../README.md). Run `npm ci --ignore-scripts --include=dev --include=optional` and `npm run prime:npm` first. The comparison runs locally with outbound npm access disabled. For the original packages use the archived release files if available, or obtain them once before going offline.
 
 ```sh
 mkdir -p .work/alpha2
