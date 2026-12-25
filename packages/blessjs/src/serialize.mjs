@@ -1,44 +1,73 @@
-// Validate before JSON.stringify so unsupported values cannot silently disappear,
-// turn into null, call toJSON, or change type between server and browser.
-export function serialize(value) {
-  // Serialize the validated data descriptors. A second read of the original
-  // object could invoke application hooks or produce a different value.
-  const copies = new Map()
-  const stack = new Set()
-  function visit(current, at, depth) {
-    const invalid = reason => {
-      throw new TypeError(`load() returned ${reason} at ${at}. Return JSON data only.`)
-    }
-    if (depth > 96) invalid('deeply nested data')
-    if (current === null || typeof current === 'string' || typeof current === 'boolean') return
-    if (typeof current === 'number') {
-      if (!Number.isFinite(current) || Object.is(current, -0)) invalid('a non-JSON number')
-      return
-    }
-    if (typeof current !== 'object') invalid(typeof current)
-    if (stack.has(current)) invalid('a cycle')
-    stack.add(current)
+// A shared, empty prototype lets records with the same keys reuse their shape.
+// No Object.prototype setters (including __proto__) or inherited JSON hooks
+// are reachable while constructing and encoding the private snapshot.
+function Snapshot() {}
+Snapshot.prototype = Object.freeze(Object.create(null))
+
+const scalar = value => value === null || typeof value === 'string' || typeof value === 'boolean' ||
+  (typeof value === 'number' && Number.isFinite(value) && !Object.is(value, -0))
+
+// Copy only validated descriptors. Never read a value a second time from the
+// application object. Track the active path only, and format it on failure.
+function validatedCopy(value, records) {
+  if (scalar(value)) return value
+  const parents = [], path = []
+  function invalid(reason, depth) {
+    let at = 'data'
+    for (let i = 0; i < depth; i++) at += Array.isArray(parents[i]) ? '[' + path[i] + ']' : '.' + path[i]
+    throw new TypeError(`load() returned ${reason} at ${at}. Return JSON data only.`)
+  }
+  function copy(current, depth) {
+    if (typeof current !== 'object') invalid(typeof current === 'number' ? 'a non-JSON number' : typeof current, depth)
+    if (parents.includes(current)) invalid('a cycle', depth)
+    parents.push(current)
     const proto = Object.getPrototypeOf(current)
     const array = Array.isArray(current)
-    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid('a class instance')
-    if (Object.getOwnPropertySymbols(current).length) invalid('a symbol key')
-    const keys = Object.getOwnPropertyNames(current)
-    if (array && keys.length !== current.length + 1) invalid('a sparse or extended array')
-    // Keep inherited properties and JSON hooks off the hydration snapshot.
-    const copy = array ? Object.setPrototypeOf([], null) : Object.create(null)
-    for (const key of keys) {
-      if (array && key === 'length') continue
-      if (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= current.length)) invalid('an extended array')
-      const descriptor = Object.getOwnPropertyDescriptor(current, key)
-      if (!descriptor.enumerable || !('value' in descriptor)) invalid('a non-enumerable or computed property')
-      visit(descriptor.value, array ? `${at}[${key}]` : `${at}.${key}`, depth + 1)
-      copy[key] = copies.get(descriptor.value) ?? descriptor.value
+    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid('a class instance', depth)
+    if (Object.getOwnPropertySymbols(current).length) invalid('a symbol key', depth)
+    const names = Object.getOwnPropertyNames(current)
+    // A dense array has exactly one extra own name (length). Read every
+    // required index by descriptor, so extra keys cannot fill in holes.
+    const count = array ? names.length - 1 : names.length
+    if (array && Object.getOwnPropertyDescriptor(current, 'length').value !== count)
+      invalid('a sparse or extended array', depth)
+    const result = array ? Object.setPrototypeOf(new Array(count), null) : new Snapshot()
+    for (let i = 0; i < count; i++) {
+      const key = array ? i : names[i]
+      const field = Object.getOwnPropertyDescriptor(current, key)
+      if (!field?.enumerable || !Object.hasOwn(field, 'value')) invalid('a non-enumerable or computed property', depth)
+      const item = field.value
+      if (depth < 96 && scalar(item)) result[key] = item
+      else {
+        path[depth] = key
+        if (depth === 96) invalid('deeply nested data', depth + 1)
+        result[key] = copy(item, depth + 1)
+      }
     }
-    copies.set(current, copy)
-    stack.delete(current)
+    parents.pop()
+    records?.push(result)
+    return result
   }
-  visit(value, 'data', 0)
-  return JSON.stringify(copies.get(value) ?? value)
+  return copy(value, 0)
+}
+
+export function serialize(value) {
+  return JSON.stringify(validatedCopy(value))
+}
+
+// For request-local HTML only, hand React the same validated values without
+// parsing the JSON again. Restore ordinary JSON.parse prototypes only AFTER
+// encoding. Shared loads and navigations retain just the immutable bytes.
+export function encodeLoader(value, renderHere) {
+  if (!renderHere) return { json: serialize(value), data: undefined }
+  const records = []
+  const data = validatedCopy(value, records)
+  const json = JSON.stringify(data)
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i]
+    Object.setPrototypeOf(record, Array.isArray(record) ? Array.prototype : Object.prototype)
+  }
+  return { json, data }
 }
 
 const escapes = { '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '\u2028': '\\u2028', '\u2029': '\\u2029' }

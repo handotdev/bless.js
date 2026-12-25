@@ -54,11 +54,14 @@ This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 a
 
 - Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
 - Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
-- For a server build, set `VESSEL_ORIGIN` to the exact public HTTPS origin. Terminate TLS at a trusted proxy, validate the hostname and replace incoming forwarding headers. Keep Blood and standalone listeners on a trusted network.
+- Behind a proxy, set `VESSEL_ORIGIN=https://shop.example` in the server environment and restart. Use your public hostname and include the port if it is nonstandard. Leave out paths. Build absolute links with `new URL("/orders", request.url)` in loaders and route handlers. Vessel strips incoming forwarding headers.
+- Terminate TLS at the proxy and validate the hostname there. Keep Blood and standalone listeners on a trusted network.
 - Set a referrer policy and test a content security policy for your app at the proxy. Check the [deployment guide](https://vesseljs.com/deployment) before exposing a service.
 
 ## Server and browser code
 
-Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader or route handler. Read private environment variables there. The browser compiler allows the build mode in `process.env.NODE_ENV` and rejects direct access to private environment values in application modules. The compiler cannot identify arbitrary secrets written as plain text.
+Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader or route handler. Read private environment variables there. A public icon named `server.svg` is fine. A file named `keys.server.svg` uses the private marker and stays out of `public/`.
+
+Read `import.meta.env.DEV` or `import.meta.env.PROD` for a boolean. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `"development"` during dev and `"production"` in a build. Use the fields directly. Vessel replaces these expressions at compile time and never creates a browser environment object. The compiler cannot identify arbitrary secrets written as plain text.
 
 Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. A loader's full return value is visible to its browser.

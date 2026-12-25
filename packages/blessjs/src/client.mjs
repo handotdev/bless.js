@@ -179,7 +179,7 @@ async function navigate(url, mode = 'push') {
       return
     }
     const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
-    const prediction = route ? loadModules(route).then(parts => ({ route, parts })).catch(() => null) : null
+    const prediction = route && loadModules(route).catch(() => null)
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)
@@ -204,10 +204,11 @@ async function navigate(url, mode = 'push') {
     }
     if (signal.aborted) return
     if (!error) {
-      const css = styles(snapshot.route.css)
-      const predicted = await prediction
-      const same = predicted && predicted.route.modules.join(' ') === snapshot.route.modules.join(' ')
-      ;[nextParts] = await Promise.all([same ? predicted.parts : loadModules(snapshot.route), css])
+      // A custom error page or a newer build can supersede a pending import.
+      const page = snapshot.route
+      const same = route && route.modules.join(' ') === page.modules.join(' ')
+      const modules = same ? prediction.then(parts => parts ?? loadModules(page)) : loadModules(page)
+      ;[nextParts] = await Promise.all([modules, styles(page.css)])
     }
   } catch {
     error = { status: 'Offline', title: 'Could not open this page', detail: 'Check your connection and try again.' }

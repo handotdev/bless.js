@@ -8,7 +8,7 @@ import { sourceFile } from '../../standalone/vessel/product.mjs'
 export const frameworkFiles = [
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
-  'serialize.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
+  'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
 ]
 
@@ -30,7 +30,7 @@ export function stageFramework(sdk) {
       .replaceAll("'blessjs'", "'" + name + "'")
     // Keep the same public names, navigation types and embedded renderer
     // optimizations as the archived SDK when replacing its source modules.
-    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'standalone/renderer.mjs'].includes(file))
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs'].includes(file))
       code = sourceFile('src/' + file, code)
     if (file === 'runtime.mjs') code = code.replace('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'").replace('✦ Bless', '✦ Vessel')

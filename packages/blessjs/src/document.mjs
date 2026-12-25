@@ -10,9 +10,10 @@ function assetURL(path) {
   return escapeHTML(path)
 }
 
-// The embedded runtime can reuse the static asset tags for a warm route.
+// All renderers can reuse the static asset tags for a warm route.
 // React metadata, body markup and the hydration snapshot remain per request.
 export function prepareDocument(manifest, route) {
+  const boot = assetURL(manifest.boot)
   const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${assetURL(path)}">`).join('')
   const preload = route.js.filter(path => path !== manifest.boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
   return (markup, state) => {
@@ -22,7 +23,7 @@ export function prepareDocument(manifest, route) {
       head = tags
       return ''
     })
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${assetURL(manifest.boot)}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${boot}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
   }
 }
 

@@ -5,8 +5,23 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { requestBudget } from '../packages/blessjs/src/runtime.mjs'
-import { transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
+import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
+
+test('trusted deployments canonicalize the public origin and host together', () => {
+  assert.equal(requestOrigin(undefined), undefined)
+  assert.deepEqual(requestOrigin('https://Records.example:443/'), {
+    origin:'https://records.example', host:'records.example'
+  })
+  assert.deepEqual(requestOrigin('https://[::1]:8443/'), {origin:'https://[::1]:8443', host:'[::1]:8443'})
+  assert.throws(() => requestOrigin('records.example'), /public protocol and host/)
+  assert.throws(() => requestOrigin('https://records.example:65536'), /hostname and port/)
+  assert.throws(() => requestOrigin('https://user:private@records.example/path'), error => {
+    assert.match(error.message, /Omit credentials, paths/)
+    assert.doesNotMatch(error.message, /user:private/)
+    return true
+  })
+})
 
 test('the direct and embedded renderers agree on hostnames and proxy metadata', () => {
   for (const name of ['localhost:3000', 'shop.example', 'shop.example.', '[::1]:443', '127.0.0.1'])

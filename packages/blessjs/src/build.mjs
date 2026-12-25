@@ -12,6 +12,7 @@ import { compareBuilds, contributors } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, serverOnly, styles } from './compile-plugins.mjs'
+import { buildModeDefines } from './split.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
 const clientPrefix = '/_bless/'
@@ -66,7 +67,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history) {
     absWorkingDir: root, write: !dev, bundle: true, metafile: true, splitting: true, format: 'esm',
     jsx: 'automatic', jsxDev: dev, logLevel: 'silent', legalComments: 'none',
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', assetNames: 'a-[hash]',
-    define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
+    define: buildModeDefines(dev),
     ...(existsSync(join(root, 'tsconfig.json')) ? { tsconfig: join(root, 'tsconfig.json') } : {})
   }
   return [
@@ -217,7 +218,7 @@ function shareRuntime() {
 }
 
 export function compiler(root, dir, dev = false, prior) {
-  let key, contexts, sizes, discovered, runtime
+  let key, contexts, sizes, discovered, runtime, bootstrap
   const materialized = new Map()
   const policies = new Map()
   const history = dev && refreshHistory()
@@ -248,18 +249,27 @@ export function compiler(root, dir, dev = false, prior) {
         await dispose()
         const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
         if (dev) {
-          runtime ??= await esbuild.build({
+          if (!runtime) bootstrap = {
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
             tsconfig: undefined, tsconfigRaw: {}, plugins: []
-          })
+          }
           settings[0].plugins.push(shareRuntime())
         }
         contexts = await Promise.all(settings.map(option => esbuild.context(option)))
         key = next
       }
-      const results = await Promise.allSettled(contexts.map(context => context.rebuild()))
+      // The app only needs the shared React entry paths during compilation.
+      // Build the independent dev bootstrap alongside it, and drain all work
+      // before publishing a graph or reporting an error.
+      const work = contexts.map(context => context.rebuild())
+      if (bootstrap) work.push(esbuild.build(bootstrap))
+      const results = await Promise.allSettled(work)
       const failure = results.find(result => result.status === 'rejected')
       if (failure) throw new Error(diagnostic(failure.reason))
+      if (bootstrap) {
+        runtime = results.pop().value
+        bootstrap = undefined
+      }
       if (dev && history.reuses(results[0].value.metafile)) {
         results[0].value = await contexts[0].rebuild()
         history.reset(results[0].value.metafile)

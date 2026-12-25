@@ -6,8 +6,8 @@ import { SharedDataCache } from './shared-cache.mjs'
 import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
 import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
-import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
-import { serialize } from '../serialize.mjs'
+import { requestOrigin, transportOnly, validAuthority } from '../origin.mjs'
+import { encodeLoader } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
 import { native } from './web-base.mjs'
 import { databaseFailure } from './db-errors.mjs'
@@ -44,11 +44,12 @@ function filter(headers, incoming = false) {
   return pairs
 }
 
-function incoming(call, target, pairs, body, origin) {
+function incoming(call, target, pairs, body, configured) {
   const headers = new Headers(filter(pairs, true))
   const host = headers.get('host') ?? 'localhost'
   if (!validAuthority(host)) throw new TypeError('Invalid host.')
-  if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
+  const origin = configured?.origin
+  if (configured) headers.set('host', configured.host)
   call.private = hasCredentials(headers)
   call.navigation = headers.get('accept') === 'application/vnd.bless+json'
   return new Request((origin ?? 'http://' + host) + target, {
@@ -196,7 +197,7 @@ class Call {
 
 export function install(manifest, modules) {
   let origin
-  try { origin = publicOrigin(native.env('BLESS_ORIGIN')) }
+  try { origin = requestOrigin(native.env('BLESS_ORIGIN')) }
   catch (error) { native.log(error.message); throw error }
   const routes = new Map(manifest.routes.map(route => [route.id, route]))
   const imported = new Map()
@@ -249,7 +250,7 @@ export function install(manifest, modules) {
       call.time('load', before)
       return call.respond(result)
     }
-    let dataJSON = 'null', headers
+    let dataJSON = 'null', headers, renderData
     if (route.loader) {
       const before = native.now()
       call.phase = 'load'
@@ -260,7 +261,9 @@ export function install(manifest, modules) {
         const data = await page.load({params, request:loaderRequest, headers})
         native.executing?.(call.id)
         call.phase = 'serialization'
-        return {json:serialize(data), headers}
+        const encoded = encodeLoader(data, !shared && !call.navigation)
+        renderData = encoded.data
+        return {json:encoded.json, headers}
       })
       signal.throwIfAborted()
       call.time('load', before)
@@ -282,7 +285,7 @@ export function install(manifest, modules) {
     const before = native.now()
     call.phase = 'render'
     native.executing?.(call.id)
-    const markup = renderToString(pageTree(components, JSON.parse(dataJSON)))
+    const markup = renderToString(pageTree(components, renderData === undefined ? JSON.parse(dataJSON) : renderData))
     const output = template.document(markup, snapshot)
     call.time('render', before)
     call.send(200, output, headers, html)
