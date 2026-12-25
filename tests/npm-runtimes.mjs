@@ -90,6 +90,15 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
     unlinkSync(ts)
     renameSync(saved, ts)
   }
+  // A dependency replacement, even under the exact same name and version,
+  // must undergo the full standalone source inspection.
+  const renderer = join(app, 'node_modules/react-dom/cjs/react-dom-server.edge.production.js')
+  const pristine = readFileSync(renderer)
+  try {
+    writeFileSync(renderer, pristine.toString() + '\nvoid __dirname;\n')
+    await assert.rejects(run([...build, '--offline'], offline), /Unsupported __dirname/)
+    assert.equal(digest(dest), good)
+  } finally { writeFileSync(renderer, pristine) }
   const descriptor = join(cache, local + '-' + runtimes[local].descriptor, 'host.json')
   const original = readFileSync(descriptor)
   writeFileSync(descriptor, '{}')

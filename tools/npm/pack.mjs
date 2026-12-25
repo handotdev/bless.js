@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { precheck } from './precheck.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
 import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
@@ -69,6 +70,7 @@ try {
   // Unchanged modules and native inputs are inherited from the verified
   // distribution. Authored SDK changes live in sdk/ and take precedence.
   cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
+  await precheck(sdk)
   const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
   const framework = pack(sdk)
   assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
