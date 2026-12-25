@@ -12,7 +12,7 @@ const assets = Object.fromEntries(
 )
 const css =
   readFileSync(docs + "app/turntable.css", "utf8") + readFileSync("tools/river-reel/reel.css", "utf8")
-const fonts = Object.entries({ Inter: "inter", Sora: "sora", "PlexMono": "ibm-plex-mono" })
+const fonts = Object.entries({ Inter: "inter", Sora: "sora", "Paper Mono": "paper-mono" })
   .map(
     ([name, file]) =>
       '@font-face{font-family:"' +

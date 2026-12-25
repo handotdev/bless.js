@@ -52,7 +52,7 @@ export default function Changelog({ data }: PageProps<typeof load>) {
                   {note.split("`").map((part, i) => i % 2 ? <code key={i}>{part}</code> : part)}
                 </p>
               ))}
-              {guide && <Link href={guide.href}>{guide.label} <span aria-hidden="true">→</span></Link>}
+              {guide && <Link href={guide.href}>{guide.label}</Link>}
             </div>
           </article>
         ))}

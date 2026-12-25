@@ -2,7 +2,7 @@
   --hair: var(--rule);
   --paper: var(--surface);
   --warm: var(--panel);
-  --mono: ui-monospace, monospace;
+  --mono: "Paper Mono", ui-monospace, monospace;
 }
 .sr,
 .skip:not(:focus) {
@@ -88,7 +88,6 @@
 }
 .manual,
 .changelog {
-  --mono: PlexMono, ui-monospace, monospace;
   --doc-code: 500 0.8125rem/1.25rem var(--mono);
   --doc-label: 500 0.8125rem/1.25rem Inter, sans-serif;
   --doc-action: 500 0.875rem/1.25rem Inter, sans-serif;
@@ -485,13 +484,6 @@
   background: var(--code);
   padding: 0.1em 0.2em;
   overflow-wrap: anywhere;
-}
-.manual section a {
-  text-decoration: underline 1px var(--underline);
-  text-underline-offset: 0.28em;
-}
-.manual section a:hover {
-  text-decoration-color: currentColor;
 }
 .manual dl {
   margin: 26px 0;

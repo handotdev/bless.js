@@ -8,7 +8,7 @@ import "./turntable.css"
 
 // Start decoding the embedded faces before the browser lays out the first line.
 const beforePaint = `if (document.fonts) {
-  Promise.allSettled([document.fonts.load("515 1em Sora"), document.fonts.load("435 1em Inter"), document.fonts.load("500 1em PlexMono")])
+  Promise.allSettled([document.fonts.load("515 1em Sora"), document.fonts.load("435 1em Inter"), document.fonts.load("500 1em Paper Mono")])
 }
 try {
   const theme = localStorage.getItem("bless-theme")

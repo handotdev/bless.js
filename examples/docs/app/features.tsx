@@ -6,18 +6,6 @@ const features = [
   ["ship", "Ship one executable", "Bundle your app with Blood and V8. Run it without installing Node.js."],
   ["route", "File-based routing", "Your folder structure defines the URLs in your app."],
 ] as const
-const faces = [
-  "M14 6H49L55 12V75L49 81H14L8 75V12Z",
-  "M10 19L25 6H33V81M10 81H55",
-  "M8 20V12L14 6H49L55 12V37L49 43H14L8 49V81H55",
-  "M8 21V12L14 6H49L55 12V37L49 43H20M49 43L55 49V75L49 81H14L8 75V66",
-  "M8 6V43L14 49H60M48 6V86",
-  "M56 6H8V42H49L55 48V75L49 81H14L8 75V66",
-  "M55 19V12L49 6H14L8 12V75L14 81H49L55 75V49L49 43H8",
-  "M8 17V6H55V20L24 69V86",
-  "M14 6H49L55 12V37L49 43H14L8 37V12ZM14 43L8 49V75L14 81H49L55 75V49L49 43",
-  "M8 68V75L14 81H49L55 75V12L49 6H14L8 12V37L14 43H55",
-]
 
 export function Timer({ ms, paused }: { ms: number; paused: boolean }) {
   const { ref, entered } = useInView<HTMLDivElement>()
@@ -37,24 +25,9 @@ export function Timer({ ms, paused }: { ms: number; paused: boolean }) {
       set(ms)
     }
   }, [entered, paused, ms])
-  const digits = value.toFixed(3).replace(".", "")
   return (
     <div ref={ref} className="clock" role="img" aria-label={ms + " milliseconds"}>
-      <svg viewBox="0 0 305 89" aria-hidden="true">
-        {[0, 94, 168, 242].map((x, i) => (
-          <path
-            key={x}
-            transform={"translate(" + x + ")"}
-            d={faces[Number(digits[i])]}
-            stroke="#ff96a2"
-            strokeWidth="10"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        ))}
-        <rect x="74" y="75" width="12" height="12" fill="#ff96a2" />
-      </svg>
-      <img width="154" height="89" alt="" src="/river/unit.svg" />
+      {value.toFixed(3)}<span>ms</span>
     </div>
   )
 }
