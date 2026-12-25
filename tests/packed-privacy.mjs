@@ -23,6 +23,7 @@ export function addProfile(app, sdk) {
       if (visitor !== 'guest') headers.set('CDN-Cache-Control', 'public')
       return {
         visitor, title: '<Field & Stone>', url: request.url, host: request.headers.get('host'),
+        details: request.url.includes('view=full') ? 'Café '.repeat(500) : '',
         mode: import.meta.env.MODE, dev: import.meta.env.DEV, prod: import.meta.env.PROD,
         proxy: ['x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'x-real-ip'].some(k => request.headers.has(k))
       }
@@ -49,7 +50,7 @@ export async function checkProfile(url) {
     // Public cached loaders deliberately receive a headerless request. The URL
     // is canonical for both public and private requests.
     assert.deepEqual(JSON.parse(state).data, {
-      visitor, title: '<Field & Stone>', url: 'https://records.example:8443/profile?view=sample',
+      visitor, title: '<Field & Stone>', url: 'https://records.example:8443/profile?view=sample', details: '',
       mode: 'production', dev: false, prod: true,
       host: credentials ? 'records.example:8443' : null, proxy: false
     })
@@ -57,6 +58,38 @@ export async function checkProfile(url) {
   await read('guest')
   await Promise.all([read('visitor=Ada', { cookie: 'visitor=Ada' }), read('Lin', { authorization: 'Lin' })])
   await read('guest')
+}
+
+export async function checkNavigations(url) {
+  const path = '/profile?view=full'
+  async function navigate(encoding, decision, credentials = {}) {
+    const response = await fetch(url + path, {
+      headers: { accept: 'application/vnd.vessel+json', 'accept-encoding': encoding, ...credentials },
+      signal: AbortSignal.timeout(8000)
+    })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('x-bless-cache'), decision)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store')
+    assert.equal(response.headers.has('cdn-cache-control'), false)
+    assert.equal(response.headers.get('content-encoding'), encoding === 'gzip' ? 'gzip' : null)
+    assert.match(response.headers.get('vary'), /Accept-Encoding/i)
+    const { data } = await response.json()
+    assert.equal(data.details, 'Café '.repeat(500))
+    assert.equal(data.url, 'https://records.example:8443' + path)
+    assert.equal(data.visitor, credentials.cookie ?? credentials.authorization ?? 'guest')
+    return data
+  }
+  const first = await navigate('gzip', 'miss')
+  await Promise.all([
+    navigate('gzip', 'bypass', { cookie: 'visitor=Ada' }),
+    navigate('gzip', 'bypass', { authorization: 'Lin' }),
+    navigate('gzip', 'bypass', { 'cache-control': 'no-cache' })
+  ])
+  for (const encoding of ['identity', 'gzip;q=0', 'gzip'])
+    assert.deepEqual(await navigate(encoding, 'hit'), first)
+  const html = await fetch(url + path)
+  assert.equal(html.headers.get('x-bless-cache'), 'hit')
+  assert.match(await html.text(), /<h1>&lt;Field &amp; Stone&gt;<\/h1>/)
 }
 
 // Check capabilities in the shipped executable, never the runner's own SQLite.

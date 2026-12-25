@@ -315,7 +315,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       return await webResponse(req, res, result, record)
     }
     const wantsJSON = navigation(req)
-    let dataJSON = 'null', renderData
+    let dataJSON = 'null', renderData, entry
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
@@ -331,6 +331,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       signal.throwIfAborted()
       loadMs = performance.now() - before
       dataJSON = result.json
+      if (!manifest.dev && !changes) entry = result.entry
       reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
     }
@@ -348,10 +349,10 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       if (!changes) app.templates.set(route.id, template)
     }
     const snapshot = template.prefix + dataJSON + '}'
-    const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
+    const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
     if (wantsJSON) {
       record(200)
-      traced.reply = { ...json(req, res, 200, snapshot), dataBytes }
+      traced.reply = { ...json(req, res, 200, snapshot, app.cache, entry), dataBytes }
       return
     }
     phase = 'render'

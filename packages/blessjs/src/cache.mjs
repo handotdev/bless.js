@@ -53,6 +53,7 @@ export function pendingFor(promise, signal, release) {
 
 export class DataCache {
   entries = new Map()
+  compressed = new Map()
   pending = new Map()
   bytes = 0
   epoch = 0
@@ -66,12 +67,31 @@ export class DataCache {
   clear() {
     this.epoch++
     this.entries.clear()
+    this.compressed.clear()
     this.pending.clear()
     this.bytes = 0
   }
 
+  // A production navigation is just immutable build metadata and public
+  // loader JSON. Keep only the encoded bytes, tied to this exact entry.
+  rememberGzip(entry, body, decodedBytes) {
+    if (this.entries.get(entry.key) !== entry || this.compressed.has(entry) ||
+        body.length >= entry.bytes || this.bytes + body.length > this.maxBytes) return
+    // A small zlib result can otherwise retain its entire output slab.
+    this.compressed.set(entry, { body: Uint8Array.from(body), decodedBytes })
+    this.bytes += body.length
+  }
+
+  dropGzip(entry) {
+    const saved = this.compressed.get(entry)
+    if (!saved) return
+    this.bytes -= saved.body.length
+    this.compressed.delete(entry)
+  }
+
   evict(key) {
     const entry = this.entries.get(key)
+    this.dropGzip(entry)
     if (entry) this.bytes -= entry.bytes
     this.entries.delete(key)
   }
@@ -87,7 +107,7 @@ export class DataCache {
     if (hit && hit.expiry > this.now()) {
       this.entries.delete(key)
       this.entries.set(key, hit)
-      return { json: hit.json, decision: 'hit', reason: 'public data within TTL', expiresIn: Math.ceil((hit.expiry - this.now()) / 1000) }
+      return { json: hit.json, entry: hit, decision: 'hit', reason: 'public data within TTL', expiresIn: Math.ceil((hit.expiry - this.now()) / 1000) }
     }
     if (hit) this.evict(key)
     let entry = this.pending.get(key)
@@ -104,11 +124,15 @@ export class DataCache {
           epoch !== this.epoch ? 'invalidated during load' : entry.controller.signal.aborted ? 'cancelled' :
           bytes > this.maxBytes ? 'data exceeds cache budget' : null
         if (blocked) return { ...result, decision: 'bypass', reason: blocked }
+        // Always sacrifice optional encodings before evicting reusable data.
+        while (this.compressed.size && this.bytes + bytes > this.maxBytes)
+          this.dropGzip(this.compressed.keys().next().value)
         while (this.entries.size >= this.maxEntries || this.bytes + bytes > this.maxBytes)
           this.evict(this.entries.keys().next().value)
-        this.entries.set(key, { json, bytes, expiry: this.now() + seconds * 1000 })
+        const stored = { key, json, bytes, expiry: this.now() + seconds * 1000 }
+        this.entries.set(key, stored)
         this.bytes += bytes
-        return { json, decision: 'miss', reason: hit ? 'expired' : 'empty public key', expiresIn: seconds }
+        return { json, entry: stored, decision: 'miss', reason: hit ? 'expired' : 'empty public key', expiresIn: seconds }
       }).finally(() => {
         entry.done = true
         if (this.pending.get(key) === entry) this.pending.delete(key)

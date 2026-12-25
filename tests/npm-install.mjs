@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { addProfile, addDatabaseCheck, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
+import { addProfile, addDatabaseCheck, checkNavigations, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
@@ -284,7 +284,10 @@ try {
       assert.match(await response.text(), /Add a star/)
       if (checkStarter) await checkStarter(server.url)
       await checkGreeting(server)
-      if (mode === 'start') await checkProfile(server.url)
+      if (mode === 'start') {
+        await checkProfile(server.url)
+        await checkNavigations(server.url)
+      }
       // Traces are flushed asynchronously. Both production engines reuse the
       // same build, so a trace from the previous engine cannot satisfy this check.
       const report = await eventually(async () => {

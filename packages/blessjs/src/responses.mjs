@@ -17,28 +17,31 @@ export function outgoing(res, headers, allowCachePolicy = false) {
   if (cookies.length) res.setHeader('Set-Cookie', cookies)
 }
 
-export function send(req, res, status, text, type = 'text/html; charset=utf-8') {
+export function send(req, res, status, text, type = 'text/html; charset=utf-8', cache, entry) {
   if (res.destroyed || res.writableEnded) return
-  const vary = new Set(['Accept','Accept-Encoding', ...String(res.getHeader('Vary') ?? '').split(/,\s*/).filter(Boolean)])
-  res.setHeader('Vary', [...vary].join(', '))
+  const vary = res.getHeader('Vary')
+  res.setHeader('Vary', vary ? [...new Set(['Accept','Accept-Encoding', ...String(vary).split(/,\s*/).filter(Boolean)])].join(', ') :
+    'Accept, Accept-Encoding')
   res.setHeader('Content-Type', type)
   if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
-  let body = Buffer.from(text)
-  const decodedBytes = body.length
-  let encoding = 'identity'
-  if (body.length >= 1024 && acceptsGzip(req.headers['accept-encoding'])) {
-    body = gzipSync(body, { level: 4 })
-    encoding = 'gzip'
+  const saved = entry && cache.compressed.get(entry)
+  const raw = saved ? undefined : Buffer.from(text)
+  const decodedBytes = saved ? saved.decodedBytes : raw.length
+  const gzip = decodedBytes >= 1024 && acceptsGzip(req.headers['accept-encoding'])
+  let body
+  if (gzip) {
+    body = saved ? saved.body : gzipSync(raw, { level: 4 })
+    if (entry && !saved) cache.rememberGzip(entry, body, decodedBytes)
     res.setHeader('Content-Encoding', 'gzip')
-  }
+  } else body = raw ?? Buffer.from(text)
   res.statusCode = status
   res.setHeader('Content-Length', body.length)
   res.end(req.method === 'HEAD' ? undefined : body)
-  return { decodedBytes, encoding, bodyBytes:req.method==='HEAD' ? 0 : body.length }
+  return { decodedBytes, encoding: gzip ? 'gzip' : 'identity', bodyBytes:req.method==='HEAD' ? 0 : body.length }
 }
 
-export function json(req, res, status, value) {
-  return send(req, res, status, typeof value === 'string' ? value : JSON.stringify(value), 'application/json; charset=utf-8')
+export function json(req, res, status, value, cache, entry) {
+  return send(req, res, status, typeof value === 'string' ? value : JSON.stringify(value), 'application/json; charset=utf-8', cache, entry)
 }
 
 export async function webResponse(req, res, response, record) {
