@@ -9,7 +9,7 @@ export const frameworkFiles = [
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
-  'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
+  'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs', 'trace.mjs'
 ]
 
 export function stageFramework(sdk) {

@@ -19,6 +19,7 @@ export function addProfile(app, sdk) {
     import type { LoadContext, PageProps } from "${sdk}"
     export const cache = { seconds: 60 } as const
     export function load({ request, headers }: LoadContext) {
+      if (!(request instanceof Request) || request.method !== 'GET') throw Error('Expected a Web Request')
       const visitor = request.headers.get('cookie') ?? request.headers.get('authorization') ?? 'guest'
       if (visitor !== 'guest') headers.set('CDN-Cache-Control', 'public')
       return {

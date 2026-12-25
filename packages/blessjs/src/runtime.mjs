@@ -20,8 +20,15 @@ const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
 
-async function toRequest(req, signal, configured) {
+async function toRequest(req, signal, configured, route) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
+  const url = origin + req.url
+  if (route.kind === 'page' && !route.loader) {
+    // A component cannot observe a Request. Still reject authorities that
+    // pass the HTTP grammar but fail URL parsing, just as Request would.
+    if (!URL.canParse(url)) throw new Response(null, { status: 400 })
+    return
+  }
   const headers = new Headers()
   for (const key of Object.keys(req.headers)) {
     if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
@@ -40,8 +47,13 @@ async function toRequest(req, signal, configured) {
     }
     body = bytes.subarray(0, size)
   }
-  try { return new Request(origin + req.url, { method: req.method, headers, body, signal }) }
-  catch { throw new Response(null, { status: 400 }) }
+  try {
+    // The cache needs a canonical URL, normalized headers and cancellation.
+    // Construct the Web Request only if this read actually runs a loader.
+    if (route.kind === 'page' && route.seconds)
+      return { url: new URL(url).href, method: req.method, headers, signal }
+    return new Request(url, { method: req.method, headers, body, signal })
+  } catch { throw new Response(null, { status: 400 }) }
 }
 
 function apiMethods(module) {
@@ -201,7 +213,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
 
 async function handle(req, res, current, engine, signal, changes, observation) {
   const start = performance.now()
-  const receivedUs = Number(process.hrtime.bigint() / 1000n)
+  const receivedUs = engine === 'blood' ? Number(process.hrtime.bigint() / 1000n) : null
   let app = current()
   const path = pathname(req.url)
   if (!path) return problem(req, res, 400)
@@ -244,8 +256,8 @@ async function handle(req, res, current, engine, signal, changes, observation) {
   }
   const { route, params } = match
   const { manifest } = app
-  const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
-  const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
+  const elapsedUs = receivedUs == null ? NaN : receivedUs - Number(req.headers['x-bless-sent-us'])
+  const ingress = elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
   let phase = 'import', loadMs = null, renderMs = null, moduleMs = null, phaseStart = start
   let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : route.loader ? 'no reusable result' : 'no loader' }
   let traced
@@ -257,7 +269,11 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       handler: roundMs(performance.now() - start), compilation
     }
     if (!res.headersSent) {
-      const header = Object.entries(timings).filter(([,value]) => value != null).map(([key,value]) => `${key};dur=${value}`).join(', ')
+      let header = ''
+      for (const key of Object.keys(timings)) {
+        const value = timings[key]
+        if (value != null) header += (header ? ', ' : '') + key + ';dur=' + value
+      }
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
@@ -282,7 +298,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
+    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route)])
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
     const page = components.at(-1)
@@ -321,7 +337,8 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       const before = phaseStart = performance.now()
       const result = await app.cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
         const headers = new Headers()
-        const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
+        const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
+          route.seconds ? new Request(request.url, request) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
         const encoded = encodeLoader(data, !shared && !wantsJSON)
