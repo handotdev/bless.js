@@ -112,7 +112,7 @@ async function styles(css) {
     if (!link) {
       link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.media = 'print'
+      link.media = 'not all'
       link.dataset.blessCss = ''
       link.href = href
     }
@@ -180,6 +180,9 @@ async function navigate(url, mode = 'push') {
     }
     const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
     const prediction = route && loadModules(route).catch(() => null)
+    // Start downloads on a real visit. Only the authoritative snapshot below
+    // can activate these links. A failed prediction can be retried there.
+    if (route?.css) void styles(route.css).catch(() => {})
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)

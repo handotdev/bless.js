@@ -155,8 +155,10 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
 
-  // Prediction only needs precedence and module URLs. The authoritative
-  // navigation response carries the CSS and versioned page snapshot.
+  // Pages share the initial layout's styles. Hint only styles that vary by
+  // route so a click can download them while the loader is still running.
+  const pages = routes.filter(route => route.browser)
+  const commonCSS = pages[0]?.browser.css.filter(href => pages.every(route => route.browser.css.includes(href))) ?? []
   const emitIndex = text => {
     const indexName = `routes-${hash(text)}.json`
     const file = 'client/' + indexName
@@ -170,7 +172,11 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     return url(indexName)
   }
   const primary = partition([
-    ...routes.filter(r=>!r.special).map(r => ({ pattern:r.pattern, modules:r.browser?.modules ?? (r.kind==='page' ? [] : undefined) })),
+    ...routes.filter(r => !r.special).map(route => {
+      const modules = route.browser?.modules ?? (route.kind === 'page' ? [] : undefined)
+      const css = route.browser?.css.filter(href => !commonCSS.includes(href))
+      return { pattern: route.pattern, modules, css: css?.length ? css : undefined }
+    }),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
   ],emitIndex)
   const sections = primary.filter(entry=>entry.prefix)
