@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { json, root, serve, text } from './support.mjs'
+import { checkRuntimes, registerRuntimes } from './npm-runtimes.mjs'
 
 const release = join(root, '.work/npm-release')
 const { version, generator, framework } = json(join(release, 'manifest.json'))
@@ -58,6 +59,7 @@ try {
     pkg.dist = { integrity, tarball: origin + path }
     metadata.set('/' + name, JSON.stringify({ name, 'dist-tags': { latest: version }, versions: { [version]: pkg } }))
   }
+  registerRuntimes(release, archives)
   const env = {
     PATH: process.env.PATH.split(':').filter(p => !p.includes('node_modules')).join(':'), HOME: home,
     // A regression that ignores the configured registry must not contact npm.
@@ -99,6 +101,7 @@ try {
       assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
     } finally { await server.stop() }
   }
+  await checkRuntimes({ app, bin, env, fetched, release })
   console.log('Verified npx, locked install, type check, development and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()

@@ -2,8 +2,9 @@
 // Both registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { packRuntimes } from './runtime-pack.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
 import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
 
@@ -13,7 +14,7 @@ const output = join(root, '.work/npm-release')
 const current = join(root, 'standalone/production/packages')
 const source = existsSync(current) ? current : join(artifacts, 'packages')
 const release = json(join(source, 'manifest.json'))
-const { version } = release
+const version = '0.2.0-alpha.4'
 const save = (file, value) => writeFileSync(file, print(value))
 mkdirSync(output, { recursive: true })
 const stage = mkdtempSync(join(output, 'stage-'))
@@ -30,18 +31,18 @@ function unpack(file, item, folder) {
   return dir
 }
 
-function pack(dir, dest = output) {
+function pack(dir, expected = version, dest = output) {
   const [info] = JSON.parse(execFileSync('npm', [
     'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', stage
   ], { cwd: dir, encoding: 'utf8' }))
   const { name, filename, integrity, size } = info
-  assert.equal(info.version, version)
+  assert.equal(info.version, expected)
   assert.deepEqual(info.files.map(entry => entry.path).sort(), files(dir))
   assert(!info.files.some(({ path }) => /(^|\/)(\.env|\.npmrc|node_modules|\.git|\.work)(\/|$)/.test(path)))
   mkdirSync(dest, { recursive: true })
   renameSync(join(stage, filename), join(dest, filename))
-  console.log(name + '@' + version + ' · ' + size.toLocaleString('en-US') + ' bytes')
-  return { name, filename, integrity, size }
+  console.log(name + '@' + expected + ' · ' + size.toLocaleString('en-US') + ' bytes')
+  return { name, version: expected, filename, integrity, size }
 }
 
 // Change module specifiers and framework labels only in the distribution.
@@ -58,13 +59,19 @@ try {
   const sdk = unpack(embedded, release.framework, 'framework')
   const pkg = json(join(sdk, 'package.json'))
   assert.equal(pkg.name, 'vesseljs')
-  assert.equal(pkg.version, version)
+  assert.equal(pkg.version, release.version)
+  pkg.version = version
   delete pkg.private
   pkg.name = sdkName
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
+  // Unchanged modules and native inputs are inherited from the verified
+  // distribution. Authored SDK changes live in sdk/ and take precedence.
+  cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
+  const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
   const framework = pack(sdk)
+  assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
 
   const template = join(cli, 'template')
   afterglow(template)
@@ -76,7 +83,8 @@ try {
   assert.deepEqual(app.dependencies, dependencies)
   const pin = lock.packages['node_modules/vesseljs']
   assert.equal(pin.integrity, release.framework.integrity)
-  assert.equal(pin.version, version)
+  assert.equal(pin.version, release.version)
+  pin.version = version
   assert.deepEqual(pin.dependencies, pkg.dependencies)
   delete dependencies.vesseljs
   delete lock.packages['node_modules/vesseljs']
@@ -106,19 +114,21 @@ try {
   copyFileSync(join(import.meta.dirname, 'generator.md'), join(cli, 'README.md'))
   const generator = pack(cli)
   assert(generator.size < 1024 * 1024, 'The public installer should never bundle the SDK')
-  save(join(output, 'manifest.json'), { version, framework, generator })
+  save(join(output, 'manifest.json'), { version, framework, generator, runtimes })
 
   if (process.argv.includes('--preview')) {
     // A private single-file preview also works before the first npm publish.
     const vendor = join(template, 'vendor')
     mkdirSync(vendor)
     copyFileSync(join(output, framework.filename), join(vendor, sdkName + '.tgz'))
+    for (const { filename } of Object.values(runtimes))
+      copyFileSync(join(output, filename), join(vendor, filename))
     dependencies[sdkName] = pin.resolved = 'file:vendor/' + sdkName + '.tgz'
     save(appFile, app)
     save(lockfile, lock)
     save(join(cli, 'package.json'), { ...tool, private: true })
-    writeFileSync(join(template, 'README.md'), '\nKeep `vendor/vessel-react.tgz` with this preview app.\n', { flag: 'a' })
-    pack(cli, join(output, 'preview'))
+    writeFileSync(join(template, 'README.md'), '\nKeep `vendor/` with this preview app, including the offline runtime archives.\n', { flag: 'a' })
+    pack(cli, version, join(output, 'preview'))
   }
 } finally {
   rmSync(stage, { recursive: true, force: true })
