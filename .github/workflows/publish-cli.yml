@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths:
+      - package.json
+      - package-lock.json
+      - packages/blessjs/src/**
+      - standalone/vessel/product.mjs
       - tools/npm/**
       - '!tools/npm/README.md'
       - '!tools/npm/releases/**'
@@ -40,12 +44,21 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.18.0
+          node-version: 22.24.0
           package-manager-cache: false
       - run: npm ci --ignore-scripts --include=dev --include=optional
       - run: npm test
       - id: pack
         run: node tools/npm/release.mjs prepare
+      - name: Record the resolved release inputs
+        env:
+          SOURCE: ${{ steps.source.outputs.commit }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          DIGEST: ${{ steps.pack.outputs.digest }}
+        run: |
+          printf 'Vessel %s\n\nSource commit `%s`\n\nManifest SHA-256 (base64) `%s`\n' \
+            "$VERSION" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - run: bash .github/scripts/audit-release.sh
       - run: node tests/npm-install.mjs --browser
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
@@ -96,7 +109,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.18.0
+          node-version: 22.24.0
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
