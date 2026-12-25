@@ -38,10 +38,17 @@ function destination(requestURL, location) {
   return url.pathname + url.search + url.hash
 }
 
-// Success is a POST/303/GET round trip. Fetch follows the redirect too, so
-// the next loader sees the new cookies and the browser never retries a POST.
-// A validation result belongs to this response only and bypasses shared reads.
-export async function runAction(action, request, params, cache) {
+function loaderRequest(request) {
+  const headers = new Headers(request.headers)
+  for (const name of ['content-length','content-type','content-encoding','transfer-encoding']) headers.delete(name)
+  return new Request(request.url, { headers, signal:request.signal })
+}
+
+// Native submissions use POST/303/GET. An enhanced same-page write with
+// no response headers can run the fresh GET loader in this request. Keep
+// real redirects for cookie changes, explicit destinations and any other
+// response policy that must reach the browser before the next request.
+export async function runAction(action, request, params, cache, enhanced = false) {
   const url = new URL(request.url)
   const formData = await fields(request, url.origin)
   request.signal.throwIfAborted()
@@ -57,9 +64,7 @@ export async function runAction(action, request, params, cache) {
     if (!result || typeof result.error !== 'string' || !result.error)
       throw new TypeError('Return { error: "..." } for invalid fields or nothing on success.')
     request.signal.throwIfAborted()
-    const incoming = new Headers(request.headers)
-    for (const name of ['content-length','content-type','transfer-encoding']) incoming.delete(name)
-    return { headers, feedback, request:new Request(request.url, { headers:incoming, signal:request.signal }) }
+    return { headers, feedback, request:loaderRequest(request) }
   }
   if (result instanceof Response) {
     if (result.status >= 400) throw result
@@ -72,8 +77,10 @@ export async function runAction(action, request, params, cache) {
   }
   // An application can commit a write even after its client disconnects.
   // Advance the epoch before checking the signal to retire in-flight reads.
-  cache.clear()
+  cache?.clear()
   request.signal.throwIfAborted()
+  if (enhanced && headers.keys().next().done)
+    return { headers, request:loaderRequest(request) }
   headers.set('location', destination(url, headers.get('location')))
   headers.set('cache-control', 'private, no-store')
   return { headers }

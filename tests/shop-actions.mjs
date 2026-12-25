@@ -58,6 +58,19 @@ async function contract(server) {
   assert.equal((await post('/saved','blue-hour','remove',cookie)).status,303)
   assert.deepEqual(await picks(cookie),[])
   assert.deepEqual(await picks(other),['after-rain'])
+  const enhanced = cookie => server.get(detail,{method:'POST',redirect:'manual',
+    headers:{origin:server.url,accept,...cookie?{cookie}:{}},body:new URLSearchParams({slug:'blue-hour',intent:'save'})})
+  const first=await enhanced()
+  assert.equal(first.status,303)
+  assert(first.headers.has('set-cookie'))
+  const repeat=await enhanced(cookie)
+  assert.equal(repeat.status,200)
+  assert.equal(repeat.headers.has('location'),false)
+  assert.equal(repeat.headers.get('cache-control'),'private, no-store')
+  const updated=await repeat.json()
+  assert.deepEqual(updated.data.initial,['blue-hour'])
+  assert.equal(updated.actionData,undefined)
+  assert.deepEqual(await picks(other),['after-rain'])
 }
 
 async function browse(server,chrome,js) {

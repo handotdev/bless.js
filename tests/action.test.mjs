@@ -90,6 +90,32 @@ test('redirects keep cookies, clear stale loader values and never replay the wri
   await assert.rejects(submit(()=>({error:'bad',field:undefined})),/undefined/)
 })
 
+test('enhanced saves refresh in one response only when no browser state or destination changes',async()=>{
+  const header={origin,cookie:'session=origin',authorization:'Bearer demo'}
+  let cleared=0
+  const submit=fn=>runAction(fn,form(undefined,header),{slug:'blue'},{clear(){cleared++}},true)
+  const fresh=await submit(()=>{})
+  assert.equal(cleared,1)
+  assert.equal(fresh.feedback,undefined)
+  assert.equal(fresh.request.method,'GET')
+  assert.equal(fresh.request.url,url)
+  assert.equal(fresh.request.body,null)
+  assert.equal(fresh.request.headers.get('cookie'),header.cookie)
+  assert.equal(fresh.request.headers.get('authorization'),header.authorization)
+  assert(!fresh.request.headers.has('content-type'))
+  for(const [key,value] of [['set-cookie','session=changed'],['location','/next'],
+    ['clear-site-data','"cookies"'],['x-confirmation','1']]) {
+    const result=await submit(({headers})=>{headers.set(key,value)})
+    assert.equal(result.request,undefined)
+    assert.equal(result.headers.get(key),value)
+    assert.equal(result.headers.get('cache-control'),'private, no-store')
+  }
+  const redirect=await submit(()=>Response.redirect(url,303))
+  assert.equal(redirect.request,undefined)
+  assert.equal(redirect.headers.get('location'),'/records/blue?view=all')
+  assert.equal(cleared,6)
+})
+
 test('a form action cannot be published as a static export', async t=>{
   mkdirSync(join(root,'.work'), {recursive:true})
   const dir=mkdtempSync(join(root,'.work','actions-export-'))

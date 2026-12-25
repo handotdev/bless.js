@@ -84,7 +84,8 @@ function appState(directory, manifest, engine, metadata) {
     }
     return modules.get(route.id)
   }
-  return { manifest, cache, log, select, assets, loadModules, origin, special }
+  const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
+  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special }
 }
 
 // Error pages receive only public, status-based details. Avoid running the
@@ -316,31 +317,31 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       phase = 'API response'
       return await webResponse(req, res, result, record)
     }
-    let validation
+    let submission
     if (req.method === 'POST') {
       phase = 'action()'
       phaseStart = performance.now()
-      const result = await runAction(page.action, request, params, app.cache)
+      const result = await runAction(page.action, request, params, app.actionCache, navigation(req))
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }
-      if (!result.feedback) {
+      if (!result.request) {
         outgoing(res, result.headers)
         res.setHeader('Cache-Control', 'private, no-store')
         record(303)
         res.writeHead(303).end()
         return
       }
-      validation = result
-      request = validation.request
+      submission = result
+      request = result.request
     }
-    const status = validation ? 422 : 200
+    const status = submission?.feedback ? 422 : 200
     let dataJSON = 'null'
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
-      const result = await app.cache.read(route.id + ' ' + request.url, validation ? null : route.seconds, request, async (workSignal, shared) => {
-        const headers = validation?.headers ?? new Headers()
+      const result = await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, async (workSignal, shared) => {
+        const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
@@ -351,19 +352,19 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       dataJSON = result.json
       reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
-    } else if (validation) outgoing(res, validation.headers)
+    } else if (submission) outgoing(res, submission.headers)
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
-    const actionData = validation && JSON.parse(validation.feedback)
+    const actionData = submission?.feedback && JSON.parse(submission.feedback)
     const navigate = navigation(req)
     let snapshot
     if (navigate || (route.js.length && !route.browser.islands)) {
       const info = { build:manifest.id, route:route.browser, index:manifest.index }
       if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
       if (changes) info.edit = changes.id
-      if (validation) info.actionData = actionData
+      if (actionData) info.actionData = actionData
       snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
       if (navigate) {
         record(status)

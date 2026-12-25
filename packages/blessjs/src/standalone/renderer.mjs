@@ -227,6 +227,7 @@ export function install(manifest, modules) {
   const templates = new Map()
   const active = new Map()
   const cache = native.workers > 1 ? new SharedDataCache(native) : new DataCache()
+  const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
   globalThis[Symbol.for('bless.invalidate')] = () => cache.clear()
 
   function release(call) {
@@ -273,16 +274,16 @@ export function install(manifest, modules) {
       call.time('load', before)
       return call.respond(result)
     }
-    let dataJSON = 'null', headers, validation
+    let dataJSON = 'null', headers, submission
     if (call.method === 'POST') {
       const before = native.now()
       call.phase = 'api'
       native.executing?.(call.id)
-      const result = await runAction(page.action, request, params, cache)
+      const result = await runAction(page.action, request, params, actionCache, call.navigation)
       signal.throwIfAborted()
       call.time('load', before)
-      if (!result.feedback) return call.send(303, null, result.headers)
-      validation = result
+      if (!result.request) return call.send(303, null, result.headers)
+      submission = result
       headers = result.headers
       request = result.request
     }
@@ -290,7 +291,7 @@ export function install(manifest, modules) {
       const before = native.now()
       call.phase = 'load'
       const read = async (workSignal, shared) => {
-        const headers = validation?.headers ?? new Headers()
+        const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request, {method:'GET', headers:[], signal:workSignal}) : request
         native.executing?.(call.id)
         const data = await page.load({params, request:loaderRequest, headers})
@@ -300,14 +301,14 @@ export function install(manifest, modules) {
       }
       // Without an explicit shared policy the request always owns its data.
       // The loader stays asynchronous. Skip cache keys and two promise layers.
-      const result = route.seconds && !validation
+      const result = route.seconds && !submission
         ? await cache.read(route.id + ' ' + request.url, route.seconds, request, read)
         : await read(signal, false)
       signal.throwIfAborted()
       call.time('load', before)
       dataJSON = result.json
       headers = result.headers
-      call.cache = route.seconds && !validation ? result.decision : 'fresh'
+      call.cache = route.seconds && !submission ? result.decision : 'fresh'
     }
     let template = templates.get(route.id)
     if (!template) {
@@ -318,14 +319,15 @@ export function install(manifest, modules) {
       }
       templates.set(route.id, template)
     }
-    const status = validation ? 422 : 200
+    const feedback = submission?.feedback
+    const status = feedback ? 422 : 200
     const snapshot = (call.navigation || (route.js.length && !route.browser.islands)) &&
-      template.prefix + dataJSON + (validation ? ',"actionData":' + validation.feedback + '}' : '}')
+      template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
     if (call.navigation) return call.send(status, snapshot, headers, json)
     const before = native.now()
     call.phase = 'render'
     native.executing?.(call.id)
-    const data = JSON.parse(dataJSON), actionData = validation && JSON.parse(validation.feedback)
+    const data = JSON.parse(dataJSON), actionData = feedback && JSON.parse(feedback)
     const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
     const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
     const output = template.document(markup, view ? view.state : snapshot)
