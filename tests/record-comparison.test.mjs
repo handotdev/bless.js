@@ -34,8 +34,33 @@ test('the App Router comparison matches the pinned SDK, dependencies, template a
   }
 })
 
-test('every browser visit renders the same record and confirms both native POSTs',()=>{
-  const {wire,options}=recorded
+const study=json(join(root,'examples/docs/public/delivery.json'))
+test('the release study uses the npm tarball, public runtime and same applications for both runs',()=>{
+  assert.equal(study.runs.length,2)
+  assert.notDeepEqual(study.runs[0].http,study.runs[1].http)
+  assert.deepEqual(study.packages.map(p=>[p.version,p.compressed]),
+    [['0.2.0-alpha.12',56782081],['0.2.0-alpha.13',908085]])
+  const pkg=study.packages[1]
+  assert.equal(pkg.integrity,'sha512-ZSoN1h6eWdJOwSYNkdfgUqmh1WLMzKhx2AUSrYukqxrXbKDah2ul1qwLgWrik4qWymWellK8hBkMEpazbhHa3w==')
+  const doc=text(join(bench,'ALPHA13.md'))
+  for (const run of study.runs) {
+    assert.ok(doc.includes(recordTables(run).server))
+    const {name,version,integrity,size}=run.sdk
+    assert.deepEqual([name,version,integrity,size],[pkg.name,pkg.version,pkg.integrity,pkg.compressed])
+    for (const key of ['lock','runtime','versions','target']) assert.deepEqual(run[key],recorded[key])
+    for (const variant of ['form','control']) {
+      for (const key of ['vessel','shared','next']) assert.equal(run.apps[variant][key],recorded.apps[variant][key])
+      assert.match(run.apps[variant].exe,/^[a-f0-9]{64}$/)
+    }
+    assert.deepEqual(run.apps,study.runs[0].apps)
+    for(const row of run.wire.filter(v=>v.javaScriptEnabled)) {
+      const expected=row.variant==='form'?[0,136735]:[70447,137040]
+      assert.equal(row.jsBytes,expected[Number(row.engine==='next')])
+    }
+  }
+})
+
+function checkBrowser({wire,options}) {
   assert.equal(options.visits,3)
   assert.equal(wire.length,options.visits*2*2*list.length)
   for (const variant of ['form','control']) {
@@ -68,9 +93,9 @@ test('every browser visit renders the same record and confirms both native POSTs
       }
     }
   }
-})
+}
 
-test('the read study is balanced and all measured blocks are present',()=>{
+function checkReads(recorded) {
   assert.deepEqual(recorded.options,{visits:3,rounds:8,warmup:192,count:1536,workers:1})
   const blocks=[]
   for (let i=0;i<8;i++)
@@ -82,6 +107,15 @@ test('the read study is balanced and all measured blocks are present',()=>{
     assert(0<r.p50 && r.p50<=r.p95 && r.p95<=r.p99)
     assert.equal(r.perSecond,r.n*1000/r.ms)
   }
+}
+
+for (const [index,run] of [recorded,...study.runs].entries()) {
+  const label=index===0?'Preview':'Release run '+index
+  test(label+' - every visit renders the same record and confirms both native POSTs',()=>checkBrowser(run))
+  test(label+' - the read study is balanced and all measured blocks are present',()=>checkReads(run))
+}
+
+test('the historical preview tables reproduce the saved measurements',()=>{
   const doc=text(join(bench,'RECORD.md'))
   for(const [name,table] of Object.entries(recordTables(recorded)))
     assert(doc.includes('<!-- '+name+' -->\n'+table+'\n<!-- /'+name+' -->'))

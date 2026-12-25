@@ -1,6 +1,14 @@
 # Vessel benchmarks
 
-[Current interactive results](https://vesseljs.com/benchmarks) · [Round data](examples/docs/public/benchmarks.json) · [Server, browser and development charts](https://vesseljs.com/#benchmarks)
+[Current interactive results](https://vesseljs.com/benchmarks) · [Catalog rounds](examples/docs/public/benchmarks.json) · [Server, browser and development charts](https://vesseljs.com/#benchmarks)
+
+## Browser JavaScript in alpha.13
+
+On a personalized record page, `vessel-react@0.2.0-alpha.13` sent **0 bytes of JavaScript** for a native Save form. Adding a counter brought the external scripts to 70,447 bytes. Next.js App Router 16.5.3 sent 136,735 and 137,040 bytes respectively. Both forms worked with scripting disabled.
+
+The 96 visits across two runs agreed on script sizes. Timing varied under load on the shared Mac. [Compare both server runs](https://vesseljs.com/benchmarks#requests), [download the observations](examples/docs/public/delivery.json) or [reproduce the study](tools/npm/benchmarks/ALPHA13.md).
+
+## Earlier catalog comparison
 
 ## Fresh HTML response time
 

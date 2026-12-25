@@ -2,7 +2,9 @@
 
 Start with `npx create-vessel-app@latest my-app` or update an existing project to `vessel-react@latest`. A page consists of a default React component and optional named server exports. You can keep the whole feature in one TypeScript file.
 
-Start with [the complete preferences example](../tools/npm/framework.md#save-a-preference-with-a-form), [the SQLite shelf](../examples/shelf) or [the three-route demo](../examples/delivery). The [record shop](../examples/shop-actions) exercises a larger app with client navigation and a persistent React layout.
+See [the Browser JavaScript guide](https://vesseljs.com/rendering) for a walkthrough. To reproduce the published results in a starter project, run `npm install --save-exact vessel-react@0.2.0-alpha.13` and commit the updated package manifest and lockfile. Rebuild before testing a direct visit.
+
+Try [the complete preferences example](../tools/npm/framework.md#save-a-preference-with-a-form), [the SQLite shelf](../examples/shelf) or [the three-route demo](../examples/delivery). The [record shop](../examples/shop-actions) exercises a larger app with client navigation and a persistent React layout.
 
 ## What the compiler chooses
 
@@ -86,4 +88,6 @@ After a production build run `npm run explain -- /`, or use `npx vessel explain 
 
 ## Verification
 
-The [measurements](../tools/npm/benchmarks/DELIVERY.md) compare the private release candidate with the previous implementation on the same host. The preview labels in the report are local build identifiers. The [browser checks](../tests/forms.mjs) run with scripting on and off, validate the guide's code and exercise the fallback paths. The [compiler tests](../tests/content.test.mjs) cover names that resolve to different files, transitive effects, cycles and changes between builds. The [linker test](../tests/delivery-link.test.mjs) inspects all four combinations of actions and isolated controls.
+The [published alpha.13 comparison](../tools/npm/benchmarks/ALPHA13.md) measures a personalized SQLite record. All three Vessel servers delivered 398 bytes of HTML and no scripts for the native form. Adding a React counter brought the external scripts to 70,447 bytes, plus 27 inline bytes already in the HTML. The test uses the same `POST /pick` route in both apps. It measures initial delivery and read latency. For the behavior of `action` itself, see the [preferences example](https://vesseljs.com/data#forms).
+
+The [earlier measurements](../tools/npm/benchmarks/DELIVERY.md) compare the private release candidate with the previous implementation on the same host. The preview labels in the report are local build identifiers. The [browser checks](../tests/forms.mjs) run with scripting on and off, validate the guide's code and exercise the fallback paths. The [compiler tests](../tests/content.test.mjs) cover names that resolve to different files, transitive effects, cycles and changes between builds. The [linker test](../tests/delivery-link.test.mjs) inspects all four combinations of actions and isolated controls.

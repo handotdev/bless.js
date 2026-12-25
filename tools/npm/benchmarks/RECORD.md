@@ -1,5 +1,7 @@
 # A dynamic record page in Vessel and Next.js
 
+This study used a **private alpha.7 preview**. See [the published alpha.13 results](ALPHA13.md) for two later runs of the same application.
+
 The personalized form opened with **zero script bytes in Vessel**. Chrome received **136,735 bytes of external JavaScript in Next.js**. Both forms worked with scripting disabled. Adding a live counter raised the totals to 70,447 bytes in Vessel and 137,040 in Next.js.
 
 This is a local comparison of two implementations of one page. Both read SQLite on the server, show a visitor's saved count and accept a native form POST. Each has a second version with a small React counter. The Next.js implementation uses an App Router Server Component and isolates the counter in a client module. Vessel uses ordinary React with a server-only `load` export. The native form posts to the same `/pick` handler on both. This comparison measures the cost of visiting and reading the page. It does not time the frameworks' different mutation APIs.

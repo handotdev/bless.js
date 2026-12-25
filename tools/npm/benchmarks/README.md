@@ -2,7 +2,9 @@
 
 ## Server forms and automatic hydration
 
-Read the [private alpha 7 comparisons](DELIVERY.md) or the [matched Next.js App Router test](RECORD.md). Both use the same record, query and saved sessions. The reports include the slower cases and links to every recorded observation.
+For the public release, see [alpha.13 on a personalized record](ALPHA13.md), [both runs in the browser](https://vesseljs.com/benchmarks#delivery) and [raw observations](../../../examples/docs/public/delivery.json). This study also compares the compressed SDK downloads for alpha.12 and alpha.13.
+
+For historical results, read the [private alpha 7 comparisons](DELIVERY.md) or the [matched Next.js App Router test](RECORD.md). Both use the same record, query and saved sessions. The reports include the slower cases and links to every recorded observation.
 
 ### Explore an offline copy
 
