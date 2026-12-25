@@ -2,7 +2,7 @@
 
 **VesselJS is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 
-[Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
+[Documentation](https://vesseljs.com/start) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
 
 ## Create an app
 
@@ -186,7 +186,7 @@ npm start
 
 Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching records are already in the HTML, even with JavaScript off. Keep this alpha on loopback while you [review its operating limits](ARCHITECTURE.md#operating-boundary).
 
-To try the experimental [standalone build](https://vesseljs.com/docs#standalone), stop the server and run `npm run build -- --standalone`. Start the executable at the path printed by the build. It embeds Blood and V8. Use the ordinary Node.js renderer for unsupported Node APIs and native addons.
+To try the experimental [standalone build](https://vesseljs.com/deployment#part-4), stop the server and run `npm run build -- --standalone`. Start the executable at the path printed by the build. It embeds Blood and V8. Use the ordinary Node.js renderer for unsupported Node APIs and native addons.
 
 For a controlled ARM64 pilot, see the [alpha.2 test results](standalone/production/RESULTS.md), [operator guide](standalone/production/OPERATIONS.md) and [signed-in shop comparison](standalone/production/STORE.md). Linux x64 has only been tested under translation.
 
@@ -208,7 +208,7 @@ Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List vie
 
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 
-**The docs run on VesselJS too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100/docs), try [the record picker](http://127.0.0.1:3100/example) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
+**The docs run on Vessel too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100/start), try [the record picker](http://127.0.0.1:3100/example) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
 
 ### Build the static docs site
 

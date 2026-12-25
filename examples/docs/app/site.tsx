@@ -34,7 +34,7 @@ function Brand() {
 function Links() {
   return (
     <>
-      <Link href="/docs">Documentation</Link>
+      <Link href="/start">Documentation</Link>
       <a href="/#benchmarks">Benchmarks</a>
       <a href="/#example">Example</a>
       <a href={github} target="_blank" rel="noreferrer">
@@ -114,7 +114,7 @@ export function FooterLinks() {
     <div id="resources">
       <Brand />
       <nav aria-label="Footer">
-        <Link href="/docs">Documentation</Link>
+        <Link href="/start">Documentation</Link>
         <a href={github} target="_blank" rel="noreferrer">
           GitHub
         </a>
@@ -142,7 +142,7 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 const modes = ["Agent", "Terminal"]
-const prompts = [`Start a ${siteName} app using https://vesseljs.com/docs`, command]
+const prompts = [`Start a ${siteName} app using https://vesseljs.com/start`, command]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
   return (
     <div className="starter" id={id}>

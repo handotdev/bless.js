@@ -34,6 +34,7 @@ async function examples() {
     'app/records/[slug]/page.tsx':files.record,
     'lib/catalog.server.ts':files.catalog,
     'app/weather/[city]/page.tsx':files.weather,
+    'app/hello/[name]/page.tsx':files.hello,
     'app/api/records/route.ts':files.api,
   }
   for(const [file,source] of Object.entries(listings)) put(file,source)
@@ -51,6 +52,7 @@ async function examples() {
     assert.equal(await tab.locator('li').count(),1)
     await tab.getByText('Blue Hour').click()
     await tab.getByRole('heading',{name:'Blue Hour'}).waitFor()
+    assert.match(await (await server.get('/hello/Emi')).text(), /Hello, Emi/)
     const data=await server.get('/records/blue-hour')
     assert.equal(data.headers.get('x-bless-cache'),'hit')
     assert.equal((await server.get('/records/missing')).status,404)
@@ -68,7 +70,7 @@ async function examples() {
     assert.deepEqual(await api.json(),{q:'Blue',records:['Blue Hour']})
     assert.equal(explain(demo,'/weather/Oslo?units=F').observed.engine,'blood')
     assert.deepEqual(errors,[])
-    check('The five guide files compile together. Filtering, detail cache, 404, weather, API and request trace checked.',
+    check('The six guide files compile together. Filtering, detail cache, 404, weather, API and request trace checked.',
       {files:Object.keys(listings)})
   } finally { await tab.close(); await server.stop() }
 }
@@ -203,15 +205,13 @@ async function site(engine) {
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
     await checkCharts(tab,trials)
     await tab.getByRole('link',{name:'Read the docs'}).click()
-    await tab.waitForURL(server.url+'/docs')
+    await tab.waitForURL(server.url+'/start')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
     assert.equal(await tab.evaluate(()=>document.documentElement.classList.contains('night')),false)
-    await tab.getByRole('button',{name:'Node.js'}).click()
-    assert.match(await tab.locator('#start pre').innerText(),/--engine node/)
-    assert.match(await tab.locator('#production pre').innerText(),/--engine node/)
-    await clean('/docs')
-    await tab.getByRole('link',{name:'Build your first dynamic route'}).click()
-    await tab.waitForURL(server.url+'/start')
+    await tab.locator('#part-1').getByRole('button',{name:'Node.js'}).click()
+    assert.match(await tab.locator('#part-1 pre').innerText(),/--engine node/)
+    assert.match(await tab.locator('#part-5 pre').innerText(),/--engine node/)
+    await clean('/start')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
     await tab.goto(server.url+'/example')
     await clean('/example')
@@ -280,9 +280,9 @@ async function site(engine) {
       await checkCharts(tab,trials)
       if(width===390) await shot('guide-mobile')
       await tab.locator('#navToggle').click()
-      await tab.locator('#phoneNav a[href="/docs"]').click()
-      await tab.waitForURL(server.url+'/docs')
-      await clean('/docs · '+width)
+      await tab.locator('#phoneNav a[href="/start"]').click()
+      await tab.waitForURL(server.url+'/start')
+      await clean('/start · '+width)
       await tab.goto(server.url+'/benchmarks#part-2')
       await tab.waitForURL(server.url+'/benchmarks#part-2')
       await tab.getByRole('button',{name:'Round 4'}).click()
@@ -292,7 +292,6 @@ async function site(engine) {
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
       await tab.getByRole('link',{name:'Read the docs'}).click()
-      await tab.getByRole('link',{name:'Build your first dynamic route'}).click()
       await tab.waitForURL(server.url+'/start')
       await tab.waitForFunction(()=>document.activeElement?.tagName==='H1' && window.scrollY===0)
       await clean('/start · '+width)

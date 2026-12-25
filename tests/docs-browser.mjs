@@ -90,9 +90,9 @@ export async function checkBrowser(origin, paths) {
         const styles = [...document.querySelectorAll('link[data-bless-css]')]
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
-      if (path === '/docs' || path === '/deployment') await checkDocsLayout(page, path)
-      if (path === '/docs') {
-        assert.equal(await page.locator('#docs-index a[href="/deployment"], #production a[href="/deployment"]').count(), 2)
+      if (path === '/start' || path === '/deployment') await checkDocsLayout(page, path)
+      if (path === '/start') {
+        assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)
         await page.getByRole('button', { name: 'Search guides' }).click()
         await page.getByRole('textbox', { name: 'Search the guide' }).fill('Vercel')
         await page.locator('dialog a[data-chosen][href="/deployment"]').waitFor()
@@ -119,7 +119,7 @@ export async function checkBrowser(origin, paths) {
     for (const id of starters) {
       assert.deepEqual(await page.locator(id + ' [role="tab"]').allTextContents(), ['Agent', 'Terminal'])
       assert.equal(await page.locator(id + '-Agent').getAttribute('aria-selected'), 'true')
-      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app using https://vesseljs.com/docs')
+      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app using https://vesseljs.com/start')
     }
     await page.locator('#heroStart-Terminal').click()
     for (const id of starters) assert.equal(await page.locator(id + ' code').innerText(), command)
@@ -132,9 +132,9 @@ export async function checkBrowser(origin, paths) {
     await page.keyboard.press('Escape')
     const token = await page.evaluate(() => window.guideSession = Math.random())
     for (const [selector, path, heading] of [
-      ['.readDocs', '/docs', 'Get started.'],
-      ['article a[href="/start"]', '/start', 'Quick start'],
+      ['.readDocs', '/start', 'Quick start'],
       ['a.next', '/routing', 'Routing'],
+      ['a.next', '/data', 'Data & privacy'],
       ['#topbar .brand', '/', /The fastest/]
     ]) {
       const [response] = await Promise.all([
@@ -145,16 +145,27 @@ export async function checkBrowser(origin, paths) {
       assert.match(response.headers()['content-type'], /^application\/json\b/)
       await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor()
       await checkBrand(path)
-      if (path === '/docs') {
-        const steps = page.locator('#start pre')
+      if (path === '/start') {
+        const steps = page.locator('#part-1 pre')
         assert.equal(await steps.innerText(), quickStart)
-        await page.getByRole('button', { name: 'Node.js', exact: true }).click()
+        await page.locator('#part-1').getByRole('button', { name: 'Node.js', exact: true }).click()
         assert.equal(await steps.innerText(), quickStart + ' -- --engine node')
-        assert.match(await page.locator('#production pre').innerText(), /npm start -- --engine node$/)
-        await page.getByRole('button', { name: 'Blood', exact: true }).click()
+        assert.match(await page.locator('#part-5 pre').innerText(), /npm start -- --engine node$/)
+        await page.locator('#part-5').getByRole('button', { name: 'Blood', exact: true }).click()
         assert.equal(await steps.innerText(), quickStart)
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
+    }
+    for (const [hash, target] of Object.entries({
+      start: '/start#start', installation: '/start#installation', production: '/start#production',
+      routes: '/routing', loaders: '/data#loaders', debugging: '/debugging',
+      runtime: '/deployment#part-2', standalone: '/deployment#part-4'
+    })) {
+      await page.goto(origin + '/docs#' + hash, { waitUntil: 'commit' })
+      await page.waitForURL(origin + target)
+      await page.locator('html[data-bless-ready="true"] main h1').waitFor()
+      const id = target.split('#')[1]
+      if (id) assert.equal(await page.locator('#' + id).count(), 1, hash)
     }
     assert.deepEqual(errors, [])
     console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated four links without reloading`)

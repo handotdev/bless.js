@@ -9,7 +9,7 @@ import { chapters } from '../examples/docs/lib/contents.ts'
 const docs = fileURLToPath(new URL('../examples/docs', import.meta.url))
 const build = join(docs, '.bless/build')
 const dist = join(docs, 'dist')
-const pages = ['/', '/docs', '/example', '/listen']
+const pages = ['/', '/example', '/listen']
 const guides = chapters.map(chapter => chapter.path)
 const navigation = 'application/vnd.bless+json'
 

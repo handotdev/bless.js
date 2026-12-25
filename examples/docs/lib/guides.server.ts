@@ -2,37 +2,44 @@ import samples from "./snippets.json"
 import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
 
-type Example = { file:string, source:string, terminal?:boolean }
-type Section = { id?:string, title:string, text:string[], examples?:Example[], after?:string, table?:string, explorer?:boolean, download?:boolean }
+type Example = { file:string, source:string, terminal?:boolean, engine?:boolean }
+type Section = { id?:string, anchor?:string, showEngineHint?:boolean, paths?:[string,string][], title:string, text:string[], examples?:Example[], after?:string, table?:string, explorer?:boolean, download?:boolean }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
 const startService = shell('npm start -- --engine node --host 0.0.0.0 --port "$PORT"', "Start command")
 const pages: Record<string,Section[]> = {
   "/start": [
-    { title:"Make a local app", text:[
-      "Use Node.js 22.18+ and npm 10+. Run these commands in the folder where you keep your projects. The installer creates `my-app` and installs `vessel-react`, React and TypeScript."
-    ], examples:[shell(quickStart)] },
+    { title:"Make a local app", showEngineHint:true, text:[
+      "Use Node.js 22.18+ and npm 10+. Run [create-vessel-app](https://www.npmjs.com/package/create-vessel-app) to create `my-app` with React, TypeScript and [vessel-react](https://www.npmjs.com/package/vessel-react)."
+    ], examples:[{...shell(quickStart), engine:true}],
+      after:"See [installation options](#installation) to use the current folder or install offline." },
     { title:"Make the first change", text:[
-      "Open the URL in your terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay.",
-      "If port 3000 is busy, run `npm run dev -- --port 3001`. On a machine without a compatible Blood listener, use `npm run dev -- --engine node`."
+      "Open the URL printed in the terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
+      "If port 3000 is busy, use `npm run dev -- --port 3001`. For the Node.js server, use `npm run dev -- --engine node --port 3001`."
     ] },
     { title:"Add your first route", text:[
-      "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
+      "Keep the server running. Create the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Click Save city to toggle the button, then follow Home.",
+      "The folder `[city]` supplies the city name. The server reads the units from the query string and returns both values to the React component. The button uses local state. This example makes no external weather request."
     ], examples:[code(samples.weather,"app/weather/[city]/page.tsx")] },
     { title:"Inspect the result", text:[
-      "Open another terminal in `my-app`. Quote the query string so Vessel can find the same request. The first command reads the last local trace. The second checks the inferred types."
-    ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')] },
-    { title:"Run a production build", text:[
-      "Stop the development server with Ctrl-C. In `my-app`, build the app and serve it locally. If you used the Node.js adapter, replace the last command with `npm start -- --engine node`."
-    ], examples:[shell("npm run build\nnpm start")] },
-    { title:"More ways to install", text:[
-      "Use `npx create-vessel-app@latest .` inside an empty folder to install there. Omit the directory to enter a name at the prompt, or use `--yes` to accept `my-vessel-app`.",
-      "Add `--no-install` to write the project without installing dependencies. Use `--offline` for a populated npm cache. If a download fails, run `npm ci` inside the new project when you reconnect."
-    ] }
+      "Open a second terminal in `my-app`. The first command shows the route, browser bundle, cache decision and timing for the weather request. Quote the query string to match the URL you visited. The second command checks the types."
+    ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')],
+      after:"See [Debugging](/debugging) for help reading a trace or diagnosing a failed edit." },
+    { title:"Run a production build", anchor:"production", text:[
+      "Stop the dev server with Ctrl-C. Build the app and serve it locally using the server you selected above. If port 3000 is busy, use `npm start -- --port 3001` or `npm start -- --engine node --port 3001`."
+    ], examples:[{...shell("npm run build\nnpm start"), engine:true}],
+      after:"Keep the alpha server on loopback while testing. See [Deployment](/deployment) for hosting, the Blood runtime and standalone builds." },
+    { title:"Installation options", anchor:"installation", text:[
+      "Run `npx create-vessel-app@latest .` inside an empty directory to use it directly. Skip `cd my-app` in that case. Omit the directory to enter a name at the prompt, or run `npx create-vessel-app@latest --yes` to use `my-vessel-app`.",
+      "Add `--no-install` to write the project files now and install later. Run `npm ci` inside the new project when you are ready. This also works if installation failed after the files were created.",
+      "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
+    ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] }
   ],
   "/routing":[
-    { title:"Match the file", text:[
-      "`app/page.tsx` owns the root. A folder contributes a path segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
+    { title:"Match the file", paths:[
+      ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"]
+    ], text:[
+      "Export a React component as the default from `page.tsx`. Each folder under `app` adds a URL segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
       "Literal segments win before parameters. Two patterns that differ only by the parameter name conflict. Move one under another literal path. A public file wins over a dynamic route."
     ] },
     { title:"Read the URL once", text:[
@@ -44,32 +51,37 @@ const pages: Record<string,Section[]> = {
       "Use `Link` from `vessel-react` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
-      "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Other methods get 405 with Allow."
+      "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Without an explicit OPTIONS handler, Vessel answers OPTIONS with 204 and an Allow header. Unsupported methods receive 405 with Allow."
     ], examples:[code(samples.api,"app/api/records/route.ts")] },
     { title:"Style the page", text:[
       "Import plain CSS in a layout, or import a `*.module.css` file and use its class names on the component. Link a file in `public/` from the root. The URL of `public/mark.svg` is `/mark.svg`. Only put files there that everyone may read."
     ] }
   ],
   "/data":[
-    { title:"Start with a small catalog", text:[
+    { id:"loaders", title:"Run a server loader", text:[
+      "Create the file below and visit `/hello/Emi`. Vessel runs `load` on the server and passes the result to the component as `data`. TypeScript infers its shape through `PageProps<typeof load>`. Click Add a star to update the counter in the browser.",
+      "Import components and types from `vessel-react`. Server utilities such as `invalidate` live in `vessel-react/server`. Keep credentials in server code. The browser can read every field you return."
+    ], examples:[code(samples.hello,"app/hello/[name]/page.tsx")],
+      after:"Try the [record picker](/example) or [download the example](/record-picker.zip). Extract the ZIP into `my-app` and visit `/example` with the dev server running." },
+    { id:"part-1", title:"Start with a small catalog", text:[
       "Make the following two files in a generated app. The catalog stands in for a database. Keep database drivers and file access in a module named `*.server.ts`.",
       "The compiler removes the named loader and its exclusive dependencies before resolving browser imports. A shared helper or a top-level side effect can also run in the browser. Move private initialization behind the loader boundary."
     ], examples:[code(samples.catalog,"lib/catalog.server.ts"),code(samples.page,"app/page.tsx")] },
-    { title:"Follow the data", text:[
+    { id:"part-2", title:"Follow the data", text:[
       "Open the page source. The records are already in the HTML. Hydration reads the same snapshot, so the initial loader runs once. Type Blue and React filters the list in memory. Add the detail page in Caching to open a record.",
       "Change `title` to `name` in the query result, then run `npm run check`. TypeScript points to each use of `title` because the component infers its props from `PageProps<typeof load>`. Restore `title` before continuing."
     ] },
-    { title:"Try a real query", text:[
+    { id:"part-3", title:"Try a real query", text:[
       "In an unmodified starter, save this one file as `app/crate/page.tsx`. It reuses the starter stylesheet. Node’s built-in SQLite creates three records in memory for each request. The driver and SQL stay in the loader. Node 22 prints an experimental warning.",
       "Open `/crate`, type `i` and leave it there. Change `DESC` to `ASC` in the SQL. After Rain should jump ahead of Melt Index while the search stays put. Follow Back to the starter, then go Back in the browser. The filter returns from the URL.",
-      "View source on `/crate?q=i`. The two matches appear in the HTML. The public JSON also contains Blue Hour. Inspect the JS responses for `node:sqlite` and `SELECT title`. Neither belongs there. Run `npm run explain -- '/crate?q=i'` from the app to see which chunks loaded.",
+      "View source on `/crate?q=i`. The two matches appear in the HTML. The public JSON also contains Blue Hour. Inspect the JS responses for `node:sqlite` and `SELECT title`. Neither belongs there. Run `npm run explain -- '/crate?q=i'` from the app to see which chunks the build includes for this route. Use the browser’s Network panel to see what it downloaded.",
       "Rename `year: Number(r.year)` to `released: Number(r.year)` and run `npm run check`. The old `r.year` in JSX now fails. Change it to `r.released` and check again."
     ], examples:[code(samples.crate,"app/crate/page.tsx")] },
-    { title:"Treat the result as public", text:[
+    { id:"part-4", title:"Treat the result as public", text:[
       "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
       "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Vessel rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
     ] },
-    { title:"Choose a status and headers", text:[
+    { id:"part-5", title:"Choose a status and headers", text:[
       "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
       "Read cookies and authorization from the Request only on private loaders. Use `request.signal` to cancel ongoing work after a client disconnect or deadline."
     ] }
@@ -77,7 +89,7 @@ const pages: Record<string,Section[]> = {
   "/cache":[
     { title:"Start fresh", text:[
       "By default each page request runs its loader. A route with no loader needs only a default component. Fingerprinted browser assets are immutable for a year in production. Ordinary public files require revalidation.",
-      "After creating the catalog in Data & privacy, add this detail page. Visit `/records/blue-hour` twice from a new session. A missing slug returns a real 404."
+      "After creating the catalog in Data & privacy, add this detail page. In a fresh session, follow the Blue Hour link twice within 60 seconds, returning to the catalog between visits. Run `npm run explain -- /records/blue-hour` to check for a cache hit. A browser reload can bypass the cache. A missing slug returns a real 404."
     ], examples:[code(samples.record,"app/records/[slug]/page.tsx")] },
     { title:"Opt into public data", text:[
       "Declare a literal `cache` object directly beside `load` with an integer duration from 1 to 86,400 seconds. A single renderer shares the validated result by route and complete request URL, including origin and query order. It still renders HTML for each visit.",
@@ -98,9 +110,9 @@ const pages: Record<string,Section[]> = {
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
     { title:"Then read the observation", text:[
-      "An observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
+      "With `npm run dev` or `npm start`, an observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
       "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
-      "A Cookie bypass on the shop is expected after saving a pick. Try a fresh window and revisit twice to see how an anonymous request differs. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
+      "A request with a Cookie header bypasses public loader caching. Try the same link in a fresh private window to compare. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
     { title:"Fix a broken edit", text:[
       "Read the terminal for file and line. A server-only import error includes the chain. Move access into `load` and pass public data to the component. For a route conflict, change a literal segment. For an unexpected loader failure, verify the data source and JSON shape.",
@@ -147,15 +159,15 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run build", "Build command"), startService],
       after:"After deployment, open [Public Networking](https://docs.railway.com/networking/public-networking) and select Generate Domain. Set `VESSEL_ORIGIN` to the resulting HTTPS origin and deploy the changes. If the domain returns a 502, check that the server listens on `0.0.0.0` and the port Railway supplies." },
     { id:"part-2", title:"Choose an engine", text:[
-      "Vessel bundles the Blood listener for Apple silicon Macs and Linux arm64 and x64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "Blood serves static files directly and matches requests such as `/records/blue-hour` to their routes. In a regular production build it sends page requests to a separate Node.js process that runs the loaders and renders React. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },
     { id:"part-3", title:"Server settings", text:[
-      "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
+      "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. If your app writes to a SQLite file, put it on persistent storage so replacing the container preserves the data.",
       "At an HTTPS proxy, set `VESSEL_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
     { id:"part-4", title:"Build one executable", text:[
-      "The experimental standalone build embeds Blood and V8. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",
+      "The experimental standalone build packages Blood, V8, routes, browser code and public assets in one executable. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
     ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }

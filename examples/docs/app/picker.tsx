@@ -85,7 +85,7 @@ export function Picker({
               ))}
             </div>
             <div className="resources">
-              <Link href="/docs#loaders">Read about loaders</Link>
+              <Link href="/data#loaders">Read about loaders</Link>
               <a href="/record-picker.zip" download>
                 Download example
               </a>

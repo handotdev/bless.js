@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Page, Search } from "../site"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
@@ -6,24 +7,47 @@ import { Listing } from "../ui"
 import { Trials, ResultsTable } from "../trials"
 
 export async function load({params}:LoadContext<"guide">) {
+  if (params.guide === "docs") throw new Response(null, {status:308, headers:{Location:"/start"}})
   return guide("/"+params.guide)
 }
 
+// Fragments from old /docs bookmarks survive the HTTP redirect, but never
+// reach the server. Send cross-chapter links to their section before paint.
+const bookmarks = `{
+  const target = {
+    "#routes": "/routing",
+    "#loaders": "/data#loaders",
+    "#runtime": "/deployment#part-2",
+    "#debugging": "/debugging",
+    "#standalone": "/deployment#part-4"
+  }[location.hash]
+  if (target) {
+    const url = new URL(target, location.origin)
+    url.search = location.search
+    location.replace(url)
+  }
+}`
+
 function prose(line:string) {
-  // Guide prose supports inline code, section anchors and HTTPS links.
-  return line.split(/(`[^`]+`|\[[^\]]+\]\((?:#|https:\/\/)[^)]+\))/g).map((part,i)=>{
+  return line.split(/(`[^`]+`|\[[^\]]+\]\((?:#|\/(?!\/)|https:\/\/)[^)]+\))/g).map((part,i)=>{
     if (i%2===0) return part
     if (part.startsWith("`")) return <code key={i}>{part.slice(1,-1)}</code>
     const end = part.indexOf("](")
-    return <a key={i} href={part.slice(end+2,-1)}>{part.slice(1,end)}</a>
+    const href = part.slice(end+2,-1)
+    const label = part.slice(1,end)
+    if (href.endsWith(".zip")) return <a key={i} href={href} download>{label}</a>
+    if (href.startsWith("/")) return <Link key={i} href={href}>{label}</Link>
+    return <a key={i} href={href}>{label}</a>
   })
 }
 
 export default function Chapter({data}:PageProps<typeof load>) {
+  const [node, setNode] = useState(false)
   const next = chapters[data.index+1]
   return <Page><div className="guideBar"><Link href="/start">Guide</Link><Search/></div><main className="wrap manual">
     <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
+    {data.path==="/start" && <script>{bookmarks}</script>}
     <aside>
       <nav aria-label="Guide">
         <span className="eyebrow">Guide</span>
@@ -34,12 +58,22 @@ export default function Chapter({data}:PageProps<typeof load>) {
     </aside>
     <article>
       <div className="byline eyebrow"><i/> Guide / {String(data.index+1).padStart(2,"0")}</div>
-      <h1>{data.title}</h1>
+      <h1 id={data.path==="/start"?"start":undefined}>{data.title}</h1>
       <p className="lead">{data.hint}</p>
       {data.sections.map(s=><section id={s.id} key={s.id}>
-        <h2>{s.title}</h2>
+        <h2 id={s.anchor}>{s.title}</h2>
         {s.text.map(p=><p key={p}>{prose(p)}</p>)}
-        {s.examples?.map(example=><Listing key={example.file} {...example}/>)}
+        {s.paths && <dl>{s.paths.map(([file,url])=><div key={file}><dt>{file}</dt><dd>{url}</dd></div>)}</dl>}
+        {s.examples?.map(example=><Listing key={example.file} {...example}
+          source={example.source+(node && example.engine?" -- --engine node":"")}>
+          {example.engine ? <div className="engines" role="group" aria-label={s.title+" server"}>
+            {["Blood", "Node.js"].map((name,i)=><button key={name} type="button"
+              aria-pressed={node===Boolean(i)} onClick={()=>setNode(Boolean(i))}>{name}</button>)}
+          </div> : null}
+        </Listing>)}
+        {s.showEngineHint && <p aria-live="polite">{node
+          ? "Node.js handles HTTP and renders React. Choose this option if Blood is unavailable on your machine."
+          : "Blood handles HTTP by default on Apple silicon Macs and glibc Linux on ARM64 or x64. Node.js renders React."}</p>}
         {s.after && <p>{prose(s.after)}</p>}
         {data.trials && s.table && <ResultsTable data={data.trials} workload={s.table}/>}
         {data.trials && s.explorer && <Trials data={data.trials}/>}

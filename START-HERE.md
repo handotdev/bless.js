@@ -12,7 +12,7 @@ Open the URL in your terminal. Click **Add a star** twice, then change `greeting
 
 The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react) to your dependencies. Use `vessel-react` for types and components, and `vessel-react/server` for server utilities. Commit `package-lock.json` and run `npm ci` on your next machine.
 
-Blood comes bundled for Apple silicon Macs and glibc Linux on ARM64 and x64. Use `npm run dev -- --engine node` to select the direct Node.js server. See [installation options](https://vesseljs.com/docs#installation) for offline installs and troubleshooting.
+Blood comes bundled for Apple silicon Macs and glibc Linux on ARM64 and x64. Use `npm run dev -- --engine node` to select the direct Node.js server. See [installation options](https://vesseljs.com/start#installation) for offline installs and troubleshooting.
 
 ## Change a query without losing your search
 
@@ -45,7 +45,7 @@ For the [current benchmarks](https://vesseljs.com/benchmarks), we compared the s
 ## Go one step further
 
 - Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
-- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/docs) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **TanStack Start** under **Compare with** and switch from **macOS · Fresh HTML** to **Small SVG**. The [README](README.md) adds a typed weather page and a GET handler.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/start) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **TanStack Start** under **Compare with** and switch from **macOS · Fresh HTML** to **Small SVG**. The [README](README.md) adds a typed weather page and a GET handler.
 - Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
 - Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
 - The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).

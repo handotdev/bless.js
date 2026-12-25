@@ -48,7 +48,7 @@ assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Kee
 const published = path => read(path).trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const snippets = {
   player:published('examples/docs/app/listen/page.tsx'),
-  weather:fence('tsx',2),api:fence('ts'),page:published('tests/fixture/app/page.tsx'),
+  weather:fence('tsx',2),api:fence('ts'),hello:read('examples/docs/samples/hello.tsx').trimEnd(),page:published('tests/fixture/app/page.tsx'),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()

@@ -15,12 +15,12 @@ assert.equal(config.outputDirectory, 'examples/docs/dist')
 const dist = join(root, config.outputDirectory)
 const build = join(root, 'examples/docs/.bless/build')
 const manifest = json(join(build, 'manifest.json'))
-const paths = ['/', '/docs', '/example', '/listen', ...chapters.map(c => c.path)]
+const paths = ['/', '/example', '/listen', ...chapters.map(c => c.path)]
 const navigation = 'application/vnd.bless+json'
 const starter = json(join(root, 'artifacts/manifest.json')).generator
 assert.equal(command, 'npx create-vessel-app@latest my-app')
 assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
-assert.equal(new Set(paths).size, 12)
+assert.equal(new Set(paths).size, 11)
 
 // Keep the headline and the landing page medians tied to the downloadable rounds.
 const report = json(join(dist, 'benchmarks.json'))
@@ -107,6 +107,8 @@ function matches(source, path) {
 }
 const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
+  const redirect = config.redirects.find(rule => rule.source === path)
+  if (redirect) return res.writeHead(redirect.permanent ? 308 : 307, { location: redirect.destination }).end()
   for (const rule of config.headers) {
     if (matches(rule.source, path)) for (const { key, value } of rule.headers) res.setHeader(key, value)
   }
@@ -127,6 +129,9 @@ try {
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
   const get = (path, accept = '*/*') => fetch(origin + path, { headers: { accept }, redirect: 'error' })
+  const oldDocs = await fetch(origin + '/docs', { redirect: 'manual' })
+  assert.equal(oldDocs.status, 308)
+  assert.equal(oldDocs.headers.get('location'), '/start')
   for (const path of paths) {
     const html = await get(path, 'text/html')
     const data = await get(path, navigation)
@@ -167,7 +172,7 @@ try {
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
       assert.match(document, /<title>Vessel — [^<]+<\/title>/)
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))
-      assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/docs</code>').length - 1, 2)
+      assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/start</code>').length - 1, 2)
     } else {
       assert.match(document, /<title>[^<]+ [—·] Vessel<\/title>/, path)
     }
@@ -177,11 +182,16 @@ try {
       for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
     }
-    if (path === '/docs' || path === '/start') {
+    if (path === '/start') {
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
     }
-    if (path === '/docs') assert.ok(document.includes('href="/record-picker.zip"'))
+    assert.ok(!document.includes('href="/docs'), 'Old docs link on ' + path)
+    if (path === '/data') assert.ok(document.includes('href="/record-picker.zip"'))
+    if (guide) {
+      const ids = [...document.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
+      for (const { id } of state.data.sections) assert.equal(ids.filter(i => i === id).length, 1, path + '#' + id)
+    }
     for (const url of [manifest.boot, state.index, ...state.route.modules, ...state.route.css]) {
       assert.ok(url.startsWith('/_bless/') && files.has(url), 'Missing client asset: ' + url)
     }

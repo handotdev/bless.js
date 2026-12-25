@@ -65,7 +65,7 @@ export default function Home({ data }: PageProps<typeof load>) {
               Build full-stack React apps with file-based routing and a native HTTP server written in Blood.
             </p>
             <Starter id="heroStart" mode={mode} select={select} />
-            <Link className="readDocs" href="/docs">
+            <Link className="readDocs" href="/start">
               Read the docs
             </Link>
           </div>

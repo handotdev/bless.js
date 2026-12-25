@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 export function Copy({value,label="Copy"}:{value:string,label?:string}) {
   const [feedback, set] = useState("")
@@ -30,9 +30,9 @@ function highlight(code:string) {
   })
 }
 
-export function Listing({file,source,terminal=false}:{file:string,source:string,terminal?:boolean}) {
+export function Listing({file,source,terminal=false,children}:{file:string,source:string,terminal?:boolean,children?:ReactNode}) {
   return <div className={"listing"+(terminal?" terminal":"")}>
-    <div className="caption"><span>{file}</span><Copy value={source} label={"Copy "+file}/></div>
+    <div className="caption">{children ?? <span>{file}</span>}<Copy value={source} label={"Copy "+file}/></div>
     <pre tabIndex={0} aria-label={file}><code>{terminal?source:highlight(source)}</code></pre>
   </div>
 }

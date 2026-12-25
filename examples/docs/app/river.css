@@ -35,7 +35,6 @@
 }
 .wrap,
 .guideBar,
-.documentation,
 #top #resources,
 #top #topbar,
 #top #phoneNav {
@@ -934,21 +933,6 @@
   opacity: 0.23;
   mask-image: radial-gradient(ellipse at 68% 4%, black 2%, transparent 73%);
 }
-.innerPage .documentation :is(h1, h2, h3) {
-  letter-spacing: -0.05em;
-}
-.innerPage .documentation h1 {
-  font-size: clamp(36px, 4vw, 54px);
-}
-.innerPage .documentation h2 {
-  font-size: 28px;
-}
-.innerPage .documentation h3 {
-  font-size: 20px;
-}
-.innerPage .documentation p {
-  font-size: 16px;
-}
 @media (max-width: 700px) {
   .innerPage > .benchmark {
     width: 100%;
@@ -978,7 +962,7 @@
 
 .river .starter .modes button:hover,
 #top #navToggle:hover,
-.documentation .engines button:hover {
+.manual .engines button:hover {
   color: var(--rv-accent);
 }
 .river #home a.readDocs:hover,
@@ -1084,9 +1068,6 @@
   :root.light .river .afterglow {
     --sky: 340px;
   }
-}
-.contents .tocButton:hover {
-  color: var(--rv-accent);
 }
 .river .clock img {
   height: auto;
