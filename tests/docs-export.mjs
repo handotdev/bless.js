@@ -165,11 +165,16 @@ try {
     const text = await response.text()
     assert.doesNotMatch(text, /\/Users\/|\/private\/tmp\/|\.work\/|"argv"\s*:/, path)
     if (path.endsWith('.json')) JSON.parse(text)
+    if (path === archiveRoot + '/report.css') {
+      assert.equal(text.match(/data:font\/woff2;base64,/g)?.length, 3)
+      assert.doesNotMatch(text, /font-display:\s*swap/)
+    }
     if (path === archiveRoot + '/') assert.equal(text, readFileSync(join(dist, path, 'index.html'), 'utf8'))
     if (path !== archiveRoot && !path.endsWith('/') && !path.endsWith('.html')) continue
     assert.match(text, /<meta name="robots" content="noindex,nofollow,noarchive">/, path)
-    assert.ok(text.includes('src="/benchmark-reports/report.js"'), path)
-    assert.ok(text.includes('href="/benchmark-reports/report.css"'), path)
+    const style = text.indexOf('href="/benchmark-reports/report.css"')
+    const script = text.indexOf('src="/benchmark-reports/report.js"')
+    assert.ok(style >= 0 && script > style && script < text.indexOf('</head>'), path)
     assert.match(text, /class="report-brand" href="\/benchmark-reports"[^>]*>Vessel<\/a>/, path)
     assert.match(text, /<button [^>]*id="theme" [^>]*aria-keyshortcuts="t"/, path)
     assert.doesNotMatch(text, /data:font\/|VesselJS/i, path)

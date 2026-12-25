@@ -54,6 +54,15 @@ async function checkHero(browser, origin, width, theme) {
   }
 }
 
+// The landing page and the report index should never need a late network font swap.
+async function checkEmbeddedFonts(page) {
+  const fonts = await page.evaluate(() => ({
+    loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
+    requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
+  }))
+  assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] }, page.url())
+}
+
 async function checkReports(page, origin) {
   const archive = origin + '/benchmark-reports'
   // Decode each theme's icons before another toggle or navigation can cancel them.
@@ -78,6 +87,7 @@ async function checkReports(page, origin) {
   for (const url of [archive, ...reports]) {
     if (url !== archive) await page.goto(url)
     await page.evaluate(() => document.fonts.ready)
+    if (url === archive) await checkEmbeddedFonts(page)
     assert.equal(await page.locator('html.light .report-brand').innerText(), 'Vessel', url)
     await page.waitForFunction(() => {
       const art = document.querySelector('.report-art')
@@ -163,14 +173,7 @@ export async function checkBrowser(origin, paths) {
           assert.equal(await page.locator(`article section:first-of-type a[href="#${id}"]`).count(), 1)
         }
       }
-      if (path === '/') {
-        // All three faces must render the first screen without a late network font swap.
-        const fonts = await page.evaluate(() => ({
-          loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
-          requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
-        }))
-        assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] })
-      }
+      if (path === '/') await checkEmbeddedFonts(page)
     }
 
     const starters = ['#heroStart', '#command']

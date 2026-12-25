@@ -1,7 +1,7 @@
 // Build the docs with the workspace compiler and stage a separate public directory.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chapters } from '../examples/docs/lib/contents.ts'
@@ -118,7 +118,13 @@ async function exportDocs() {
       assert.ok(lstatSync(source).isFile(), 'Invalid report: ' + file)
       const target = join(stage, 'benchmark-reports', file)
       mkdirSync(dirname(target), { recursive: true })
-      copyFileSync(source, target)
+      if (file === 'report.css') {
+        // Reuse the site's embedded font subsets in the shared, render-blocking stylesheet.
+        const fonts = readFileSync(join(docs, 'app/fonts.css'), 'utf8')
+        writeFileSync(target, fonts + '\n' + readFileSync(source, 'utf8'))
+      } else {
+        copyFileSync(source, target)
+      }
     }
     // Replace the whole previous export so stale chunks and stray files cannot survive.
     const previous = lstatSync(dist, { throwIfNoEntry: false })

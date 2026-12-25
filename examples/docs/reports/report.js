@@ -1,5 +1,12 @@
-// Apply the same preference as app/layout.tsx before the first stylesheet loads.
+// Start decoding the embedded faces and set the theme before parsing the body.
 ;(() => {
+  if (document.fonts) {
+    Promise.allSettled([
+      document.fonts.load("530 1em Sora"),
+      document.fonts.load("440 1em Inter"),
+      document.fonts.load("500 1em PlexMono")
+    ])
+  }
   const root = document.documentElement
   let light = false
   try { light = localStorage.getItem("bless-theme") === "light" } catch {}
