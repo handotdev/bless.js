@@ -1,9 +1,8 @@
 // Exercise the source compiler or the packed SDK without installing anything
 // globally. Each server gets its own database and the same real browser forms.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { testSDK } from './test-sdk.mjs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, command, json, root, serve, text } from './support.mjs'
 import { interactiveForms, checkBoundary, checkPosts, checkInteractive } from './form-interactive.mjs'
@@ -25,24 +24,9 @@ function prepare() {
   mkdirSync(app)
   for (const file of ['app','tsconfig.json']) cpSync(join(project,file),join(app,file),{recursive:true})
   if (!packed) return
-  const stage = join(home,'npm-release')
-  const manifest = json(join(stage,'manifest.json'))
-  const checked = item => {
-    const bytes = readFileSync(join(stage,item.filename))
-    assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),item.integrity)
-    return bytes
-  }
-  const dest = join(app,'node_modules/vessel-react')
-  mkdirSync(dest,{recursive:true})
-  execFileSync('tar',['-xzf','-','--strip-components','1','-C',dest],{input:checked(manifest.framework)})
-  const item = manifest.runtimes[process.platform+'-'+process.arch]
-  mkdirSync(join(app,'vendor'))
-  writeFileSync(join(app,'vendor',item.filename),checked(item))
-  for (const name of ['react','react-dom','scheduler'])
-    cpSync(join(root,'node_modules',name),join(app,'node_modules',name),{recursive:true})
+  testSDK(app)
   const page = join(app,'app/page.tsx')
   writeFileSync(page,text(page).replaceAll('"blessjs"','"vessel-react"'))
-  writeFileSync(join(app,'package.json'),JSON.stringify({name:'record-shelf',private:true,type:'module'}))
 }
 
 function compile() {
