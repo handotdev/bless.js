@@ -5,8 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gunzipSync } from 'node:zlib'
-import zopfli from '@gfx/zopfli'
+import { recompress } from './compression/sdk.mjs'
 import { precheck } from './precheck.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
 import { stageCli, stageInstaller } from './stage-cli.mjs'
@@ -60,14 +59,11 @@ function store(item, dest = output) {
 
 const pack = (dir, expected, dest) => store(archive(dir, expected), dest)
 
-// Spend a little more CPU once on the SDK every developer installs. Use the
-// exact tar produced by npm, including file modes, licenses and native bytes.
+// Spend a little more CPU once on the SDK every developer installs.
 async function packFramework(dir) {
   const item = archive(dir)
   const path = join(stage, item.filename)
-  const tar = gunzipSync(readFileSync(path))
-  const gzip = await zopfli.gzipAsync(tar, { numiterations:3 })
-  assert(tar.equals(gunzipSync(gzip)), 'SDK contents changed during compression')
+  const gzip = await recompress(readFileSync(path))
   writeFileSync(path, gzip)
   item.integrity = 'sha512-' + createHash('sha512').update(gzip).digest('base64')
   item.size = gzip.length
