@@ -70,8 +70,42 @@ function digest(file, algorithm) {
   return createHash(algorithm).update(readFileSync(file)).digest('base64')
 }
 
+const platforms = ['darwin-arm64', 'linux-arm64', 'linux-x64']
+
+export function runtimeInputs({runtimes}) {
+  assert.deepEqual(Object.keys(runtimes ?? {}).sort(),platforms,'Incomplete runtime inventory')
+  return platforms.map(platform=>{
+    const item = runtimes[platform]
+    const name = 'vessel-react-runtime-' + platform
+    number(item.version)
+    assert.equal(item.name, name)
+    assert.equal(item.filename,name + '-' + item.version + '.tgz')
+    assert.match(item.descriptor,/^[a-f0-9]{64}$/)
+    assert.match(item.integrity,/^sha512-[A-Za-z0-9+/]{86}==$/)
+    return item
+  })
+}
+
+// The release identity covers only the SDK and installer. Their build inputs
+// have independent versions and must be available before either latest moves.
+export async function requireRuntimes(release, request = fetch) {
+  await Promise.all(runtimeInputs(release).map(async item=>{
+    const label = item.name + '@' + item.version
+    const response = await request(registry + item.name + '/' + item.version,{signal:AbortSignal.timeout(20000)})
+    assert.ok(response.ok, label + ' returned HTTP ' + response.status + '. Release the verified runtime first.')
+    const data = await response.json()
+    assert.equal(data.name,item.name)
+    assert.equal(data.version,item.version)
+    assert.equal(data.dist.integrity,item.integrity,label + ' has different bytes')
+    assert.equal(data.dist.tarball,registry + item.name + '/-/' + item.filename)
+  }))
+}
+
 function verify(release) {
   assert.ok(number(release.version) >= minimum)
+  for (const item of runtimeInputs(release)) {
+    assert.equal('sha512-' + digest(join(directory, item.filename), 'sha512'), item.integrity)
+  }
   for (const [key, name] of Object.entries(names)) {
     const item = release[key]
     assert.equal(item.name, name)
@@ -86,11 +120,11 @@ const npmArgs = item => ['publish', join(directory, item.filename), '--ignore-sc
 async function prepare() {
   const release = plan(await Promise.all(Object.values(names).map(lookup)), pack)
   verify(release)
-  for (const key of Object.keys(names)) {
-    const result = JSON.parse(execFileSync('npm', [...npmArgs(release[key]), '--dry-run', '--json']))
-    assert.equal(result.name, names[key])
-    assert.equal(result.version, release.version)
-    assert.equal(result.integrity, release[key].integrity)
+  for (const item of [...runtimeInputs(release),release.framework,release.generator]) {
+    const result = JSON.parse(execFileSync('npm', [...npmArgs(item), '--dry-run', '--json']))
+    assert.equal(result.name, item.name)
+    assert.equal(result.version, item.version)
+    assert.equal(result.integrity, item.integrity)
     console.log('Reviewed ' + result.id + ' · ' + result.entryCount + ' files')
   }
   if (process.env.GITHUB_OUTPUT) {
@@ -106,6 +140,7 @@ async function publish() {
   assert.equal(digest(manifest, 'sha256'), RELEASE_DIGEST)
   const release = JSON.parse(readFileSync(manifest))
   verify(release)
+  await requireRuntimes(release)
   const { version, framework, generator } = release
   // Check both packages before writing either. Recheck the installer after
   // the SDK reaches the public registry. Never repoint an existing tag.
@@ -127,5 +162,10 @@ async function publish() {
 if (process.argv[1] === import.meta.filename) {
   if (process.argv[2] === 'prepare') await prepare()
   else if (process.argv[2] === 'publish') await publish()
-  else throw Error('Use prepare or publish.')
+  else if (process.argv[2] === 'check-runtimes') {
+    const release = JSON.parse(readFileSync(manifest))
+    verify(release)
+    await requireRuntimes(release)
+    console.log('All three pinned runtimes are available on npm.')
+  } else throw Error('Use prepare, check-runtimes or publish.')
 }

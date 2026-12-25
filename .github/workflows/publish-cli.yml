@@ -43,6 +43,7 @@ jobs:
           node-version: 22.18.0
           package-manager-cache: false
       - run: npm ci --ignore-scripts --include=dev --include=optional
+      - run: npm ci --prefix tools/npm/typescript --cache "$PWD/.work/npm" --ignore-scripts --include=dev --include=optional
       - run: npm test
       - id: pack
         run: node tools/npm/release.mjs prepare
@@ -53,6 +54,7 @@ jobs:
           name: vessel-${{ steps.pack.outputs.version }}-${{ github.run_attempt }}
           path: |
             .work/npm-release/manifest.json
+            .work/npm-release/vessel-react-runtime-*.tgz
             .work/npm-release/*-${{ steps.pack.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error

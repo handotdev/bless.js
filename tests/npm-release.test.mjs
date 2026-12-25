@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { needsPublish, plan } from '../tools/npm/release.mjs'
+import { needsPublish, plan, requireRuntimes, runtimeInputs } from '../tools/npm/release.mjs'
 
 const v = n => '0.2.0-alpha.' + n
 const registry = (n, integrity) => ({ latest: v(n), versions: { [v(n)]: { dist: { integrity } } } })
@@ -31,4 +31,42 @@ test('identical reruns do not publish and superseded tarballs cannot move latest
   assert.throws(() => needsPublish(cli, release.generator, v(7)), /newer/)
   assert.throws(() => needsPublish(cli, release.framework, v(8)), /different bytes/)
   assert.throws(() => needsPublish(cli, release.generator, '0.2.0'), /release line/)
+})
+
+function nativeRelease() {
+  const runtimes = {}
+  for (const target of ['darwin-arm64','linux-arm64','linux-x64']) {
+    const name = 'vessel-react-runtime-' + target
+    runtimes[target] = {
+      name, version:v(2), filename:name + '-' + v(2) + '.tgz',
+      descriptor:'a'.repeat(64), integrity:'sha512-' + 'A'.repeat(86) + '=='
+    }
+  }
+  return {version:v(6),runtimes}
+}
+
+test('require exact target versions and archive identities before publishing the SDK', async () => {
+  const release = nativeRelease()
+  const urls = []
+  function response(url,changed = false) {
+    urls.push(url)
+    const [name, version] = url.split('/').slice(-2)
+    const item = runtimeInputs(release).find(r=>r.name===name)
+    return {ok:true, json:async()=>({
+      name, version, dist:{
+        integrity:changed?'invalid':item.integrity,
+        tarball:'https://registry.npmjs.org/' + name + '/-/' + item.filename
+      }
+    })}
+  }
+  await requireRuntimes(release,url=>response(url))
+  assert.equal(new Set(urls).size,3)
+  assert(urls.every(url=>url.endsWith('/'+v(2))))
+  await assert.rejects(requireRuntimes(release,()=>({ok:false,status:404})),/Release the verified runtime/)
+  await assert.rejects(requireRuntimes(release,url=>response(url,true)),/different bytes/)
+  const bad = nativeRelease()
+  bad.runtimes['linux-x64'].filename = '../../invalid.tgz'
+  assert.throws(()=>runtimeInputs(bad))
+  delete bad.runtimes['linux-x64']
+  assert.throws(()=>runtimeInputs(bad),/Incomplete runtime inventory/)
 })
