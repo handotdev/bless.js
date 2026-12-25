@@ -1,5 +1,7 @@
 # Packaging Vessel for npm
 
+Use the [full-stack release checklist](RELEASE-READINESS.md) to choose the deployment path, verify a candidate and rehearse rollback.
+
 `create-vessel-app` pins the version and SHA-512 integrity of `vessel-react` in its starter lockfile. The SDK contains the CLI, types, compiler and standard serving path. The standalone runtime is a separate build input for each target. Default installs, development, ordinary builds and static exports fetch none of those runtimes.
 
 ## Verify locally
