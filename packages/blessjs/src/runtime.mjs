@@ -12,6 +12,7 @@ import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { prepareDocument, problemDetails } from './document.mjs'
 import { routeRedirect } from './routing-config.mjs'
+import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_BODY = 1024 * 1024
@@ -88,24 +89,25 @@ function appState(directory, manifest, engine, metadata) {
 
 // Error pages receive only public, status-based details. Avoid running the
 // failed loader again and fall back to the built-in UI if a layout fails.
-async function pageFailure(app, req, res, status, changes, hint) {
+async function pageFailure(app, req, res, status, changes, hint, issues) {
   const route = app.special.get(status === 404 ? '404' : 'error')
   const watch = changes?.id
-  if (!route || (status !== 404 && status < 500) || !['GET','HEAD'].includes(req.method))
-    return problem(req, res, status, hint, watch)
   const { manifest } = app
+  const fallback = () => problem(req, res, status, hint, watch, { boot: manifest.boot, issues })
+  if (!route || (status !== 404 && status < 500) || !['GET','HEAD'].includes(req.method))
+    return fallback()
   manifest.memory?.begin()
   try {
     const components = await app.loadModules(route)
     const data = problemDetails(status)
-    const snapshot = { build: manifest.id, route: route.browser, index: manifest.index, edit: watch, data }
+    const snapshot = { build: manifest.id, route: route.browser, index: manifest.index, edit: watch, data, issues }
     const markup = renderToString(pageTree(components, data))
     if (res.headersSent || res.destroyed) return
     res.setHeader('Cache-Control', 'private, no-store')
     if (navigation(req)) return json(req, res, status, snapshot)
     return send(req, res, status, htmlDocument(markup, JSON.stringify(snapshot), manifest, route))
   } catch {
-    return problem(req, res, status, hint, watch)
+    return fallback()
   } finally { manifest.memory?.end() }
 }
 
@@ -132,7 +134,12 @@ export function requestBudget(engine, limit = 64 * 1024 * 1024) {
   }
 }
 
-export function startRuntime({ directory, manifest, engine, changes, metadata = directory }) {
+function buildFailure(app, req, res, changes, route) {
+  const issues = route?.kind === 'api' ? undefined : changes.issues
+  return problem(req, res, 500, changes.error || undefined, changes.id, { boot: app.manifest.boot, issues })
+}
+
+export function startRuntime({ directory, manifest, engine, changes, metadata = directory, debug = false }) {
   let state = appState(directory, manifest, engine, metadata)
   const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
@@ -160,7 +167,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       clearTimeout(deadline)
       if (!res.writableFinished) controller.abort()
     })
-    handle(req, res, current, engine, controller.signal, changes, observation).catch(() => {
+    handle(req, res, current, engine, controller.signal, changes, observation, debug).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
     })
   })
@@ -198,14 +205,19 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   }
 }
 
-async function handle(req, res, current, engine, signal, changes, observation) {
+async function handle(req, res, current, engine, signal, changes, observation, debug) {
   const start = performance.now()
   const receivedUs = Number(process.hrtime.bigint() / 1000n)
   let app = current()
   const path = pathname(req.url)
   if (!path) return problem(req, res, 400)
-  if (changes && path === '/_bless/dev') return changes.poll(req, res)
-  if (changes?.error && !path.startsWith('/_bless/')) return problem(req, res, 500, changes.error, changes.id)
+  if (changes && path === '/_bless/dev') {
+    const frame = new URL(req.url, 'http://localhost').searchParams.get('frame')
+    if (frame === null) return changes.poll(req, res)
+    if (req.method !== 'GET') return methodError(req, res, ['GET'])
+    return json(req, res, 200, app.manifest.memory?.locateBrowser(frame) ?? null)
+  }
+  if (changes?.error && !path.startsWith('/_bless/')) return buildFailure(app, req, res, changes, app.select(req, path)?.route)
   if (app.manifest.routing) {
     const redirect = routeRedirect(app.manifest.routing, req.url, path)
     if (redirect) {
@@ -238,7 +250,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     app = current()
     match = app.select(req,path)
     if (!match) return pageFailure(app, req, res, 404, changes)
-    if (changes.error || match.route.pending) return problem(req,res,500,changes.error || undefined,changes.id)
+    if (changes.error || match.route.pending) return buildFailure(app, req, res, changes, match.route)
     compilation = roundMs(performance.now()-before)
   }
   const { route, params } = match
@@ -377,19 +389,21 @@ async function handle(req, res, current, engine, signal, changes, observation) {
         return res.end()
       }
     }
-    let hint
+    let hint, issues
     if (status >= 500) {
-      const help = phase === 'data validation' ? 'Return only plain JSON values. Check for Date, undefined, cycles or class instances.' :
-        phase === 'load()' ? 'Check the data source and return a JSON value. Throw a Response for an expected HTTP status.' :
-        phase === 'API handler' ? 'Check the method and return a Web Response.' :
-        phase === 'API response' ? 'Check the response stream and handle errors while producing bytes.' :
-        phase === 'import' ? 'Check the server imports and installed dependencies.' : 'Check the component and the shape of data.'
-      // Never interpolate exception messages, request parameters or stack traces.
-      hint = `${route.file} — ${phase} failed. ${help}`
-      console.error(`Bless · ${hint}`)
+      const help = failureDetails[phase].hint
+      // Never pass terminal diagnostics to a response, trace or refresh event.
+      hint = `${phase} failed in ${route.file}. ${help}`
+      const failure = manifest.dev && !(error instanceof Response)
+        ? devFailure(error, route.file, phase, manifest.memory?.locate, debug) : undefined
+      const terminal = failure?.terminal
+      if (failure && route.kind === 'page') issues = [failure.issue]
+      const advice = terminal && phase === 'data validation' ? '\n  ' + help : ''
+      console.error(`Bless · ${terminal ?? hint}${advice}`)
+      if (terminal) hint += ' Check the dev terminal for details.'
     }
     stopped(status)
-    if (route.kind === 'page') return await pageFailure(app, req, res, status, changes, manifest.dev ? hint : undefined)
+    if (route.kind === 'page') return await pageFailure(app, req, res, status, changes, manifest.dev ? hint : undefined, issues)
     return problem(req, res, status, manifest.dev ? hint : undefined, manifest.dev ? changes?.id : undefined)
   } finally { manifest.memory?.end() }
 }

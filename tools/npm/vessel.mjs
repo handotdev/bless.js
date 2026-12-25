@@ -39,10 +39,15 @@ function help(command) {
   out.group(command ? 'Usage' : 'Commands', command ? items.filter(([cmd]) => cmd.startsWith('vessel ' + command)) : items)
   if (!command || command === 'dev' || command === 'start') {
     out.group('Server', [
-      ['-p, --port <port>', 'Listen on port 3000 by default'],
+      ['-p, --port <port>', 'Override PORT. Use 0 for an OS-assigned port.'],
+      ['PORT', 'Set a fixed port through the environment.'],
+      ['Default', 'Try 3000, then 3001, 3002 and so on until free.'],
       ['--host <address>', '127.0.0.1 or 0.0.0.0'],
       ['--engine <name>', 'blood (default) or node'],
-      ...(command !== 'start' ? [['--no-open', 'Skip the browser on dev startup']] : [])
+      ...(command !== 'start' ? [
+        ['--no-open', 'Skip the browser on dev startup'],
+        ['--debug', 'Show dev exceptions locally. May contain secrets.']
+      ] : [])
     ])
   }
   if (!command || command === 'build') out.group('Standalone', [
@@ -72,13 +77,13 @@ function openBrowser(url) {
 }
 
 async function server(dev, values) {
-  const port = Number(values.port ?? 3000), host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
-  if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Use a port from 0 to 65535.')
+  const port = values.port ?? process.env.PORT
+  const host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
   if (!['127.0.0.1','0.0.0.0'].includes(host)) throw Error('Use --host 127.0.0.1, or 0.0.0.0 inside a container.')
   if (!['blood','node'].includes(engine)) throw Error('Select --engine blood or --engine node.')
   header(dev ? labels.dev : labels.start, engine === 'blood' ? 'Blood' : 'Node.js')
   const { serve } = await import('../src/serve.mjs')
-  const bound = await serve({ root, dev, port, host, engine })
+  const bound = await serve({ root, dev, port, host, engine, debug: values.debug, noOpen: values['no-open'] })
   if (!bound) return // Interrupted before the server became ready.
   const url = 'http://127.0.0.1:' + bound
   const binding = host === '0.0.0.0' ? host + ':' + bound : ''
@@ -167,7 +172,7 @@ async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
-    standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' }
+    standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' }, debug: { type: 'boolean' }
   } })
   if (values.version) return console.log(version)
   if (!command || command === 'help') return help()
@@ -176,6 +181,7 @@ async function main() {
   if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
     throw Error('Use vessel build --standalone [--target PLATFORM].')
   if (values['no-open'] && command !== 'dev') throw Error('Use --no-open with vessel dev.')
+  if (values.debug && command !== 'dev') throw Error('Use --debug only with vessel dev.')
   if (command === 'explain') {
     if (args.length !== 1) throw Error('Provide a path. For example, vessel explain /records/blue-hour')
     return inspect(args[0], values.json)

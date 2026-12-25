@@ -1,6 +1,7 @@
 import { existsSync, watch, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { compiler, diagnostic } from './build.mjs'
+import { buildHint, buildIssues, recoverableBuild } from './dev-issues.mjs'
 import { json } from './responses.mjs'
 
 // macOS batches recursive directory events. Watch a bounded set of active
@@ -76,10 +77,11 @@ function scriptWatches(root, schedule) {
 function notifications() {
   const waiting = new Set()
   const changes = {
-    id: '', error: '', closed: false,
-    notify(id, error = '') {
+    id: '', error: '', issues: [], closed: false,
+    notify(id, issues = []) {
       changes.id = id
-      changes.error = error
+      changes.error = issues.length ? buildHint(issues[0]) : ''
+      changes.issues = issues
       for (const reply of [...waiting]) reply()
     },
     poll(req, res) {
@@ -91,7 +93,7 @@ function notifications() {
       }
       function reply() {
         remove()
-        json(req, res, 200, { id: changes.id, error: changes.error, closed: changes.closed })
+        json(req, res, 200, { id: changes.id, error: changes.error, issues: changes.issues, closed: changes.closed })
       }
       if (changes.closed || since !== changes.id) return reply()
       timer = setTimeout(reply, 4000)
@@ -123,6 +125,11 @@ export async function development(root, directory, onBuild) {
   }
   let scan = false
   let timer, building, pending = false, dirty = false, closed = false
+  function report(error) {
+    const message = diagnostic(error)
+    console.error(`  ${message}`)
+    return buildIssues(error, known)
+  }
   async function compile() {
     do {
       // Merge simultaneous cold visits. File saves use the watcher debounce.
@@ -155,13 +162,7 @@ export async function development(root, directory, onBuild) {
           console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)
         }
       } catch (error) {
-        const message = diagnostic(error)
-        // The terminal gets source locations. Only a bounded, framework-owned
-        // description is public. Source text and compiler dumps stay local.
-        console.error(`  ${message}`)
-        const hint = message.startsWith('Ambiguous route') || message.startsWith('Invalid segment')
-          ? message : 'Build failed. Check the terminal for the file and suggested fix. Save to retry.'
-        changes.notify(Date.now().toString(16), hint)
+        changes.notify(Date.now().toString(16), report(error))
       }
     } while (pending && !closed)
   }
@@ -216,7 +217,16 @@ export async function development(root, directory, onBuild) {
     changes.close()
   }
   try {
-    const initial = await builder.run(active)
+    let initial, failure
+    try {
+      initial = await builder.run(active)
+    } catch (error) {
+      if (!recoverableBuild(error)) throw error
+      initial = builder.fallback()
+      failure = error
+    }
+    remember(initial)
+    changes.notify(initial.id, failure && report(failure))
     await onBuild(initial, changes)
     attach()
     watchers.set('', watch(root, { recursive: false }, (event, file) => {
@@ -231,8 +241,6 @@ export async function development(root, directory, onBuild) {
       if ((changes.error && (event === 'rename' || /\.(?:css|json|txt)$/.test(file))) ||
           /^(app|lib|public|components)$|\.[cm]?[jt]sx?$|^tsconfig\.json$/.test(file)) schedule()
     }))
-    remember(initial)
-    changes.notify(initial.id)
   } catch (error) {
     closeWatchers()
     await builder.dispose()

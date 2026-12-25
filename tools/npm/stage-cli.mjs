@@ -33,23 +33,6 @@ export function stageCli(sdk) {
     "if (err.interactive) err.error(message, 'Build failed')\n        else console.error(`  ${message}`)")
   writeFileSync(dev, "import { updated, err } from '../bin/terminal.mjs'\n" + source)
 
-  // A parser exception escaping onLoad points esbuild at the parser's own
-  // throw site. Return its actual app location, without echoing source text.
-  const plugin = join(sdk, 'src/compile-plugins.mjs')
-  const inputs = text(plugin)
-  const transform = inputs.slice(inputs.indexOf('      if (pageFiles.has(file)) {'), inputs.indexOf('      const loader = extname(path)'))
-  if (!transform.includes('splitPage(contents, file)') || !transform.includes('refreshSource(contents, file'))
-    throw Error('Review the SDK page transform before packaging CLI diagnostics.')
-  writeFileSync(plugin, replace(inputs, transform, `      try {
-${transform.trimEnd().replace(/^/gm, '  ')}
-      } catch (error) {
-        if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
-        const { line, column } = error.loc
-        const text = error.message.replace(/ \\(\\d+:\\d+\\)$/, '')
-        return { errors: [{ text, location: { file, line, column } }] }
-      }
-`))
-
   const standalone = join(sdk, 'src/standalone/package.mjs')
   const report = '    const count = result.routes === 1'
   const contents = 'function contents(dir, manifest, app, info, nativeLicenses) {'

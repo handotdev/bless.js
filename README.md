@@ -24,9 +24,14 @@ By default, Blood handles HTTP and Node.js renders React. This alpha includes Bl
 - Use `.` in an empty folder or omit the directory for a prompt. Pass `--yes` to accept `my-vessel-app`.
 - Add `--no-install` to write only the project files. Run `npm ci` in the new app when you are ready. The same command resumes an interrupted install.
 - Add `--offline` to install dependencies from a populated npm cache. For a fully offline run, cache the installer as well.
-- If port 3000 is busy, run `npm run dev -- --port 3001`.
 
 </details>
+
+### Choose a port
+
+By default, `vessel dev` and `vessel start` try port 3000, then 3001, 3002 and so on until one is free. Both print the URL in your terminal. If Vessel chooses another port, replace `3000` in the links below with that port.
+
+To request a specific port, run `npm run dev -- --port 4000` or set the environment variable with `PORT=4000 npm start`. The `--port` flag (short form `-p`) overrides `PORT`. If the requested port is busy, Vessel exits with an error. Use `0` to let the operating system choose a free port.
 
 ## Put a query next to a hook
 
@@ -246,7 +251,7 @@ For a controlled ARM64 pilot, see the [alpha.2 test results](standalone/producti
 
 ![Runout Records catalog with original record sleeves, search, genre filters and saved picks](evidence/shop/blood-catalog.jpg)
 
-Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
+This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
 
 ```sh
 git clone https://github.com/handotdev/vessel.js.git
@@ -256,7 +261,7 @@ npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List view**, open **Blue Hour**, save it and go Back. The URL remembers your search, the layout remembers the view, and SQLite remembers your pick.
+Open Runout Records at the URL printed in the terminal. Search **Blue**, choose **List view**, open **Blue Hour**, save it and go Back. The URL remembers your search, the layout remembers the view, and SQLite remembers your pick.
 
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 

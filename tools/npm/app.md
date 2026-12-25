@@ -66,12 +66,19 @@ On a static host, configure redirects, slash rules and the status codes for `404
 | Goal | Command |
 | --- | --- |
 | Develop without opening the browser | `npm run dev -- --no-open` |
-| Develop on another port | `npm run dev -- --port 3001` |
+| Develop on a specific port | `npm run dev -- --port 4000` |
 | Check TypeScript | `npm run check` |
 | Inspect a route | `npm run explain -- /hello/Emi` |
 | Export static pages to `dist/` | `npm run export` |
 | Build in `.vessel/build/` and serve | `npm run build && npm start` |
+| Serve a build on a specific port | `PORT=4000 npm start` |
 | Create an experimental executable | `npm run build -- --standalone` |
+
+By default, `npm run dev` and `npm start` try port 3000, then 3001, 3002 and so on until one is free. Both print the URL. The `--port` flag (or `-p`) overrides the `PORT` environment variable. If the requested port is busy, Vessel exits with an error. Set the port to `0` to let the operating system choose.
+
+In development, choose **Copy error** in the error dialog to copy the details. Press `Esc` to minimize it and select the error count to reopen it. Save your fix to retry.
+
+The dev terminal shows the failing step and source location when available. To include private exception messages, run `npm run dev -- --debug`. These can contain secrets. Keep the terminal private and restart without the flag when done.
 
 Commit the lockfile. On another machine, run `npm ci --ignore-scripts --include=dev --include=optional` using a patched Node.js release (22.24.0 or newer) and npm 10+. Blood is bundled for Apple silicon and glibc Linux on ARM64 and x64. To use the direct Node renderer run `npm run dev -- --engine node` or `npm start -- --engine node`.
 

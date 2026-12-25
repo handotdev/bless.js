@@ -102,6 +102,7 @@ try {
   save(lockfile, lock)
   renameImports(join(template, 'tsconfig.json'))
   copyFileSync(join(import.meta.dirname, 'app.md'), join(template, 'README.md'))
+  copyFileSync(join(import.meta.dirname, 'app-agents.md'), join(template, 'AGENTS.md'))
 
   // Registry installs use an ordinary dependency and integrity-pinned lock.
   rmSync(embedded)

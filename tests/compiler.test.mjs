@@ -174,6 +174,24 @@ test('resolved siblings, symlinks, JSON imports and client side effects respect 
   await assert.rejects(c.run(),/belongs on the server|Server-only/)
 })
 
+test('explain gives mode-specific guidance for a missing route without echoing the target', t => {
+  const {dir,put} = temp(t)
+  const manifest = dev => JSON.stringify({version:1,dev,routes:[],assets:[]})
+  const missing = () => describe(dir,'/private-path?token=private-query')
+  put('.bless/dev/manifest.json',manifest(true))
+  assert.throws(missing, error => {
+    assert.match(error.message,/page\.tsx or route\.ts.*dev server.*automatically/)
+    assert.doesNotMatch(error.message,/build|private-path|private-query/)
+    return true
+  })
+  put('.bless/build/manifest.json',manifest(false))
+  assert.throws(missing, error => {
+    assert.match(error.message,/npm run build.*production/)
+    assert.doesNotMatch(error.message,/dev server|private-path|private-query/)
+    return true
+  })
+})
+
 test('explain and browser index select public files and API routes before a parameter', async t => {
   const {dir,put} = temp(t)
   put('public/mark.svg','<svg/>')
