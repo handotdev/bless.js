@@ -1,9 +1,11 @@
 // Keep every code listing tied to a built file and the comparison tied to
 // an audited run. Default to the saved selection on subsequent checks.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { page as recordPage } from '../bench/fixture.mjs'
+import { generate } from '../bench/fixture.mjs'
 import { migrationSections } from '../examples/docs/lib/migration.ts'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
@@ -62,9 +64,18 @@ assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Kee
 // The site and the benchmark fixture still build against the archived workspace SDK.
 const publishedSource = source => source.trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const published = path => publishedSource(read(path))
+// Historical replay verifies every byte of bench/fixture.mjs. Exercise its
+// existing generator in a disposable directory and quote the actual page.
+function recordPage(engine) {
+  const dir = mkdtempSync(join(tmpdir(),'vessel-docs-'))
+  try {
+    generate(engine,3,dir)
+    return read(join(dir,'app/records/[slug]/page.tsx'))
+  } finally { rmSync(dir,{recursive:true,force:true}) }
+}
 const snippets = {
-  nextRecord:recordPage({ next:true }).trimEnd(),
-  vesselRecord:publishedSource(recordPage({ next:false })),
+  nextRecord:recordPage('next').trimEnd(),
+  vesselRecord:publishedSource(recordPage('bless')),
   player:published('examples/docs/app/listen/page.tsx'),
   weather:fence('tsx',2),api:fence('ts'),hello:read('examples/docs/samples/hello.tsx').trimEnd(),page:published('tests/fixture/app/page.tsx'),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
