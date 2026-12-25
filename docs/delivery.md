@@ -52,7 +52,7 @@ The enhanced path respects submitter overrides, custom prevention, targets and o
 
 ## Boundaries and tradeoffs
 
-- Only same-origin URL-encoded POSTs are supported by page actions. The limit is 1 MiB and 4,096 fields. Use a separate `route.ts` for file uploads, JSON, webhooks or cross-origin clients. An action requires a server. Static export rejects it.
+- Page actions accept same-origin URL-encoded POSTs by default. On the regular server, use [multipart actions](../examples/docs/public/data.md#upload-a-file) for small file uploads. The default body limit is 1 MiB including multipart boundaries. Actions accept up to 4,096 fields. Use `route.ts` for JSON, webhooks or cross-origin clients. Static export rejects actions.
 - Require an exact `Origin` or, when absent, a matching `Referer`. Cross-site fetch metadata is rejected. Configure `VESSEL_ORIGIN` to the public origin behind a trusted proxy. These checks do not authenticate a user or replace application authorization.
 - Treat the entire return value of `load` and every validation field as public to that browser. A script-free document can still have a navigation data endpoint. Never return credentials, session tokens or private fields.
 - Responses to page actions stay private and bypass loader caching. A successful action clears eligible shared loader results in the serving application, including in-flight reads. Independent replicas still need a shared invalidation strategy. Avoid shared caching for personalized data.

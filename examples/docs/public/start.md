@@ -56,7 +56,7 @@ export default function Page({ data }: PageProps<typeof load>) {
 
 For [reads and writes at the same URL](https://vesseljs.com/data#load-and-action), export `load` and `action` from the same page. In `app/todos/page.tsx`, `GET /todos` calls `load()` to list todos and `POST /todos` calls `action()` to add one. A `<form method="post">` submits to the current URL by default.
 
-A page action accepts same-origin, URL-encoded POST requests. A [custom click handler](https://vesseljs.com/data#without-form) can use `fetch()` with a `URLSearchParams` body and handle the response itself. Authenticate the caller, authorize the write and validate every input. Check the [server form example](https://vesseljs.com/data#forms) for typed errors, redirects and limits. An action needs a server. Use a separate `route.ts` for uploads, JSON and webhooks.
+A page action accepts same-origin, URL-encoded POST requests by default. On the regular server, use a [multipart action](https://vesseljs.com/data#uploads) for small files. A [custom click handler](https://vesseljs.com/data#without-form) can use `fetch()` with a `URLSearchParams` body and handle the response itself. Authenticate the caller, authorize the write and validate every input. Check the [server form example](https://vesseljs.com/data#forms) for typed errors, redirects and limits. An action needs a server. Use a separate `route.ts` for JSON and webhooks.
 
 ## Verify your changes
 
