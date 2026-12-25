@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
-import { readRouting } from './routing-config.mjs'
+import { readConfig } from './routing-config.mjs'
 import { discover, hash } from './routes.mjs'
 import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
@@ -13,6 +13,7 @@ import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
 import { standardInputs } from './static-view.mjs'
+import { delivery, checkBudgets } from './delivery.mjs'
 import { verifiedWidgets } from './widget-plan.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
@@ -124,7 +125,7 @@ function graph(root, metafile) {
 }
 
 function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior, pending, prepared) {
-  const routing = readRouting(root)
+  const { routing, budget } = readConfig(root)
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
@@ -197,6 +198,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
       route.browser.islands = route.widgets.length
     }
     route.js = all.map(url)
+    if (!dev) route.delivery = delivery(route,policies,browser.inputs)
     route.contributors = all.length ? contributors(browser,all,files) : []
     if (island) for (const item of route.contributors) if (item.file === 'vessel-widget:' + route.id) {
       item.file = route.file
@@ -204,6 +206,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     }
     return route
   })
+  if (budget && !dev) checkBudgets(routes,byURL,budget)
   const users = new Map()
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
@@ -299,6 +302,8 @@ export function compiler(root, dir, dev = false, prior) {
         for (const route of manifest.routes.slice(1)) if (!route.special && !active.has(route.file)) pending.add(route.file)
       }
       const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
+      // Start the independent project type check before analyzing page ASTs.
+      if (!dev) await Promise.resolve()
       const prepared = dev ? null : preparePages(root,selected,join(source,'widget-client.mjs'))
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (!dev || key !== next || !contexts) {

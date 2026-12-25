@@ -141,6 +141,17 @@ async function browserShelf(server, chrome) {
 
 async function run() {
   prepare()
+  const configure = value => writeFileSync(join(app,'vessel.config.json'),JSON.stringify({maxInitialJsBytes:value}))
+  const storyGraph = (build,mixed) => {
+    const route=checkWidgetGraph(work,build,mixed)
+    const report=JSON.parse(command(app,['explain','/story','--json'],env,bin)).build.browser
+    assert.equal(report.mode,'islands')
+    assert.equal(report.index,null)
+    assert.equal(report.maxInitialJsBytes,100000)
+    assert.deepEqual(report.widgets,route.widgets)
+    return {...route,wire:report.wireBytesWithGzip}
+  }
+  configure(0)
   const manifest = compile()
   assert.equal(manifest.boot,null)
   assert.equal(manifest.index,null)
@@ -148,6 +159,8 @@ async function run() {
   assert(!manifest.assets.some(a=>a.path.endsWith('.js')))
   const explanation = JSON.parse(command(app,['explain','/','--json'],env,bin)).build
   assert.equal(explanation.action,true)
+  assert.equal(explanation.browser.mode,'html')
+  assert.equal(explanation.browser.maxInitialJsBytes,0)
   assert.equal(explanation.browser.wireBytesWithGzip,0)
   const chrome = browser ? await (await import('playwright')).chromium.launch({channel:'chrome'}) : null
   try {
@@ -168,7 +181,8 @@ async function run() {
     }
     const sdk=packed?'vessel-react':'blessjs'
     addWidgets(app,sdk)
-    const only = checkWidgetGraph(work,compile(),false)
+    configure({'/':0,'/story':100000})
+    const only = storyGraph(compile(),false)
     for (const engine of ['node','blood','standalone']) {
       const server=await start(engine,join(dir,engine+'.sqlite'))
       try {
@@ -179,7 +193,7 @@ async function run() {
     interactiveForms(app,sdk)
     const mixed=compile()
     checkBoundary(work,mixed)
-    const story=checkWidgetGraph(work,mixed,true)
+    const story=storyGraph(mixed,true)
     for (const [engine,mode] of [['node','start'],['blood','start'],['standalone','start'],['node','dev'],['blood','dev']]) {
       const db = join(dir,engine+'-'+mode+'.sqlite')
       const server = await start(engine,db,mode)

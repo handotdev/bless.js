@@ -69,6 +69,15 @@ export function checkWidgetGraph(work,manifest,mixed) {
 
 export async function checkWidgets(server,route,chrome,mixed) {
   const url=server.url+'/story'
+  let wire=0
+  for (const path of route.js) {
+    const asset=await server.get(path,{headers:{'Accept-Encoding':'gzip'}})
+    assert.equal(asset.status,200)
+    assert(asset.headers.has('content-length'))
+    wire+=Number(asset.headers.get('content-length'))
+    await asset.arrayBuffer()
+  }
+  assert.equal(wire,route.wire,'vessel explain did not match JS response sizes')
   const body=await (await server.get('/story')).text()
   assert.match(body,/<title>Article<\/title>.*<\/head>/)
   assert.match(body,/<main><h1>Reading room<\/h1><article><h2>ARTICLE_SHELL/)

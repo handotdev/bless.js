@@ -65,10 +65,13 @@ export function describe(root, target) {
     precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
     serverOnly: route.serverOnly, loader: !!route.loader, action: !!route.browser?.action,
     browser: {
+      mode:route.delivery?.mode ?? (route.kind==='api' ? 'none' : chunks.length ? 'full' : 'html'),
+      reason:route.delivery?.reason ?? (build.dev && route.kind==='page' ? 'Development includes React Refresh' : null),
+      widgets:route.widgets ?? [], maxInitialJsBytes:route.maxInitialJsBytes ?? null,
       chunks, css: route.browser?.css ?? [], gzipBytes: sum(chunks, 'gzip'), wireBytesWithGzip: sum(chunks, 'wireWithGzip'),
       pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? [],
       change: route.change ?? null,
-      index: chunks.length && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
+      index: chunks.length && !route.browser?.islands && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
         wireBytesWithGzip:index.compressed ? index.gzip : index.bytes,
         deferred:{ count:deferred.length, wireBytesWithGzip:sum(deferred,'wireBytesWithGzip'),
           forPath:deferred.find(row=>row.prefix===section(path)) ?? null } } : null
@@ -111,6 +114,11 @@ export function formatExplanation({ build: b, observed: t }) {
   const browser = b.browser
   if (b.kind === 'page' && !browser.chunks.length)
     lines.push(`  Initial  HTML only · 0 B JS · ${browser.css.length} CSS`)
+  if (browser.mode === 'islands')
+    lines.push('  Hydrate  ' + browser.widgets.join(' · ') + ' only')
+  else if (browser.mode === 'full' && browser.reason) lines.push('  Hydrate  Full page · ' + browser.reason)
+  if (browser.maxInitialJsBytes != null)
+    lines.push(`  Budget   ${browser.wireBytesWithGzip} / ${browser.maxInitialJsBytes} B initial JS with gzip accepted`)
   if (browser.chunks.length) {
     lines.push(`  Initial  ${bytes(browser.gzipBytes)} JS gzip · ${bytes(browser.pageOnlyGzipBytes)} page-only · ${browser.css.length} CSS`)
     let row = '  Chunks  '

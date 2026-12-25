@@ -4,6 +4,7 @@ import { isBuiltin } from 'node:module'
 import { transform as transformCSS } from 'lightningcss'
 import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
 import { staticView } from './static-view.mjs'
+import { viewReason } from './delivery.mjs'
 import { widgetPlan } from './widget-plan.mjs'
 import { hash } from './routes.mjs'
 
@@ -64,6 +65,7 @@ function analyzePage(original, file, dev) {
     policy.html = staticView(client, false, policy)
     if (!policy.html && /<[A-Z]/.test(split.code))
       policy.widgets = widgetPlan(client,split.code,policy)
+    if (!policy.html && !policy.widgets) policy.reason = viewReason(client)
   }
   return { contents:split.code, policy, ast:dev && original === split.code ? ast : undefined }
 }
@@ -150,7 +152,9 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
           ast = page.ast
           policies.set(file, page.policy)
         } else if (!dev && layoutFiles.has(file)) {
-          policies.set(file, { html: staticView(parsePage(original, file), true) })
+          ast = parsePage(original,file)
+          const html = staticView(ast,true)
+          policies.set(file, { html, reason:html ? undefined : viewReason(ast,true) })
         } else if (prepared?.entries.size && local(root,path)) prepared.sources.set(file,original)
         checkBrowserGlobals(contents, file)
         if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
