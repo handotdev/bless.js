@@ -80,9 +80,44 @@ export default function Page({ data, actionData }: PageProps<typeof load, typeof
 
 Both `load` and `action` run on the server. The browser handles this page even with JavaScript disabled. Success redirects with 303, so reloading reads the page again. A validation result with a nonempty `error` string renders the same page with status 422 and typed `actionData`. A custom redirect must stay on the same origin.
 
-Use a URL-encoded POST of at most 1 MiB and 4,096 fields. `formData` is a `URLSearchParams`. Handle uploads and JSON in `route.ts`. Check who is allowed to perform each operation and validate all inputs. Each action needs a same-origin `Origin` header or, when absent, a matching `Referer`. Actions require a server and cannot be statically exported.
+By default, use a URL-encoded POST and read `formData` as a `URLSearchParams`. Forms allow 4,096 fields and a 1 MiB request by default. Handle JSON in `route.ts`. Check who is allowed to perform each operation and validate all inputs. Each action needs a same-origin `Origin` header or, when absent, a matching `Referer`. Actions require a server and cannot be statically exported.
 
 On a fully hydrated page, same-page forms also expose `pending` and preserve React state. An enhanced success with no response headers can send the fresh loader result in the POST response. Cookie changes and explicit redirects still go through the browser.
+
+## Read a file in a page action
+
+Use `export const multipart = true` in a page with an action. `MultipartActionContext` provides a standard `FormData` for both multipart and URL-encoded submissions. Use `getAll()` for repeated fields or multiple files. Each value is a string or a `File`. This example counts words without storing the file.
+
+```tsx
+import type { LoadContext, MultipartActionContext, PageProps } from "vessel-react"
+
+export const multipart = true
+
+export function load({ request }: LoadContext) {
+  return { words: new URL(request.url).searchParams.get("words") }
+}
+
+export async function action({ formData, headers }: MultipartActionContext) {
+  const file = formData.get("note")
+  if (!(file instanceof File) || !file.size || file.size > 65536)
+    return { error: "Choose a nonempty text file up to 64 KiB." }
+  const words = (await file.text()).match(/\S+/gu)?.length ?? 0
+  headers.set("location", "?words=" + words)
+}
+
+export default function Page({ data, actionData, pending }: PageProps<typeof load, typeof action>) {
+  return <main>
+    <form method="post" encType="multipart/form-data">
+      <label>Note <input type="file" name="note" accept="text/plain" /></label>
+      <button disabled={pending}>{pending ? "Reading" : "Count words"}</button>
+      {actionData && <p role="alert">{actionData.error}</p>}
+    </form>
+    {data.words !== null && <p>Words: {data.words}</p>}
+  </main>
+}
+```
+
+Check permissions and validate file contents before saving. Treat filenames and MIME types as user input. Keep private uploads outside `public/`. Use the regular server for multipart actions. In an API handler, use `await request.formData()` and apply your own origin and authorization checks.
 
 ## Prerender public pages
 

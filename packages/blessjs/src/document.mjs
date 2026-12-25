@@ -38,13 +38,13 @@ export function prepareDocument(manifest, route) {
 }
 
 const messages = {
-  400: ['Invalid URL', 'Check the address and try again.'],
+  400: ['Invalid request', 'Check the address and submitted data, then try again.'],
   401: ['Sign in required', 'Sign in and open this page again.'],
   403: ['Access denied', 'Check your permissions and open this page directly on the site.'],
   404: ['Page not found', 'This address does not match an available page.'],
   405: ['Method not allowed', 'Use one of the methods listed in the Allow header.'],
   413: ['Request too large', 'Send a smaller request or fewer form fields.'],
-  415: ['Unsupported form format', 'Use a standard URL-encoded HTML form.'],
+  415: ['Unsupported form format', 'Use a supported HTML form encoding for this page.'],
   500: ['Something went wrong', 'This page could not be loaded. Try again or go home.'],
   503: ['Temporarily busy', 'Try again in a moment.'],
   504: ['Request timed out', 'The server took too long to respond.']

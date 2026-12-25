@@ -62,7 +62,8 @@ function analyzePage(original, file, dev, views) {
   const split = splitPage(original, file, ast)
   const loader = split.exports.includes('load')
   const action = split.exports.includes('action')
-  const policy = { loader, action, seconds: split.seconds, html:false }
+  const multipart = split.exports.includes('multipart')
+  const policy = { loader, action, multipart, seconds: split.seconds, html:false }
   if (!dev) {
     // Only analyze what survives the server split. Never reintroduce a
     // loader import, its helpers, or an action in the second browser entry.
@@ -70,7 +71,7 @@ function analyzePage(original, file, dev, views) {
     // Share only syntactic proofs. Resolve the actual imports for every file.
     const prior = views?.get(split.code)
     if (prior && prior.loader === loader && prior.action === action)
-      return { contents:split.code, policy:{ ...prior, seconds:split.seconds } }
+      return { contents:split.code, policy:{ ...prior, multipart, seconds:split.seconds } }
     const client = split.code === original ? ast : parsePage(split.code, file)
     policy.html = staticView(client, false, policy)
     if (!policy.html && /<[A-Z]/.test(split.code)) {

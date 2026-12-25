@@ -16,21 +16,30 @@ function sameOrigin(headers, expected) {
   } catch { return false }
 }
 
-async function fields(request, origin, bytes) {
+const maxFields = 4096
+
+async function fields(request, origin, bytes, multipart) {
   if (!sameOrigin(request.headers, origin)) throw new Response(null, { status:403 })
   const type = request.headers.get('content-type') ?? ''
+  if (multipart && /^multipart\/form-data(?:\s*;|$)/i.test(type))
+    return multipart(request, bytes, type, maxFields)
   if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(type))
     throw new Response(null, { status:415 })
   // Decode the same bounded bytes used to create the Request. Keep Fetch's
   // exact handling of leading UTF-8 byte order marks, including repeated
   // marks, and use the original path on transports without a byte buffer.
   const body = bytes && bytes[0] !== 0xef ? new TextDecoder().decode(bytes) : await request.clone().text()
-  // Each transport also caps the body at 1 MiB. Bound the number of
+  // Each transport caps the body size. Bound the number of
   // allocations before decoding, especially on the embedded runtime.
   let count = 1
   for (let i = 0; i < body.length; i++)
-    if (body[i] === '&' && ++count > 4096) throw new Response(null, { status:413 })
-  return new URLSearchParams(body.startsWith('?') ? '%3F' + body.slice(1) : body)
+    if (body[i] === '&' && ++count > maxFields) throw new Response(null, { status:413 })
+  const params = new URLSearchParams(body.startsWith('?') ? '%3F' + body.slice(1) : body)
+  if (!multipart) return params
+  // Keep a single field type even if a second form posts only text.
+  const form = new FormData()
+  for (const [name,value] of params) form.append(name,value)
+  return form
 }
 
 function destination(requestURL, location) {
@@ -51,9 +60,9 @@ function loaderRequest(request) {
 // no response headers can run the fresh GET loader in this request. Keep
 // real redirects for cookie changes, explicit destinations and any other
 // response policy that must reach the browser before the next request.
-export async function runAction(action, request, params, cache, enhanced = false, bytes) {
+export async function runAction(action, request, params, cache, enhanced = false, bytes, multipart) {
   const url = new URL(request.url)
-  const formData = await fields(request, url.origin, bytes)
+  const formData = await fields(request, url.origin, bytes, multipart)
   request.signal.throwIfAborted()
   const headers = new Headers()
   let result

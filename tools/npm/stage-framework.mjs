@@ -8,7 +8,7 @@ import { sourceFile } from '../../standalone/vessel/product.mjs'
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
   'delivery.mjs', 'widget-plan.mjs', 'widget-server.mjs', 'widget-client.mjs',
-  'action.mjs', 'form-page.mjs', 'tree.mjs', 'static-view.mjs',
+  'action.mjs', 'form-page.mjs', 'multipart.mjs', 'tree.mjs', 'static-view.mjs',
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'dev-entry.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
   'dev-outputs.mjs', 'dev-overlay.mjs', 'dev-overlay-styles.mjs', 'explain.mjs',

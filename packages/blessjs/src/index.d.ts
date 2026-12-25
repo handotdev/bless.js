@@ -22,6 +22,10 @@ export type LoadContext<Key extends string = never, Rest extends string = never>
 export type ActionContext<Key extends string = never, Rest extends string = never> = LoadContext<Key, Rest> & {
   formData: URLSearchParams
 }
+/** Use with export const multipart = true. Files and repeated fields retain their order. */
+export type MultipartActionContext<Key extends string = never, Rest extends string = never> = LoadContext<Key, Rest> & {
+  formData: FormData
+}
 export type ErrorPageProps = {
   data: { status: number; title: string; detail: string }
 }

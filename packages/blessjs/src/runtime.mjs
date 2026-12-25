@@ -5,6 +5,7 @@ import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
 import { runAction } from './action.mjs'
+import { multipartFields } from './multipart.mjs'
 import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
 import { pathname, parameters, serverRouter } from './match.mjs'
@@ -383,7 +384,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (req.method === 'POST') {
       phase = 'action()'
       phaseStart = performance.now()
-      const result = await runAction(page.action, incoming.request, params, app.actionCache, wantsJSON, incoming.bytes)
+      const result = await runAction(page.action, incoming.request, params, app.actionCache, wantsJSON, incoming.bytes,
+        route.browser.multipart && multipartFields)
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }

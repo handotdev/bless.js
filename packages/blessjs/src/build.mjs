@@ -183,7 +183,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => ['load','action','cache','generateStaticParams','prerender'].includes(name)))
+      if (browser.outputs[file].exports.some(name => ['load','action','multipart','cache','generateStaticParams','prerender'].includes(name)))
         throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, action, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
@@ -199,6 +199,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
     route.browser = { id: route.id, pattern: route.pattern, modules: needsClient ? entries.map(url) : [], css }
     if (policy.action) route.browser.action = true
+    if (policy.multipart) route.browser.multipart = true
     if (island) {
       route.widgets = policy.widgets.order
       route.browser.islands = route.widgets.length
