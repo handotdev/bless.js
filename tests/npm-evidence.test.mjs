@@ -8,6 +8,11 @@ import { firstInstall, summarize } from '../tools/npm/benchmarks/summary.mjs'
 const npm = join(root,'tools/npm')
 const original = json(join(npm,'releases/0.2.0-alpha.2.json'))
 const result = name => json(join(npm,'benchmarks/results',name+'.json'))
+function checkOrder(rows,rounds=12) {
+  const order = Array.from({length:rounds},(_,i)=>(i%2 ? ['candidate','baseline'] : ['baseline','candidate'])
+    .map(arm=>[i,arm])).flat()
+  assert.deepEqual(rows.map(({i,arm})=>[i,arm]),order)
+}
 
 for (const stage of ['initial','final','matched']) test('Reproduce the '+stage+' lightweight study from its saved blocks',()=>{
   const report = result(stage)
@@ -41,15 +46,12 @@ for (const stage of ['initial','final','matched']) test('Reproduce the '+stage+'
   }
   // Check complete and counterbalanced blocks even if a damaged report
   // lost both members of a pair and still has a plausible median.
-  const order = Array.from({length:12},(_,i)=>(i%2 ? ['candidate','baseline'] : ['baseline','candidate'])
-    .map(arm=>[i,arm])).flat()
-  const check = rows => assert.deepEqual(rows.map(({i,arm})=>[i,arm]),order)
-  check(report.build)
+  checkOrder(report.build)
   for (const phase of ['clean','unchanged','edit','restored'])
     for (const row of report.build) assert(row[phase].ms>0 && row[phase].compilerMs>0)
-  for (const concurrency of [1,32]) check(report.http.filter(r=>r.concurrency===concurrency))
+  for (const concurrency of [1,32]) checkOrder(report.http.filter(r=>r.concurrency===concurrency))
   assert.equal(report.http.length,48)
-  for (const schedule of ['fixed','varied']) check(report.edit.filter(r=>r.schedule===schedule))
+  for (const schedule of ['fixed','varied']) checkOrder(report.edit.filter(r=>r.schedule===schedule))
   assert.equal(report.edit.length,48)
   for (const visit of report.edit) {
     assert.equal(visit.samples.length,10)
@@ -63,6 +65,38 @@ for (const stage of ['initial','final','matched']) test('Reproduce the '+stage+'
     assert.equal(report.wire.candidate[mode].jsBytes,0)
     assert.deepEqual(report.wire.candidate[mode].scripts,[])
   }
+  assert.deepEqual(summarize(report),report.summary)
+})
+
+for (const [name,rounds] of [['mixed',12],['mixed-repeat',48]]) test('Check '+rounds+' pairs on mixed sites with HTML and interactive pages',()=>{
+  const report = result(name)
+  const matched = result('matched')
+  assert.equal(report.mode,'mixed')
+  assert(Date.parse(report.finished)>Date.parse(report.started))
+  assert.equal(report.reference,matched.reference)
+  assert.deepEqual(report.options,{...matched.options,rounds})
+  for (const arm of ['baseline','candidate']) {
+    const input = report.inputs[arm]
+    assert.equal(input.integrity,matched.inputs[arm].integrity)
+    assert.equal(input.host,matched.inputs[arm].host)
+    assert.deepEqual(input.fixture,matched.inputs[arm].fixture)
+    assert.match(input.plain,/<h1>Hello<\/h1>/)
+    if (name==='mixed-repeat') assert.equal(input.exe,result('mixed').inputs[arm].exe)
+  }
+  const {baseline,candidate} = report.inputs
+  assert.equal(baseline.plain,candidate.plain)
+  assert.deepEqual([baseline.plainBytes,candidate.plainBytes],[1006,302])
+  assert.deepEqual(baseline.js,candidate.js)
+  assert.equal(candidate.js.length,7)
+  assert.equal(baseline.program.table,candidate.program.table)
+  assert.notEqual(baseline.program.server,candidate.program.server)
+  assert.notEqual(baseline.exe,candidate.exe)
+  assert.equal(report.http.length,4*rounds)
+  for (const concurrency of [1,32])
+    checkOrder(report.http.filter(r=>r.concurrency===concurrency),rounds)
+  for (let i=0;i<rounds;i++)
+    assert.deepEqual(report.http.slice(i*4,i*4+4).map(r=>r.concurrency),
+      Math.floor(i/2)%2 ? [32,1,32,1] : [1,32,1,32])
   assert.deepEqual(summarize(report),report.summary)
 })
 
@@ -94,9 +128,7 @@ test('The fresh-install comparison measured both default starters with cold cach
   }
   const {baseline,candidate} = report.transfers
   assert(candidate.installBytes+candidate.runtimeBytes<baseline.installBytes)
-  const order = Array.from({length:12},(_,i)=>(i%2?['candidate','baseline']:['baseline','candidate'])
-    .map(arm=>[i,arm])).flat()
-  assert.deepEqual(report.rows.map(({i,arm})=>[i,arm]),order)
+  checkOrder(report.rows)
   for (const {install,build,elapsed} of report.rows)
     assert(install>0 && build>0 && Math.abs(install + build - elapsed)<0.00002)
   for (const phase of Object.values(firstInstall(report))) assert.equal(phase.pairs,12)

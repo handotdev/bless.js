@@ -57,6 +57,21 @@ All 480,000 timed loopback requests passed freshness and content checks. Each bl
 
 The clean and restored executables in both arms had the same SHA-256, `4aaf952cdbcb083b1c642c44cb6c4f0df923da1df7e5ed49e4cd1fb7c3be79ca`. Each signed executable was 48,562,976 bytes. The host, server program, route table and seven interactive JavaScript files also matched individually. At 32 clients, each arm won six rounds and the median paired throughput ratio was 1.001. Treat small timing differences between these identical executables as run-to-run variation.
 
+### Mixed static and interactive pages
+
+Adding a `/plain` page to the same 100 interactive pages requires the server to render both kinds of document. The native host, routing table and seven interactive scripts still matched. The embedded renderer changed. The plain page shrank from 1,006 to 302 uncompressed HTML bytes, kept the layout and stylesheet and omitted all scripts. The signed application grew by 16 bytes.
+
+The [first 12 pairs](results/mixed.json) showed 2.4% lower median throughput with one client and 1.1% higher throughput with 32 clients. A [separate run of 48 pairs](results/mixed-repeat.json) rebuilt the same two executable hashes. Each block timed fresh interactive responses after checking the HTML page. The SDK launch order reversed each round, and the client count order reversed every two rounds.
+
+| 48-pair follow-up | Main | Preview | Faster preview rounds |
+| --- | ---: | ---: | ---: |
+| 1 client, requests/s | 12,039 | 12,100 | 19/48 |
+| 1 client, p95 completion | 107.5 µs | 108.9 µs | 18/48 |
+| 32 clients, requests/s | 38,053 | 37,421 | 17/48 |
+| 32 clients, p95 completion | 1.414 ms | 1.440 ms | 16/48 |
+
+All 2.4 million timed mixed-site requests passed. The longer run's 32-client median was 1.7% lower for throughput and 1.8% higher for p95. At one client, the unpaired median was 0.5% faster but the median within-pair throughput ratio was 0.985. A small regression on mixed apps remains possible.
+
 ## Browser delivery and editing
 
 Chrome 159 recorded 72,791 encoded JavaScript bytes on a production visit to a literal `<h1>Hello</h1>` page with the original SDK. It recorded **no scripts and zero JS bytes** with the preview. The HTML fell from 627 to 189 uncompressed bytes. Both the ordinary Blood server and the standalone executable passed this check.
@@ -76,4 +91,4 @@ The fixed-pause median barely moved. With varied pauses, median paint improved a
 
 ## Scope
 
-The two application fixtures demonstrate identical interactive output on this Mac. Other applications still need testing, especially those with custom loaders, layouts or dependencies. The comparison does not establish a ranking against other frameworks. Local Linux x64 runs use translation on Apple silicon. Use the [native verification instructions](README.md#linux-checks) before making a native x64 claim.
+The starter and 100-page interactive fixture produced identical executable bytes on this Mac. The mixed app also checks the renderer for HTML-only pages. Other applications still need testing, especially those with custom loaders, layouts or dependencies. The comparison does not establish a ranking against other frameworks. Local Linux x64 runs use translation on Apple silicon. Use the [native verification instructions](README.md#linux-checks) before making a native x64 claim.

@@ -11,18 +11,25 @@ import { build, prepare, reference } from './fixture.mjs'
 import { editTrial, stopwatch, wireTrial } from './browser.mjs'
 import { summarize } from './summary.mjs'
 
-const [tag, directory, mode = 'smoke'] = process.argv.slice(2)
+const [tag, directory, mode = 'smoke', repetitions] = process.argv.slice(2)
 assert(directory && /^[a-z0-9-]+$/.test(tag), 'Supply a label and the directory holding both reference tarballs')
-const modes = ['smoke','study','build','edit','http','wire']
+const modes = ['smoke','study','build','edit','http','wire','mixed']
 assert(modes.includes(mode),'Choose ' + modes.join(', '))
-const run = phase => ['smoke','study',phase].includes(mode)
+// A mixed site necessarily has a different server program. Keep this
+// comparison separate from the identical-executable study.
+const mixed = mode === 'mixed'
+const run = phase => ['smoke','study',phase].includes(mode) || (mixed && phase === 'http')
 const prior = reference(directory)
 const old = join(resolve(directory),prior.framework.filename)
 const output = join(root,'.work/npm-benchmarks')
 mkdirSync(output,{recursive:true})
 const file = join(output,tag+'.json')
 const smoke = mode === 'smoke'
-const rounds = smoke ? 1 : 12
+const rounds = smoke ? 1 : mixed && repetitions ? Number(repetitions) : 12
+if (repetitions !== undefined) {
+  assert(mixed && Number.isSafeInteger(rounds) && rounds > 0 && rounds%4===0,
+    'Only mixed mode supports custom rounds. Choose a positive multiple of four to balance both orders.')
+}
 const options = { pages:100, rounds, requests:smoke?250:10000, warmup:smoke?50:1500, edits:smoke?3:10 }
 const report = {
   mode, clonedHosts:!!process.env.VESSEL_BENCH_HOSTS, reference:prior.revision ?? prior.version, started:new Date(), node:process.version, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),
@@ -42,7 +49,7 @@ function compile(arm, i, sequence) {
   const row = { arm, i }
   assert.notEqual(original,edit)
   const clean = build(fixture)
-  assert.equal(clean.pages,options.pages)
+  assert.equal(clean.pages,options.pages + (mixed ? 1 : 0))
   assert.equal(clean.host,report.inputs[arm].host ?? clean.host)
   const input = report.inputs[arm]
   if (!input.host) Object.assign(input,{host:clean.host,program:clean.program,js:clean.js,exe:clean.sha256,exeBytes:clean.bytes})
@@ -73,7 +80,21 @@ async function serveTrial(arm,i) {
   const server = await launch(f.exe,{cwd:f.app})
   const seen = new Set()
   try {
-    for (const concurrency of i%2?[32,1]:[1,32]) {
+    if (mixed) {
+      const response = await server.get('/plain')
+      assert.equal(response.status,200)
+      const html = await response.text()
+      assert.match(html,/<header>Frequency FM<\/header><h1>Hello<\/h1>/)
+      assert.match(html,/rel="stylesheet"/)
+      if (arm==='baseline') assert.match(html,/type="module"/)
+      else assert.doesNotMatch(html,/<script|modulepreload|__bless|\.js["?]/i)
+      const size = Buffer.byteLength(html)
+      const input = report.inputs[arm]
+      input.plainBytes ??= size
+      assert.equal(input.plainBytes,size)
+    }
+    const reverse = mixed ? Math.floor(i/2)%2 : i%2
+    for (const concurrency of reverse?[32,1]:[1,32]) {
       const result = await trial({
         engine:'standalone', port:server.port, workload:'ssr', concurrency, count:options.requests,
         warmup:options.warmup, seen, timeout:15000
@@ -91,6 +112,11 @@ async function serveTrial(arm,i) {
 try {
   for (const arm of order(0)) {
     const job = prepare(join(tmp,arm),arm,{old,pages:options.pages,baseline:prior})
+    if (mixed) {
+      mkdirSync(join(job.app,'app/plain'))
+      job.details.plain = 'export default function Page(){ return <h1>Hello</h1> }'
+      writeFileSync(join(job.app,'app/plain/page.tsx'),job.details.plain)
+    }
     report.inputs[arm] = job.details
     jobs[arm] = job
     save()
@@ -102,10 +128,16 @@ try {
     for (let i=0;i<(run('build') ? rounds : 1);i++)
       for (const arm of order(i)) compile(arm,i,run('build'))
     assert.equal(baseline.host,candidate.host)
-    assert.deepEqual(baseline.program,candidate.program,'Embedded routes or server changed')
     assert.deepEqual(baseline.js,candidate.js,'Interactive route bundle changed')
-    if (baseline.version===candidate.version)
-      assert.equal(baseline.exe,candidate.exe,'Same-version interactive executable changed')
+    if (mixed) {
+      assert.equal(baseline.plain,candidate.plain)
+      assert.equal(baseline.program.table,candidate.program.table)
+      assert.notEqual(baseline.program.server,candidate.program.server)
+    } else {
+      assert.deepEqual(baseline.program,candidate.program,'Embedded routes or server changed')
+      if (baseline.version===candidate.version)
+        assert.equal(baseline.exe,candidate.exe,'Same-version interactive executable changed')
+    }
   }
   if (run('http')) for (let i=0;i<rounds;i++)
     for (const arm of order(i)) await serveTrial(arm,i)

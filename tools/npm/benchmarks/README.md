@@ -1,8 +1,20 @@
 # Measuring installed Vessel releases
 
-[Current results](RESULTS.md) · [100-page study](results/matched.json) · [First install](results/first.json) · [Package inventory](results/matched-packages.json)
+[Current results](RESULTS.md) · [100-page study](results/matched.json) · [First install](results/first.json) · [Mixed pages](results/mixed.json) · [Package inventory](results/matched-packages.json)
 
 The primary comparison uses the unmodified [upstream revision](results/main-packages.json) and a local build with the same version label. This holds routing, prerendering, the starter, CLI changes and release metadata constant. Identify exact bytes by tarball integrity. These preview labels do not identify public releases.
+
+## Inspect the recorded runs
+
+The recorded studies can be checked without starting any servers or installing the SDK. From the repository root, run the following commands.
+
+```sh
+node --test tests/npm-evidence.test.mjs
+node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/first.json
+node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/matched.json
+node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/mixed.json
+node tools/npm/benchmarks/summary.mjs tools/npm/benchmarks/results/mixed-repeat.json
+```
 
 ## Reproduce
 
@@ -16,9 +28,13 @@ node tools/npm/benchmarks/run.mjs matched .work/npm-benchmarks/main-02b108e stud
 node tools/npm/benchmarks/summary.mjs .work/npm-benchmarks/matched.json
 node tools/npm/benchmarks/first.mjs first-clean .work/npm-benchmarks/main-02b108e study
 node tools/npm/benchmarks/summary.mjs .work/npm-benchmarks/first-clean.json
+node tools/npm/benchmarks/run.mjs mixed .work/npm-benchmarks/main-02b108e mixed
+node tools/npm/benchmarks/summary.mjs .work/npm-benchmarks/mixed.json
+node tools/npm/benchmarks/run.mjs mixed-repeat .work/npm-benchmarks/main-02b108e mixed 48
+node tools/npm/benchmarks/summary.mjs .work/npm-benchmarks/mixed-repeat.json
 ```
 
-Each label creates a new file in `.work/npm-benchmarks`. A checkpoint is saved after each block. Only completed runs have `finished`. The summary command checks completion and recomputes the results. Use `build`, `http`, `edit` or `wire` with `run.mjs` to investigate a single phase. Smoke mode only checks correctness.
+Choose unused labels for repeat runs. Each label creates a new file in `.work/npm-benchmarks`. A checkpoint is saved after each block. Only completed runs have `finished`. The summary command checks completion and recomputes the results. Use `build`, `http`, `edit` or `wire` with `run.mjs` to investigate a single phase. Smoke mode only checks correctness.
 
 For a low-space run on a filesystem supporting copy-on-write, `VESSEL_BENCH_HOSTS` can point to the unpacked `bin/standalone` directory of the archived alpha.2 SDK. The 100-page study records this option as `clonedHosts`. After installation and prefetch, each temporary project receives a private copy-on-write clone of each installed host. SHA-256 checks before and after the operation require the same release bytes. This saves physical storage across the two isolated installations. It does not share build outputs or change the timing boundaries. The fresh-install study always uses unmodified installations.
 
@@ -29,6 +45,7 @@ For a low-space run on a filesystem supporting copy-on-write, `VESSEL_BENCH_HOST
 - **Standalone** prepares the local target once from a vendored tarball into an empty runtime cache and removes the vendored copy. The archive is the one an online build would fetch. Network delay is unknown. A cold first build also pays for this preparation.
 - **Build** uses the same 100-page Listening Room app with one API route. Twelve rounds alternate arm order. Each runs a clean build without `.vessel`, `dist` or `tsconfig.tsbuildinfo`, an unchanged build, a shared component edit and a restoration. Timings include npm startup, strict type checking, bundling, packaging, signing and verification. Restoration must reproduce the clean executable. The final comparison checks identical native host, embedded server program, route table and all initial JS on the interactive page. With a common version label, the complete signed executable must also match.
 - **Serve** launches the restored executable. One and 32 clients run in alternating order on loopback. Each block warms up for 1,500 requests then times 10,000 fresh SSR responses. The harness validates the unique UUID and page content. Every table cell summarizes 12 blocks. The p95 result is the median of each block's 95th percentile.
+- **Mixed pages** adds one literal `/plain` page to the 100-page fixture. Each SDK builds once. Every server must show the layout and stylesheet on `/plain` with the expected presence or absence of scripts before the interactive requests start. The test requires identical JavaScript for the interactive page and a different server program. It times the same fresh SSR workload, reversing client order every two rounds and SDK order every round. The optional final argument is a positive multiple of four so each ordering occurs equally often. The 48-round follow-up uses the same executables as the initial 12-round comparison.
 - **Edit** uses the existing browser stopwatch, from the write to the second animation frame after the DOM change. A DOM timestamp alone cannot replace this measure. Each schedule has 12 fresh dev sessions per arm with ten saves per session, preserving the same document, query, counter and search result. The fixed pause is 120 ms. The second schedule varies the pause deterministically from 95 to 145 ms. Reported medians pool 120 saves per arm per schedule. Treat p95 estimates as exploratory. The paired comparison uses one median per session.
 - **Wire** replaces the fixture with a single literal `<h1>Hello</h1>` page. Chrome records encoded script bodies on a direct load of the ordinary Blood server and standalone executable. HTML bytes are uncompressed. The default starter is interactive.
 
