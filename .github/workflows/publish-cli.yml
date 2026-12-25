@@ -71,6 +71,7 @@ jobs:
       - run: node standalone/tests/payload-sanitizer.mjs
       - run: node tests/npm-install.mjs --browser
       - run: node tests/dev-overlay.mjs --packed
+      - run: node tests/server-limits.mjs
       - run: node tests/forms.mjs --packed --browser
       - run: node tests/shop-actions.mjs --packed --browser
       - id: receipt

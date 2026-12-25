@@ -213,6 +213,7 @@ class Call {
           this.committed = true
         })
         if (!ok) return this.abort()
+        this.lastWrite = native.now()
       }
     } catch (error) {
       reader.cancel().catch(() => {})
@@ -361,12 +362,29 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
     active.set(id, call)
     try {
       try {
-        call.deadline = native.timer(9000, () => {
+        const expire = () => {
           if (active.get(id) !== call) return
+          // Reschedule at most once per idle window. The native transport
+          // independently enforces an absolute limit on long connections.
+          if (call.lastWrite !== undefined) {
+            const left = Math.ceil(9000 - (native.now() - call.lastWrite))
+            if (left > 0) {
+              try {
+                call.deadline = native.timer(left, expire)
+                return
+              } catch {
+                active.delete(id)
+                call.issue('capacity')
+                try { call.problem(503) } finally { call.abort() }
+                return
+              }
+            }
+          }
           active.delete(id)
           call.issue('deadline')
           try { call.problem(504) } finally { call.abort() }
-        })
+        }
+        call.deadline = native.timer(9000, expire)
       } catch {
         call.issue('capacity')
         return call.problem(503, {'retry-after':'1'})

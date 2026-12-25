@@ -78,7 +78,7 @@ export function json(req, res, status, value) {
   return sendBody(req, res, status, prepareBody(req, text), true)
 }
 
-export async function webResponse(req, res, response, record) {
+export async function webResponse(req, res, response, record, progress) {
   if (!(response instanceof Response)) throw new TypeError('An API handler must return a Response.')
   const commit = () => {
     res.statusCode = response.status
@@ -104,21 +104,30 @@ export async function webResponse(req, res, response, record) {
   }
   res.once('close', disconnect)
   try {
-    let item = await reader.read()
-    while (!item.done && item.value?.byteLength===0) item = await reader.read()
-    if (res.destroyed || res.writableEnded) return
-    commit()
-    while (!item.done) {
-      if (!res.write(item.value)) {
+    let empty = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (res.destroyed || res.writableEnded) return
+      if (done) {
+        if (!res.headersSent) commit()
+        return res.end()
+      }
+      if (!(value instanceof Uint8Array)) throw new TypeError('Expected bytes in a Response stream.')
+      if (!value.byteLength) {
+        // Even a synchronously empty producer must yield to the deadline.
+        if (++empty % 64 === 0) await new Promise(resolve => setImmediate(resolve))
+        continue
+      }
+      if (!res.headersSent) commit()
+      const ready = res.write(value)
+      progress?.()
+      if (!ready) {
         await new Promise(resolve=>{wake=resolve;res.once('drain',resolve)})
         res.off('drain',wake)
         wake = undefined
         if (res.destroyed || res.writableEnded) return
       }
-      item = await reader.read()
-      if (res.destroyed || res.writableEnded) return
     }
-    res.end()
   } catch (error) {
     disconnect()
     throw error

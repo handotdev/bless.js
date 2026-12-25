@@ -12,7 +12,7 @@ export const frameworkFiles = [
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'dev-entry.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
   'dev-outputs.mjs', 'dev-overlay.mjs', 'dev-overlay-styles.mjs', 'explain.mjs',
-  'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
+  'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs', 'server-limits.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'serve.mjs', 'split.mjs', 'trace.mjs'
 ]

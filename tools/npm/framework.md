@@ -160,6 +160,26 @@ The other targets are `linux-arm64` and `darwin-arm64`. Build for macOS on a Mac
 
 See [Vessel](https://vesseljs.com) for more.
 
+## Uploads and response deadlines
+
+`vessel dev` and `vessel start` read these environment variables at startup. Values are positive whole numbers. Blood supports the defaults or smaller values. Use the same build with `--engine node` to raise a limit.
+
+| Variable | Default | Maximum with direct Node |
+| --- | ---: | ---: |
+| `VESSEL_MAX_BODY_BYTES` | 1048576 | 67108864 |
+| `VESSEL_REQUEST_TIMEOUT_MS` | 9000 | 3600000 |
+| `VESSEL_STREAM_IDLE_TIMEOUT_MS` | 9000 | 3600000 |
+
+```sh
+VESSEL_MAX_BODY_BYTES=8388608 VESSEL_REQUEST_TIMEOUT_MS=30000 npm start -- --engine node
+```
+
+Bodies are buffered. The limit includes multipart headers and boundaries. A request over the limit gets 413. Each renderer reserves up to 64 MiB of incoming bodies across requests. An unknown length reserves the per-request maximum. If the budget is busy, the server returns 503. For large files, upload directly to object storage.
+
+The response deadline runs until the first byte. A stalled handler receives an abort on `request.signal` and the client gets 504. Return a `Response` with a byte stream for live updates. Each nonempty chunk refreshes the idle deadline. After headers are sent, an idle stream closes without a second HTTP status. Pass the signal to upstream work, stop producers on cancellation and check your host's timeouts and buffering.
+
+The standalone executable keeps its fixed 1 MiB, nine-second first-byte and idle limits, plus a 60-second native ceiling. It ignores these server settings.
+
 ## Before you deploy
 
 - Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.

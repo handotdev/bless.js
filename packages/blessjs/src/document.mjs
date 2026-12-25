@@ -43,7 +43,7 @@ const messages = {
   403: ['Access denied', 'Check your permissions and open this page directly on the site.'],
   404: ['Page not found', 'This address does not match an available page.'],
   405: ['Method not allowed', 'Use one of the methods listed in the Allow header.'],
-  413: ['Request too large', 'Send a request smaller than one MiB.'],
+  413: ['Request too large', 'Send a smaller request or fewer form fields.'],
   415: ['Unsupported form format', 'Use a standard URL-encoded HTML form.'],
   500: ['Something went wrong', 'This page could not be loaded. Try again or go home.'],
   503: ['Temporarily busy', 'Try again in a moment.'],

@@ -8,6 +8,25 @@ import { tmpdir } from 'node:os'
 import { requestBudget, startRuntime } from '../packages/blessjs/src/runtime.mjs'
 import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
+import { serverLimits } from '../packages/blessjs/src/server-limits.mjs'
+
+test('server limits validate at startup and never silently switch adapters', () => {
+  const defaults = { bodyBytes:1048576, requestMs:9000, streamIdleMs:9000 }
+  const small = { VESSEL_MAX_BODY_BYTES:'17', VESSEL_REQUEST_TIMEOUT_MS:'250', VESSEL_STREAM_IDLE_TIMEOUT_MS:'500' }
+  const large = { VESSEL_MAX_BODY_BYTES:'67108864', VESSEL_REQUEST_TIMEOUT_MS:'120000', VESSEL_STREAM_IDLE_TIMEOUT_MS:'3600000' }
+  for (const engine of ['blood', 'node']) {
+    assert.deepEqual(serverLimits(engine, {}), defaults)
+    assert.deepEqual(serverLimits(engine, small), { bodyBytes:17, requestMs:250, streamIdleMs:500 })
+    for (const [name, value] of Object.entries(large)) {
+      for (const invalid of ['0', '-1', '', '50ms', '1.2', '1e3', ' 5', 'Infinity', '99999999999999999'])
+        assert.throws(() => serverLimits(engine, { [name]:invalid }), new RegExp(name))
+      if (engine === 'blood') assert.throws(() => serverLimits(engine, { [name]:value }), /--engine node/)
+    }
+  }
+  assert.deepEqual(serverLimits('node', large), { bodyBytes:67108864, requestMs:120000, streamIdleMs:3600000 })
+  assert.throws(() => serverLimits('node', { VESSEL_MAX_BODY_BYTES:'67108865' }), /67108864/)
+  assert.throws(() => serverLimits('node', { VESSEL_REQUEST_TIMEOUT_MS:'3600001' }), /3600000/)
+})
 
 test('only Blood owns idle time on its private socket and active requests keep their deadline', async () => {
   for (const engine of ['node', 'blood']) {

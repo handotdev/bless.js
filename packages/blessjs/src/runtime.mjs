@@ -18,16 +18,15 @@ import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { preparePage, problemDetails } from './document.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { devFailure, failureDetails } from './dev-diagnostics.mjs'
+import { defaultBodyBytes, responseDeadline, serverLimits, uploadBudget } from './server-limits.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-const MAX_BODY = 1024 * 1024
 const MAX_TARGET = 8192
-const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
 const compress = compressionBudget()
 
-async function toRequest(req, signal, configured, route) {
+async function toRequest(req, signal, configured, route, bodyBytes) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
   const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
@@ -47,8 +46,10 @@ async function toRequest(req, signal, configured, route) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
     let size = 0
     // Bound the retained buffer even when an upload arrives in many small chunks.
-    const bytes = Buffer.allocUnsafe(Number(req.headers['content-length'] ?? MAX_BODY))
-    for await (const part of req) {
+    const bytes = Buffer.allocUnsafe(Number(req.headers['content-length'] ?? bodyBytes))
+    // Preserve the socket for a 413 on a chunked overflow.
+    for await (const part of req.iterator({ destroyOnReturn: false })) {
+      signal.throwIfAborted()
       if (part.length > bytes.length - size) throw new Response(null, { status: 413 })
       part.copy(bytes, size)
       size += part.length
@@ -137,7 +138,7 @@ async function pageFailure(app, req, res, status, changes, hint, issues) {
 
 // Reserve a worst-case body for unknown-length uploads. Admission is per
 // server and released on response close, including errors and disconnects.
-export function requestBudget(engine, limit = 64 * 1024 * 1024) {
+export function requestBudget(engine, limit = uploadBudget, bodyBytes = defaultBodyBytes) {
   let reserved = 0
   return (req, res) => {
     if (req.url.length > MAX_TARGET) return 414
@@ -147,8 +148,8 @@ export function requestBudget(engine, limit = 64 * 1024 * 1024) {
     if (req.headersDistinct.host?.length > 1) return 400
     const size = Number(req.headers['content-length'] ?? 0)
     if (!Number.isSafeInteger(size) || size < 0) return 400
-    if (size > MAX_BODY) return 413
-    const charge = req.headers['transfer-encoding'] ? MAX_BODY : size
+    if (size > bodyBytes) return 413
+    const charge = req.headers['transfer-encoding'] ? bodyBytes : size
     if (!charge) return 0
     if (req.method === 'GET' || req.method === 'HEAD') return 400
     if (charge > limit - reserved) return 503
@@ -164,12 +165,14 @@ function buildFailure(app, req, res, changes, route) {
 }
 
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory, debug = false }) {
+  const limits = serverLimits(engine)
   let state = appState(directory, manifest, engine, metadata)
   const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
-  const admit = requestBudget(engine)
+  const admit = requestBudget(engine, uploadBudget, limits.bodyBytes)
   let active = 0
-  const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 10000,
+  const requestTimeout = Math.max(10000, limits.requestMs + 1000)
+  const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout,
     keepAliveTimeout: 5000, connectionsCheckingInterval: 1000 }, (req, res) => {
     res.setHeader('X-Bless-Engine', engine)
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -180,17 +183,23 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     }
     active++
     const controller = new AbortController()
-    const observation = {}
-    const deadline = setTimeout(() => {
+    const observation = { bodyBytes: limits.bodyBytes }
+    const policy = changes && pathname(req.url) === '/_bless/dev' ? { ...limits, requestMs: 9000 } : limits
+    const deadline = responseDeadline(policy, () => {
+      if (res.destroyed || res.writableFinished) return
       observation.stopped?.(504)
+      if (!req.complete) res.shouldKeepAlive = false
       controller.abort()
       problem(req, res, 504)
-    }, MAX_MS).unref()
+    })
+    observation.progress = deadline.progress
     res.once('close', () => {
       active--
-      clearTimeout(deadline)
-      if (!res.writableFinished) controller.abort()
-      else if (engine === 'blood' && res.shouldKeepAlive && !req.socket.destroyed) {
+      deadline.close()
+      if (!res.writableFinished) {
+        observation.stopped?.(499)
+        controller.abort()
+      } else if (engine === 'blood' && res.shouldKeepAlive && !req.socket.destroyed) {
         // Blood closes the paired socket with the client. An independent
         // idle timer can race the next dispatch and cause a 502. Node
         // restores the active timeout when the next request starts.
@@ -204,7 +213,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   // Bound request headers by bytes and avoid silently dropping later fields.
   server.maxHeadersCount = 0
   server.maxConnections = 1024
-  server.setTimeout(10000, socket => socket.destroy())
+  server.setTimeout(Math.max(requestTimeout, limits.streamIdleMs + 1000), socket => socket.destroy())
   return {
     server,
     update(next, activation) {
@@ -312,6 +321,10 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   // Record before aborting even if application code never settles. A late
   // resolution cannot overwrite the response status that the visitor got.
   function stopped(status) {
+    if (traced && res.headersSent && !res.writableFinished) {
+      if (!traced.interrupted) app.log.interrupted(traced)
+      return
+    }
     if (traced || res.headersSent) return
     const elapsed = performance.now() - phaseStart
     if (phase === 'import') moduleMs ??= elapsed
@@ -329,7 +342,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route)])
+    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route, observation.bodyBytes)])
     let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
@@ -356,11 +369,14 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         if (!(error instanceof Response)) throw error
         result = error
       }
-      signal.throwIfAborted()
+      if (signal.aborted) {
+        if (result instanceof Response) result.body?.cancel().catch(() => {})
+        return
+      }
       loadMs = performance.now() - before
       if (!(result instanceof Response)) throw new TypeError('Expected a Response.')
       phase = 'API response'
-      return await webResponse(req, res, result, record)
+      return await webResponse(req, res, result, record, observation.progress)
     }
     const wantsJSON = navigation(req)
     let submission
@@ -445,10 +461,11 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
     const status = error instanceof Response ? error.status : 500
+    if (!req.complete) res.shouldKeepAlive = false
     if (error instanceof Response) {
       if (route.kind === 'api') {
         stopped(status)
-        return await webResponse(req, res, error, record)
+        return await webResponse(req, res, error, record, observation.progress)
       }
       outgoing(res, error.headers)
       if (status >= 300 && status < 400 && error.headers.has('location')) {
