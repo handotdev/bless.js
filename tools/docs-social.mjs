@@ -97,6 +97,7 @@ export async function renderSocialCards({ all = false } = {}) {
   const browser = await chromium.launch(await launchOptions())
   try {
     const images = await render(browser, all)
+    if (all) await renderBanner(browser)
     writeFileSync(manifest, JSON.stringify({ source, images }, null, 2) + '\n')
     console.log('Rendered ' + (all ? cards : cards.filter(card => card.guide)).length + ' social cards from their page titles')
   } finally {
@@ -104,9 +105,8 @@ export async function renderSocialCards({ all = false } = {}) {
   }
 }
 
-async function render(browser, all) {
-  const images = {}
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'dark' })
+async function cardPage(browser, viewport, deviceScaleFactor = 1) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor, colorScheme: 'dark' })
   await page.setContent(`<!doctype html><style>
     ${fonts}
     body { margin:0; background:#0f0c0e; color:#fff7f5; overflow:hidden }
@@ -141,6 +141,31 @@ async function render(browser, all) {
   <main><header><img src="${logo}">Vessel</header><small></small><h1></h1></main>`)
   await page.addScriptTag({ content: artwork })
   await page.locator('header img').evaluate(img => img.decode())
+  return page
+}
+
+// PUBLIC-ALPHA.md uses a wide, double-resolution version of the homepage card.
+async function renderBanner(browser) {
+  const page = await cardPage(browser, { width: 1088, height: 246 }, 2)
+  await page.addStyleTag({ content: `
+    .home canvas { width:100%; top:-184px }
+    main { left:54px; transform:none }
+    header { font-size:26px; gap:7px }
+    header img { width:26px; margin-left:-1px }
+    .home small:empty + h1 { margin:20px 0 0 -1px; font-size:44px; line-height:1.2 }
+  ` })
+  await page.evaluate(async title => {
+    document.body.className = 'home'
+    document.querySelector('h1').textContent = title
+    await document.fonts.ready
+    art.illustration(document.querySelector('canvas'), 'hero', false)(art.initialTime)
+  }, headline.join('\n'))
+  await page.screenshot({ path: join(docs, '../../docs/vessel.png') })
+}
+
+async function render(browser, all) {
+  const images = {}
+  const page = await cardPage(browser, { width: 1200, height: 630 })
   for (const [index, { path, title, section, label, guide }] of cards.entries()) {
     const file = output(path)
     // A documentation build leaves the separate homepage and demo artwork intact.

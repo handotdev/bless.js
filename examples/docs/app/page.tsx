@@ -59,7 +59,7 @@ export default function Home({ data }: PageProps<typeof load>) {
           <Header />
           <div className="wrap">
             <h1 id="content" tabIndex={-1}>
-              {headline[0]}
+              {headline[0] + " "}
               <br />
               {headline[1]}
             </h1>

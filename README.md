@@ -2,6 +2,8 @@
   <a href="https://vesseljs.com/"><img src="docs/vessel-logo.svg" alt="Vessel" width="190"></a>
 </p>
 
+<p align="center"><strong>The fastest React framework</strong></p>
+
 <p align="center">
   <a href="https://vesseljs.com/start">Docs</a> ·
   <a href="https://vesseljs.com/llms.txt">For agents</a> ·
@@ -9,7 +11,7 @@
   <a href="https://vesseljs.com/benchmarks">Benchmarks</a>
 </p>
 
-**Vessel is a full-stack React framework.** Write a database query and a React hook in the same TypeScript file. Vessel runs the query on the server and gives your component typed data.
+Write a database query and a React hook in the same TypeScript file. Vessel runs the query on the server and gives your component typed data.
 
 - **Ship less JavaScript.** Use [plain HTML forms](https://vesseljs.com/data#forms) or [hydrate just one control](docs/delivery.md).
 - **Keep state across edits.** [Change a SQL query](START-HERE.md#change-a-query-without-losing-your-search) without losing your search.

@@ -1,5 +1,5 @@
 export const siteOrigin = "https://vesseljs.com"
-export const headline = ["Full-stack React.", "Built for speed."]
+export const headline = ["The fastest", "React framework"]
 export const pickerTitle = "Record picker"
 export const selectorTitle = "Record selector"
 export const changelog = {

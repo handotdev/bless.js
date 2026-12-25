@@ -263,7 +263,7 @@ export async function checkBrowser(origin, paths, boot) {
       ['a.next', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
       ['a.next', '/data', 'Data & privacy'],
-      ['#topbar .brand', '/', /Full-stack React\. Built for speed\./],
+      ['#topbar .brand', '/', 'The fastest React framework'],
       ['#topbar a[href="/changelog"]', '/changelog', 'Changelog']
     ]) {
       const [response] = await Promise.all([
