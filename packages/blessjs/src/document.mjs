@@ -14,7 +14,8 @@ function assetURL(path) {
 // React metadata, body markup and the hydration snapshot remain per request.
 export function prepareDocument(manifest, route) {
   const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${assetURL(path)}">`).join('')
-  const preload = route.js.filter(path => path !== manifest.boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
+  const boot = route.browser.islands ? route.js[0] : manifest.boot
+  const preload = route.js.filter(path => path !== boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
   return (markup, state) => {
     let head = ''
     // React 19 places hoistable metadata at the start of the SSR fragment.
@@ -24,7 +25,7 @@ export function prepareDocument(manifest, route) {
     })
     if (!route.js.length)
       return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}</head><body><div id="bless">${markup}</div></body></html>`
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${assetURL(manifest.boot)}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${assetURL(boot)}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
   }
 }
 

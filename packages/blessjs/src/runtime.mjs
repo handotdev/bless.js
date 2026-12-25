@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
 import { runAction } from './action.mjs'
 import { pageTree } from './tree.mjs'
+import { renderWidgets } from './widget-server.mjs'
 import { pathname, parameters, router } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
@@ -354,21 +355,28 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
-    const info = { build: manifest.id, route: route.browser, index: manifest.index }
-    if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
-    if (changes) info.edit = changes.id
-    if (validation) info.actionData = JSON.parse(validation.feedback)
-    const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
-    if (navigation(req)) {
-      record(status)
-      traced.reply = { ...json(req, res, status, snapshot), dataBytes }
-      return
+    const actionData = validation && JSON.parse(validation.feedback)
+    const navigate = navigation(req)
+    let snapshot
+    if (navigate || (route.js.length && !route.browser.islands)) {
+      const info = { build:manifest.id, route:route.browser, index:manifest.index }
+      if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
+      if (changes) info.edit = changes.id
+      if (validation) info.actionData = actionData
+      snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
+      if (navigate) {
+        record(status)
+        traced.reply = { ...json(req, res, status, snapshot), dataBytes }
+        return
+      }
     }
     phase = 'render'
     const before = phaseStart = performance.now()
-    const markup = renderToString(pageTree(components, JSON.parse(dataJSON), info.actionData))
-    const html = htmlDocument(markup, snapshot, manifest, route)
+    const data = JSON.parse(dataJSON)
+    const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
+    const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
+    const html = htmlDocument(markup, view ? view.state : snapshot, manifest, route)
     renderMs = performance.now() - before
     record(status)
     traced.reply = { ...send(req, res, status, html), dataBytes }

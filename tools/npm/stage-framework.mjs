@@ -6,6 +6,7 @@ import { sourceFile } from '../../standalone/vessel/product.mjs'
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
+  'widget-plan.mjs', 'widget-server.mjs', 'widget-client.mjs',
   'action.mjs', 'form-page.mjs', 'tree.mjs', 'explain.mjs', 'static-view.mjs',
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',

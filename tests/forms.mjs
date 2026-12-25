@@ -7,6 +7,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join } from 'node:path'
 import { cli, command, json, root, serve, text } from './support.mjs'
 import { interactiveForms, checkBoundary, checkPosts, checkInteractive } from './form-interactive.mjs'
+import { addWidgets, checkWidgetGraph, checkWidgets } from './widget-browser.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 
 const packed = process.argv.includes('--packed')
@@ -165,12 +166,25 @@ async function run() {
         console.log(engine, 'verified form validation, session isolation, duplicate saves, restart'+(chrome?' and zero script requests in both browser modes':''))
       } finally { await server.stop() }
     }
-    interactiveForms(app,packed?'vessel-react':'blessjs')
-    checkBoundary(work,compile())
+    const sdk=packed?'vessel-react':'blessjs'
+    addWidgets(app,sdk)
+    const only = checkWidgetGraph(work,compile(),false)
+    for (const engine of ['node','blood','standalone']) {
+      const server=await start(engine,join(dir,engine+'.sqlite'))
+      try {
+        await checkWidgets(server,only,chrome,false)
+        console.log(engine,'verified isolated components with no router bundle or page snapshot')
+      } finally { await server.stop() }
+    }
+    interactiveForms(app,sdk)
+    const mixed=compile()
+    checkBoundary(work,mixed)
+    const story=checkWidgetGraph(work,mixed,true)
     for (const [engine,mode] of [['node','start'],['blood','start'],['standalone','start'],['node','dev'],['blood','dev']]) {
       const db = join(dir,engine+'-'+mode+'.sqlite')
       const server = await start(engine,db,mode)
       try {
+        if (mode==='start') await checkWidgets(server,story,chrome,true)
         await checkPosts(server,packed,mode==='start')
         if (chrome) await checkInteractive(server,chrome)
         console.log(engine,mode,'verified actions on dynamic pages, private handlers and fresh data'+(chrome?' with React state, pending, redirects and history':''))

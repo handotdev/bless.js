@@ -84,6 +84,22 @@ export function checkBrowserGlobals(source, filename) {
   })
 }
 
+// A component extracted separately cannot close over the default page.
+// Look up the actual binding so aliases like SaveStory next to Story work.
+export function referencesPage(ast, page) {
+  const name = page.declaration.id?.name
+  if (!name) return false
+  traverse ??= createRequire(import.meta.url)('@babel/traverse').default
+  let used = false
+  traverse(ast, { Program(path) {
+    const binding = path.scope.getBinding(name)
+    used = !!binding?.referencePaths.some(ref =>
+      ref.node !== page && !ref.findParent(parent => parent.node === page) && !erasedType(ref))
+    path.stop()
+  } })
+  return used
+}
+
 // Split before esbuild resolves any page imports. Binding identity matters here:
 // a shadowed parameter called "load" must never pull a server import into a chunk.
 export function splitPage(source, filename = 'page.tsx', ast = parsePage(source, filename)) {

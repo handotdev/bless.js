@@ -11,6 +11,7 @@ import { router } from './match.mjs'
 import { publicOrigin } from './origin.mjs'
 import { serialize } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
+import { renderWidgets } from './widget-server.mjs'
 
 const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
 
@@ -132,6 +133,10 @@ async function render(manifest, route, modules, path, request, params) {
     const value = await page.load({ params, request, headers })
     checkHeaders(path, headers, false)
     data = JSON.parse(serialize(value))
+  }
+  if (route.browser.islands) {
+    const { markup, state } = renderWidgets(modules,data,undefined,route.browser.islands,renderToString)
+    return htmlDocument(markup,state,manifest,route)
   }
   const errorRoute = route.special ? undefined : manifest.routes.find(r => r.special === 'error')?.browser
   const state = JSON.stringify({ build: manifest.id, route: route.browser, index: manifest.index, static: true, errorRoute, data })

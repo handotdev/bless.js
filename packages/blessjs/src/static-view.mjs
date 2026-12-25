@@ -74,7 +74,30 @@ function returnValue(fn, names) {
   if (body.at(-1)?.type === 'ReturnStatement') return body.at(-1).argument
 }
 
-export function staticView(ast, layout = false, {loader=false, action=false} = {}) {
+// An island reuses a real container in the author's markup. Hydrating a
+// sibling's parent or inserting a wrapper could change CSS, form ownership
+// or event propagation. Only a fixed, sole child qualifies.
+const hosts = new Set('article aside div figure footer header li main nav section'.split(' '))
+const ignored = node => node.type === 'JSXText' && /^[\t \r\n]*[\n\r][\t \r\n]*$/.test(node.value) ||
+  node.type === 'JSXExpressionContainer' && node.expression.type === 'JSXEmptyExpression'
+
+function propValue(node, names) {
+  if (literal(node)) return node.type !== 'NumericLiteral' || Number.isFinite(node.value)
+  if (node.type === 'Identifier') return names.has(node.name)
+  if (['TSAsExpression','TSSatisfiesExpression','TSNonNullExpression'].includes(node.type))
+    return propValue(node.expression,names)
+  if (['MemberExpression','OptionalMemberExpression'].includes(node.type)) {
+    // Reading an inherited method would turn a JSON input into a function.
+    if (node.computed ? node.property.type !== 'NumericLiteral' :
+        !safeKey(node.property) || node.property.name in Object.prototype ||
+        [String,Number,Boolean,Array].some(type => typeof Object.getOwnPropertyDescriptor(type.prototype,node.property.name)?.value === 'function'))
+      return false
+    return propValue(node.object,names)
+  }
+  return false
+}
+
+export function staticView(ast, layout = false, {loader=false, action=false, widgets} = {}) {
   if (ast.program.directives.length || ast.comments?.some(comment => /@jsx/i.test(comment.value))) return false
   let fn
   for (const node of ast.program.body) {
@@ -100,10 +123,11 @@ export function staticView(ast, layout = false, {loader=false, action=false} = {
     if (action) props.add('actionData')
     if (!props.size || !bind(fn.params[0],names,props)) return false
   }
+  const inputs = widgets && new Set(names)
   const root = returnValue(fn, names)
   if (!root || !['JSXElement', 'JSXFragment'].includes(root.type)) return false
   let slots = 0
-  function visit(node, scope, form) {
+  function visit(node, scope, form, fixed = true) {
     if (node.type === 'JSXText') return true
     if (node.type === 'JSXExpressionContainer') {
       if (layout && node.expression.type === 'Identifier' && node.expression.name === 'children') return ++slots === 1
@@ -112,12 +136,25 @@ export function staticView(ast, layout = false, {loader=false, action=false} = {
     if (node.type === 'JSXElement') {
       const { name, attributes } = node.openingElement
       if (name.type !== 'JSXIdentifier' || !attributes.every(attr=>plainAttribute(attr,scope))) return false
+      if (widgets && fixed && !form && hosts.has(name.name)) {
+        const items = node.children.filter(node => !ignored(node))
+        const only = items.length === 1 && items[0].type === 'JSXElement' && items[0]
+        const tag = only && only.openingElement.name
+        if (tag?.type === 'JSXIdentifier' && widgets.names.has(tag.name)) {
+          if (scope.has(tag.name) || !only.children.every(ignored) ||
+              !only.openingElement.attributes.every(a => plainAttribute(a,scope) &&
+                a.name.name !== 'key' && safeKey({type:'Identifier',name:a.name.name}) &&
+                (!a.value || propValue(a.value.expression ?? a.value, inputs)))) return false
+          widgets.order.push(tag.name)
+          return true
+        }
+      }
       if (name.name === 'form') {
         if (form || layout) return false
         form = true
       } else if (!elements.has(name.name) && !(form && controls.has(name.name))) return false
     } else if (node.type !== 'JSXFragment') return false
-    return node.children.every(item=>visit(item,scope,form))
+    return node.children.every(item=>visit(item,scope,form,fixed))
   }
   function child(node, scope, form) {
     if (expression(node,scope)) return true
@@ -133,7 +170,7 @@ export function staticView(ast, layout = false, {loader=false, action=false} = {
       const item = returnValue(args[0],nested)
       return !!item && child(item,nested,form)
     }
-    return visit(node,scope,form)
+    return visit(node,scope,form,false)
   }
   return visit(root, names, false) && slots === (layout ? 1 : 0)
 }
@@ -170,11 +207,13 @@ export function specializeDocument(source, routes) {
 
 // Check the resolved graph too. A tsconfig can supply a different JSX
 // runtime or redirect an import to a file with executable code.
-export function standardInputs(input) {
+export function standardInputs(input, widgets) {
   let react = false
   for (const dep of input?.imports ?? []) {
     if (dep.external || dep.kind !== 'import-statement') return false
     if (dep.original === 'react/jsx-runtime' && /(?:^|\/)node_modules\/react\/jsx-runtime\.js$/.test(dep.path)) react = true
+    else if (widgets && dep.original === 'react' && /(?:^|\/)node_modules\/react\/index\.js$/.test(dep.path)) continue
+    else if (widgets?.has(dep.original)) continue
     else if (!dep.original?.endsWith('.css') || !dep.path.endsWith('.css')) return false
   }
   return react

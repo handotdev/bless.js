@@ -10,6 +10,7 @@ import { pathname, parameters } from '../match.mjs'
 import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
 import { serialize } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
+import { renderWidgets } from '../widget-server.mjs'
 import { native } from './web-base.mjs'
 import { databaseFailure } from './db-errors.mjs'
 import { responsePayload, transportHeaders } from './web-http.mjs'
@@ -318,13 +319,16 @@ export function install(manifest, modules) {
       templates.set(route.id, template)
     }
     const status = validation ? 422 : 200
-    const snapshot = template.prefix + dataJSON + (validation ? ',"actionData":' + validation.feedback + '}' : '}')
+    const snapshot = (call.navigation || (route.js.length && !route.browser.islands)) &&
+      template.prefix + dataJSON + (validation ? ',"actionData":' + validation.feedback + '}' : '}')
     if (call.navigation) return call.send(status, snapshot, headers, json)
     const before = native.now()
     call.phase = 'render'
     native.executing?.(call.id)
-    const markup = renderToString(pageTree(components, JSON.parse(dataJSON), validation && JSON.parse(validation.feedback)))
-    const output = template.document(markup, snapshot)
+    const data = JSON.parse(dataJSON), actionData = validation && JSON.parse(validation.feedback)
+    const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
+    const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
+    const output = template.document(markup, view ? view.state : snapshot)
     call.time('render', before)
     call.send(status, output, headers, html)
   }

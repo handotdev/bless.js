@@ -4,6 +4,7 @@ import { isBuiltin } from 'node:module'
 import { transform as transformCSS } from 'lightningcss'
 import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
 import { staticView } from './static-view.mjs'
+import { widgetPlan } from './widget-plan.mjs'
 import { hash } from './routes.mjs'
 
 // Apply the same convention to imports, their resolved targets and public
@@ -50,11 +51,63 @@ export function refreshSource(code, file, epoch = 0, ast = parsePage(code, file)
   return code
 }
 
-export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles) {
+function analyzePage(original, file, dev) {
+  const ast = parsePage(original, file)
+  const split = splitPage(original, file, ast)
+  const loader = split.exports.includes('load')
+  const action = split.exports.includes('action')
+  const policy = { loader, action, seconds: split.seconds, html:false }
+  if (!dev) {
+    // Only analyze what survives the server split. Never reintroduce a
+    // loader import, its helpers, or an action in the second browser entry.
+    const client = split.code === original ? ast : parsePage(split.code, file)
+    policy.html = staticView(client, false, policy)
+    if (!policy.html && /<[A-Z]/.test(split.code))
+      policy.widgets = widgetPlan(client,split.code,policy)
+  }
+  return { contents:split.code, policy, ast:dev && original === split.code ? ast : undefined }
+}
+
+// esbuild requires all entry points up front. Reuse the split code in
+// onLoad so this costs one read and one analysis per production page.
+export function preparePages(root, routes, runtime) {
+  const pages = new Map(), entries = new Map(), sources = new Map()
+  let forms = false
+  for (const route of routes) {
+    if (route.kind !== 'page') continue
+    const file = route.file
+    const original = readFileSync(resolve(root,file), 'utf8')
+    let result
+    try { result = analyzePage(original,file,false) }
+    catch (error) {
+      if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
+      const { line, column } = error.loc
+      throw new Error(`${file}:${line}:${column+1} - ${error.message.replace(/ \(\d+:\d+\)$/, '')}`)
+    }
+    pages.set(file,result)
+    forms ||= result.policy.action
+    const widgets = result.policy.widgets
+    if (!widgets || route.special) continue
+    entries.set(route.id, {
+      contents:`import { hydrate as __vesselHydrate } from ${JSON.stringify(runtime)};\n${widgets.body}\n;__vesselHydrate([${widgets.order.join(',')}]);`,
+      loader:'tsx', resolveDir:dirname(resolve(root,file))
+    })
+  }
+  return { pages, forms, entries, sources }
+}
+
+export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared) {
   const parents = new Map()
   const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
     build.onStart(() => { parents.clear() })
+    if (prepared?.entries.size) {
+      build.onResolve({filter:/^vessel-widget:/}, args => {
+        const id = args.path.slice('vessel-widget:'.length)
+        if (args.kind === 'entry-point' && prepared.entries.has(id)) return {namespace:'vessel-widget',path:id}
+      })
+      build.onLoad({namespace:'vessel-widget',filter:/.*/}, ({path}) => prepared.entries.get(path))
+    }
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path
@@ -83,7 +136,8 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       const file = relative(root, path)
       if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
       if (!application(path) || !codeFile.test(path)) return
-      const original = readFileSync(path, 'utf8')
+      const planned = prepared?.pages.get(file)
+      const original = planned?.contents ?? readFileSync(path, 'utf8')
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
@@ -91,18 +145,13 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       let contents = original, ast
       try {
         if (pageFiles.has(file)) {
-          ast = parsePage(original, file)
-          const split = splitPage(original, file, ast)
-          contents = split.code
-          const loader = split.exports.includes('load')
-          // Static path enumeration runs only on the server. Prove the JSX
-          // that would actually reach the browser, retaining all side effects.
-          const action = split.exports.includes('action')
-          const html = !dev && staticView(contents === original ? ast : parsePage(contents, file), false, {loader,action})
-          policies.set(file, { loader, action, seconds: split.seconds, html })
+          const page = planned ?? analyzePage(original,file,dev)
+          contents = page.contents
+          ast = page.ast
+          policies.set(file, page.policy)
         } else if (!dev && layoutFiles.has(file)) {
           policies.set(file, { html: staticView(parsePage(original, file), true) })
-        }
+        } else if (prepared?.entries.size && local(root,path)) prepared.sources.set(file,original)
         checkBrowserGlobals(contents, file)
         if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       } catch (error) {

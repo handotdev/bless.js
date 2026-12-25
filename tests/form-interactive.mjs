@@ -91,7 +91,7 @@ export function interactiveForms(app, sdk) {
     export default function Total({data}:PageProps<typeof load>){return <h1>{data}</h1>}`)
   put('app/start/page.tsx',`
     import {Link} from 'blessjs'
-    export default function Start(){return <Link href="${route}">Studio</Link>}`)
+    export default function Start(){return <><Link href="${route}">Studio</Link><Link href="/story">Story</Link></>}`)
 }
 
 export function checkBoundary(work, manifest) {

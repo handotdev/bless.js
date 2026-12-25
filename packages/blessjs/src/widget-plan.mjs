@@ -1,0 +1,87 @@
+import { parsePage, referencesPage } from './split.mjs'
+import { staticView, standardInputs } from './static-view.mjs'
+
+const component = name => /^[A-Z][A-Za-z0-9_]*$/.test(name)
+const fn = node => ['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(node?.type) &&
+  !node.async && !node.generator && !node.decorators?.length
+const erased = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type) ||
+  node.importKind === 'type' || node.exportKind === 'type'
+const styles = node => node.type === 'ImportDeclaration' && !node.specifiers.length &&
+  /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')
+const binding = node => node.type === 'VariableDeclaration' && node.kind === 'const' && node.declarations.length === 1 &&
+  node.declarations[0].id.type === 'Identifier' && fn(node.declarations[0].init) ? node.declarations[0].id.name :
+  fn(node) ? node.id?.name : null
+const react = node => node.type === 'ImportDeclaration' && node.source.value === 'react' && node.specifiers.length > 0
+
+// The normal browser entry remains available for incoming client navigations.
+// Compile a second *entry*, in the same graph, with only the closed component
+// declarations. Re-exporting them from the page would make esbuild put the
+// entire page in a shared chunk, even for a direct visit.
+export function widgetPlan(ast, code, flags) {
+  const page = ast.program.body.find(item => item.type === 'ExportDefaultDeclaration')
+  if (!page || ast.program.directives.length || !fn(page.declaration)) return
+  const names = new Set(), order = [], imports = new Map(), parts = []
+  for (const item of ast.program.body) {
+    if (item === page || erased(item) || styles(item)) continue
+    if (item.type === 'ImportDeclaration') {
+      if (!react(item)) {
+        if (!/^\.\.?\//.test(item.source.value) || !item.specifiers.length || item.attributes?.length) return
+        const bindings = []
+        for (const spec of item.specifiers) {
+          if (spec.importKind === 'type') continue
+          const name = spec.local.name
+          if (!component(name) || spec.type === 'ImportNamespaceSpecifier') return
+          names.add(name)
+          bindings.push(spec.type === 'ImportDefaultSpecifier' ? 'default' : spec.imported.name)
+        }
+        if (!bindings.length || imports.has(item.source.value)) return
+        imports.set(item.source.value, bindings)
+      }
+    } else {
+      const name = binding(item.declaration ?? item)
+      if (!name || !component(name)) return
+      names.add(name)
+    }
+    parts.push(code.slice(item.start,item.end))
+  }
+  if (!names.size || !staticView({ ...ast, program:{ ...ast.program, body:[page] } }, false,
+    { ...flags, widgets:{names,order} }) || !order.length) return
+  const body = parts.join('\n;\n')
+  // Excluding the default declaration must not leave a dangling closure.
+  // Reject indirect access and escaped identifiers conservatively.
+  if (/\\u|\b(?:eval|__vesselHydrate)\b|\bimport\s*[.(]/.test(body) ||
+      referencesPage(ast,page)) return
+  return { body, order, imports }
+}
+
+// An imported island must come from a local, side-effect-free component
+// module. Resolve the import through the actual browser graph first. No
+// barrel files, custom runtimes or components with top-level effects.
+function independent(code, path, bindings) {
+  if (!code || !/\.[jt]sx$/.test(path) || /@jsx/i.test(code)) return false
+  let ast
+  try { ast = parsePage(code,path) } catch { return false }
+  if (ast.program.directives.length) return false
+  const exposed = new Set()
+  for (const item of ast.program.body) {
+    if (erased(item) || styles(item) || react(item)) continue
+    if (item.type === 'ExportDefaultDeclaration' && fn(item.declaration)) {
+      exposed.add('default')
+      continue
+    }
+    const name = binding(item.declaration ?? item)
+    if (!name || !component(name)) return false
+    if (item.type === 'ExportNamedDeclaration') exposed.add(name)
+  }
+  return bindings.every(name => exposed.has(name))
+}
+
+export function verifiedWidgets(plan, file, inputs, sources) {
+  if (!plan || !standardInputs(inputs[file], plan.imports)) return false
+  for (const [specifier,bindings] of plan.imports) {
+    const path = inputs[file].imports.find(item => item.original === specifier)?.path
+    if (!path || path.startsWith('../') || path.includes('node_modules/') ||
+        !standardInputs(inputs[path], new Map()) || !independent(sources.get(path),path,bindings)) return false
+  }
+  return true
+}
