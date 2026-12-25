@@ -1,95 +1,9 @@
 import { landscape } from "./afterglow"
+import { benchmark, field, initialTime, size } from "./field"
+export { initialTime }
+
 // All drawings use design coordinates. The canvas backing store follows its CSS size.
 const { sin, cos, PI } = Math
-function size(canvas, ctx, w, h) {
-  const bounds = canvas.getBoundingClientRect()
-  const d = Math.min(devicePixelRatio, 3)
-  canvas.width = Math.max(1, Math.round(bounds.width * d))
-  canvas.height = Math.max(1, Math.round(bounds.height * d))
-  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
-}
-
-function field(g, w, h, kind) {
-  let seed = 833
-  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const count = [83, 68, 79][kind]
-  const rows = Array.from({ length: count }, (_, i) => {
-    const a = (i * 2) / (count - 1) - 1
-    return {
-      a,
-      ink: i % 7 ? "#ff3b4e" : "#ffae8c",
-      alpha: (0.21 + 0.39 * rnd()) * (1 - (kind === 1 ? 0.64 : 0.97) * a * a),
-      dust: Array.from({ length: kind === 0 ? 17 : 12 }, () => ({
-        start: rnd(),
-        speed: rnd() < 0.22 ? 2 : 1,
-        offset: (rnd() - 0.5) * rnd() ** 3 * 55,
-        size: 0.3 + rnd() ** 1.25,
-        bright: 0.12 + 0.62 * rnd(),
-        trail: rnd() < 0.054 ? 0.008 + rnd() * 0.038 : 0,
-      })),
-    }
-  })
-  const yAt = (t, j, p) => {
-    const ripple = Math.sin(6.7 * t - p + j * 0.72) + 0.32 * Math.sin(10 * t - 2 * p - j)
-    if (kind === 2)
-      return (
-        278 - 370 * t + 59 * sin(9 * t - 1.6) + j * (12 + 132 * (0.5 + 0.5 * cos(11 * t - 0.3))) + 8 * ripple
-      )
-    if (kind === 0) {
-      const l = (t * 582 + 164) / 928
-      return (
-        264 -
-        218 * l +
-        92 * Math.sin(l * 5.2 - 0.84) +
-        j * (280 - 146 * Math.sin(l * 7.9 - 1.6)) +
-        65 * Math.sin(l * 6.2 + 1.49 * j) +
-        16 * ripple
-      )
-    }
-    if (kind === 1)
-      return (
-        200 -
-        138 * t +
-        67 * sin(4.5 * t - 0.92) +
-        j * (16 + 95 * t * t) +
-        12 * t * sin(5 * t + j) +
-        10 * ripple
-      )
-  }
-  const paint = (ms) => {
-    const sec = ms / 6400,
-      p = sec * 2 * Math.PI
-    g.clearRect(0, 0, w, h)
-    g.save()
-    for (let { a, ink, alpha, dust } of rows) {
-      g.strokeStyle = kind === 1 ? "#ffcab1" : ink
-      g.lineWidth = 0.68
-      g.globalAlpha = kind === 1 ? alpha * 0.6 : alpha
-      g.beginPath()
-      for (let k = 0; k <= 88; k++) g.lineTo((k * w) / 88, yAt(k / 88, a, p))
-      g.stroke()
-      g.strokeStyle = g.fillStyle = kind === 1 ? "#fff0c8" : "#ffb394"
-      for (let dot of dust) {
-        const t = (dot.start + dot.speed * sec) % 1,
-          x = t * w,
-          y = yAt(t, a, p)
-        g.globalAlpha = dot.bright * (0.89 + 0.11 * Math.cos(23 * t + p)) * (1 - a * a * 0.56)
-        g.beginPath()
-        if (dot.trail) {
-          g.lineWidth = 1.27
-          g.moveTo(x, y)
-          g.lineTo(x - w * dot.trail, yAt(t - dot.trail, a, p))
-          g.stroke()
-        } else {
-          g.arc(x, y + dot.offset, dot.size, 0, Math.PI * 2)
-          g.fill()
-        }
-      }
-    }
-    g.restore()
-  }
-  return paint
-}
 const marks = [
   "M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z",
   "M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z",
@@ -400,16 +314,15 @@ export function illustration(canvas, kind, light) {
     size(canvas, g, canvas.clientWidth, canvas.clientHeight)
     return landscape(g, canvas.width, canvas.height)
   }
+  if (kind === "benchmark") return benchmark(canvas, g)
   const [w, h] =
     kind === "blood"
       ? [582, 466]
-      : kind === "benchmark"
-        ? [1040, 226]
-        : kind === "ship"
-          ? [582, 225]
-          : [494, 225]
+      : kind === "ship"
+        ? [582, 225]
+        : [494, 225]
   size(canvas, g, w, h)
-  if (kind === "blood" || kind === "benchmark") return field(g, w, h, kind === "blood" ? 0 : 2)
+  if (kind === "blood") return field(g, w, h, 0)
   if (kind === "ship") {
     const river = field(g, w, h, 1)
     const fade = g.createLinearGradient(0, 0, 380, 0)
@@ -431,7 +344,6 @@ export function illustration(canvas, kind, light) {
 
 // Paint once while parsing the homepage, before React and the animation bundle arrive.
 // Pass every dependency explicitly so the inline script needs no module scope.
-export const initialTime = 5600
 function paintHero(draw, fit, time) {
   const canvas = document.currentScript.parentElement.querySelector("canvas.hero")
   const ctx = canvas.getContext("2d")

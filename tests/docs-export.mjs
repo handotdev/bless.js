@@ -168,6 +168,11 @@ try {
     if (path === archiveRoot + '/') assert.equal(text, readFileSync(join(dist, path, 'index.html'), 'utf8'))
     if (path !== archiveRoot && !path.endsWith('/') && !path.endsWith('.html')) continue
     assert.match(text, /<meta name="robots" content="noindex,nofollow,noarchive">/, path)
+    assert.ok(text.includes('src="/benchmark-reports/report.js"'), path)
+    assert.ok(text.includes('href="/benchmark-reports/report.css"'), path)
+    assert.match(text, /class="report-brand" href="\/benchmark-reports"[^>]*>Vessel<\/a>/, path)
+    assert.match(text, /<button [^>]*id="theme" [^>]*aria-keyshortcuts="t"/, path)
+    assert.doesNotMatch(text, /data:font\/|VesselJS/i, path)
     for (const [, href] of text.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const url = new URL(href, origin + path)
       assert.equal(url.origin, origin, path)

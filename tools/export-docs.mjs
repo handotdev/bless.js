@@ -16,7 +16,8 @@ const navigation = 'application/vnd.bless+json'
 // These snapshots stay out of the client route index and guide search.
 // Publish individual files only. The working studies also contain private logs.
 export const reportFiles = [
-  'index.html', 'archive.css', 'launch.html', 'history.html', 'shop.html',
+  'report.css', 'report.js', 'field.js', 'archive.css', 'comparison.css', 'runtime.css',
+  'index.html', 'launch.html', 'history.html', 'shop.html',
   'frameworks.html', 'drivers.html', 'runtime.html', 'engines.html',
   'arrivals.html', 'builds.html', 'endurance.html',
   'evidence/blocks.csv', 'evidence/browser.json', 'evidence/historical-pairs.json',
@@ -113,7 +114,7 @@ async function exportDocs() {
     }
     await prerender(stage, manifest)
     for (const file of reportFiles) {
-      const source = join(docs, 'reports', file)
+      const source = join(docs, file === 'field.js' ? 'lib' : 'reports', file)
       assert.ok(lstatSync(source).isFile(), 'Invalid report: ' + file)
       const target = join(stage, 'benchmark-reports', file)
       mkdirSync(dirname(target), { recursive: true })
