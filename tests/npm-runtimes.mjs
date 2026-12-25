@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { checkViews } from './npm-static.mjs'
@@ -156,12 +156,17 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.equal(digest(join(app,'.vessel/build/standalone.json')), oldGraph)
   assert.equal(digest(dest), good)
   assert.deepEqual(readdirSync(cache), [local + '-' + runtimes[local].descriptor])
-  renameSync(broken, join(env.HOME, 'corrupt-archive'))
+  unlinkSync(broken)
   // A complete local mirror must reproduce the registry build exactly, even
   // when the normal runtime and npm caches are both unavailable.
   const bundled = join(vendor, runtimes[local].filename)
-  writeFileSync(bundled, readFileSync(join(release, runtimes[local].filename)))
-  await run([...build, '--offline'], { ...offline, VESSEL_RUNTIME_CACHE: join(env.HOME, 'mirror-cache') })
+  copyFileSync(join(release, runtimes[local].filename), bundled, constants.COPYFILE_FICLONE)
+  // Keep the last good executable. Require an empty cache so this build
+  // must restore the local runtime from the pinned archive.
+  rmSync(join(cache, local + '-' + runtimes[local].descriptor), {recursive:true})
+  assert.deepEqual(readdirSync(cache), [])
+  await run([...build, '--offline'], offline)
+  assert.equal(digest(binary), pinned.hosts[local].sha256)
   assert.equal(digest(dest), good)
   if (process.platform === 'darwin') {
     assert(!existsSync(offline.npm_config_cache), 'Local archives should not need npm for extraction')
@@ -174,6 +179,7 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.equal(read().hostSha256, pinned.hosts[foreign].sha256)
   assert.equal(text(lock), before)
   assert(!existsSync(join(installed, 'bin/standalone')))
+  rmSync(join(cache, foreign + '-' + runtimes[foreign].descriptor), {recursive:true})
   console.log('Verified on-demand runtime selection, offline rebuild, concurrent prefetch, corruption and rollback')
   return cache
 }

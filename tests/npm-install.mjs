@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -262,7 +262,10 @@ try {
     assert.equal((await failed.get('/')).status, 200)
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
-  renameSync(dist, join(home,'starter-export'))
+  // These belong to this disposable test home. Start the standalone
+  // phase without the starter export or the npm download cache.
+  rmSync(dist, { recursive: true })
+  rmSync(join(home, 'cache'), { recursive: true, force: true })
   const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })
   terminal.VESSEL_RUNTIME_CACHE = runtimeCache
   await invoke('runtime','--offline')

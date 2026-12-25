@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { command, explain, json, serve, text, watchErrors } from './support.mjs'
 import { launch } from '../standalone/tests/service.mjs'
@@ -89,7 +89,7 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
   assert.equal(explain(app, '/plain', env, bin).build.browser.wireBytesWithGzip, 0)
   assert(explain(app, '/counter', env, bin).build.browser.wireBytesWithGzip > 0)
   renameSync(join(app, 'app'), join(env.HOME, 'mixed'))
-  renameSync(join(app, 'dist'), join(env.HOME, 'executable'))
+  rmSync(join(app, 'dist'), { recursive: true })
   put(app, 'page.tsx', 'export const prerender = true\n' + hello)
   put(app, 'topics/[name]/page.tsx', "export function generateStaticParams(){ return [{name:'vessel'}] }\n" + hello)
   put(app, 'layout.tsx', `import './style.css'
@@ -102,7 +102,7 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
     noScripts(text(join(app,'dist/index.html')))
     noScripts(text(join(app,'dist/topics/vessel/index.html')))
     assert(!readdirSync(join(app,'dist'), {recursive:true}).some(name=>name.endsWith('.js')))
-    renameSync(join(app, 'dist'), join(env.HOME, 'site'))
+    rmSync(join(app, 'dist'), { recursive: true })
   }
   await run(process.execPath, [bin, 'build', '--standalone', '--offline'], app, offline)
   const manifest = json(join(directory,'manifest.json'))
