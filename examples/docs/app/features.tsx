@@ -63,7 +63,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
   return (
     <section id="features" className="wrap">
       <h2>
-        Send less JavaScript.<span>Render HTML first. Hydrate just the controls that need it.</span>
+        Built for pure performance. <span>Cut overhead from the first request to the first click.</span>
       </h2>
       <div className="signals">
         <article className="native">
