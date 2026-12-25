@@ -67,7 +67,8 @@ const pages: Record<string,Section[]> = {
   "/data":[
     { id:"loaders", title:"Run a server loader", text:[
       "Create the file below and visit `/hello/Emi`. Vessel runs `load` on the server and passes the result to the component as `data`. TypeScript infers its shape through `PageProps<typeof load>`. Click Add a star to update the counter in the browser.",
-      "Import components and types from `vessel-react`. Server utilities such as `invalidate` live in `vessel-react/server`. Keep credentials in server code. The browser can read every field you return."
+      "Import components and types from `vessel-react`. Server utilities such as `invalidate` live in `vessel-react/server`. Keep credentials in server code. The browser can read every field you return.",
+      "For build mode, use `import.meta.env.DEV` or `import.meta.env.PROD` as booleans. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `development` or `production`. Read each field directly. Vessel replaces these expressions at compile time. Read private variables inside `load` or a route handler."
     ], examples:[code(samples.hello,"app/hello/[name]/page.tsx")],
       after:"Try the [record picker](/example) or [download the example](/record-picker.zip). Extract the ZIP into `my-app` and visit `/example` with the dev server running." },
     { id:"part-1", title:"Start with a small catalog", text:[
@@ -170,7 +171,9 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },
     { id:"part-3", title:"Server settings", text:[
       "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. If your app writes to a SQLite file, put it on persistent storage so replacing the container preserves the data.",
-      "At an HTTPS proxy, set `VESSEL_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
+      "If your app sees a local HTTP address behind an HTTPS proxy, set `VESSEL_ORIGIN` in the server environment and restart. Use the public origin, such as `https://records.example` or `https://records.example:8443`, without a path. The same setting works with Node, Blood and standalone executables.",
+      "Use `new URL(request.url).origin` in a loader or route handler to read that origin. For an absolute link, use `new URL('/orders', request.url)`. Vessel removes incoming `Forwarded`, `X-Forwarded-*` and `X-Real-IP` headers. Shared loaders receive no request headers, so use the URL there too.",
+      "Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
     { id:"part-4", title:"Build one executable", text:[
       "The experimental standalone build packages Blood, V8, routes, browser code and public assets in one executable. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",

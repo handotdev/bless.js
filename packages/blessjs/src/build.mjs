@@ -12,6 +12,7 @@ import { compareBuilds, contributors } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, serverOnly, styles } from './compile-plugins.mjs'
+import { buildModeDefines } from './split.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
 const clientPrefix = '/_bless/'
@@ -66,7 +67,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history) {
     absWorkingDir: root, write: !dev, bundle: true, metafile: true, splitting: true, format: 'esm',
     jsx: 'automatic', jsxDev: dev, logLevel: 'silent', legalComments: 'none',
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', assetNames: 'a-[hash]',
-    define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
+    define: buildModeDefines(dev),
     ...(existsSync(join(root, 'tsconfig.json')) ? { tsconfig: join(root, 'tsconfig.json') } : {})
   }
   return [

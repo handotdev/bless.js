@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dirname, join } from 'node:path'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { compiler } from '../packages/blessjs/src/build.mjs'
 import { checkBrowserGlobals } from '../packages/blessjs/src/split.mjs'
 import { root } from './support.mjs'
@@ -71,11 +71,32 @@ for (const dev of [false, true]) {
     }
   })
 
+  test(mode + ' permits server illustrations in public and CSS without exposing marked files', async t => {
+    const { dir, put, compile } = project(t, dev)
+    put('app/page.tsx', 'import "./server.css"; export default function Page() { return null }')
+    put('app/server.css', 'body { background-image: url("/server.svg?v=1"), url("./server.svg") }')
+    put('app/server.svg', '<svg/>')
+    put('public/server.svg', '<svg/>')
+    put('public/icons/SERVER.PNG', 'image')
+    const { assets } = await compile()
+    assert.ok(assets.some(asset => asset.path === '/server.svg' && asset.type === 'image/svg+xml'))
+    assert.ok(assets.some(asset => asset.path === '/icons/SERVER.PNG' && asset.type === 'image/png'))
+    assert.ok(assets.some(asset => asset.kind === 'asset' && asset.type === 'image/svg+xml'))
+
+    put('lib/icon.server.svg', marker)
+    put('app/server.css', 'body { background-image: url("../lib/icon.server.svg") }')
+    await assert.rejects(compile(), /Server-only dependency/)
+    symlinkSync('icon.server.svg', join(dir, 'lib/alias.svg'))
+    put('app/server.css', 'body { background-image: url("../lib/alias.svg") }')
+    await assert.rejects(compile(), /belongs on the server|Server-only dependency/)
+  })
+
   test(mode + ' refuses private files before making public assets available', async t => {
     const { dir, out, put, compile } = project(t, dev)
     put('app/page.tsx', 'export default function Page() { return null }')
     for (const file of ['public/keys/signing.key', 'public/service.env.local', 'public/config.server.json',
-      'public/settings.server/options.json', 'public/cert.pfx']) {
+      'public/settings.server/options.json', 'public/cert.pfx', 'public/server.json', 'public/server.js',
+      'public/diagram.server.svg', 'public/settings.server/server.svg', 'public/server.env.svg']) {
       put(file, marker)
       await assert.rejects(compile(), /server-only.*outside public/)
       assert.ok(!existsSync(join(out, file)))

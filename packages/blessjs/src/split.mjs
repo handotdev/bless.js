@@ -39,8 +39,21 @@ function closure(roots, edges) {
   return reached
 }
 
-// Inspect the client side *after* removing loader bindings. The compiler
-// substitutes NODE_ENV only. Other values must be selected on the server.
+// Only compile-time constants. Keep SSR, hydration and standalone in sync
+// without reading the shell environment or creating an `env` object.
+export function buildModeDefines(dev) {
+  const mode = JSON.stringify(dev ? 'development' : 'production')
+  return {
+    'process.env.NODE_ENV': mode,
+    'import.meta.env.MODE': mode,
+    'import.meta.env.DEV': String(dev),
+    'import.meta.env.PROD': String(!dev)
+  }
+}
+const browserDefines = buildModeDefines(false)
+
+// Inspect the client side *after* removing loader bindings. Other values
+// must be selected on the server.
 export function checkBrowserGlobals(source, filename) {
   if (!/\bprocess\b|\benv\b|\\u/.test(source)) return
   const plugins = ['typescript', 'importAttributes']
@@ -58,7 +71,7 @@ export function checkBrowserGlobals(source, filename) {
   function fail(path) {
     if (erasedType(path)) return
     const { line, column } = path.node.loc.start
-    throw new Error(`${filename}:${line}:${column + 1} - Server environment access in browser code. Read private settings in load() or a route.ts handler. Only process.env.NODE_ENV is available in the browser.`)
+    throw new Error(`${filename}:${line}:${column + 1} - Server environment access in browser code. Read private settings in load() or a route.ts handler and return only public data. For build mode, use process.env.NODE_ENV, import.meta.env.MODE, import.meta.env.DEV or import.meta.env.PROD.`)
   }
   traverse(ast, {
     ReferencedIdentifier(path) {
@@ -71,7 +84,11 @@ export function checkBrowserGlobals(source, filename) {
     },
     'MemberExpression|OptionalMemberExpression'(path) {
       const object = path.node.object
-      if (object.type === 'MetaProperty' && object.meta.name === 'import' && field(path.node) === 'env') fail(path)
+      if (object.type === 'MetaProperty' && object.meta.name === 'import' && field(path.node) === 'env') {
+        const parent = path.parentPath.node
+        if (parent.object === path.node && Object.hasOwn(browserDefines, 'import.meta.env.' + field(parent))) return
+        fail(path)
+      }
       if (object.type === 'Identifier' && object.name === 'globalThis' && field(path.node) === 'process' &&
           !bound(path, 'globalThis')) fail(path)
     }

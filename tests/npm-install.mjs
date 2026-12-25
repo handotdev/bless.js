@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { addProfile, addDatabaseCheck, checkProfile, checkDatabase } from './packed-privacy.mjs'
+import { addProfile, addDatabaseCheck, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
@@ -228,7 +228,8 @@ try {
   // Interactive output and flags differ from the plain benchmark protocol
   // used by tests/support.mjs. Exercise both against the installed package.
   async function session({ mode = 'dev', engine = 'blood', env = terminal, args = [] } = {}) {
-    const child = spawn(bin, [mode, '--engine', engine, '--port', '0', ...args], { cwd: app, env })
+    const child = spawn(bin, [mode, '--engine', engine, '--port', '0', ...args],
+      { cwd: app, env: mode === 'start' ? { ...env, ...deployment } : env })
     let log = ''
     const record = data => { log += data }
     child.stdout.on('data', record)
@@ -328,7 +329,7 @@ try {
   const executable = join(app, report.output)
   assert.ok(existsSync(executable))
   assert.equal(digest(executable), report.sha256)
-  const standalone = await launch(executable, { cwd: home })
+  const standalone = await launch(executable, { cwd: home, env: deployment })
   try {
     await checkGreeting(standalone)
     await checkProfile(standalone.url)
