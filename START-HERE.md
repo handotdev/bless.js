@@ -8,7 +8,9 @@ cd my-app
 npm run dev
 ```
 
-Open the URL in your terminal. Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading updates and both stars stay. Add a [dynamic route](https://vesseljs.com/start#part-3) to see how server data and React state work together.
+Open the URL in your terminal. Vessel starts at port 3000 and tries each higher port in order if needed. You can also [choose a port](README.md#choose-a-port) with `--port` or `PORT`.
+
+Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading updates and both stars stay. Add a [dynamic route](https://vesseljs.com/start#part-3) to see how server data and React state work together.
 
 The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react) to your dependencies. Use `vessel-react` for types and components, and `vessel-react/server` for server utilities. Commit `package-lock.json` and run `npm ci` on your next machine.
 
@@ -22,11 +24,11 @@ Keep the dev server running. In a second terminal, copy [the SQLite example](exa
 mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx
 ```
 
-Open [My crate](http://127.0.0.1:3000/crate) and type `i`. In `app/crate/page.tsx`, change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The URL restores the query. In `my-app`, run `npm run explain -- '/crate?q=i'`. The [data guide](https://vesseljs.com/data#part-3) shows how to inspect the browser code.
+Open `/crate` on your dev server and type `i`. In `app/crate/page.tsx`, change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The URL restores the query. In `my-app`, run `npm run explain -- '/crate?q=i'`. The [data guide](https://vesseljs.com/data#part-3) shows how to inspect the browser code.
 
 ## Run the repository examples
 
-The repository includes the original shop and the benchmark fixtures. These commands are for contributors working in the repository root. Stop the starter first to free port 3000.
+The repository includes the original shop and the benchmark fixtures. Run these commands in the repository root. You can leave the starter running. The shop will use the next free port.
 
 ```sh
 npm ci --ignore-scripts --userconfig=/dev/null
@@ -34,7 +36,7 @@ npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit.
+Open Runout Records at the URL printed in the terminal. Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit.
 
 ```sh
 npm run inspect -- /records/blue-hour

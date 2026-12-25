@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { stageDev } from './stage-dev.mjs'
 import { precheck } from './precheck.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
 import { stageCli, stageInstaller } from './stage-cli.mjs'
@@ -77,7 +76,6 @@ try {
   // distribution. Authored SDK changes live in sdk/ and take precedence.
   cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
   stageCli(sdk, { live:true })
-  stageDev(sdk)
   await precheck(sdk)
   const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
   // Native runtime archives retain their own versioned license notices.
@@ -124,6 +122,7 @@ try {
   renameImports(join(template, 'tsconfig.json'))
   writeFileSync(join(template, 'README.md'), text(join(import.meta.dirname,'app.md')) + '\n' +
     text(join(import.meta.dirname,'app-runtime.md')))
+  copyFileSync(join(import.meta.dirname, 'app-agents.md'), join(template, 'AGENTS.md'))
 
   // Registry installs use an ordinary dependency and integrity-pinned lock.
   rmSync(embedded)

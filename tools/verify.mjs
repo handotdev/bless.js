@@ -44,6 +44,7 @@ try {
   report.tools={chromeDriver:json('node_modules/playwright/package.json').version,axe:json('node_modules/axe-core/package.json').version}
   step('Unit, compiler and benchmark integrity',['--test',...readdirSync('tests').filter(f=>f.endsWith('.test.mjs')).map(f=>'tests/'+f),'bench/harness.test.mjs'])
   step('Native listener and private renderer',['native/check.mjs',binary])
+  step('Development error modal, copy and edit recovery',['tests/dev-overlay.mjs'])
   step('Direct static delivery without renderer',['native/static-check.mjs',binary])
   step('Slow clients, deadlines, worker death and drain',['native/reliability.mjs',binary])
   step('Clean-room starter from local tarballs',['tools/smoke.mjs'])

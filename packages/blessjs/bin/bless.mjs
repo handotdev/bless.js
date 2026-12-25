@@ -11,18 +11,22 @@ const help = `✦ Bless · React framework, built with Blood
   bless start                     Serve a completed build
   bless explain /path [--json]    Inspect a build and its last local trace
 
-  dev and start accept --port 3000, --host 127.0.0.1 and --engine blood|node.
+  dev and start try the first free port starting at 3000.
+  -p, --port overrides PORT. Use 0 for an OS-assigned port.
+  Both commands accept --host 127.0.0.1 and --engine blood|node.
+  Use dev --debug to print private exception messages in the terminal.
   Blood is the default. Use --engine node to select the direct Node adapter.`
 
 async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
-    standalone: { type: 'boolean' }, target: { type: 'string' }
+    standalone: { type: 'boolean' }, target: { type: 'string' }, debug: { type: 'boolean' }
   } })
   if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
   if (values.help || !command || command === 'help') return console.log(help)
   const root = process.cwd()
+  if (values.debug && command !== 'dev') throw new Error('Use --debug only with bless dev.')
   if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
     throw new Error('Use bless build --standalone [--target PLATFORM].')
   if (!['dev','build','export','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
@@ -54,12 +58,12 @@ async function main() {
     console.log(`✦ Bless · ${count} ${count === 1 ? 'route' : 'routes'} · ${result.totalMs} ms\n  Bundle ${result.bundleMs} ms and type check ${result.typeMs} ms ran in parallel.\n  Ready in .bless/build · bless start`)
     return
   }
-  const port = Number(values.port ?? 3000), host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
-  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Use a port from 0 to 65535.')
+  const port = values.port ?? process.env.PORT
+  const host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
   if (!['127.0.0.1','0.0.0.0'].includes(host)) throw new Error('Use --host 127.0.0.1, or 0.0.0.0 inside a container.')
   if (!['blood','node'].includes(engine)) throw new Error('Select --engine blood or --engine node.')
   const { serve } = await import('../src/serve.mjs')
-  await serve({ root, dev: command === 'dev', port, host, engine })
+  await serve({ root, dev: command === 'dev', port, host, engine, debug: values.debug })
 }
 
 main().catch(error => {

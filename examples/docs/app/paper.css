@@ -391,6 +391,27 @@
 .manual th:first-child {
   text-align: left;
 }
+.manual .comparison {
+  margin-top: 24px;
+  white-space: normal;
+}
+.manual .comparison :is(td, th) {
+  padding: 12px 4px;
+  text-align: center;
+}
+.manual .comparison th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.manual .comparison td {
+  color: var(--body);
+}
+@media (max-width: 420px) {
+  .manual .comparison :is(td, th) {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}
 .manual .lead {
   padding-bottom: 32px;
 }

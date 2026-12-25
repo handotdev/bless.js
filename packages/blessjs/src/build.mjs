@@ -77,6 +77,8 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
   }
   const base = {
     absWorkingDir: root, write: !dev, bundle: true, metafile: true, splitting: true, format: 'esm',
+    // Look up original error coordinates in memory without embedding app source.
+    sourcemap: dev ? 'external' : false, sourcesContent: false,
     jsx: 'automatic', jsxDev: dev, logLevel: 'silent', legalComments: 'none',
     entryNames: '[name]-[hash]', chunkNames: 'c-[hash]', assetNames: 'a-[hash]',
     define: buildModeDefines(dev),
@@ -289,6 +291,15 @@ export function compiler(root, dir, dev = false, prior) {
   }
   return {
     dispose,
+    // If the first edit is broken there is no application graph to serve.
+    // Boot only the framework and keep every discovered route pending until
+    // a successful build supplies its browser and server entries together.
+    fallback() {
+      const server = { outputFiles: [], metafile: { inputs: {}, outputs: {} } }
+      const memory = devOutputs(root, dir, [runtime, server], sizes, materialized)
+      const pending = new Set(discovered.routes.map(route => route.file))
+      return assemble(root, dir, discovered, true, policies, runtime.metafile, server.metafile, memory, prior, pending)
+    },
     async run(active, rescan = true) {
       if (!dev || rescan || !discovered) {
         const next = discover(root)
@@ -317,7 +328,7 @@ export function compiler(root, dir, dev = false, prior) {
         if (dev) {
           if (!runtime) bootstrap = {
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
-            tsconfig: undefined, tsconfigRaw: {}, plugins: []
+            sourcemap: false, tsconfig: undefined, tsconfigRaw: {}, plugins: []
           }
           settings[0].plugins.push(shareRuntime())
         }
@@ -331,11 +342,12 @@ export function compiler(root, dir, dev = false, prior) {
       if (bootstrap) work.push(esbuild.build(bootstrap))
       const results = await Promise.allSettled(work)
       const failure = results.find(result => result.status === 'rejected')
-      if (failure) throw new Error(diagnostic(failure.reason))
-      if (bootstrap) {
+      // Keep the dev runtime available for the error overlay even when an app entry fails.
+      if (bootstrap && results.at(-1).status === 'fulfilled') {
         runtime = results.pop().value
         bootstrap = undefined
       }
+      if (failure) throw new Error(diagnostic(failure.reason), { cause: failure.reason })
       if (dev && history.reuses(results[0].value.metafile)) {
         results[0].value = await contexts[0].rebuild()
         history.reset(results[0].value.metafile)

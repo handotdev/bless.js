@@ -27,8 +27,8 @@ export function stageCli(sdk, { live = false } = {}) {
 
   const dev = join(sdk, 'src/dev.mjs')
   let source = replace(text(dev),
-    "changes.notify(next.id, '', inspect ? undefined : next)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)",
-    "const recovered = !!changes.error\n          changes.notify(next.id, '', inspect ? undefined : next)\n          updated(Math.round(performance.now() - start), recovered)")
+    "changes.notify(next.id, [], inspect ? undefined : next)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)",
+    "const recovered = !!changes.error\n          changes.notify(next.id, [], inspect ? undefined : next)\n          updated(Math.round(performance.now() - start), recovered)")
   source = replace(source, 'console.error(`  ${message}`)',
     "if (err.interactive) err.error(message, 'Build failed')\n        else console.error(`  ${message}`)")
   writeFileSync(dev, "import { updated, err } from '../bin/terminal.mjs'\n" + source)

@@ -4,8 +4,10 @@ import { Link } from './index.mjs'
 import { FormPage } from './form-page.mjs'
 import { pathname } from './match.mjs'
 import { navigationIndex } from './nav-index.mjs'
+import { createOverlay } from './dev-overlay.mjs'
 
 const initial = JSON.parse(document.getElementById('__bless').textContent)
+const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
 const positions = new Map()
 let index, indexURL, active, serial = 0, pageKey = 0
@@ -36,7 +38,8 @@ function Failure({ status, title, detail }) {
 class Boundary extends Component {
   state = { failed: false, fallback: null }
   static getDerivedStateFromError() { return { failed: true } }
-  async componentDidCatch() {
+  async componentDidCatch(error) {
+    if (__BLESS_DEV__) overlay.report(error)
     const { sequence, errorRoute } = this.props
     if (!errorRoute) return
     try {
@@ -128,10 +131,25 @@ async function styles(css) {
 }
 
 let shown = initial
-let parts = await loadModules(initial.route)
-const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-  parts, state: initial, sequence: 0, reset: 0
-}))
+let parts, root
+if (__BLESS_DEV__) overlay.show(initial.issues)
+// An initial build or loader failure may have no React tree to hydrate.
+if (initial.route) {
+  try {
+    parts = await loadModules(initial.route)
+    root = hydrateRoot(document.getElementById('bless'), h(Screen, {
+      parts, state: initial, sequence: 0, reset: 0
+    }), __BLESS_DEV__ ? {
+      onRecoverableError(error) {
+        console.error(error)
+        overlay.report(error, '', /hydrat/i.test(error.message) ? 'Hydration' : 'React')
+      }
+    } : undefined)
+  } catch (error) {
+    if (!__BLESS_DEV__) throw error
+    overlay.report(error)
+  }
+}
 if (!initial.static) readIndex(initial.index)
 
 // Warm only a section's immutable URL map on intent. Never run a loader or
@@ -218,7 +236,11 @@ async function navigate(url, mode = 'push', body) {
       const modules = same ? prediction.then(parts => parts ?? loadModules(page)) : loadModules(page)
       ;[nextParts] = await Promise.all([modules, styles(page.css)])
     }
-  } catch {
+  } catch (cause) {
+    if (__BLESS_DEV__ && !signal.aborted && snapshot?.route) {
+      overlay.report(cause)
+      return
+    }
     error = __VESSEL_FORMS__ && body
       ? { status:'Offline', title:'Could not confirm your submission', detail:'Check the page before submitting again.' }
       : { status:'Offline', title:'Could not open this page', detail:'Check your connection and try again.' }
@@ -226,6 +248,11 @@ async function navigate(url, mode = 'push', body) {
     if (!signal.aborted) main.removeAttribute('aria-busy')
   }
   if (signal.aborted || sequence !== serial) return
+  if (__BLESS_DEV__) {
+    overlay.show(snapshot?.issues)
+    // Keep the last successful render and any unsaved form state on a bad edit.
+    if ((mode === 'refresh' || body) && snapshot?.issues?.length) return
+  }
   if (!error) {
     shown = snapshot
     parts = nextParts
@@ -268,25 +295,43 @@ if (!initial.static) window.addEventListener('popstate', event => {
 })
 
 if (__BLESS_DEV__) {
+  // Update the existing predictor for a plain edit to the page still on
+  // screen. Never predict a different route, activation or structural change.
+  // navigate() still fetches the loader, applies redirects and verifies the
+  // authoritative module list before committing code and data together.
+  async function predict(shown, hint, readIndex) {
+    const path = pathname(location.pathname)
+    if (!path || !hint || hint.id !== shown.route.id) return
+    const lookup = await readIndex(shown.index)
+    const hit = await lookup?.(path)
+    if (hit?.route?.pattern === shown.route.pattern) hit.route.modules = hint.modules
+  }
+
   async function watch() {
     let id = initial.edit ?? initial.build
     while (true) {
       try {
-        const response = await fetch('/_bless/dev?since=' + id)
+        const route = shown.route?.id ?? ''
+        const response = await fetch('/_bless/dev?since=' + id + '&route=' + encodeURIComponent(route))
         const event = await response.json()
+        overlay.watch(!event.closed)
         if (event.closed) return
         if (event.id === id) continue
         id = event.id
-        document.getElementById('__bless_issue')?.remove()
-        if (event.error) {
-          const issue = document.createElement('aside')
-          issue.id = '__bless_issue'
-          issue.setAttribute('role', 'alert')
-          issue.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:2147483647;background:#411d1e;color:#fff5ec;border-radius:12px;font:15px/1.6 system-ui;padding:18px;white-space:pre-wrap'
-          issue.textContent = '✦ Bless  ·  ' + event.error
-          document.body.append(issue)
-        } else await navigate(new URL(location.href), 'refresh')
-      } catch { await new Promise(resolve => setTimeout(resolve, 500)) }
+        if (event.issues?.length) overlay.show(event.issues)
+        else if (!root) {
+          // Recover with a GET even if the failed document came from a native POST.
+          if (initial.submitted) location.replace(location.origin + location.pathname + location.search)
+          else location.reload()
+          return
+        } else {
+          await predict(shown, event.hint, readIndex)
+          await navigate(new URL(location.href), 'refresh').catch(error => overlay.report(error))
+        }
+      } catch {
+        overlay.watch(false)
+        await new Promise(resolve => setTimeout(resolve, 500))
+      }
     }
   }
   void watch()

@@ -39,7 +39,12 @@ export function describe(root, target) {
     cache:{ seconds:null, source:asset.kind === 'public' ? 'public/' : 'fingerprinted build output', policy:asset.cache, invalidation:null }
   }, observed:null }
   const found = router(build.routes)(path)
-  if (!found) throw new Error('No page or API matches this path. Check app/ and run bless build after adding routes.')
+  if (!found) {
+    const hint = build.dev
+      ? 'The dev server detects new routes automatically. Retry after it updates.'
+      : 'Use npm run build to include new routes in the production build.'
+    throw new Error('No page or API matches this path. Check app/ for a matching page.tsx or route.ts. ' + hint)
+  }
   const { route } = found
   if (route.pending) return { build:{
     id:build.id, mode:'development', route:route.pattern, kind:route.kind, file:route.file, layouts:route.layouts,

@@ -1,12 +1,12 @@
-# [![VesselJS — The fastest React framework](docs/vessel.png)](https://vesseljs.com/)
+# [![Vessel - Full-stack React. Built for speed.](docs/vessel.png)](https://vesseljs.com/)
 
-**VesselJS is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
+**Vessel is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 
 [Documentation](https://vesseljs.com/start) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
 
 ## Create an app
 
-Use **Node.js 22.18+** and **npm 10+**. The [installer](https://www.npmjs.com/package/create-vessel-app) creates a TypeScript app with React, the [VesselJS framework](https://www.npmjs.com/package/vessel-react) and a lockfile. Blood comes bundled.
+Use **Node.js 22.18+** and **npm 10+**. The [installer](https://www.npmjs.com/package/create-vessel-app) creates a TypeScript app with React, the [Vessel framework](https://www.npmjs.com/package/vessel-react) and a lockfile. Blood comes bundled.
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -24,9 +24,14 @@ By default, Blood handles HTTP and Node.js renders React. This alpha includes Bl
 - Use `.` in an empty folder or omit the directory for a prompt. Pass `--yes` to accept `my-vessel-app`.
 - Add `--no-install` to write only the project files. Run `npm ci` in the new app when you are ready. The same command resumes an interrupted install.
 - Add `--offline` to install dependencies from a populated npm cache. For a fully offline run, cache the installer as well.
-- If port 3000 is busy, run `npm run dev -- --port 3001`.
 
 </details>
+
+### Choose a port
+
+By default, `vessel dev` and `vessel start` try port 3000, then 3001, 3002 and so on until one is free. Both print the URL in your terminal. If Vessel chooses another port, replace `3000` in the links below with that port.
+
+To request a specific port, run `npm run dev -- --port 4000` or set the environment variable with `PORT=4000 npm start`. The `--port` flag (short form `-p`) overrides `PORT`. If the requested port is busy, Vessel exits with an error. Use `0` to let the operating system choose a free port.
 
 ## Put a query next to a hook
 
@@ -246,7 +251,7 @@ For a controlled ARM64 pilot, see the [alpha.2 test results](standalone/producti
 
 ![Runout Records catalog with original record sleeves, search, genre filters and saved picks](evidence/shop/blood-catalog.jpg)
 
-Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
+This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
 
 ```sh
 git clone https://github.com/handotdev/vessel.js.git
@@ -256,7 +261,7 @@ npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List view**, open **Blue Hour**, save it and go Back. The URL remembers your search, the layout remembers the view, and SQLite remembers your pick.
+Open Runout Records at the URL printed in the terminal. Search **Blue**, choose **List view**, open **Blue Hour**, save it and go Back. The URL remembers your search, the layout remembers the view, and SQLite remembers your pick.
 
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 
@@ -278,9 +283,9 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-Standalone VesselJS had **95.5% lower median response time (p50)** than Next.js App Router when rendering fresh HTML for a 100-page React catalog. The test ran with 32 concurrent clients in a Linux ARM64 VM.
+Standalone Vessel had **95.5% lower median response time (p50)** than Next.js App Router when rendering fresh HTML for a 100-page React catalog. The test ran with 32 concurrent clients in a Linux ARM64 VM.
 
-| Measurement | Standalone VesselJS | Next.js App Router | Reduction |
+| Measurement | Standalone Vessel | Next.js App Router | Reduction |
 | --- | ---: | ---: | ---: |
 | Response time to last byte (p50) | 0.69 ms | 15.27 ms | 95.5% |
 | CPU time per request | 37.0 µs | 690.5 µs | 94.6% |
@@ -288,7 +293,7 @@ Standalone VesselJS had **95.5% lower median response time (p50)** than Next.js 
 
 Each value is the median of 12 rounds. We calculated reductions from the unrounded medians using Next.js App Router as the baseline.
 
-On macOS with the same client count, standalone VesselJS served **33,388 fresh HTML responses per second**. TanStack Start served 12,443, React Router’s Node adapter served 3,691, React Router Serve handled 3,199 and Next.js App Router served 2,214. TanStack Start led on JSON throughput.
+On macOS with the same client count, standalone Vessel served **33,388 fresh HTML responses per second**. TanStack Start served 12,443, React Router’s Node adapter served 3,691, React Router Serve handled 3,199 and Next.js App Router served 2,214. TanStack Start led on JSON throughput.
 
 The [homepage benchmarks](https://vesseljs.com/#benchmarks) show server, browser and development results. The [interactive report](https://vesseljs.com/benchmarks) includes the separate Next.js Pages Router run and a signed-in SQLite shop. [Download the measurements](examples/docs/public/benchmarks.json) to compare individual rounds. These are local Apple M4 Pro results from December 24, 2026.
 
@@ -297,7 +302,7 @@ The [homepage benchmarks](https://vesseljs.com/#benchmarks) show server, browser
 
 The [archived run](evidence/bench/alpha-1-r2/SUMMARY.md) used a 100-page catalog with strict type checks. The table shows medians across five trials, with 25 state-preserving saves per engine for the edit measurement.
 
-| Measurement | VesselJS on Blood | Next.js 16.5.3 |
+| Measurement | Vessel on Blood | Next.js 16.5.3 |
 | --- | ---: | ---: |
 | Clean build | **1.075 s** | 3.283 s |
 | Dev start to first working button | **467 ms** | 1,313 ms |

@@ -12,7 +12,17 @@ cd my-app
 npm run dev
 ```
 
-The dev server opens your app once it is listening. Use `npm run dev -- --no-open` to skip the browser or `npm run dev -- --port 0` to use a free port. Run `npx vessel --help` inside the app to see the available commands. For plain terminal output set `NO_COLOR=1`.
+The dev server opens your app once it is listening. Use `npm run dev -- --no-open` to skip the browser. Run `npx vessel --help` inside the app to see the available commands. For plain terminal output set `NO_COLOR=1`.
+
+Use **Copy error** in the development dialog to copy the details, or copy just the file location with the icon beside it. Press `Esc` to minimize the dialog and select the error count to reopen it. Save your fix to retry.
+
+The dev terminal shows the failing step and source location when available. For the first line of an exception message, run `npm run dev -- --debug` in a private terminal. These messages can contain secrets. Restart without the flag before sharing logs.
+
+## Choose a port
+
+By default, `vessel dev` and `vessel start` try 3000, then 3001, 3002 and so on until a port is free. Both print the URL in your terminal.
+
+Use `npx vessel dev --port 4000` or `PORT=4000 npx vessel start` to request a specific port. The `--port` flag (or `-p`) overrides the `PORT` environment variable. Vessel exits with an error if the requested port is busy. Use `--port 0` or `PORT=0` to let the operating system choose a free port.
 
 ## Add a page
 

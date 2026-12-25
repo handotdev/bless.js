@@ -122,6 +122,13 @@ export default function Chapter({data}:PageProps<typeof load>) {
           {topic.text.map(p=><p key={p}>{prose(p)}</p>)}
         </Fragment>)}
         {s.prompt && <MigrationPrompt prompt={s.prompt} followUp={s.id==="continue"}/>}
+        {s.comparison && <table className="comparison" aria-label="Routing support by build">
+          <thead><tr>{s.comparison.headings.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{s.comparison.rows.map(([label,...values])=><tr key={label}>
+            <th scope="row">{label}</th>
+            {values.map((value,i)=><td key={i}>{value}</td>)}
+          </tr>)}</tbody>
+        </table>}
         {s.paths && <dl>{s.paths.map(([file,url])=><div key={file}><dt>{file}</dt><dd>{url}</dd></div>)}</dl>}
         {s.examples?.map(example=><Listing key={example.file} {...example}
           source={example.source+(node && example.engine?" -- --engine node":"")}>

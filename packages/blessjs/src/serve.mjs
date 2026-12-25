@@ -17,12 +17,13 @@ function waitFor(child, event, label) {
     const failedSpawn = error => finish(reject, error)
     function finish(fn, payload) {
       clearTimeout(timer)
-      child.off('exit', failed)
+      child.off('close', failed)
       child.off('error', failedSpawn)
       fn(payload)
     }
     child.once('error', failedSpawn)
-    child.once('exit', failed)
+    // Wait for the native listener's startup diagnostic to drain before rejecting.
+    child.once('close', failed)
     event.then(result => finish(resolve, result), failedSpawn)
   })
 }
@@ -37,7 +38,10 @@ async function stopChild(child) {
   clearTimeout(timer)
 }
 
-export async function serve({ root, dev, engine, port, host }) {
+export async function serve({ root, dev, engine, port: requestedPort, host, debug = false, noOpen = false }) {
+  let port = Number(requestedPort ?? 3000)
+  if (requestedPort !== undefined && (!/^\d+$/.test(requestedPort) || port > 65535))
+    throw new Error('Use a port from 0 to 65535.')
   if (engine === 'blood' && !existsSync(binary))
     throw new Error(`No bundled Blood listener for ${process.platform}-${process.arch}. Use --engine node explicitly or install a tested native build.`)
   publicOrigin(process.env.BLESS_ORIGIN)
@@ -97,6 +101,32 @@ export async function serve({ root, dev, engine, port, host }) {
       startWorker().catch(fail)
     })
   }
+  async function listen(port) {
+    if (engine === 'node') {
+      runtime.server.listen(port, host)
+      await once(runtime.server, 'listening')
+      return runtime.server.address().port
+    }
+    native = spawn(binary, [String(port), socket, table, host], {
+      cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { BLESS_PARENT: String(process.pid) }
+    })
+    // Blood exits with status 1 for all I/O failures. Only a bind conflict
+    // should trigger another attempt. Forward all other diagnostics.
+    let busy = false
+    const errors = createInterface({ input: native.stderr })
+    errors.on('line', line => {
+      if (line.startsWith(`Blood could not serve ${host}:${port} (Address already in use)`)) busy = true
+      else console.error(line)
+    })
+    const lines = createInterface({ input: native.stdout })
+    const [line] = await waitFor(native, once(lines, 'line'), `Blood listener on ${host}:${port}`).catch(error => {
+      if (busy && native.exitCode === 1) error.code = 'EADDRINUSE'
+      throw error
+    })
+    if (!/^READY \d+$/.test(line)) throw new Error('Blood did not confirm its listening port.')
+    native.once('exit', () => { if (ready && !stopping) fail(new Error('Blood listener stopped unexpectedly. The engine has not been changed.')) })
+    return Number(line.split(' ')[1])
+  }
   async function onBuild(manifest, changes, activation) {
     if (cancelled || stopping) return
     if (dev) renameSync(join(directory,'manifest.json'), join(metadata,'manifest.json'))
@@ -107,21 +137,28 @@ export async function serve({ root, dev, engine, port, host }) {
     } else {
       const { startRuntime } = await import('./runtime.mjs')
       if (cancelled) return
-      runtime = startRuntime({ directory, metadata, manifest, engine, changes })
-      if (engine === 'blood') runtime.server.listen(socket)
-      else runtime.server.listen(port, host)
-      await once(runtime.server, 'listening')
-      if (engine === 'node') port = runtime.server.address().port
+      runtime = startRuntime({ directory, metadata, manifest, engine, changes, debug })
+      if (engine === 'blood') {
+        runtime.server.listen(socket)
+        await once(runtime.server, 'listening')
+      }
     }
-    if (engine === 'blood' && !cancelled) {
-      native = spawn(binary, [String(port), socket, table, host], {
-        cwd: root, stdio: ['ignore', 'pipe', 'inherit'], env: { BLESS_PARENT: String(process.pid) }
-      })
-      const lines = createInterface({ input: native.stdout })
-      const [line] = await waitFor(native, once(lines, 'line'), `Blood listener on ${host}:${port}`)
-      if (!/^READY \d+$/.test(line)) throw new Error('Blood did not confirm its listening port.')
-      port = Number(line.split(' ')[1])
-      native.once('exit', () => { if (ready && !stopping) fail(new Error('Blood listener stopped unexpectedly. The engine has not been changed.')) })
+    while (!cancelled && !stopping) {
+      try {
+        port = await listen(port)
+        return
+      } catch (error) {
+        if (error.code !== 'EADDRINUSE') throw error
+        if (requestedPort !== undefined) {
+          const command = dev ? 'npm run dev' : 'npm start'
+          const adapter = engine === 'node' ? ' --engine node' : ''
+          const binding = host === '0.0.0.0' ? ' --host 0.0.0.0' : ''
+          const flags = (noOpen ? ' --no-open' : '') + (debug ? ' --debug' : '')
+          throw new Error(`Port ${port} is busy. Stop the other server or retry on a free port.\n${command} -- --port 0${adapter}${binding}${flags}`)
+        }
+        if (port === 65535) throw new Error('No free port from 3000 to 65535. Choose a different port with --port.')
+        port++
+      }
     }
   }
   try {
@@ -144,7 +181,6 @@ export async function serve({ root, dev, engine, port, host }) {
     console.log(`✦ Bless · ${dev ? 'dev' : 'production'} · ${engine}\n  http://${host}:${port}`)
   } catch (error) {
     await stop(1)
-    if (error.code === 'EADDRINUSE') throw new Error(`Port ${port} is busy. Choose a free port with --port or stop the other server.`)
     throw error
   }
 }

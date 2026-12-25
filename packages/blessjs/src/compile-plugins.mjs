@@ -186,10 +186,15 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
         checkBrowserGlobals(contents, file)
         if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       } catch (error) {
+        // Give esbuild the app location instead of the parser's own throw site.
         if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
-        const { line, column } = error.loc
+        const { line, column, index } = error.loc
         const text = error.message.replace(/ \(\d+:\d+\)$/, '')
-        return { errors: [{ text, location: { file, line, column } }] }
+        // Provide the same local diagnostic context as esbuild. Only a
+        // projection of syntax tokens can be sent to the dev overlay.
+        const start = index - column
+        const lineText = dev ? contents.slice(start, start + 181).split(/[\r\n\u2028\u2029]/, 1)[0] : ''
+        return { errors: [{ text, location: { file, line, column, lineText } }] }
       }
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
