@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { mkdirSync,mkdtempSync,renameSync,rmSync,symlinkSync,writeFileSync } from 'node:fs'
+import { mkdirSync,mkdtempSync,renameSync,rmSync,symlinkSync,truncateSync,writeFileSync } from 'node:fs'
 import { Writable } from 'node:stream'
 import { inventory,staticStore,serveStatic } from '../packages/blessjs/src/assets.mjs'
 import { digest } from './support.mjs'
@@ -79,40 +79,60 @@ async function readAsset(entry, headers = {}, method = 'GET') {
   return { status:res.statusCode, fields, body:Buffer.concat(chunks) }
 }
 
-test('large file read windows are bounded and return after a cancelled or completed stream', async t => {
+test('large files share spare read space and return it on cancellation, completion and error', async t => {
   const root = fixture(t), file = 'public/library.bin'
-  const bytes = Buffer.alloc(2 * 1024 * 1024 + 37, 77)
+  const bytes = Buffer.alloc(2 * 1024 * 1024 + 37)
+  for (let i = 0; i < bytes.length; i++) bytes[i] = i % 251
   writeFileSync(join(root, file), bytes)
   const meta = inventory('/library.bin', 'public', file, root, false)
   const entry = staticStore(root, [meta], true).get(meta.path)
   assert.equal(entry.raw, undefined)
   const held = []
-  function hold() {
-    let ready, release, windowSize
-    const started = new Promise(resolve => { ready = resolve })
+  async function hold() {
+    let ready, release, offset = 0
+    const wait = () => new Promise(resolve => { ready = resolve })
+    const started = wait()
     const res = new Writable({
       highWaterMark: 1,
       write(chunk, encoding, done) {
-        if (release) return done()
+        assert.deepEqual(chunk,bytes.subarray(offset,offset + chunk.length))
+        offset += chunk.length
+        if (!ready) return done()
         release = done
-        ready(windowSize)
+        ready(chunk.length)
+        ready = undefined
       }
     })
-    res.once('pipe', source => { windowSize = source.readableHighWaterMark })
     res.setHeader = () => {}
     const finished = serveStatic({ method: 'GET', headers: {} }, res, entry)
-    held.push({ res, finished, resume: () => release() })
-    return Promise.race([started, finished.then(() => assert.fail('Expected a held write'))])
+    const blocked = step => Promise.race([step, finished.then(() => assert.fail('Expected a held write'))])
+    const download = {
+      res, finished,
+      next() {
+        const step = wait()
+        release()
+        return blocked(step)
+      },
+      resume() { release(); return finished }
+    }
+    held.push(download)
+    assert.equal(await blocked(started), 16 * 1024)
+    return download
   }
   try {
-    for (let i = 0; i < 16; i++) assert.equal(await hold(), 256 * 1024)
-    assert.ok(await hold() < 256 * 1024)
-    held[0].res.destroy(new Error('cancelled'))
-    await assert.rejects(held[0].finished, /cancelled/)
-    assert.equal(await hold(), 256 * 1024)
-    held[1].resume()
-    await held[1].finished
-    assert.equal(await hold(), 256 * 1024)
+    // Early readers can borrow the entire budget. Newcomers still make
+    // progress and get an equal share at the next round of reads.
+    for (let i = 0; i < 32; i++) {
+      const download = await hold()
+      assert.equal(await download.next(), (i < 16 ? 256 : 64) * 1024)
+    }
+    for (const download of held) assert.equal(await download.next(), 160 * 1024)
+    for (const download of held.slice(0, 15)) {
+      download.res.destroy(new Error('cancelled'))
+      await assert.rejects(download.finished, /cancelled/)
+    }
+    await held[15].resume()
+    for (const download of held.slice(16)) assert.equal(await download.next(), 256 * 1024)
   } finally {
     for (const { res } of held) res.destroy()
     await Promise.allSettled(held.map(item => item.finished))
@@ -122,6 +142,10 @@ test('large file read windows are bounded and return after a cancelled or comple
   const tag = full.fields.get('etag')
   assert.ok(tag)
   assert.equal((await readAsset(entry, { 'if-none-match': tag })).status, 304)
+  const interrupted = await hold()
+  assert.equal(await interrupted.next(), 256 * 1024)
+  truncateSync(join(root,file))
+  await assert.rejects(interrupted.resume(), /Unexpected end/)
 })
 
 test('public revalidation handles lists, weak comparison, coding and strong preconditions', async t => {

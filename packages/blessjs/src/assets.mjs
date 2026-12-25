@@ -117,9 +117,35 @@ function matches(value, tag) {
   return hit
 }
 
-// Reduce filesystem round trips for large files. Only 16 streams can use
-// the wider read window at once. Other downloads start immediately.
-let wideReads = 0
+// Start small, then share 3 MiB of extra read space across active transfers
+// in 16 KiB increments. Recompute on each pull so a late arrival can catch
+// up. A stalled client holds only its current chunk until drain or close.
+const readBlock = 16 * 1024
+const normalRead = 64 * 1024
+const maxExtra = 256 * 1024 - normalRead
+const extraBudget = 3 * 1024 * 1024
+let available = extraBudget, readers = 0
+
+async function* largeFile(handle, bytes) {
+  readers++
+  try {
+    let remaining = bytes
+    while (remaining) {
+      const share = Math.floor(extraBudget / readers / readBlock) * readBlock
+      const target = remaining === bytes ? readBlock : normalRead + Math.min(maxExtra, available, share)
+      const size = Math.min(remaining, target)
+      const extra = Math.max(0, size - normalRead)
+      available -= extra
+      try {
+        const chunk = Buffer.allocUnsafe(size)
+        const { bytesRead } = await handle.read(chunk, 0, size, null)
+        if (!bytesRead) throw new Error('Unexpected end of static file.')
+        remaining -= bytesRead
+        yield bytesRead === size ? chunk : chunk.subarray(0, bytesRead)
+      } finally { available += extra }
+    }
+  } finally { readers-- }
+}
 
 export async function serveStatic(req, res, entry) {
   const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
@@ -127,7 +153,7 @@ export async function serveStatic(req, res, entry) {
   const body = gzip ? entry.gz : entry.raw
   // Check the opened descriptor before sending headers. Preloaded bytes are
   // already tied to this build. Never reopen a verified pathname for streaming.
-  let handle, wide = false
+  let handle
   if (!body) {
     try {
       const file = gzip ? entry.zipped : entry.file
@@ -161,15 +187,9 @@ export async function serveStatic(req, res, entry) {
     res.setHeader('Content-Length', bytes)
     if (req.method === 'HEAD' || !bytes) return res.end()
     if (body) return res.end(body)
-    const options = { end: bytes - 1 }
-    if (bytes > preloadLimit && wideReads < 16) {
-      wide = true
-      wideReads++
-      options.highWaterMark = 256 * 1024
-    }
-    await pipeline(handle.createReadStream(options), res)
+    const stream = bytes > preloadLimit ? largeFile(handle, bytes) : handle.createReadStream({ end: bytes - 1 })
+    await pipeline(stream, res)
   } finally {
-    if (wide) wideReads--
     await handle?.close()
   }
 }
