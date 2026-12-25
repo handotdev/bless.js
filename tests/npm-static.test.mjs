@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parsePage, splitPage } from '../packages/blessjs/src/split.mjs'
-import { staticView, standardInputs } from '../packages/blessjs/src/static-view.mjs'
+import { readFileSync } from 'node:fs'
+import { specializeDocument, staticView, standardInputs } from '../packages/blessjs/src/static-view.mjs'
 
 const view = (code, layout) => staticView(parsePage(code, 'app/page.tsx'), layout)
 const simple = 'export default function Page() { return <h1>Hello</h1> }'
@@ -47,6 +48,20 @@ test('any unproven syntax preserves hydration and server splitting', () => {
   }
   assert.throws(() => splitPage('export * from "./private.server"'), /cannot use export/)
   assert.throws(() => splitPage('export const cache = {seconds:2}'), /needs an exported load/)
+})
+
+test('a fully hydrated standalone app keeps the original document renderer', () => {
+  const source = readFileSync(new URL('../packages/blessjs/src/document.mjs', import.meta.url), 'utf8')
+  const page = {kind:'page',js:['/app.js']}
+  const full = specializeDocument(source, [page,{kind:'api'}])
+  assert(!full.includes('!route.js.length'))
+  assert(full.includes('escapeJSON(state)'))
+  assert.equal((full.match(/<!doctype html>/g) ?? []).length, 2)
+  assert.doesNotThrow(() => parsePage(full,'document.mjs'))
+  for (const js of [[], null, undefined])
+    assert.equal(specializeDocument(source, [page,{kind:'page',js}]),source)
+  const changed = source.replace('!route.js.length','otherCondition()')
+  assert.equal(specializeDocument(changed,[page]),changed)
 })
 
 test('custom JSX and remapped code imports keep the browser entry', () => {

@@ -3,11 +3,13 @@ import { isBuiltin } from 'node:module'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
 import { styles } from '../compile-plugins.mjs'
+import { specializeDocument } from '../static-view.mjs'
 import { discover } from '../routes.mjs'
 import { inspectSource, shims, common, shimFile } from './compiler-inputs.mjs'
 import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
+const documentModule = join(here, '../document.mjs')
 const fallback = 'For Node-only dependencies use bless build and bless start --engine node.'
 const entry = 'bless-bootstrap.mjs'
 
@@ -87,7 +89,8 @@ function runtimePlugin(root, manifest, files, parents) {
       loader:'js', resolveDir:here
     }))
     build.onLoad({ filter:/\.[cm]?[jt]sx?$/, namespace:'file' }, ({path})=>{
-      const contents = readFileSync(path,'utf8')
+      const source = readFileSync(path,'utf8')
+      const contents = path === documentModule ? specializeDocument(source, manifest.routes) : source
       try { inspectSource(root,path,contents,files) }
       catch (error) { return { errors:[{ text:error.message, location:{file:relative(root,path)} }] } }
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
@@ -121,10 +124,7 @@ export async function bundle(root,manifest) {
       bundle:true, splitting:false, write:false, metafile:true, outfile:'standalone.js',
       platform:'neutral', mainFields:['module','main'], conditions:['edge-light','production'],
       format:'iife', target:'es2022', minify:true, jsx:'automatic',
-      define:{
-        'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false',
-        'import.meta.vesselInteractiveOnly':String(manifest.routes.every(r=>r.kind!=='page' || r.js?.length))
-      },
+      define:{ 'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false' },
       logLevel:'silent', legalComments:'inline',
       logOverride:{
         'unsupported-require-call':'error','unsupported-dynamic-import':'error',

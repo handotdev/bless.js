@@ -1,4 +1,6 @@
 
+import { parsePage } from './split.mjs'
+
 // Prove that a direct visit only needs HTML. A missed optimization costs some
 // bytes. A false positive could silently turn off a component or a side effect.
 // In particular, searching for hook names or "onClick" is not sufficient.
@@ -66,6 +68,22 @@ export function staticView(ast, layout = false) {
     return node.children.every(visit)
   }
   return visit(root) && slots === (layout ? 1 : 0)
+}
+
+// For a fully hydrated app, give the minifier the original renderer. A
+// dead branch still affects name frequency and therefore signed bytes.
+// This transform applies only to the framework's own document module.
+// If its structure changes, keep the full renderer, including both paths.
+export function specializeDocument(source, routes) {
+  if (routes.some(route => route.kind === 'page' && !route.js?.length)) return source
+  const program = parsePage(source, 'document.mjs').program
+  const renderer = program.body.find(node => node.declaration?.id?.name === 'prepareDocument')?.declaration
+  const view = renderer?.body?.body?.at(-1)?.argument?.body?.body
+  const guard = view?.at(-2), output = view?.at(-1)
+  if (guard?.type !== 'IfStatement' || guard.alternate || guard.consequent.type !== 'ReturnStatement' ||
+      output?.type !== 'ReturnStatement' || source.slice(guard.test.start, guard.test.end) !== '!route.js.length')
+    return source
+  return source.slice(0, guard.start) + source.slice(output.start)
 }
 
 // Check the resolved graph too. A tsconfig can supply a different JSX

@@ -5,11 +5,13 @@ import { isBuiltin } from 'node:module'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
 import { styles } from '../compile-plugins.mjs'
+import { specializeDocument } from '../static-view.mjs'
 import { discover } from '../routes.mjs'
 import { inspectSource, shims, common, shimFile } from './compiler-inputs.mjs'
 import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
+const documentModule = join(here, '../document.mjs')
 const fallback = 'For Node-only dependencies use vessel build and vessel start --engine node.'
 const entry = 'bless-bootstrap.mjs'
 const checked = JSON.parse(readFileSync(join(here,'prechecked.json')))
@@ -98,7 +100,8 @@ function runtimePlugin(root, manifest, files, parents, plan) {
       loader:'js', resolveDir:here
     }))
     build.onLoad({ filter:/\.[cm]?[jt]sx?$/, namespace:'file' }, ({path})=>{
-      const contents = readFileSync(path,'utf8')
+      const source = readFileSync(path,'utf8')
+      const contents = path === documentModule ? specializeDocument(source, manifest.routes) : source
       // Only the exact bytes inspected during SDK packaging can reuse that
       // result. Resolution, linkage and license collection always run.
       try { if (!prechecked(path, contents)) inspectSource(root,path,contents,files) }
@@ -134,10 +137,7 @@ export async function bundle(root,manifest) {
       bundle:true, splitting:false, write:false, metafile:true, outfile:'standalone.js',
       platform:'neutral', mainFields:['module','main'], conditions:['edge-light','production'],
       format:'iife', target:'es2022', minify:true, jsx:'automatic',
-      define:{
-        'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false',
-        'import.meta.vesselInteractiveOnly':String(manifest.routes.every(r=>r.kind!=='page' || r.js?.length))
-      },
+      define:{ 'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false' },
       logLevel:'silent', legalComments:'inline',
       logOverride:{
         'unsupported-require-call':'error','unsupported-dynamic-import':'error',
