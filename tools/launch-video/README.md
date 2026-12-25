@@ -1,6 +1,6 @@
 # Vessel launch film
 
-[River Flight](river/README.md) is the 30-second social cut with a new opening, benchmark comparisons, React demo, executable reveal and agent prompt. It includes music and sound effects, with separate landscape and portrait framing.
+[River Flight](river/README.md) is the 30-second social cut. Follow a record shop from a server-rendered Save button through a React interaction to a standalone executable. The landscape and portrait versions use separate layouts and share an effects-only mix.
 
 ```sh
 # Apple silicon Mac with Xcode command line tools and Python 3 with NumPy

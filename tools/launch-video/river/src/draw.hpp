@@ -148,7 +148,7 @@ Path svg(const string &str) {
 }
 Path logo, word;
 CTFontRef fonts[3];
-CGImageRef joinFrame, sleeve;
+CGImageRef joinFrame, sleeve, secondSleeve;
 void assets(const string &out) {
   auto svgdata = readAll("../../../examples/docs/public/favicon.svg");
   string d;
@@ -163,6 +163,7 @@ void assets(const string &out) {
   word = svg(str.substr(i, str.find('"', i) - i));
   joinFrame = img(out + "/179.jpg");
   sleeve = img("media/sleeve.png");
+  secondSleeve = img("media/after-rain.png");
   int k = 0;
   for (string file : {"Sora600", "Sora500", "Mono"}) {
     string f = "media/type/" + file + ".ttf";
@@ -388,45 +389,5 @@ struct Draw {
   }
   void mono(string text, F a, F b, F size, U co = cream, F op = 1, F align = .5, F limit = 1e6) {
     txt(text, a, b, size, co, op, 2, 0, align, limit);
-  }
-  void lit(string str, F a, F b, F size, F maxw, F op = 1, U tint = 0xffbbb1, int id = 0) {
-    save();
-    typepath(str, a, b, size, id, -.064, .5, maxw);
-    mask();
-    alpha(op);
-    linear(a, b - size * .43, a + size * .08, b + size * .50, {{0, ice}, {.6, cream}, {1, tint}});
-    restore();
-  }
-  void flare(F a, F b, F r, F op = 1) {
-    if (op < .002)
-      return;
-    save();
-    blend();
-    haze(a, b, r * 1.7, r * .32, 0xff371d, op * .35);
-    haze(a, b, r, .027 * r + 1, 0xff713a, .65 * op);
-    haze(a, b, r * .30, r * .3, 0xff8053, .8 * op);
-    haze(a, b, r * .092, r * .092, 0xffecd7, op);
-    restore();
-  }
-  void arrow(F a, F b, F z, F press = 0) {
-    save();
-    move(a, b);
-    scale(z * (1 - press * .18));
-    turn(-.23);
-    for (int j : {0, 1}) {
-      begin(0, 0);
-      to(4, 55);
-      to(18, 42);
-      to(26, 62);
-      to(35, 58);
-      to(27, 38);
-      to(46, 36);
-      close();
-      if (!j)
-        stroke(0x230813, 6, .95);
-      else
-        fill(ice);
-    }
-    restore();
   }
 };

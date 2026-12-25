@@ -1,204 +1,258 @@
-
-// A moving, projected height field of contours, with a current threading the valley.
-void ship(Draw &d) {
-  F x = d.x, y = d.y, t = d.t, delta = t - 23;
-  F lift = out(22.997, 24.34, t), end = e(25.56, 26.135, t);
-  F horizon = H * (T ? .589 : .656) + .069 * H * (1 - lift) - 24 * (t - 24.);
-  F ox = x + 34 * cos(t * 2.2), sun = (T ? 233 : 194) + 277 * (1 - lift) + 15 * sin(1.5 * t);
-  F sy = horizon + 95 - 129 * lift;
-  d.linear(0, 0, 0, horizon + 125,
-           {{0, 0x100610}, {.38, 0x2b071a}, {.66, 0x89142b}, {.84, 0xea2b37}, {1, 0xff995d}});
-  d.haze(ox, sy, sun * 4.95, sun * 3.5, 0xff4929, .84);
-  d.haze(ox, sy, sun * 2.75, sun * 2.29, 0xff9c4a, .92);
-  d.haze(ox, sy, sun * 1.59, sun * 1.58, 0xffdd77, .8);
-  dust(d, t, 1, 147, -46, 19);
+#pragma once
+// Keep the sleeve on the table. Printed inserts slide behind the front cover.
+void insertPage(Draw &d, F x, F y, F size, F angle, int id) {
   d.save();
-  d.circle(ox, sy, sun);
-  d.mask();
-  d.linear(ox, sy - sun, ox, sy + sun, {{0, 0xffc65a}, {.46, 0xfff4cd}, {.72, ice}, {1, 0xffb33d}});
-  d.restore();
-  d.haze(ox, sy + sun * .2, sun * 1.51, sun * 1.33, 0xfffae0, .68);
-  F movement = 14.5 * delta + 12.1 * lift + 17 * end;
-  auto curve = [&](F z) {
-    F a = 3.76 * sin(z * .158 + movement * .069) + 1.42 * sin(.277 * z + movement * .122);
-    return a - .62 * sin(movement * .068);
-  };
-  F height = (T ? 10.8 : 7.72) + 2.77 * lift;
-  F scale = T ? 1064 : 1183;
-  for (int slice = 232; slice >= 0; slice--) {
-    F ll = (slice + 1 - fr(movement / .68));
-    F z = 6.5 + ll * .68, Z = z + movement;
-    F f = scale / z;
-    F dist = pow(z / 164., .90), cx = ox + curve(z) * f;
-    F ry = horizon + height * f;
-    F reach = 3.6 + 1.41 * sin(Z * .066) + .69 * cos(Z * .102);
-    auto yy = [&](F pos) {
-      F wx = (pos - ox) / f;
-      F side = wx > curve(z) ? 1 : -1;
-      F h = abs(wx - curve(z)) - reach;
-      F fade = s(0, 21, h);
-      F shape = .345 * sin(Z * .239 + side * .8 + wx * .164) +
-                .218 * sin(.146 * Z - .368 * wx + side * 1.55) + .19 * cos(.472 * Z + .474 * wx) +
-                .112 * cos(.673 * wx - .73 * Z);
-      F elev = (.36 + .54 * fade) * min(28., max(0., h)) * (1.14 + .72 * shape) + .21;
-      return ry - elev * f;
-    };
-    F r1 = reach * f;
-    U land = tint(0x100718, 0xff7149, dist * dist * .77 + .049);
-    U rim = tint(0xe50e43, 0xff9956, dist);
-    int step = 9;
-    d.begin(-9, yy(-9));
-    for (int i = 0; i < W + step; i += step)
-      d.to(i, yy(i));
-    d.to(W + 8, H + 12);
-    d.to(-9, H + 12);
-    d.close();
-    d.fill(land);
-    d.begin(-9, yy(-9));
-    for (int i = 0; i < W + step; i += step)
-      d.to(i, yy(i));
-    d.stroke(rim, max(1., f * .026), .89 - .43 * dist);
-    if (ry > H + 10)
-      continue;
-    d.line(cx - r1, ry, cx + r1, ry, 0xfc3344, max(2., .058 * f), .94);
-    for (int k = 0; k < 6; k++) {
-      F shift = 2 * rnd(int(floor(movement / .68)) + slice * 73 + 17 * k) - 1;
-      F lightW = r1 * (.022 + .31 * rnd(slice * 21 + k));
-      d.line(cx + r1 * shift * .73 - lightW, ry - 1, cx + r1 * shift * .73 + lightW, ry - 1,
-             0xffdd85, max(1., f * .025), .8);
+  d.move(x, y);
+  d.turn(angle);
+  d.scale(size / 600);
+  sleeveShadow(d, 600, .34);
+  U co = id ? 0x592e33 : 0x29161e;
+  d.rect(-300, -300, 600, 600, id ? 0xf5cea9 : 0xfff7df);
+  d.rect(-300, 295, 600, 5, 0x491118, .23);
+  d.mono(id ? "02   RUNTIME" : "01   APPLICATION", -251, -240, 24, co, 1, 0);
+  d.line(-251, -187, 251, -187, co, 1.3);
+  d.txt(id ? "Blood + V8" : "Runout Records", -249, -98, 65, co, 1, 1, -.043, 0, 511);
+  if (!id) {
+    vector<string> names = {"page.tsx", "app.css", "blue-hour.svg", "after-rain.svg"};
+    for (int j = 0; j < 4; j++) {
+      d.mono(names[j], -249, 26 + j * 61, 27, co, .82, 0);
+      d.line(-249, 55 + j * 61, 244, 55 + j * 61, co, 1, .31);
+    }
+  } else {
+    for (int j = 0; j < 36; j++) {
+      F a = PI * j / 36;
+      d.line(220 * cos(a), 124 + 96 * sin(a), -220 * cos(a), 124 - 96 * sin(a), co, 1.4);
     }
   }
-  // Project the luminous filaments of the river back to the sun.
+  d.restore();
+}
+void edition(Draw &d, F x, F y, F width, F angle) {
   d.save();
-  d.blend();
-  for (int i = 0; i < 164; i++) {
-    F k = rnd(i * 29 + 1), p = k * 2 - 1;
-    F start = fr(rnd(17 * i + 2) + t * (.35 + .36 * rnd(i + 8)));
-    F a = i < 76 ? .012 : start, b = i < 76 ? 1.12 : min(1.13, a + .03 + .23 * rnd(i + 35));
-    for (int j = 0; j <= 102; j++) {
-      F h = mix(a, b, j * .00980392157), z = height * scale / ((H - horizon) * h + 56),
-        Z = z + movement, f = scale / z;
-      F sw = 3.6 + 1.41 * sin(Z * .066) + .69 * cos(Z * .102);
-      F X = ox + (curve(z) + sw * (p * .96 + .058 * cos(h * 26 + k * 16 + t * 6))) * f;
-      F Y = horizon + height * f;
-      if (j == 0)
-        d.begin(X, Y);
+  d.move(x, y);
+  d.turn(angle);
+  d.scale(width / 600);
+  sleeveShadow(d, 600, .4);
+  d.save();
+  d.clip(-300, -300, 600, 600);
+  d.linear(-300, -255, 221, 300, {{0, 0xc01c38}, {.49, wine}, {1, 0x930e30}});
+  U tan = 0xffdda7, white = 0xffeed8;
+  // A two-colour linocut of the actual opening. The central river doubles as
+  // a path to the record's spindle hole.
+  d.dot(0, -17, 148, tan);
+  for (int j = 0; j <= 86; j++) {
+    F q = j / 86., Y = -36 + q * 350;
+    F bend = sin(1.3 - 8.4 * q) * q * 130;
+    F gap = 4 + q * q * 91;
+    for (int k : {-1, 1}) {
+      for (int i = 0; i <= 78; i++) {
+        F a = i / 78., xx = bend + k * (gap + a * 553),
+          yy = Y - (1.02 - .83 * q) * (146 * sqrt(a) + 46 * sin(9 * a + .9 * q + 2 * k) * a +
+                                       23 * sin(a * 19.3 + k * .35 - q * 2) * a);
+        if (!i)
+          d.begin(xx, yy);
+        else
+          d.to(xx, yy);
+      }
+      d.stroke(tan, 1.56, .9);
+      F a = bend + k * gap;
+      d.begin(a, Y + .71);
+      d.to(a, Y + 22);
+      d.to(k * 371, Y + 39);
+      d.to(k * 364, Y - 55);
+      d.close();
+      d.fill(j < 52 ? 0xa21031 : 0x9f1030);
+    }
+  }
+  for (int k = -9; k <= 9; k++) {
+    F n = k / 9.;
+    for (int j = 0; j <= 92; j++) {
+      F q = j / 92., xx = sin(1.30 - 8.4 * q) * q * 130 + n * (4 + q * q * 91);
+      F yy = -36 + q * 350;
+      if (!j)
+        d.begin(xx, yy);
       else
-        d.to(X, Y);
+        d.to(xx, yy);
     }
-    d.stroke(i < 40       ? 0xe81425
-             : i % 4 == 0 ? 0xffc884
-                          : 0xfa372d,
-             i < 40 ? 23 : 1 + 3.1 * rnd(i + 5), i < 40 ? .12 : .76);
+    d.stroke(tan, 1.6, .84);
   }
+  d.dot(0, -17, 71, white);
+  d.mark(0, -17, 84, wine);
+  d.txt("Runout Records", -260, -232, 50, white, 1, 0, -.06, 0, 413);
+  d.mono("01", 258, -232, 28, white, 1, 1);
+  d.line(-259, -187, 259, -187, white, 1.45, .73);
+  d.save();
+  d.move(180, 237);
+  d.turn(-.047);
+  d.rect(-89, -39, 178, 76, 0xffefd8);
+  for (int i = 0; i < 52; i++)
+    d.rect(-74 + i * 2.88, -25, 1 + 1.28 * rnd(i), 25, 0x28111f);
+  d.mono("STANDALONE", 0, 16, 16, 0x3a0920);
   d.restore();
-  d.haze(ox, horizon + 11, 1200, 359, 0xff4b1d, .36);
-  d.haze(ox, horizon + 72, 390, 210, 0xffd483, .51);
-  d.flare(ox, horizon + 59, 867, .82);
-  dust(d, t, .66, 36, -145, 6);
-  F startY = (T ? 523 : 260) + 55 * (1 - lift);
-  d.haze(x, startY, 1160, 598, 0x140319, .55);
-  for (int i = 0; i < 2; i++) {
-    F k = out(23.05 + i * .13, 23.69 + i * .13, t);
-    F Y = startY + (i - .5) * (T ? 179 : 177) + 117 * (1 - k) - end * 405;
-    d.save();
-    d.pivot(x, Y, 1 + (1 - k) * .218 + (t - 24.3) * .024);
-    d.lit(i ? "with Vessel." : "Ship it", x, Y, T ? 176 : 194, T ? 918 : 1510,
-          s(23.03 + i * .13, 23.40 + i * .13, t) * (1 - end), 0xffc9a4);
-    d.restore();
+  d.linear(-300, 0, 300, 0,
+           {{0, 0x55101d, .25},
+            {.011, 0xffcdab, .11},
+            {.022, 0x592233, .24},
+            {.04, wine, .04},
+            {.75, wine, 0},
+            {1, 0x3b0817, .11}});
+  d.restore();
+  d.line(-300, 300, 300, 300, 0x830f2e, 4);
+  d.line(-300, -299, 300, -299, 0xff8b73, 1.5, .48);
+  d.restore();
+}
+void bundle(Draw &d, Flow c) {
+  F t = c.t, x = d.x, y = d.y;
+  F gather = e(19.1, 20.02, t), settle = e(20.14, 21.38, t), after = e(22.64, 23.79, t);
+  F exit = after * (T ? 1900 : 1323);
+  F cx = mix(x, (T ? x : W * .275), settle);
+  F cy = mix(y, T ? 1198 : y, settle) + exit;
+  F baseSize = T ? 369 : 474;
+  F finalSize = T ? 536 : 568;
+  F size = mix(baseSize, finalSize, settle);
+  F spread = (1 - settle) * (T ? 295 : 494);
+  Flow old = c;
+  old.ax = mix(c.ax, cx - spread, gather);
+  old.ay = mix(c.ay, cy - 18 * (1 - settle), gather);
+  old.side = mix(c.side, size * .953, gather);
+  old.rotate = mix(c.rotate, -.121 + .097 * settle, gather);
+  album(d, old);
+  for (int j = 0; j < 2; j++) {
+    F k = glide(19.09 + .215 * j, 19.875 + .215 * j, t);
+    if (k < .0001)
+      continue;
+    F a = cx + spread * j;
+    F py = cy + (j ? 19 : -34) * (1 - settle);
+    F off = 1 - k;
+    insertPage(d, a + (T ? 672 : 1487) * off, py - (T ? 1581 : 287) * off, size * .96,
+               (j ? .118 : .027) * (1 - settle) + off * .081 - .018, j);
   }
-  if (end > 0) {
-    d.haze(ox, horizon, sun * 8, sun * 7, 0xffcd91, .93 * end);
-    d.flare(ox, horizon, 647 + 709 * end, end);
+  F wrap = glide(20.10, 21.29, t);
+  if (wrap > 0) {
+    F px = cx + (1 - wrap) * (T ? 417 : 396), py = cy + (1 - wrap) * (T ? 1292 : 1180);
+    F rest = -.037 - .008 * g((t - 21.30) / .09);
+    edition(d, px, py, size, mix(.15, rest, wrap) + .043 * after);
+  }
+  F alpha = s(20.99, 21.38, t) * (1 - s(22.69, 23.29, t));
+  if (alpha > 0) {
+    F left = T ? 100 : 906;
+    F top = (T ? 413 : 347) + 83 * (1 - ride(20.75, 21.46, t)) - after * 208;
+    d.txt("One executable.", left, top, T ? 111 : 115, aubergine, alpha, 0, -.063, 0,
+          T ? 887 : 875);
+    F extra = s(21.02, 21.49, t) * (1 - s(22.63, 23.28, t));
+    F move = (1 - extra) * 20;
+    d.txt("Your app and runtime", left, top + 130 + move, 66, plum, extra, 1, -.046, 0, 869);
+    d.txt("in a single binary.", left, top + 210 + move, 66, plum, extra, 1, -.046, 0, 869);
+    d.mono("./runout-records", left, top + 348 + move, 51, wine, s(21.13, 21.5, t) * alpha, 0);
   }
 }
-void endcard(Draw &d) {
-  F x = d.x, y = d.y, t = d.t, Z = out(26, 26.64, t), hit = g((t - 28.66) / .061);
-  d.base(0x11070f);
-  d.haze(x, y, W * .84, H * .69, 0x4c0f23, .66);
-  d.haze(x, H + 128, W * .75, H * .44, 0x9e0928, .73);
-  breeze(d, t, H * (T ? .927 : .998), 1, T ? 374 : 284, .68, 115, -.067);
-  dust(d, t, .56, 30, -37, 7);
-  d.haze(x, 0, W * .59, 522, 0x790f28, .31);
-  d.save();
-  d.pivot(x, y, 1 + (1 - Z) * .25 - .006 * (t - 27.3));
-  F by = T ? 515 : 223;
-  F change = out(28.63, 29.4, t);
-  F z = T ? 1.09 : 1.0;
-  d.save();
-  d.move(x, by + (1 - Z) * 88);
-  d.scale(z * (1 + .12 * change));
-  d.alpha(Z);
-  d.haze(-198, 4, 299, 250, 0xff2028, .22 + .29 * change);
-  d.save();
-  d.fit(logo, -194, 0, 142);
-  d.mask();
-  d.linear(-196, -66, -167, 77, {{0, 0xff3f55}, {.46, 0xff6b61}, {.78, 0xff9353}, {1, 0xffefae}});
-  d.restore();
-  d.fit(word, 86, 0, 355);
-  d.fill(cream);
-  d.restore();
-  F step = out(26.08, 26.78, t), yy = T ? 870 : 458;
+void signature(Draw &d) {
+  F t = d.t, x = d.x, y = d.y;
+  F on = glide(22.93, 23.87, t);
+  F last = glide(25.08, 26.30, t);
+  F wordSize = mix(T ? 617 : 562, T ? 342 : 300, last);
+  F signWidth = wordSize * (.298);
+  F gap = wordSize * .09;
+  F lock = wordSize + signWidth + gap;
+  F subject = mix(x + (T ? 0 : 454), x, last);
+  F line = mix(y + (T ? 114 : 0), T ? 524 : 245, last) + (1 - on) * 165;
+  F left = subject - lock * .5;
+  F posX = left + signWidth * .5;
+  F center = left + signWidth + gap + wordSize * .5;
+  F show = s(23.21, 23.89, t);
+  if (on < .0001)
+    return;
+  F textAt = (T ? x : x - 411);
+  F textY = y - (T ? 128 : 0) + 120 * (1 - on) - 224 * last;
+  F start = s(22.98, 23.52, t) * (1 - s(25.06, 25.57, t));
+  d.txt("Ship it with", textAt, textY, T ? 158 : 177, aubergine, start, 1, -.062, .5,
+        T ? 882 : 832);
+  d.mark(posX, line, signWidth, wine, show);
+  d.fit(word, center, line, wordSize);
+  d.fill(aubergine, show);
+  F uline = ride(23.73, 24.37, t);
+  pencil(d, left + signWidth + gap - 3, center + wordSize * .49, line + wordSize * .182, uline, 0,
+         wine, start);
+  if (last <= .002)
+    return;
+  F k = ride(25.5, 26.58, t);
+  F a = s(25.68, 26.30, t);
+  F titleY = (T ? 861 : 454) + 101 * (1 - k);
   if (T) {
-    d.lit("Ask your agent", x, yy - 68 + (1 - step) * 69, 120, 899, step);
-    d.lit("to get started.", x, yy + 65 + (1 - step) * 94, 120, 899, step);
+    d.txt("Ask your agent", x, titleY - 68, 115, aubergine, a, 1, -.061, .5, 935);
+    d.txt("to get started.", x, titleY + 59, 115, aubergine, a, 1, -.061, .5, 930);
   } else
-    d.lit("Ask your agent to get started.", x, yy + (1 - step) * 88, 105, 1580, step);
-  F q = out(26.26, 26.79, t);
-  F py = (T ? 1227 : 699) + 50 * (1 - q);
-  if (q > .001) {
-    F width = T ? 933 : 1294, height = T ? 244 : 212;
-    d.save();
-    d.move(x, py);
-    d.scale(1 - .04 * (1 - q) - .014 * hit);
-    F left = -width / 2;
-    d.alpha(q);
-    d.haze(0, 40, width * .88, 361, 0xff2236, .058 + .12 * change);
-    d.box(left, -height / 2, width, height, 44, 0x210d18, .98);
-    d.roundPath(left, -height / 2, width, height, 44);
-    d.stroke(tint(0xa15a61, 0xffb392, change), 2 + hit * 4, .92);
-    F fs = T ? 42 : 53;
-    F lineX = left + (T ? 45 : 84);
-    F typed = u(26.50, 28.14, t);
-    string s1 = "Start a Vessel app using", s2 = "https://vesseljs.com/start.md";
-    int n = round(typed * (s1.size() + s2.size()));
-    string a = s1.substr(0, n), b = s2.substr(0, max(0, n - int(s1.size())));
-    F y1 = -.32 * fs, y2 = 1.05 * fs;
-    F advance = 0;
-    if (a.size()) {
-      advance = d.typepath(a, lineX, y1, fs, 2, -.03, 0, 1e5, true);
-      d.fill(cream);
-    }
-    if (b.size()) {
-      advance = d.typepath(b, lineX, y2, fs, 2, -.03, 0, 1e5, true);
-      d.fill(0xff947e);
-    }
-    if (t < 28.65)
-      d.rect(lineX + advance + 4, (b.size() ? y2 : y1) - fs * .8, 4, fs * .9, 0xff785f,
-             .73 + .27 * sin(19 * t));
-    F bt = width * .5 - (T ? 93 : 111);
-    d.save();
-    d.move(bt, 0);
-    d.scale(1 - .13 * hit);
-    d.dot(0, 0, T ? 51 : 57, tint(0xf64451, 0xffbd8a, change));
-    if (t < 28.65) {
-      d.begin(0, 24);
-      d.to(0, -21);
-      d.move(0, 0);
-      d.begin(-21, 0);
-      d.to(0, -21);
-      d.to(21, 0);
-      d.stroke(cream, 6);
-    } else {
-      d.begin(-23, 0);
-      d.to(-6, 16);
-      d.to(25, -17);
-      d.stroke(0x531120, 7);
-    }
-    d.restore();
-    d.restore();
+    d.txt("Ask your agent to get started.", x, titleY, 101, aubergine, a, 1, -.061, .5, 1570);
+  F px = x - (T ? 442 : 573);
+  F yy = (T ? 1163 : 684) + (1 - k) * 94;
+  F fs = T ? 42 : 55;
+  F b = s(25.84, 26.51, t);
+  d.save();
+  d.alpha(b);
+  F z = g((t - 28.82) / .069);
+  d.line(px, yy - fs, px, yy + fs * 1.72, wine, 4.5);
+  string s1 = "Start a Vessel app using", s2 = "https://vesseljs.com/start.md";
+  F typed = s1.size() * u(26.4, 27.36, t) + s2.size() * u(27.53, 28.38, t);
+  int count = round(typed + .32 * sin(typed * 1.3));
+  string part1 = s1.substr(0, count), part2 = s2.substr(0, max(0, count - int(s1.size())));
+  F x0 = px + fs * .77;
+  F adv = span(d, part1, x0, yy, fs, aubergine, 1, 2, -.023);
+  if (!part2.empty())
+    adv = span(d, part2, x0, yy + fs * 1.4, fs, wine, 1, 2, -.023);
+  if (t < 28.83)
+    d.rect(x0 + adv + 3, yy + (part2.size() ? fs * 1.4 : 0) - fs * .8, 3, fs * .96, wine, .79);
+  else {
+    F p = s(28.80, 29.28, t);
+    d.line(x0, yy + fs * 1.69, x0 + adv * p, yy + fs * 1.69, wine, 1.6);
   }
-  if (change > 0)
-    d.flare(x, by + (T ? 109 : 108), 550, .43 * g((t - 28.77) / .211));
+  d.save();
+  d.move(x + (T ? 386 : 505), yy + fs * .35);
+  d.scale(1 - .07 * z);
+  d.roundPath(-49, -40, 98, 80, 14);
+  d.stroke(wine, 2.1, .44 + .34 * z);
+  d.begin(21, -13);
+  d.to(21, 6);
+  d.to(-20, 6);
+  d.to(-9, -5);
+  d.begin(-20, 6);
+  d.to(-9, 17);
+  d.stroke(wine, 3.5);
+  d.restore();
+  d.restore();
+}
+void demo(Draw &d) {
+  Flow c(d.t);
+  F t = d.t;
+  if (c.enter < .99999) {
+    d.save();
+    d.move(0, H * (1 - c.enter) * 1.092);
+    d.pivot(d.x, 0, 1, -.031 * (1 - c.enter));
+    d.save();
+    castShadow(d, 60, .38, 0, -7);
+    d.rect(-240, 0, W + 480, H + 300, paper);
+    d.restore();
+    d.clip(-110, 0, W + 220, H + 230);
+    d.rect(-110, 0, W + 220, H + 230, paper);
+    sheet(d);
+    d.line(-110, 0, W + 120, 0, 0xf9debf, 4);
+    d.restore();
+    d.save();
+    d.move(0, H * (1 - c.enter) * 1.092);
+    d.pivot(d.x, 0, 1, -.031 * (1 - c.enter));
+    d.clip(-200, 0, W + 400, H + 300);
+  } else {
+    d.save();
+    sheet(d);
+  }
+  if (t < 19.06)
+    album(d, c);
+  else if (t <= 23.86)
+    bundle(d, c);
+  if (t < 19.6) {
+    control(d, c);
+    ledger(d, c);
+    codeSample(d, c);
+  }
+  if (t > 22.93)
+    signature(d);
   d.restore();
 }

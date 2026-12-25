@@ -1,6 +1,6 @@
 # Vessel launch film · edit brief
 
-For the social cut with music and effects, see the [River Flight edit map](river/README.md#edit-map). The timeline below covers the original silent film.
+For the social cut with sound effects, see the [River Flight edit map](river/README.md#edit-map). The timeline below covers the original silent film.
 
 **30 seconds · 1920 × 1080 · 60 fps · 1,800 frames · silent**
 

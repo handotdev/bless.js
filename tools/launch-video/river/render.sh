@@ -42,7 +42,7 @@ opts=(-std=c++20 -mcpu=native -ffast-math -O3 -framework CoreGraphics -framework
 clang++ src/flight.cpp "${opts[@]}" -o "$out/flight"
 clang++ src/film.cpp "${opts[@]}" -framework CoreText -o "$out/film"
 if (( $# )); then
-  # Some frames at the start of the body zoom into the last intro frame.
+  # Frame 179 supplies the landscape that settles into the flat logo.
   if (( ${#body[@]} )) && "$needs_join"; then intro+=(179); fi
   "$out/flight" "$mode" "${intro[@]}"
   if (( ${#body[@]} )); then "$out/film" "$mode" "${body[@]}"; fi
