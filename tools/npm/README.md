@@ -2,6 +2,18 @@
 
 The public installer is `create-vessel-app`. An app depends on `vessel-react`, which provides the `vessel` CLI, TypeScript types, server exports, and prebuilt native hosts. Both packages use the SDK version in the release manifest.
 
+## Vessel 0.2.0-alpha.2
+
+The [npm inventory](releases/0.2.0-alpha.2.json) records the exact sizes and SHA-512 integrities for this version. The public installer and the two checkout commands use [the current starter](template/). Its fonts, saved theme and river render before hydration. The [standalone reference archive](../../standalone/production/README.md) retains the original starter used for reproducibility tests.
+
+To verify this tag with Node.js 22.18.0 and npm 10.9.3, install the locked dependencies, then run the following from the repository root. The browser test requires Chrome.
+
+```sh
+npm run pack:npm
+cmp tools/npm/releases/0.2.0-alpha.2.json .work/npm-release/manifest.json
+node tests/npm-install.mjs --browser
+```
+
 ## Verify a release locally
 
 From the repository root, use Node.js 22.18+ and npm 10+.

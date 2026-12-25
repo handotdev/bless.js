@@ -1,6 +1,6 @@
 # Vessel standalone readiness
 
-**0.2.0-alpha.2 is a local release candidate.** The application executable contains the Blood HTTP server, V8, React, server modules, assets and SQLite. Node and npm are build and test tools. Serving a standalone app requires the [target system libraries](evidence/abi.json), its configuration and any persistent data.
+**0.2.0-alpha.2 is an experimental release for controlled ARM64 pilots.** The application executable contains the Blood HTTP server, V8, React, server modules, assets and SQLite. Node and npm are build and test tools. Serving a standalone app requires the [target system libraries](evidence/abi.json), its configuration and any persistent data.
 
 | Target | What we ran | Remaining limit |
 | --- | --- | --- |
