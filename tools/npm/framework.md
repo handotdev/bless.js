@@ -30,7 +30,49 @@ export default function Page({ data }: PageProps<typeof load>) {
 }
 ```
 
-The browser receives the return value of `load`. Keep credentials and private fields on the server.
+Treat the return value of `load` as visible to the requesting browser. Keep credentials and private fields on the server.
+
+## Save a preference with a form
+
+Paste this into `app/preferences/page.tsx`. It reads a cookie and saves a setting with the same URL and a single React file.
+
+```tsx
+import type { ActionContext, LoadContext, PageProps } from "vessel-react"
+
+export function load({ request }: LoadContext) {
+  const cookies = request.headers.get("cookie") ?? ""
+  return { view: /(?:^|;\s*)view=list(?:;|$)/.test(cookies) ? "list" : "grid" }
+}
+
+export function action({ formData, headers, request }: ActionContext) {
+  const values = formData.getAll("view")
+  const view = values[0]
+  if (values.length !== 1 || (view !== "list" && view !== "grid")) {
+    return { error: "Choose grid or list." }
+  }
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+  headers.append("Set-Cookie", `view=${view}; HttpOnly; Path=/; SameSite=Lax${secure}`)
+}
+
+export default function Page({ data, actionData }: PageProps<typeof load, typeof action>) {
+  return (
+    <main>
+      <h1>Current view: {data.view}</h1>
+      <form method="post">
+        <button name="view" value="grid">Use grid</button>
+        <button name="view" value="list">Use list</button>
+        {actionData && <p role="alert">{actionData.error}</p>}
+      </form>
+    </main>
+  )
+}
+```
+
+Both `load` and `action` run on the server. The browser handles this page even with JavaScript disabled. Success redirects with 303, so reloading reads the page again. A validation result with a nonempty `error` string renders the same page with status 422 and typed `actionData`. A custom redirect must stay on the same origin.
+
+Use a URL-encoded POST of at most 1 MiB and 4,096 fields. `formData` is a `URLSearchParams`. Handle uploads and JSON in `route.ts`. Check who is allowed to perform each operation and validate all inputs. Each action needs a same-origin `Origin` header or, when absent, a matching `Referer`. Actions require a server and cannot be statically exported.
+
+On a fully hydrated page, same-page forms also expose `pending` and preserve React state. An enhanced success with no response headers can send the fresh loader result in the POST response. Cookie changes and explicit redirects still go through the browser.
 
 ## Prerender public pages
 
@@ -58,9 +100,34 @@ export default function Page() {
 }
 ```
 
-The compiler checks the whole layout chain. Literal JSX, plain CSS imports, simple expressions over loader data and ordinary HTML forms can qualify. Hooks, components such as `Link`, event handlers, executable imports, custom JSX runtimes and expressions the compiler cannot prove safe keep React hydration. Use `"use client"` at the top of a file to explicitly keep hydration.
+Vessel checks the page, its layouts and the modules they import. Ordinary HTML forms, plain CSS, simple expressions over loader data and verified React display components can ship as HTML. There is no page bundle, hydration snapshot or router on that direct visit.
 
-Check a built route with `npm run explain -- /`. An HTML-only route has zero initial JS. A mixed app still keeps its navigation modules so a link from an interactive page can transition without a reload. Development always includes React Refresh.
+To add an independent control, put it alone inside an existing container. This entire example goes in one page.
+
+```tsx
+import { useState } from "react"
+
+function Vote() {
+  const [count, setCount] = useState(0)
+  return <button onClick={() => setCount(count + 1)}>Votes {count}</button>
+}
+
+export default function Article() {
+  return <article><h1>Field notes</h1><aside><Vote /></aside></article>
+}
+```
+
+On a direct visit React hydrates the button in place. The article stays HTML. React and React DOM are still required for the button. Shared state, custom JSX runtimes, event handlers in the page or unknown dependencies keep full hydration. Add `"use client"` at the top of the page to explicitly keep full hydration.
+
+Use `npm run explain -- /preferences` after a build. A mixed app keeps its page modules for smooth navigation from an interactive route. Development always includes React Refresh. To enforce a limit, put the following in `vessel.config.json` and rebuild.
+
+```json
+{
+  "maxInitialJsBytes": { "*": 100000, "/preferences": 0 }
+}
+```
+
+Use an exact route pattern such as `/records/[slug]` or a single number for every page. Vessel counts the initial external JavaScript response bodies with gzip accepted. Inline data, HTML, styles, later navigation requests and lazy imports are separate.
 
 ## Standalone runtime
 

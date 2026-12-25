@@ -23,6 +23,10 @@ const env = { ...process.env, VESSEL_RUNTIME_CACHE:join(dir,'cache'), npm_config
 function prepare() {
   mkdirSync(app)
   for (const file of ['app','tsconfig.json']) cpSync(join(project,file),join(app,file),{recursive:true})
+  const preference = text(join(root,'tools/npm/framework.md')).split('## Save a preference with a form')[1]
+    .match(/```tsx\n([\s\S]+?)\n```/)[1]
+  mkdirSync(join(app,'app/preferences'))
+  writeFileSync(join(app,'app/preferences/page.tsx'),packed ? preference : preference.replace('"vessel-react"','"blessjs"'))
   if (!packed) return
   testSDK(app)
   const page = join(app,'app/page.tsx')
@@ -45,6 +49,34 @@ async function start(engine, db, mode='start') {
 }
 
 const noScripts = page => assert.doesNotMatch(page,/<script|modulepreload|__bless|\.js["?]/i)
+// Compile and run the copyable documentation unmodified in the packed SDK.
+async function checkPreferences(server) {
+  const read = async (expected,cookie) => {
+    const result = await server.get('/preferences',{headers:cookie ? {cookie} : {}})
+    assert.equal(result.status,200)
+    const html = await result.text()
+    noScripts(html)
+    assert(html.replaceAll('<!-- -->','').includes('Current view: '+expected))
+  }
+  const save = view => server.get('/preferences',{
+    method:'POST',body:new URLSearchParams({view}),headers:{origin:server.url},redirect:'manual'
+  })
+  await read('grid')
+  const invalid = await save('unknown')
+  assert.equal(invalid.status,422)
+  assert.equal(invalid.headers.get('set-cookie'),null)
+  const error = await invalid.text()
+  assert(error.includes('Choose grid or list.'))
+  noScripts(error)
+  const result = await save('list')
+  assert.equal(result.status,303)
+  assert.equal(result.headers.get('location'),'/preferences')
+  const cookie = result.headers.get('set-cookie')
+  assert.match(cookie,/^view=list; HttpOnly; Path=\/; SameSite=Lax/)
+  await read('list',cookie.split(';')[0])
+  await read('grid')
+}
+
 async function checkShelf(server) {
   const { url } = server
   const path = '/?order=recent'
@@ -155,7 +187,10 @@ async function run() {
       const db = join(dir, engine+'.sqlite')
       let server = await start(engine,db)
       let cookie
-      try { cookie = await checkShelf(server) }
+      try {
+        await checkPreferences(server)
+        cookie = await checkShelf(server)
+      }
       finally { await server.stop() }
       server = await start(engine,db)
       try {
@@ -168,7 +203,7 @@ async function run() {
     }
     const sdk=packed?'vessel-react':'blessjs'
     addWidgets(app,sdk)
-    configure({'/':0,'/story':100000})
+    configure({'/':0,'/preferences':0,'/story':100000})
     const only = storyGraph(compile(),false)
     for (const engine of ['node','blood','standalone']) {
       const server=await start(engine,join(dir,engine+'.sqlite'))

@@ -17,7 +17,7 @@ const output = join(root, '.work/npm-release')
 const current = join(root, 'standalone/production/packages')
 const source = existsSync(current) ? current : join(artifacts, 'packages')
 const release = json(join(source, 'manifest.json'))
-const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.6'
+const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.7'
 assert.match(version, /^0\.2\.0-alpha\.[1-9]\d*$/, 'Expected VESSEL_NPM_VERSION=0.2.0-alpha.N')
 const save = (file, value) => writeFileSync(file, print(value))
 mkdirSync(output, { recursive: true })
