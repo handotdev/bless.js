@@ -3,7 +3,7 @@ import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { transform as transformCSS } from 'lightningcss'
 import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
-import { staticView } from './static-view.mjs'
+import { possibleWidget, staticView } from './static-view.mjs'
 import { viewReason } from './delivery.mjs'
 import { contentPlan, widgetPlan } from './widget-plan.mjs'
 import { hash } from './routes.mjs'
@@ -93,7 +93,7 @@ export function preparePages(root, routes, runtime) {
     // esbuild starts. All other pages still go through the complete split
     // and graph checks in onLoad, in parallel with the server build. A
     // quoted or escaped export name must never drop action support.
-    if (!/action|\\/.test(original) && !(/<[a-z]/.test(original) && /<[A-Z]/.test(original))) {
+    if (!/action|\\/.test(original) && !possibleWidget(original)) {
       deferred.set(file,original)
       continue
     }

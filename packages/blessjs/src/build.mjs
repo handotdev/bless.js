@@ -304,8 +304,10 @@ export function compiler(root, dir, dev = false, prior) {
         for (const route of manifest.routes.slice(1)) if (!route.special && !active.has(route.file)) pending.add(route.file)
       }
       const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
-      // Start the independent project type check before analyzing page ASTs.
-      if (!dev) await Promise.resolve()
+      // The release linker starts type checking in a separate promise.
+      // Yield to the event loop so that it can spawn before synchronous
+      // analysis, even on a project with hundreds of widget entries.
+      if (!dev) await new Promise(resolve=>setImmediate(resolve))
       const prepared = dev ? null : preparePages(root,selected,join(source,'widget-client.mjs'))
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (!dev || key !== next || !contexts) {

@@ -79,6 +79,10 @@ function returnValue(fn, names) {
 // sibling's parent or inserting a wrapper could change CSS, form ownership
 // or event propagation. Only a fixed, sole child qualifies.
 const hosts = new Set('article aside div figure footer header li main nav section'.split(' '))
+// This is just a scheduling hint. The AST and resolved input graph are
+// always authoritative. In particular, PageProps<typeof load> is not a host.
+const hostTag = new RegExp('<\\s*(?:' + [...hosts].join('|') + ')(?=[\\s>])')
+export const possibleWidget = source => hostTag.test(source) && /<\s*[A-Z]/.test(source)
 const ignored = node => node.type === 'JSXText' && /^[\t \r\n]*[\n\r][\t \r\n]*$/.test(node.value) ||
   node.type === 'JSXExpressionContainer' && node.expression.type === 'JSXEmptyExpression'
 

@@ -4,12 +4,20 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { compiler } from '../packages/blessjs/src/build.mjs'
 import { parsePage } from '../packages/blessjs/src/split.mjs'
+import { possibleWidget } from '../packages/blessjs/src/static-view.mjs'
 import { contentPlan } from '../packages/blessjs/src/widget-plan.mjs'
 import { root } from './support.mjs'
 
 const row = 'function Item({name}) {return <li>{name}</li>}'
 const list = 'export default function List({data}) {return <ul>{data.map(x=><Item name={x.name} key={x.id}/>)}</ul>}'
 const plan = (items,view=list,layout=false) => contentPlan(parsePage(items+'\n'+view,'page.tsx'),{loader:true},layout)
+
+test('schedule only possible JSX hosts before the browser graph starts',()=>{
+  assert(!possibleWidget('export default function Page({data}:PageProps<typeof load>){return <View data={data}/>}'))
+  assert(!possibleWidget('const sectionName="<sectionish>";const x=<View/>'))
+  for (const tag of ['article','aside','div','figure','footer','header','li','main','nav','section'])
+    assert(possibleWidget('<'+tag+' className="slot"><Counter/></'+tag+'>'),tag)
+})
 
 test('prove ordinary JSX functions without treating arbitrary React components as HTML',()=>{
   assert(plan(row))
