@@ -4,13 +4,14 @@ import { once } from 'node:events'
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chapters } from '../examples/docs/lib/contents.ts'
+import { chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
 
 const docs = fileURLToPath(new URL('../examples/docs', import.meta.url))
 const build = join(docs, '.bless/build')
 const dist = join(docs, 'dist')
 const pages = ['/', '/example', '/listen']
 const guides = chapters.map(chapter => chapter.path)
+const publicPaths = [...pages, ...guides]
 const navigation = 'application/vnd.bless+json'
 
 // These snapshots stay out of the client route index and guide search.
@@ -75,7 +76,7 @@ async function prerender(stage, manifest) {
     runtime.server.listen(0, '127.0.0.1')
     await once(runtime.server, 'listening')
     const origin = 'http://127.0.0.1:' + runtime.server.address().port
-    for (const path of [...pages, ...guides]) {
+    for (const path of publicPaths) {
       const name = path === '/' ? 'home' : path.slice(1)
       assert.match(name, /^[a-z-]+$/)
       const html = await render(origin, path, 'text/html')
@@ -98,6 +99,19 @@ async function prerender(stage, manifest) {
   }
 }
 
+// Only list the public routes we just rendered. The report archive carries its own noindex header.
+function writeSearchFiles(stage) {
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...publicPaths.map(path => '  <url><loc>' + siteOrigin + path + '</loc></url>'),
+    '</urlset>',
+    ''
+  ].join('\n')
+  writeFileSync(join(stage, 'sitemap.xml'), sitemap, { flag: 'wx' })
+  writeFileSync(join(stage, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: ' + siteOrigin + '/sitemap.xml\n', { flag: 'wx' })
+}
+
 async function exportDocs() {
   process.env.NODE_ENV = 'production'
   // The compiler inventories the PNGs and bundles the URLs into the client and server.
@@ -117,6 +131,7 @@ async function exportDocs() {
       copyFileSync(source, target)
     }
     await prerender(stage, manifest)
+    writeSearchFiles(stage)
     for (const file of reportFiles) {
       const source = join(docs, file === 'field.js' ? 'lib' : 'reports', file)
       assert.ok(lstatSync(source).isFile(), 'Invalid report: ' + file)

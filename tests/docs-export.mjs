@@ -98,7 +98,7 @@ const pages = paths.flatMap(path => {
 for (const asset of manifest.assets) checkAsset(asset)
 const archiveRoot = '/benchmark-reports'
 const snapshots = reportFiles.map(file => archiveRoot + '/' + file)
-assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path), ...snapshots]))
+assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path), ...snapshots, '/robots.txt', '/sitemap.xml']))
 for (const ext of ['html', 'json']) assert.ok(!files.has('/_pages/from-next.' + ext))
 for (const [kind, path, file] of [
   ['asset', '/_bless/app-AK6NODTM.js', 'server/page.mjs'],
@@ -122,6 +122,8 @@ function checkMetadata(document, path) {
   assert.equal(Object.keys(meta).length, tags.length, 'Duplicate metadata on ' + path)
   assert.ok(title && meta.description, path)
   assert.equal(meta['og:url'], 'https://vesseljs.com' + path)
+  const canonicals = [...head.matchAll(/<link rel="canonical" href="([^"]+)"/g)]
+  assert.deepEqual(canonicals.map(match => match[1]), [meta['og:url']], path)
   assert.equal(meta['twitter:card'], 'summary_large_image')
   const file = path === '/' ? '/og.png' : '/og' + path + '.png'
   const png = readFileSync(join(dist, file))
@@ -174,6 +176,18 @@ try {
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
   const get = (path, accept = '*/*') => fetch(origin + path, { headers: { accept }, redirect: 'error' })
+  const robots = await get('/robots.txt')
+  assert.equal(robots.status, 200)
+  assert.match(robots.headers.get('content-type'), /^text\/plain\b/)
+  assert.equal(await robots.text(), 'User-agent: *\nAllow: /\n\nSitemap: https://vesseljs.com/sitemap.xml\n')
+  const sitemap = await get('/sitemap.xml')
+  assert.equal(sitemap.status, 200)
+  assert.match(sitemap.headers.get('content-type'), /^application\/xml\b/)
+  const xml = await sitemap.text()
+  assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'))
+  assert.ok(xml.trimEnd().endsWith('</urlset>'))
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
+  assert.deepEqual(urls.sort(), paths.map(path => 'https://vesseljs.com' + path).sort())
   for (const [source, destination] of [['/docs', '/start'], ['/from-next', '/migration#nextjs']]) {
     const old = await fetch(origin + source, { redirect: 'manual' })
     assert.equal(old.status, 308, source)

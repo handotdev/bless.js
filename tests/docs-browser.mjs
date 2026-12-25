@@ -155,6 +155,7 @@ export async function checkBrowser(origin, paths) {
     page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText))
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
     async function checkBrand(path) {
+      assert.equal(await page.locator('head link[rel="canonical"]').getAttribute('href'), 'https://vesseljs.com' + path)
       assert.equal(await page.locator('head meta[property="og:url"]').getAttribute('content'), 'https://vesseljs.com' + path)
       assert.equal(await page.locator('head meta[name="twitter:title"]').getAttribute('content'), await page.title())
       const labels = page.locator('#topbar .brand, #resources .brand, .madeWith strong')
