@@ -98,7 +98,7 @@ function Outline({sections}:{sections:{id:string, title:string}[]}) {
 export default function Chapter({data}:PageProps<typeof load>) {
   const [node, setNode] = useState(false)
   const next = chapters[data.index+1]
-  return <Page><main className="wrap manual">
+  return <Page current="documentation"><main className="wrap manual">
     <Metadata path={data.path} title={data.title} description={data.hint}/>
     {(data.path==="/start" || data.path==="/migration") && <link rel="alternate" type="text/markdown" href={data.path + ".md"}/>}
     {data.path==="/start" && <script>{bookmarks}</script>}

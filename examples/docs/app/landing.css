@@ -161,7 +161,6 @@ body {
 :root:not(.light) {
   --underline: #ff849b55;
 }
-#topbar a[href^="https"],
 #resources a {
   text-decoration-line: underline;
   text-decoration-color: var(--underline);
@@ -170,9 +169,11 @@ body {
   text-decoration-skip-ink: none;
   transition: text-decoration-color 0.16s;
 }
-#topbar a[href^="https"]:hover,
 #resources a:hover {
   text-decoration-color: currentColor;
+}
+:is(#topbar, #phoneNav, #resources) a[href^="https://github.com/"] {
+  text-decoration: none;
 }
 
 #navToggle,
@@ -231,10 +232,6 @@ body {
   }
   #phoneNav a + a {
     border-top: 1px solid var(--rule);
-  }
-  #phoneNav a[href^="https"] {
-    text-decoration: underline 1px var(--underline);
-    text-underline-offset: 0.32em;
   }
 }
 .copyPrompt {

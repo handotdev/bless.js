@@ -25,7 +25,7 @@ export default function Changelog({ data }: PageProps<typeof load>) {
   }, [])
 
   return (
-    <Page current={changelog.path}>
+    <Page current="changelog">
       <Metadata {...changelog} />
       <main className="changelog">
         <h1>{changelog.title}</h1>

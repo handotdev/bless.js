@@ -183,6 +183,13 @@ export async function checkBrowser(origin, paths, boot) {
       assert.equal(await page.locator('head meta[name="twitter:title"]').getAttribute('content'), await page.title())
       const labels = page.locator('#topbar .brand, #resources .brand, .madeWith strong')
       assert.deepEqual(await labels.allTextContents(), ['Vessel', 'Vessel', 'Vessel'], path)
+      const active = chapters.some(c => c.path === path) ? ['Documentation'] : path === '/changelog' ? ['Changelog'] : []
+      for (const menu of ['#topbar', '#phoneNav']) {
+        assert.deepEqual(await page.locator(menu + ' [aria-current="page"]').allTextContents(), active, path)
+      }
+      const github = page.locator('nav a[href^="https://github.com/"]')
+      assert.deepEqual(await github.evaluateAll(links => links.map(a => getComputedStyle(a).textDecorationLine)),
+        ['none', 'none', 'none'], path)
       assert.equal(await page.getByRole('link', { name: 'Vessel home', exact: true }).count(), 2, path)
     }
 
@@ -278,7 +285,6 @@ export async function checkBrowser(origin, paths, boot) {
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
-    assert.equal(await page.locator('#topbar [aria-current="page"]').innerText(), 'Changelog')
     const release = page.locator('main article').nth(4)
     const anchor = await release.getAttribute('id')
     async function expectReleaseInView() {

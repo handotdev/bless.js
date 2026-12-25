@@ -31,11 +31,16 @@ function Brand() {
     </Link>
   )
 }
-function Links({ current }: { current?: string }) {
+
+type NavigationProps = { current?: "documentation" | "changelog" }
+
+function Links({ current }: NavigationProps) {
   return (
     <>
-      <Link href="/start">Documentation</Link>
-      <Link href={changelog.path} aria-current={current === changelog.path ? "page" : undefined}>
+      <Link href="/start" aria-current={current === "documentation" ? "page" : undefined}>
+        Documentation
+      </Link>
+      <Link href={changelog.path} aria-current={current === "changelog" ? "page" : undefined}>
         {changelog.title}
       </Link>
       <a href="/#benchmarks">Benchmarks</a>
@@ -45,7 +50,7 @@ function Links({ current }: { current?: string }) {
     </>
   )
 }
-export function Header({ current }: { current?: string }) {
+export function Header({ current }: NavigationProps) {
   const { dark, toggle } = useContext(Theme)
   const [open, setOpen] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
@@ -127,7 +132,7 @@ export function FooterLinks() {
   )
 }
 
-export function Page({ children, current }: { children: ReactNode; current?: string }) {
+export function Page({ children, current }: NavigationProps & { children: ReactNode }) {
   return (
     <Site>
       <div className="innerPage">
