@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react"
 import { Link, type PageProps } from "vessel-react"
 import { changelog } from "../../lib/contents"
 import { releases } from "../../lib/releases.server"
@@ -16,6 +17,13 @@ export function load() {
 }
 
 export default function Changelog({ data }: PageProps<typeof load>) {
+  useLayoutEffect(() => {
+    // Manual scroll restoration can leave a refreshed release URL at the top.
+    if (window.scrollY === 0 && location.hash.startsWith("#v")) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    }
+  }, [])
+
   return (
     <Page current={changelog.path}>
       <Metadata {...changelog} />

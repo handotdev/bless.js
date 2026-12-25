@@ -279,17 +279,22 @@ export async function checkBrowser(origin, paths, boot) {
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
     assert.equal(await page.locator('#topbar [aria-current="page"]').innerText(), 'Changelog')
-    const release = page.locator('main article').nth(1)
+    const release = page.locator('main article').nth(4)
     const anchor = await release.getAttribute('id')
+    async function expectReleaseInView() {
+      await page.waitForURL(origin + '/changelog#' + anchor)
+      assert.equal(await page.locator('html[data-bless-ready="true"] article:target').getAttribute('id'), anchor)
+      await page.waitForFunction(() => {
+        const heading = document.querySelector('article:target h2').getBoundingClientRect()
+        return heading.top >= 0 && heading.bottom <= innerHeight
+      })
+      await page.waitForLoadState('networkidle')
+    }
     await release.locator('h2 a').click()
-    await page.waitForURL(origin + '/changelog#' + anchor)
-    assert.equal(await page.locator('article:target').getAttribute('id'), anchor)
-    await page.waitForFunction(() => {
-      const heading = document.querySelector('article:target h2').getBoundingClientRect()
-      return heading.top >= 0 && heading.bottom <= innerHeight
-    })
+    await expectReleaseInView()
     assert.equal(await page.evaluate(() => window.guideSession), token)
-    await page.waitForLoadState('networkidle')
+    await page.reload()
+    await expectReleaseInView()
     await page.goto(origin + '/from-next')
     await page.waitForURL(origin + '/migration#nextjs')
     await page.locator('html[data-bless-ready="true"] #nextjs').waitFor()
