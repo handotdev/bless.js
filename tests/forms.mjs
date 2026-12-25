@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, command, json, root, serve, text } from './support.mjs'
 import { interactiveForms, checkBoundary, checkPosts, checkInteractive } from './form-interactive.mjs'
+import { checkAccess } from './form-access.mjs'
 import { addWidgets, checkWidgetGraph, checkWidgets } from './widget-browser.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 
@@ -222,8 +223,9 @@ async function run() {
       try {
         if (mode==='start') await checkWidgets(server,story,chrome,true)
         await checkPosts(server,packed,mode==='start')
+        await checkAccess(server,db,packed,mode==='start' ? chrome : null)
         if (chrome) await checkInteractive(server,chrome)
-        console.log(engine,mode,'verified actions on dynamic pages, private handlers and fresh data'+(chrome?' with React state, pending, redirects and history':''))
+        console.log(engine,mode,'verified dynamic actions, member access, revocation and fresh data'+(chrome?' with React state, pending, redirects and history':''))
       } finally { await server.stop() }
     }
   } finally { await chrome?.close() }

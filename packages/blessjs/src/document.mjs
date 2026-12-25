@@ -32,7 +32,8 @@ export function prepareDocument(manifest, route) {
 
 const messages = {
   400: ['Invalid URL', 'Check the address and try again.'],
-  403: ['Form origin rejected', 'Open the page on this site and try the form again.'],
+  401: ['Sign in required', 'Sign in and open this page again.'],
+  403: ['Access denied', 'Check your permissions and open this page directly on the site.'],
   404: ['Page not found', 'This address does not match an available page.'],
   405: ['Method not allowed', 'Use one of the methods listed in the Allow header.'],
   413: ['Request too large', 'Send a request smaller than one MiB.'],

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { root, text } from './support.mjs'
+import { draftPage, checkPrivateFields } from './form-access.mjs'
 
 const marker = 'VESSEL_WRITE_PRIVATE_42'
 const route = '/studio/blue?from=shelf'
@@ -105,17 +106,22 @@ export function interactiveForms(app, sdk) {
     export const cache = { seconds:60 } as const
     export function load() { return titles('blue').length }
     export default function Total({data}:PageProps<typeof load>){return <h1>{data}</h1>}`)
+  put('app/drafts/[owner]/page.tsx',draftPage)
   put('app/start/page.tsx',`
     import {Link} from 'blessjs'
-    export default function Start(){return <><Link href="${route}">Studio</Link><Link href="/story">Story</Link></>}`)
+    export default function Start(){return <><Link href="${route}">Studio</Link><Link href="/story">Story</Link><Link href="/drafts/blue">My draft</Link></>}`)
 }
 
 export function checkBoundary(work, manifest) {
   const page = manifest.routes.find(r=>r.pattern==='/studio/[slug]')
   assert(page.loader && page.browser.action && page.js.length)
   assert.deepEqual(manifest.routes.find(r=>r.pattern==='/').js,[])
-  for (const entry of manifest.assets.filter(a=>a.path.endsWith('.js')))
-    assert.doesNotMatch(text(join(work,entry.file)),new RegExp(marker+'|notes\\.server|INSERT INTO changes|node:sqlite|Wrong submitter'))
+  assert.deepEqual(manifest.routes.find(r=>r.pattern==='/drafts/[owner]').js,[])
+  for (const entry of manifest.assets.filter(a=>a.path.endsWith('.js'))) {
+    const source=text(join(work,entry.file))
+    checkPrivateFields(source)
+    assert.doesNotMatch(source,new RegExp(marker+'|notes\\.server|INSERT INTO changes|node:sqlite|Wrong submitter'))
+  }
 }
 
 export async function checkPosts(server, packed, cache=true) {

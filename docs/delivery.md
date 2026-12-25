@@ -56,6 +56,12 @@ The enhanced path respects submitter overrides, custom prevention, targets and o
 - Responses to page actions stay private and bypass loader caching. A successful action clears eligible shared loader results in the serving application, including in-flight reads. Independent replicas still need a shared invalidation strategy. Avoid shared caching for personalized data.
 - A full interactive page or a small isolated button still needs React and React DOM. Check the bytes in the built app. A native form on an HTML page navigates the document, so local component state does not persist through that navigation.
 
+### When access changes
+
+Check the current session and the user's permission for the requested resource in both `load` and `action`. A form can remain open after someone signs out. Read the user identity from the server session. Treat hidden fields and route parameters as untrusted input.
+
+Throw `new Response(null, { status: 401 })` if the user needs to sign in or `new Response(null, { status: 403 })` if the user cannot change this resource. The built-in error page shows a generic explanation and omits private response bodies. [The draft test](../tests/form-access.mjs) revokes a session after the user opens a form, then checks that neither the native submission nor the React submission changes the database.
+
 ## Enforce a budget
 
 Use `vessel.config.json`. A number applies to every page. A map accepts exact file-route patterns and an optional `*` fallback. A mistyped route fails the build.
