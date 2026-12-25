@@ -1,5 +1,6 @@
 import samples from "./snippets.json"
 import { release } from "./delivery.server"
+import { releases } from "./releases.server"
 import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
 import { migrationSections, type Topic } from "./migration"
@@ -16,6 +17,7 @@ type Section = {
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
 const startService = shell("npm start -- --engine node --host 0.0.0.0", "Start command")
+const latest = releases[0].version
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", showEngineHint:true, text:[
@@ -23,7 +25,8 @@ const pages: Record<string,Section[]> = {
     ], examples:[{...shell(quickStart), engine:true}],
       after:"[Quick start for coding agents](/start.md) · [Migrate an existing app](/migration) · [Installation options](#installation)" },
     { title:"Make the first change", text:[
-      "Open the URL printed in the terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
+      "In a local terminal, `npm run dev` opens the app in your browser. If it doesn’t open, follow the printed URL. Use `npm run dev -- --no-open` to leave the browser closed.",
+      "Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
       "By default, `vessel dev` and `vessel start` try port 3000, then 3001, 3002 and so on until one is free. Both print the URL in your terminal.",
       "To choose a port, run `npm run dev -- --port 4000` or set the environment variable with `PORT=4000 npm run dev`. The `--port` flag (or `-p`) overrides `PORT`. If the requested port is busy, Vessel exits with an error. Use `--port 0` to let the operating system choose a free port."
     ] },
@@ -45,10 +48,10 @@ const pages: Record<string,Section[]> = {
       "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
     ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] },
     { id:"upgrade", title:"Upgrade an existing app", text:[
-      "Version `0.2.0-alpha.13` can send plain HTML, hydrate an isolated control or run the full React page. It also adds a [server form handler](/data#forms). Keep your existing app and update the framework dependency in its root.",
-      "For an npm project, commit the updated `package.json` and lockfile together. Test pages that rely on hydration, browser state or client navigation. A direct production visit may now skip the browser runtime."
-    ], examples:[shell("npm install --save-exact vessel-react@0.2.0-alpha.13\nnpm run check\nnpm run build\nnpm run explain -- /")],
-      after:"The first [standalone build](/deployment#part-4) now fetches a runtime for the target machine. Prefetch it before disconnecting an offline build host." }
+      "Check the [changelog](/changelog) for changes since your installed version. Stop the dev server and run these commands in the folder that contains your app’s `package.json`. You only need to update `vessel-react`.",
+      "If you’re upgrading from alpha.12 or earlier, check [which pages load JavaScript](/rendering#inspect). Test interactive controls on a fresh visit as well as after following a link."
+    ], examples:[shell(`npm install --save-exact vessel-react@${latest}\nnpx vessel --version\nnpm run check\nnpm run build\nnpm run explain -- /`)],
+      after:"Commit `package.json` and `package-lock.json` together. Restart the server with the new build. For [standalone deployments](/deployment#part-4), rebuild the executable. If you build offline, prefetch the target runtime while you’re still connected." }
   ],
   "/migration":migrationSections(samples),
   "/routing":[
@@ -65,7 +68,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Keep a layout", text:[
       "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Vessel supplies the HTML document. Put a `title` element in the page.",
-      "Use `Link` from `vessel-react` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
+      "Use `Link` from `vessel-react` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code, styles and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
       "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Without an explicit OPTIONS handler, Vessel answers OPTIONS with 204 and an Allow header. Unsupported methods receive 405 with Allow."
@@ -106,7 +109,8 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.crate,"app/crate/page.tsx")] },
     { id:"part-4", title:"Treat the result as public", text:[
       "Return only the fields the current visitor may see. Anyone receiving a response can read the entire snapshot, including properties the component never displays. Never return credentials, database handles or private notes.",
-      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Vessel rejects cycles, undefined, non-finite numbers, negative zero, sparse arrays, getters and class instances."
+      "Use strings, finite JSON numbers, booleans, null, arrays and plain objects. Convert dates to strings and large integers to decimal text. Vessel rejects cycles, undefined, non-finite numbers, negative zero, getters and class instances.",
+      "For a list, return an array with a value at every index and no extra properties. Use `null` for an empty slot or filter out missing rows. If validation fails, [run the dev server with debug output](/debugging#errors) and check the terminal for the field path, such as `data.records[2].price`."
     ] },
     { id:"part-5", title:"Choose a status and headers", text:[
       "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
@@ -163,7 +167,8 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Refresh the catalog", text:[
       "Import `invalidate` from `vessel-react/server` and call `invalidate()` in the API handler after a successful write. A successful page `action` also clears the renderer’s public loader cache. Action responses stay private. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
-      "The store holds up to 512 entries and 16 MiB of serialized results. Expiry, eviction, a rebuild in development or a process restart also end reuse. Multiple replicas need their own coordination. Browser history and saved picks have separate lifetimes."
+      "The store holds up to 512 entries and 16 MiB. In production, Vessel can reuse a gzipped copy of public navigation data within that same budget. Check the Gzip row in [the request trace](/debugging#part-3) to see whether Vessel reused it.",
+      "Expiry, eviction, a rebuild in development or a process restart also end reuse. Multiple replicas need their own coordination. Browser history and saved picks have separate lifetimes."
     ] }
   ],
   "/debugging":[
@@ -181,8 +186,9 @@ const pages: Record<string,Section[]> = {
       "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. For compressed pages and navigation data, Gzip shows the time after the handler and whether Vessel reused compressed public data. A dash marks unavailable data.",
       "A request with a Cookie header bypasses public loader caching. Try the same link in a fresh private window to compare. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
-    { title:"Fix a broken edit", text:[
-      "In development, a dialog shows the error and its location when available. Choose `Copy error` for the details or the copy icon beside the filename for just the location. Review browser errors before sharing them. They can include values from your app.",
+    { title:"Fix a broken edit", anchor:"errors", text:[
+      "In development, the error dialog highlights the failing line when source is available. Choose `Wrap lines` to read a long line or expand `Call stack` to trace the error through your app. Framework calls are grouped separately.",
+      "Choose `Copy error` for the details or the copy icon beside the filename for just the location. Review browser errors before sharing them. They can include values from your app.",
       "Press `Esc` to minimize the dialog. Select the error count to reopen it. When several errors appear, use the left and right arrow keys to move between them. Save your fix and Vessel retries automatically.",
       "For a broken import or syntax error, check the file and line in the dev overlay or terminal. A server-only import error lists the import chain in the terminal. Move private code into `load` and pass public data to the component. For a route conflict, change a literal segment.",
       "If `load()`, `action()`, an API handler or a component fails on the server, the dev terminal shows the failing step and the first app location it can resolve. For `ECONNREFUSED`, check the service address and whether it is running.",
@@ -245,6 +251,7 @@ const pages: Record<string,Section[]> = {
     { id:"part-2", title:"Choose an engine", text:[
       "Run `npm run build` to create the private server build in `.vessel/build/`. Use `npm start` to serve it. For a hosted service, push the app and `package-lock.json` to GitHub and set the service root to the folder containing `package.json`.",
       "Blood serves static files directly and matches requests such as `/records/blue-hour` to their routes. In a regular production build it sends page requests to a separate Node.js process that runs the loaders and renders React. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "If the first request after a few idle seconds sometimes returns a 502 on Blood, [upgrade Vessel](/start#upgrade) and restart the server. Starting in alpha.16, Blood manages the idle timeout on its connection to the renderer. Active request deadlines stay in place.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },
     { id:"part-3", title:"Server settings", text:[

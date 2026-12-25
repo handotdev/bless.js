@@ -5,7 +5,8 @@ Vessel is a full-stack React framework. Use a patched Node.js release (22.24.0 o
 ## Choose the project
 
 - For a new app, use the requested directory or a new `my-app` directory. Create in `.` only when the current folder is empty and intended for the project.
-- If `package.json` already lists `vessel-react`, work in that app. Read its local instructions and scripts, skip scaffolding and use `npm ci` if the locked dependencies are missing. Check the [upgrade instructions](https://vesseljs.com/start#upgrade) before changing its pinned version.
+- If `package.json` already lists `vessel-react`, work in that app. Read its local instructions and scripts, skip scaffolding and use `npm ci` if the locked dependencies are missing.
+- For an upgrade, run `npx vessel --version`, review the [changelog](https://vesseljs.com/changelog) and follow the [upgrade instructions](https://vesseljs.com/start#upgrade). Keep the package and lockfile changes together. Otherwise preserve the installed version.
 - If the user wants to move an existing app to Vessel, use the [migration guide](https://vesseljs.com/migration.md). Preserve the original project.
 
 ## Create a new app

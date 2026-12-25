@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://vesseljs.com/start">Docs</a> ·
+  <a href="https://vesseljs.com/changelog">Changelog</a> ·
   <a href="https://vesseljs.com/llms.txt">For agents</a> ·
   <a href="https://vesseljs.com/example">Demo</a> ·
   <a href="https://vesseljs.com/benchmarks">Benchmarks</a>
@@ -27,7 +28,9 @@ cd my-app
 npm run dev
 ```
 
-Open the printed URL and edit `app/page.tsx`.
+The dev server opens your app in a local browser. If it doesn’t open, follow the printed URL. Edit `app/page.tsx` to see your changes.
+
+Already using Vessel? [Upgrade your existing app](https://vesseljs.com/start#upgrade) and keep its source and configuration.
 
 **Using a coding agent?** Paste this prompt.
 

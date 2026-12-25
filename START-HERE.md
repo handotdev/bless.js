@@ -12,9 +12,13 @@ cd my-app
 npm run dev
 ```
 
-Open the URL printed in the terminal. Click **Add a star** twice, then change the value of `greeting` in `app/page.tsx` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. The count stays at two.
+The dev server opens your app in a local browser. If it doesn’t open, follow the printed URL. Click **Add a star** twice, then change the value of `greeting` in `app/page.tsx` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. The count stays at two.
 
 The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react), React and TypeScript. Keep `package-lock.json` in version control. On another machine, run `npm ci` from the app directory. Use `--no-install` to create just the files or `--offline` to install from a populated cache. An offline run also needs the installer in the npm cache.
+
+### Upgrade an existing app
+
+Run `npx vessel --version` in the installed app and check the [changelog](https://vesseljs.com/changelog) for newer releases. Follow the [upgrade instructions](https://vesseljs.com/start#upgrade) to update the dependency, verify the build and restart the server. Keep the updated manifest and lockfile together.
 
 ### Choose a port
 
@@ -62,7 +66,7 @@ After visiting `/hello/Emi`, run this in a second terminal inside `my-app`.
 npm run explain -- /hello/Emi
 ```
 
-**BUILD** shows which file matched and how much JavaScript it ships. **LAST REQUEST** shows the status, cache decision, and time spent loading data and rendering. Vessel reads the local trace without replaying the request. For JSON, use `npm run --silent explain -- /hello/Emi --json`.
+**BUILD** shows which file matched and how much JavaScript it ships. **LAST REQUEST** shows the status, cache decision and time spent loading data and rendering. For compressed pages and navigation data, **Gzip** shows compression time separately. Vessel reads the local trace without replaying the request. For JSON, use `npm run --silent explain -- /hello/Emi --json`.
 
 ## Prerender a static site
 
@@ -75,6 +79,8 @@ export function generateStaticParams() {
 ```
 
 Stop the dev server and run `npm run export` from `my-app`. Look for `dist/index.html`. With the dynamic route above, you’ll also find `dist/hello/Emi/index.html` and `dist/hello/Han/index.html`. Only the listed names get pages. Upload the contents of `dist/` to a static host after the export succeeds.
+
+Vessel exports one path at a time by default. If the paths fetch independent data, try `npm run export -- --concurrency 4`. Choose a limit from 1 to 16 that your data source can handle. Vessel finishes each route before starting the next.
 
 If you previously built a standalone executable, move it out of `dist/` before exporting. Vessel stops if it finds a file it would overwrite or remove that it didn’t create during the last export.
 

@@ -325,18 +325,27 @@ try {
     assert.equal(document.includes('id="hero-frame"'), path === '/')
     if (path === '/changelog') {
       const versions = releases.map(release => release.version)
-      assert.ok(versions.includes(sdk.version), 'Missing release notes for the docs SDK')
+      assert.equal(versions[0], sdk.version, 'Keep the latest changelog entry and the docs SDK in sync')
       assert.equal(new Set(versions).size, versions.length)
       assert.deepEqual(state.data.releases.map(release => release.version), versions)
       const entries = document.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
       assert.equal(entries.length, releases.length)
-      for (const [i, { version, published }] of releases.entries()) {
+      for (const [i, { version, published, guide }] of releases.entries()) {
         const entry = entries[i]
         assert.ok(Date.parse(published) < (i ? Date.parse(releases[i - 1].published) : Infinity), 'Newest first')
         assert.ok(entry.includes('id="v' + version + '"') && entry.includes('href="#v' + version + '"'), version)
         assert.ok(entry.includes('href="https://www.npmjs.com/package/vessel-react/v/' + version + '"'), version)
         assert.ok(entry.includes('dateTime="' + published + '"'), version)
         assert.equal(entry.includes('>Latest<'), i === 0)
+        if (guide) {
+          assert.ok(entry.includes('href="' + guide.href + '"'), version)
+          const [target, anchor] = guide.href.split('#')
+          assert.ok(paths.includes(target), guide.href)
+          if (anchor) {
+            const page = await get(target, 'text/html')
+            assert.ok((await page.text()).includes('id="' + anchor + '"'), guide.href)
+          }
+        }
       }
     }
     if (path === '/') {
@@ -408,6 +417,10 @@ try {
       assert.match(document, /rel="alternate" type="text\/markdown" href="\/start\.md"/)
       assert.ok(document.includes('<a href="/start.md">Quick start for coding agents</a>'))
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
+      const upgrade = state.data.sections.find(s => s.id === 'upgrade')
+      const install = 'npm install --save-exact vessel-react@' + sdk.version
+      assert.equal(upgrade.examples[0].source.split('\n')[0], install)
+      assert.ok(document.includes('<code>' + install + '\n'), 'Show the pinned version in the upgrade command')
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
     }
     if (path === '/migration') {

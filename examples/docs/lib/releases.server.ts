@@ -9,6 +9,35 @@ type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.2.0-alpha.16",
+    published: "2026-12-25T19:41:34.636Z",
+    title: "Faster signed-in pages and a fix for idle connections",
+    notes: [
+      "Vessel spends less time validating lists of records returned by `load`. It still checks every field. Requests with a cookie or an `Authorization` header still bypass the shared loader cache.",
+      "A request could get a 502 when it arrived just as the Node.js renderer closed an idle connection. Blood now manages that connection’s idle timeout. The direct Node.js server is unchanged.",
+    ],
+    guide: { label: "Upgrade an existing app", href: "/start#upgrade" },
+  },
+  {
+    version: "0.2.0-alpha.15",
+    published: "2026-12-25T09:39:55.746Z",
+    title: "Faster edits, navigation and static exports",
+    notes: [
+      "The dev server reuses compiled code for unchanged pages after an edit. When you follow a link, Vessel can fetch styles alongside page data and reuse compressed results for public loaders.",
+      "Run `npm run export -- --concurrency 4` to build up to four paths of a route at once. The default is still one path at a time.",
+    ],
+    guide: { label: "Export a static site", href: "/deployment#export" },
+  },
+  {
+    version: "0.2.0-alpha.14",
+    published: "2026-12-25T09:26:02.414Z",
+    title: "A clearer development error dialog",
+    notes: [
+      "The dialog highlights the failing line and groups framework calls separately in the stack. Wrap long lines, copy a file location or use the left and right arrow keys to move between errors.",
+    ],
+    guide: { label: "Fix a broken edit", href: "/debugging#errors" },
+  },
+  {
     version: "0.2.0-alpha.13",
     published: "2026-12-25T07:11:08.536Z",
     title: "Server forms and smaller installs",
