@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { join } from 'node:path'
-import { command, json, root, serve, testBrowser, text } from './support.mjs'
+import { command, json, root, serve, text } from './support.mjs'
+import { testBrowser } from './release-browser.mjs'
 import { testSDK } from './test-sdk.mjs'
 
 const dir = mkdtempSync(join(root,'.work/upload-'))

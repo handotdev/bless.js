@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { command, eventually, json, root, serve, testBrowser, text } from './support.mjs'
+import { command, eventually, json, root, serve, text } from './support.mjs'
+import { testBrowser } from './release-browser.mjs'
 import { testSDK } from './test-sdk.mjs'
 import { inspectTrace } from '../packages/blessjs/src/trace.mjs'
 
