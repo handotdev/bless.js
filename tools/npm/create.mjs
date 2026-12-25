@@ -5,30 +5,42 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { clean, err, out } from './terminal.mjs'
 
 const home = dirname(dirname(fileURLToPath(import.meta.url)))
 const read = file => JSON.parse(readFileSync(join(home, file), 'utf8'))
 const { version } = read('package.json')
 const example = 'npx create-vessel-app@latest my-app'
-const help = `Vessel ${version} · Create a React and TypeScript app
+let heading = false
 
-  ${example}
-  npx create-vessel-app@latest .         Use the current empty directory
+function header() {
+  out.header(version, ['Create a React app', 'TypeScript'])
+  heading = true
+}
 
-  -y, --yes          Use my-vessel-app when no directory is given
-      --no-install   Write the app without running npm ci
-      --offline      Install only from the local npm cache
-  -h, --help         Show this help
-  -v, --version      Print the version
-
-Requires Node.js 22.18+ and npm 10+. No global install or Blood compiler needed.`
+function help() {
+  header()
+  if (!out.interactive) out.write('')
+  out.group('Create an app', [
+    [example, 'Create a new folder'],
+    ['npx create-vessel-app@latest .', 'Use the current empty folder']
+  ])
+  out.group('Options', [
+    ['-y, --yes', 'Default to my-vessel-app'],
+    ['--no-install', 'Create the files and install later'],
+    ['--offline', 'Use cached dependencies only'],
+    ['-h, --help', 'Show this help'],
+    ['-v, --version', 'Print the installed version']
+  ])
+  out.write('  ' + out.muted('Node.js 22.18+  ·  npm 10+') + '\n')
+}
 
 async function ask() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw Error(`Provide a directory or use --yes.\n\n  ${example}`)
   const prompt = createInterface({ input: process.stdin, output: process.stdout })
   try {
-    return (await prompt.question('Project directory (my-vessel-app)  ')).trim() || 'my-vessel-app'
+    return (await prompt.question('  ' + out.rose('›') + ' Project directory ' + out.muted('(my-vessel-app)') + '  ')).trim() || 'my-vessel-app'
   } finally {
     prompt.close()
   }
@@ -44,7 +56,7 @@ function validate(dest) {
 
 function runNpm(args, cwd, stdio) {
   const cli = process.env.npm_execpath
-  const options = { cwd, stdio, encoding: 'utf8', env: { ...process.env, npm_config_workspaces: 'false' } }
+  const options = { cwd, stdio, encoding: 'utf8', env: { ...process.env, npm_config_workspaces: 'false', npm_config_progress: 'false' } }
   return cli && basename(cli) === 'npm-cli.js'
     ? spawnSync(process.execPath, [cli, ...args], options)
     : spawnSync('npm', args, options)
@@ -65,12 +77,13 @@ async function main() {
     yes: { type: 'boolean', short: 'y' }, help: { type: 'boolean', short: 'h' },
     version: { type: 'boolean', short: 'v' }
   } })
-  if (values.help) return console.log(help)
+  if (values.help) return help()
   if (values.version) return console.log(version)
   const [major, minor] = process.versions.node.split('.').map(Number)
   if (major < 22 || (major === 22 && minor < 18))
     throw Error(`Node.js 22.18+ is required. Found ${process.version}. Upgrade Node.js and try again.`)
   if (positionals.length > 1) throw Error(`Expected one directory. Quote paths containing spaces.\n\n  ${example}`)
+  if (out.interactive) header()
   const path = positionals[0] ?? (values.yes ? 'my-vessel-app' : await ask())
   if (!path.trim() || /[\x00-\x1f\x7f]/.test(path)) throw Error('Enter a directory name without control characters.')
   const dest = resolve(path)
@@ -86,7 +99,8 @@ async function main() {
   const lock = read('runtime/starter-lock.json')
   const name = basename(dest).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
   pkg.name = lock.name = lock.packages[''].name = name || 'my-vessel-app'
-  console.log(`\n✦ Vessel ${version}\n  Creating ${dest}\n`)
+  if (!heading) header()
+  out.write(out.rows([['Project', out.bold(clean(basename(dest)))], ['Location', clean(dest)]]))
   mkdirSync(dest, { recursive: true })
   cpSync(join(home, 'template'), dest, { recursive: true, force: false, errorOnExist: true,
     filter: file => !['package.json', '.DS_Store', 'node_modules', '.vessel'].includes(basename(file)) })
@@ -98,20 +112,32 @@ async function main() {
   const write = (file, content) => writeFileSync(join(dest, file), content + '\n', { flag: 'wx' })
   write('package.json', JSON.stringify(pkg, null, 2))
   write('package-lock.json', JSON.stringify(lock, null, 2))
-  write('.gitignore', 'node_modules/\n.vessel/\n.data/\ndist/\n*.tsbuildinfo\n.env*\n.DS_Store')
+  write('.gitignore', 'node_modules/\n.vessel/\n.vercel/\n.data/\ndist/\n*.tsbuildinfo\n.env*\n.DS_Store')
   if (install) {
-    console.log('  Installing Vessel, React and TypeScript…')
+    out.write('\n  ' + out.muted('Installing Vessel, React and TypeScript…'))
+    const started = performance.now()
     const result = runNpm(['ci', '--no-fund', '--no-audit', '--ignore-scripts', '--include=dev', '--include=optional',
-      '--loglevel=error', values.offline ? '--offline' : '--prefer-offline'], dest, 'inherit')
+      '--loglevel=error', values.offline ? '--offline' : '--prefer-offline'], dest, out.interactive ? ['ignore', 'ignore', 'inherit'] : 'inherit')
     if (result.status !== 0) {
       const message = values.offline ? 'The offline install failed. Retry with network access.' : 'Installation failed.'
       throw Error(`${message} Your files are ready. Resume with\n\n${steps(path, true)}\n`)
     }
+    out.success('Installed dependencies', performance.now() - started)
+  } else {
+    out.write('')
+    out.success('Created project files')
   }
-  console.log(`\n  ${install ? 'Ready' : 'Project created'}!\n\n${steps(path, !install)}\n\n  Edit app/page.tsx and save to see your changes.\n`)
+  out.write('\n  ' + out.bold('Next steps') + '\n')
+  out.write(out.rose(steps(path, !install)))
+  out.write('\n  ' + out.muted('Edit app/page.tsx to get started.') + '\n')
 }
 
 main().catch(error => {
-  console.error('create-vessel-app · ' + error.message)
+  if (!err.interactive) console.error('create-vessel-app · ' + error.message)
+  else {
+    if (!heading) err.header(version, ['Create a React app'])
+    err.error(error.message)
+    err.write('')
+  }
   process.exitCode = 1
 })

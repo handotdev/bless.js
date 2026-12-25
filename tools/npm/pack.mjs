@@ -2,11 +2,12 @@
 // Both registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { stageDev } from './stage-dev.mjs'
 import { precheck } from './precheck.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
+import { stageCli, stageInstaller } from './stage-cli.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
 import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
 
@@ -16,7 +17,8 @@ const output = join(root, '.work/npm-release')
 const current = join(root, 'standalone/production/packages')
 const source = existsSync(current) ? current : join(artifacts, 'packages')
 const release = json(join(source, 'manifest.json'))
-const version = '0.2.0-alpha.4'
+const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.6'
+assert.match(version, /^0\.2\.0-alpha\.[1-9]\d*$/, 'Expected VESSEL_NPM_VERSION=0.2.0-alpha.N')
 const save = (file, value) => writeFileSync(file, print(value))
 mkdirSync(output, { recursive: true })
 const stage = mkdtempSync(join(output, 'stage-'))
@@ -62,15 +64,16 @@ try {
   const pkg = json(join(sdk, 'package.json'))
   assert.equal(pkg.name, 'vesseljs')
   assert.equal(pkg.version, release.version)
-  pkg.version = version
   delete pkg.private
   pkg.name = sdkName
+  pkg.version = version
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
   // Unchanged modules and native inputs are inherited from the verified
   // distribution. Authored SDK changes live in sdk/ and take precedence.
   cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
+  stageCli(sdk, { live:true })
   stageDev(sdk)
   await precheck(sdk)
   const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
@@ -119,8 +122,7 @@ try {
   rmSync(embedded)
   rmSync(join(cli, 'bin/create-vessel.mjs'))
   const entry = join(cli, 'bin', cliName + '.mjs')
-  copyFileSync(join(import.meta.dirname, 'create.mjs'), entry)
-  chmodSync(entry, 0o755)
+  stageInstaller(entry)
   const tool = {
     name: cliName, version, type: 'module', description: 'Create a Vessel app with React and TypeScript.',
     homepage: pkg.homepage, repository: pkg.repository,

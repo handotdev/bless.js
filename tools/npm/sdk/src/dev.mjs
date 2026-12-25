@@ -2,6 +2,7 @@ import { existsSync, watch, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { compiler, diagnostic } from './build.mjs'
 import { json } from './responses.mjs'
+import { updated, err } from '../bin/terminal.mjs'
 
 // macOS batches recursive directory events. Watch a bounded set of active
 // scripts directly too. The tree watcher still handles discovery, atomic
@@ -166,14 +167,16 @@ export async function development(root, directory, onBuild) {
         await onBuild(next, changes, !refresh)
         remember(next)
         if (refresh) {
+          const recovered = !!changes.error
           changes.notify(next.id, '', inspect ? undefined : next)
-          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)
+          updated(Math.round(performance.now() - start), recovered)
         }
       } catch (error) {
         const message = diagnostic(error)
         // The terminal gets source locations. Only a bounded, framework-owned
         // description is public. Source text and compiler dumps stay local.
-        console.error(`  ${message}`)
+        if (err.interactive) err.error(message, 'Build failed')
+        else console.error(`  ${message}`)
         const hint = message.startsWith('Ambiguous route') || message.startsWith('Invalid segment')
           ? message : 'Build failed. Check the terminal for the file and suggested fix. Save to retry.'
         changes.notify(Date.now().toString(16), hint)

@@ -84,16 +84,23 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       const prior = transformed.get(path)
       if (prior?.original === original && prior.epoch === history?.epoch) return prior.result
       let contents = original, ast
-      if (pageFiles.has(file)) {
-        ast = parsePage(original, file)
-        const split = splitPage(original, file, ast)
-        contents = split.code
-        const loader = split.exports.includes('load')
-        policies.set(file, { loader, seconds: split.seconds, html: !dev && !loader && staticView(ast) })
-      } else if (!dev) {
-        policies.set(file, { html: staticView(parsePage(original, file), true) })
+      try {
+        if (pageFiles.has(file)) {
+          ast = parsePage(original, file)
+          const split = splitPage(original, file, ast)
+          contents = split.code
+          const loader = split.exports.includes('load')
+          policies.set(file, { loader, seconds: split.seconds, html: !dev && !loader && staticView(ast) })
+        } else if (!dev) {
+          policies.set(file, { html: staticView(parsePage(original, file), true) })
+        }
+        if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
+      } catch (error) {
+        if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
+        const { line, column } = error.loc
+        const text = error.message.replace(/ \(\d+:\d+\)$/, '')
+        return { errors: [{ text, location: { file, line, column } }] }
       }
-      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
       if (dev) transformed.set(path, { original, result, epoch:history.epoch })

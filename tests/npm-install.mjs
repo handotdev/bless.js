@@ -1,23 +1,59 @@
 // Exercise the real npm entry point before publishing, without a registry
 // account or a pre-existing npx cache. Only the two release tarballs are new.
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { json, root, serve, text } from './support.mjs'
 import { addViews, checkViews, checkAllStatic } from './npm-static.mjs'
 import { checkRuntimes, registerRuntimes } from './npm-runtimes.mjs'
+import { files } from '../standalone/vessel/shared.mjs'
+import { digest, eventually, json, root, serve, text } from './support.mjs'
 
 const release = join(root, '.work/npm-release')
 const { version, generator, framework } = json(join(release, 'manifest.json'))
 const cache = process.env.npm_config_cache || join(root, '.work/npm')
 const home = realpathSync(mkdtempSync(join(tmpdir(), 'vessel-npm-')))
 const app = join(home, 'my-app')
+const dist = join(app, 'dist')
 const metadata = new Map(), archives = new Map(), fetched = new Set()
+
+// Check every published file, including any stale chunks or private server files.
+function checkExport(greeting, pages = []) {
+  const build = join(app, '.vessel/build')
+  const manifest = json(join(build, 'manifest.json'))
+  const types = new Map([['/index.html', 'text/html']])
+  for (const page of pages) types.set(page + '/index.html', 'text/html')
+  for (const asset of manifest.assets) {
+    assert.match(asset.file, /^(client|public)\//)
+    assert.equal(digest(join(dist, asset.path)), digest(join(build, asset.file)), asset.path)
+    types.set(asset.path, asset.type)
+  }
+  assert.deepEqual(files(dist), [...types.keys()].map(path => path.slice(1)).sort())
+  const html = text(join(dist, 'index.html'))
+  assert.ok(html.includes('<title>' + greeting + ', world. · Vessel</title>'))
+  assert.ok(html.includes(manifest.boot))
+  return types
+}
+
+// Serve only the export. No Vessel process or fallback to the source tree.
+async function checkStaticSite(types, checkStarter) {
+  const server = createServer((req, res) => {
+    const path = req.url === '/' ? '/index.html' : req.url
+    if (!types.has(path)) return res.writeHead(404).end()
+    res.setHeader('Content-Type', types.get(path))
+    createReadStream(join(dist, path)).pipe(res)
+  })
+  try {
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    await checkStarter('http://127.0.0.1:' + server.address().port)
+  } finally { await server[Symbol.asyncDispose]() }
+}
 
 // Mirror the dependency tarballs from the checkout's npm ci by content hash.
 // npm still verifies the lockfile and installs everything into a fresh tree.
@@ -78,39 +114,172 @@ try {
   assert.ok(!existsSync(join(app, 'vendor')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
+  const vercel = json(join(app, 'vercel.json'))
+  assert.equal(vercel.installCommand, 'npm ci --include=dev')
+  assert.equal(vercel.buildCommand, 'npm run export')
+  assert.equal(vercel.outputDirectory, 'dist')
+  for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
+  const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
+  const page = join(app, 'app/page.tsx')
+  const original = text(page)
+  const exportSite = () => run('npm', ['run', 'export'], app)
+  await exportSite()
+  checkExport('Hello')
+  const nested = join(app, 'app/docs/about')
+  mkdirSync(nested, { recursive: true })
+  writeFileSync(join(nested, 'page.tsx'), 'export default function About() { return <h1>About Vessel</h1> }')
+  writeFileSync(page, original.replace('"Hello"', '"Welcome"'))
+  await exportSite()
+  const types = checkExport('Welcome', ['/docs/about'])
+  assert.match(text(join(dist, 'docs/about/index.html')), /<h1>About Vessel<\/h1>/)
+  assert.doesNotMatch(text(join(dist, 'docs/about/index.html')), /<script|modulepreload/)
+  if (checkStarter) await checkStaticSite(types, checkStarter)
+  writeFileSync(page, original)
+  const before = digest(join(dist, 'index.html'))
+  const rejected = async reason => {
+    await assert.rejects(exportSite(), error => {
+      assert.ok(error.code > 0)
+      assert.match(error.stderr, reason)
+      return true
+    })
+    assert.equal(digest(join(dist, 'index.html')), before)
+  }
+  const binary = join(dist, 'standalone')
+  writeFileSync(binary, 'keep me')
+  await rejected(/dist\/standalone/)
+  assert.equal(text(binary), 'keep me')
+  rmSync(binary)
+  writeFileSync(join(nested, 'page.tsx'), 'export function load() { return {} }\nexport default function About() { return null }')
+  await rejected(/server loader/)
+  rmSync(join(nested, 'page.tsx'))
+  writeFileSync(join(nested, 'route.ts'), 'export function GET() { return new Response("OK") }')
+  await rejected(/API handler/)
+  rmSync(join(nested, 'route.ts'))
+  await exportSite()
+  checkExport('Hello')
+
   // Exercise a real SDK import. The starter itself only imports React.
   const snippet = text(join(app, 'README.md')).split('```tsx\n')[1].split('```')[0]
   assert.ok(snippet.includes('from "' + framework.name + '"'))
   const route = join(app, 'app/hello/[name]')
   mkdirSync(route, { recursive: true })
   writeFileSync(join(route, 'page.tsx'), snippet)
+  await assert.rejects(exportSite(), error => /hello\/\[name\].*dynamic route.*npm start/i.test(error.stderr))
   addViews(app)
   await run('npm', ['run', 'check'], app)
-  for (const mode of ['dev', 'start']) {
-    if (mode === 'start') await run('npm', ['run', 'build'], app)
-    assert.equal(pkg.scripts[mode], 'vessel ' + mode)
-    const server = await serve(app, { bin, env, mode })
+  // Simulate an interactive terminal while capturing the real CLI's output.
+  // Intercept desktop commands so this test never opens a browser window.
+  const tty = join(home, 'terminal.mjs')
+  writeFileSync(tty, "Object.defineProperty(process.stdout, 'isTTY', { value: true })\n")
+  const visits = join(home, 'visits')
+  writeFileSync(visits, '')
+  for (const name of ['open', 'xdg-open']) {
+    writeFileSync(join(home, name), '#!/bin/sh\necho "$@" >> "$HOME/visits"\nexit "${OPEN_EXIT:-0}"\n', { mode: 0o755 })
+  }
+  const terminal = { ...env, PATH: home + ':' + env.PATH, DISPLAY: ':0', NODE_OPTIONS: '--import=' + pathToFileURL(tty) }
+  // The registry already owns this port. A failed startup must not open it.
+  await assert.rejects(promisify(execFile)(bin, ['dev', '--engine', 'node', '--port', String(registry.address().port)],
+    { cwd: app, env: terminal, timeout: 15000 }), /Port \d+ is busy/)
+  // Interactive output and flags differ from the plain benchmark protocol
+  // used by tests/support.mjs. Exercise both against the installed package.
+  async function session({ mode = 'dev', engine = 'blood', env = terminal, args = [] } = {}) {
+    const child = spawn(bin, [mode, '--engine', engine, '--port', '0', ...args], { cwd: app, env })
+    let log = ''
+    const record = data => { log += data }
+    child.stdout.on('data', record)
+    child.stderr.on('data', record)
+    const closed = once(child, 'close')
+    const timer = setTimeout(() => child.kill('SIGKILL'), 60000).unref()
+    const stop = async () => {
+      child.kill()
+      const [code] = await closed
+      clearTimeout(timer)
+      assert.equal(code, 0, log)
+    }
     try {
-      await checkViews(server, mode === 'dev')
+      const url = await eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 15000)
+      if (env === terminal) assert.match(log, engine === 'blood' ? /Blood/ : /Node\.js/)
+      return { url, logs: () => log, stop, get: path => fetch(url + path, { signal: AbortSignal.timeout(10000) }) }
+    } catch (error) {
+      await stop()
+      throw error
+    }
+  }
+  const invoke = (...args) => promisify(execFile)(bin, args, { cwd: app, env: terminal, timeout: 90000 })
+  assert.equal((await invoke('--version')).stdout, version + '\n')
+  const help = (await invoke('--help')).stdout
+  assert.match(help, /Vessel/)
+  assert.match(help, /--no-open/)
+  assert.match(help, /\x1b\[/)
+  let expected = ''
+  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood']]) {
+    if (mode === 'start') {
+      const build = await invoke('build')
+      assert.match(build.stdout, /Built 6 routes/)
+      assert.match(build.stdout, /JS \(gzip\)/)
+      assert.match(build.stdout, /\/hello\/\[name\]/)
+      assert.doesNotMatch(build.stdout, /NaN/)
+    }
+    assert.equal(pkg.scripts[mode], 'vessel ' + mode)
+    const server = await session({ mode, engine })
+    try {
+      if (mode === 'dev') {
+        expected += server.url + '\n'
+        await eventually(() => text(visits) === expected)
+      }
       const response = await server.get('/')
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
-      if (process.argv.includes('--browser')) {
-        const { checkStarter } = await import('./starter-browser.mjs')
-        await checkStarter(server.url)
-        if (mode === 'dev') {
-          const { checkRefresh } = await import('./npm-refresh.mjs')
-          await checkRefresh(app, server)
-        }
+      await checkViews(server, mode === 'dev')
+      if (checkStarter) await checkStarter(server.url)
+      if (checkStarter && mode === 'dev' && engine === 'blood') {
+        const { checkRefresh } = await import('./npm-refresh.mjs')
+        await checkRefresh(app, server)
       }
       const hello = await server.get('/hello/Emi')
       assert.equal(hello.status, 200)
       assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
+      const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+      assert.equal(report.build.route, '/hello/[name]')
+      assert.match((await invoke('explain', '/hello/Emi')).stdout, /LAST REQUEST/)
+      if (mode === 'dev') {
+        assert.match(server.logs(), /Ready/)
+        assert.match(server.logs(), /Ctrl\+C to stop/)
+        writeFileSync(join(route, 'page.tsx'), 'const broken = ;')
+        await eventually(() => server.logs().includes('app/hello/[name]/page.tsx:1:16'))
+        const label = 'Updated ' + engine
+        writeFileSync(join(route, 'page.tsx'), snippet.replace('Hello,', label + ','))
+        await eventually(async () => (await (await server.get('/hello/Emi')).text()).includes(label))
+        await eventually(() => server.logs().includes('Rebuilt'))
+        writeFileSync(join(route, 'page.tsx'), snippet)
+      }
     } finally { await server.stop() }
+    assert.equal(text(visits), expected)
   }
-  const cache = await checkRuntimes({ app, bin, env, fetched, release })
-  await checkAllStatic({ app, bin, env, cache, run })
-  console.log('Verified npx, locked install, type check, development and production with ' + framework.name + '@' + version)
+  for (const options of [{ args: ['--no-open'] }, { env: { ...terminal, NODE_OPTIONS: '' } }, { env: { ...terminal, CI: '1' } },
+    { env: { ...terminal, SSH_CONNECTION: 'remote' } }, { env: { ...terminal, BROWSER: 'none' } }]) {
+    const server = await session(options)
+    await server.stop()
+  }
+  const plain = await serve(app, { bin, mode: 'dev', env })
+  try {
+    assert.match(plain.logs(), /✦ Vessel · dev · blood/)
+    assert.doesNotMatch(plain.logs(), /\x1b/)
+  } finally { await plain.stop() }
+  const failed = await session({ env: { ...terminal, OPEN_EXIT: '1' } })
+  try {
+    await eventually(() => failed.logs().includes('Could not open your browser'))
+    assert.equal((await failed.get('/')).status, 200)
+    assert.equal(text(visits), expected + failed.url + '\n')
+  } finally { await failed.stop() }
+  renameSync(dist, join(home,'starter-export'))
+  const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })
+  terminal.VESSEL_RUNTIME_CACHE = runtimeCache
+  await invoke('runtime','--offline')
+  await invoke('build', '--standalone', '--offline')
+  assert.equal(json(join(app, '.vessel/build/standalone.json')).version, version)
+  await checkAllStatic({ app, bin, env, cache:runtimeCache, run })
+  console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()
   registry.closeAllConnections()

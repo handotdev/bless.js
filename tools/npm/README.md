@@ -1,40 +1,34 @@
 # Packaging Vessel for npm
 
-The public installer is `create-vessel-app`. An app depends on `vessel-react`, which provides the `vessel` CLI, TypeScript types, server exports, and prebuilt native hosts. Both packages use the SDK version in the release manifest.
+The public installer is `create-vessel-app`. Apps depend on `vessel-react` for the Vessel CLI, server, types and native hosts. The installer pins the exact framework version and SHA-512 integrity in its starter lockfile.
 
-## Vessel 0.2.0-alpha.2
+## Automatic releases
 
-The [npm inventory](releases/0.2.0-alpha.2.json) records the exact sizes and SHA-512 integrities for this version. The public installer and the two checkout commands use [the current starter](template/). Its fonts, saved theme and river render before hydration. The [standalone reference archive](../../standalone/production/README.md) retains the original starter used for reproducibility tests.
+[Publish Vessel CLI](../../.github/workflows/publish-cli.yml) runs for changes on `main` to the npm package sources, starter, packer or recorded SDK inputs. Site edits, tests, benchmarks and release inventories alone don't publish. GitHub Actions serializes releases. Queued runs use the latest code on `main`.
 
-To verify this tag with Node.js 22.18.0 and npm 10.9.3, install the locked dependencies, then run the following from the repository root. The browser test requires Chrome.
+1. The build job compares both npm packages, selects a shared `0.2.0-alpha.N` version, packs both tarballs and runs npm dry runs. It checks the installer, terminal output, dev servers, refresh, static export, production build and standalone executable. It uploads the tested pair and a manifest.
+2. The publish job verifies the manifest digest and both tarball integrities. It publishes `vessel-react` first, verifies it on npm and then publishes `create-vessel-app`. Both use the `latest` tag. Only this job can request a publishing identity.
+3. A separate job runs `npx create-vessel-app@latest my-app` from an empty home and cache against the public registry. It checks the installed CLI and lockfile, type checks, builds and verifies a live page edit.
 
-```sh
-npm run pack:npm
-cmp tools/npm/releases/0.2.0-alpha.2.json .work/npm-release/manifest.json
-node tests/npm-install.mjs --browser
-```
+Both packages must trust GitHub Actions for `handotdev/vessel.js`, workflow `publish-cli.yml`, environment `npm-cli`, with publish permission. Keep that environment restricted to the `main` branch. No npm token is required.
 
-## Verify a release locally
+To retry, run **Publish Vessel CLI** on **main** from the Actions tab. Identical packages are verified without publishing again. If only the framework reached npm, the next run can finish the installer when the framework checksum matches. A different build gets a fresh version. The workflow stops if either latest tag leaves the configured alpha line. Update the version guards deliberately when moving to another release line.
 
-From the repository root, use Node.js 22.18+ and npm 10+.
+## Verify locally
+
+Use Node.js 22.18.0, npm 10.9.3 and Chrome. These commands don't publish.
 
 ```sh
 npm ci --ignore-scripts
 npm test
-npm run test:npm
+node tools/npm/release.mjs prepare
+node tests/npm-install.mjs --browser
 ```
 
-The last command packs both archives, then starts a temporary loopback registry. It exercises `npx create-vessel-app@latest my-app` with an empty home and npm cache. Locked third-party tarballs are served from the workspace cache by integrity hash. The test checks the generated lockfile, local executable, type checker, development server and production build. It never publishes.
+To pack offline, use `npm run pack:npm`. Set `VESSEL_NPM_VERSION` to reproduce a particular CI build from the same commit. The public versions advance independently of the verified native host version. The packer verifies each input archive and member before staging changes in a temporary directory. Keep the historical archives and their recorded inputs unchanged.
 
-`npm run pack:npm` builds just the two archives and `.work/npm-release/manifest.json`. The packer verifies the input archives and each member against the SDK manifest, then stages the renamed SDK and the Afterglow starter. It uses `standalone/production/packages` when available and otherwise uses the recorded SDK from `standalone/artifacts/vessel/packages`. Check the manifest version before publishing.
+For a private single-file installer, use `npm run pack:npm -- --preview`. Copy the installer from `.work/npm-release/preview/` outside the checkout and run `npx --yes ./create-vessel-app-VERSION.tgz my-app` with its actual filename. Only that preview bundles `vendor/vessel-react.tgz`.
 
-For an unpublished SDK, run `npm run pack:npm -- --preview`. Copy the private installer from `.work/npm-release/preview/` to a new folder outside the checkout. Run `npx --yes ./create-vessel-app-VERSION.tgz my-app`, substituting the version in the filename. This preview alone includes a local `vendor/vessel-react.tgz`.
+## Historical release
 
-## Release order
-
-1. Review the public tarball contents with `npm publish --dry-run` on each file. Use the exact archives tested above.
-2. Publish `vessel-react` first. Verify `npm view vessel-react@VERSION dist.integrity` against `framework.integrity` in the manifest. The installer pins those bytes.
-3. Publish `create-vessel-app` with the same version and check its integrity against `generator.integrity`. Use the intended dist-tag explicitly for both packages.
-4. Test the public command with a fresh cache in an empty directory. Verify the dev server, edit `app/page.tsx`, and run `npm run check` and `npm run build`.
-
-Leave archived SDKs and benchmark inputs unchanged. The original checkout starter still uses its own local `vesseljs` file dependency.
+The [alpha.2 inventory](releases/0.2.0-alpha.2.json) records the original public packages. To reproduce them, check out `v0.2.0-alpha.2`, install the locked dependencies, run `npm run pack:npm` and compare `.work/npm-release/manifest.json` to that inventory.

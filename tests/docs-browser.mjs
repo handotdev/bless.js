@@ -11,11 +11,9 @@ async function checkDocsLayout(page, path) {
       const header = rect('#topbar')
       const outline = rect('main .outline')
       const right = outline?.width ? outline : rect('main article')
-      const guide = rect('.guideBar')
       const matches = (a, b) => Math.abs(a - b) < 1
       return matches(rect('main aside').left, rect('#topbar .brand').left) &&
         matches(right.right, header.right) &&
-        (!guide || (matches(guide.left, header.left) && matches(guide.right, header.right))) &&
         document.documentElement.scrollWidth <= innerWidth
     })
     assert.ok(aligned, `${path} should align with the topbar at ${width}px`)
@@ -90,13 +88,11 @@ export async function checkBrowser(origin, paths) {
         const styles = [...document.querySelectorAll('link[data-bless-css]')]
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
+      assert.equal(await page.locator('.guideBar, [aria-label="Search guides"], dialog[aria-label="Find a guide"]').count(), 0, path)
       if (path === '/start' || path === '/deployment') await checkDocsLayout(page, path)
       if (path === '/start') {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)
-        await page.getByRole('button', { name: 'Search guides' }).click()
-        await page.getByRole('textbox', { name: 'Search the guide' }).fill('Vercel')
-        await page.locator('dialog a[data-chosen][href="/deployment"]').waitFor()
-        await page.keyboard.press('Escape')
+        assert.equal(await page.locator('aside nav[aria-label="Guide"] a').count(), 8)
       }
       if (path === '/deployment') {
         assert.equal(await page.locator('#export pre').innerText(), 'npm run export')

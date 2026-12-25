@@ -1,8 +1,9 @@
 // Verify the Git distribution without using the optional local binaries,
 // a compiler cache, the registry or the multi-gigabyte test archive.
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
-import {existsSync,mkdtempSync,rmSync} from 'node:fs'
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {artifacts,current,digest,files,json,root,sdkVersion} from '../standalone/vessel/shared.mjs'
@@ -28,19 +29,39 @@ try{
     const pkg=legacy?'blessjs':'vesseljs'
     const archive='vendor/'+pkg+'.tgz'
     const runtime=legacy?publicRelease.framework:framework
-    assert.equal(digest(join(app,archive)),runtime.sha256)
+    const local=script==='create'||script==='create:vessel'
+    if(!local)assert.equal(digest(join(app,archive)),runtime.sha256)
     assert.equal(json(join(app,'package.json')).dependencies[pkg],'file:'+archive)
     const lock=json(join(app,'package-lock.json')).packages['node_modules/'+pkg]
     assert.equal(lock.resolved,'file:'+archive)
-    if(!legacy){
+    if(local){
+      const sdk=join(app,'package')
+      const file=join(app,archive)
+      assert.equal(lock.integrity,'sha512-'+createHash('sha512').update(readFileSync(file)).digest('base64'))
+      assert.equal(lock.version,sdkVersion)
+      execFileSync('tar',['-xzf',file,'-C',app])
+      assert.deepEqual(files(sdk),[...Object.keys(runtime.members),'bin/terminal.mjs'].sort())
+      const hooks=new Set(['src/serve.mjs','src/dev.mjs','src/compile-plugins.mjs','src/standalone/package.mjs'])
+      for(const [path,sha] of Object.entries(runtime.members)){
+        if(path==='bin/vessel.mjs'||hooks.has(path))continue
+        assert.equal(digest(join(sdk,path)),sha,path)
+      }
+      for(const file of ['vessel.mjs','terminal.mjs'])
+        assert.equal(digest(join(sdk,'bin',file)),digest(join(root,'tools/npm',file)))
+      assert.match(execFileSync(process.execPath,[join(sdk,'bin/vessel.mjs'),'--help'],{encoding:'utf8'}),/--no-open/)
+    }else if(!legacy){
       assert.equal(lock.integrity,runtime.integrity)
       assert.equal(lock.version,sdkVersion)
     }
     assert(!existsSync(join(app,'node_modules')))
-    if(script==='create'||script==='create:vessel'||legacy){
+    if(local||legacy){
       // Compare the legacy install with its own checksum-verified template.
       if(legacy)execFileSync('tar',['-xzf',join(root,'artifacts',publicRelease.generator.file),'-C',temp,'package/template'])
       const template=legacy?join(temp,'package/template'):join(root,'tools/npm/template')
+      if(!legacy){
+        assert.equal(json(join(app,'package.json')).scripts.export,'node scripts/export.mjs')
+        for(const file of ['vercel.json','scripts/export.mjs'])assert.equal(digest(join(app,file)),digest(join(template,file)))
+      }
       for(const group of ['app','lib','public']){
         const source=join(template,group),out=join(app,group)
         assert.deepEqual(files(out),files(source))

@@ -3,6 +3,7 @@ import { assemble, checkDestination } from './executable.mjs'
 import { randomUUID } from 'node:crypto'
 import { runtime } from './runtime.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { out as terminal } from '../../bin/terminal.mjs'
 import { buildApp } from '../build.mjs'
 import { bundle, diagnoseBundle } from './bundle.mjs'
 
@@ -103,6 +104,7 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
       }
       throw error
     })
+    if (terminal.interactive) return { ...result, dataHint }
     const count = result.routes === 1 ? '1 route' : result.routes + ' routes'
     console.log(`✦ Vessel · ${count} · ${result.totalMs} ms\n  Blood ${result.blood} + ${result.js} · ${target} · ${result.bytes} bytes\n  Run ./dist/${name} --host 127.0.0.1 --port 3000\n  Report .vessel/build/standalone.json`)
     if (dataHint) console.log('  ' + dataHint)
