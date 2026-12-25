@@ -292,10 +292,14 @@ try {
     const fixed = await session({ mode: 'start', env: { ...terminal, PORT }, args: [] })
     try { assert.equal(fixed.url, url) } finally { await fixed.stop() }
   } finally { await Promise.all(held.map(server => server[Symbol.asyncDispose]())) }
+  // Cross the native preload limit so both engines exercise the renderer.
+  const catalog = join(app,'public/catalog.txt')
+  const catalogBytes = 2 * 1024 * 1024 + 1
   for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
     // Both production engines must serve the same build.
     if (mode === 'start' && engine === 'blood') {
       addProfile(app, framework.name)
+      writeFileSync(catalog,Buffer.alloc(catalogBytes,97))
       const build = await invoke('build')
       assert.match(build.stdout, /Built 7 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
@@ -320,6 +324,19 @@ try {
       }
       await checkGreeting(server)
       if (mode === 'start') {
+        const file = await server.get('/catalog.txt',{headers:{'accept-encoding':'gzip'}})
+        const tag = file.headers.get('etag')
+        assert.match(tag,/^W\/"/)
+        assert.equal(file.headers.get('content-encoding'),'gzip')
+        assert.equal((await file.arrayBuffer()).byteLength,catalogBytes)
+        for (const method of ['GET','HEAD']) {
+          const unchanged = await server.get('/catalog.txt',{method,headers:{'if-none-match':tag}})
+          assert.equal(unchanged.status,304)
+          assert.equal(unchanged.headers.get('etag'),tag)
+          assert.equal(unchanged.headers.get('vary'),'Accept-Encoding')
+          assert.equal(unchanged.headers.get('cache-control'),file.headers.get('cache-control'))
+          assert.equal((await unchanged.arrayBuffer()).byteLength,0)
+        }
         await checkProfile(server.url)
         const path = await checkNavigations(server.url)
         const trace = await eventually(async () => {
@@ -394,6 +411,7 @@ try {
   } finally { await failed.stop() }
   // These belong to this disposable test home. Start the standalone
   // phase without the starter export or the npm download cache.
+  rmSync(catalog)
   rmSync(dist, { recursive: true })
   rmSync(join(home, 'cache'), { recursive: true, force: true })
   const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })

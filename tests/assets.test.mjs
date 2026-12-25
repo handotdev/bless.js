@@ -64,3 +64,77 @@ test('a streamed production asset keeps the identity and size from its pinned bu
   await serveStatic({method:'GET'},res,entry)
   assert.equal(res.statusCode,404)
 })
+
+async function readAsset(entry, headers = {}, method = 'GET') {
+  const chunks = [], fields = new Headers()
+  const res = new Writable({ write(chunk, encoding, done) { chunks.push(chunk); done() } })
+  res.statusCode = 200
+  res.setHeader = (key,value) => fields.set(key,value)
+  res.writeHead = (status,extra) => {
+    res.statusCode = status
+    for (const [key,value] of Object.entries(extra ?? {})) fields.set(key,value)
+    return res
+  }
+  await serveStatic({method,headers},res,entry)
+  return { status:res.statusCode, fields, body:Buffer.concat(chunks) }
+}
+
+test('public revalidation handles lists, weak comparison, coding and strong preconditions', async t => {
+  const root = fixture(t), file = 'public/file.txt'
+  const bytes = Buffer.alloc(4096,97)
+  writeFileSync(join(root,file),bytes)
+  const meta = inventory('/file.txt','public',file,root,false)
+  for (const preload of [true,false]) {
+    const entry = staticStore(root,[meta],preload,true).get(meta.path)
+    const first = await readAsset(entry)
+    assert.deepEqual(first.body,bytes)
+    const tag = first.fields.get('etag')
+    assert.match(tag,/^W\/"[A-Za-z0-9_-]+"$/)
+    const strong = tag.slice(2)
+    for (const condition of [tag, strong, '*', '"a,b", \t'+tag+', "c"', ',,'+strong+',']) {
+      for (const method of ['GET','HEAD']) {
+        const response = await readAsset(entry,{'if-none-match':condition,'accept-encoding':'gzip'},method)
+        assert.equal(response.status,304)
+        assert.equal(response.body.length,0)
+        assert.equal(response.fields.get('etag'),tag)
+        assert.equal(response.fields.get('cache-control'),meta.cache)
+        assert.equal(response.fields.get('vary'),'Accept-Encoding')
+        for (const field of ['content-length','content-encoding','content-type']) assert.ok(!response.fields.has(field))
+      }
+    }
+    for (const condition of ['"other"', 'bad,'+tag, '"prefix,'+tag, tag+' trailing', tag+',*', 'w/'+strong]) {
+      const response = await readAsset(entry,{'if-none-match':condition})
+      assert.equal(response.status,200)
+      assert.deepEqual(response.body,bytes)
+    }
+    const failed = await readAsset(entry,{'if-match':strong,'if-none-match':tag})
+    assert.equal(failed.status,412)
+    assert.equal(failed.fields.get('cache-control'),'no-store')
+    assert.equal((await readAsset(entry,{'if-match':'*','if-none-match':tag})).status,304)
+  }
+})
+
+test('a validator cannot bypass a changed file or cross into development or versioned assets', async t => {
+  const root = fixture(t), file = 'public/file.txt'
+  const meta = inventory('/file.txt','public',file,root,false)
+  const entry = staticStore(root,[meta],false,true).get(meta.path)
+  const tag = (await readAsset(entry)).fields.get('etag')
+  const headers = {'if-none-match':tag}
+  renameSync(join(root,file),join(root,'previous'))
+  writeFileSync(join(root,file),'Change')
+  const missing = await readAsset(entry,headers)
+  assert.equal(missing.status,404)
+  assert.equal(missing.fields.get('etag'),null)
+  const again = await readAsset(staticStore(root,[meta],false,true).get(meta.path),headers)
+  assert.equal(again.status,200)
+  assert.notEqual(again.fields.get('etag'),tag)
+  assert.equal(again.body.toString(),'Change')
+  for (const kind of ['public','asset']) {
+    const dev = kind === 'public'
+    const asset = inventory(meta.path,kind,file,root,dev)
+    const other = await readAsset(staticStore(root,[asset],!dev).get(meta.path),{'if-none-match':'*'})
+    assert.equal(other.status,200)
+    assert.equal(other.fields.get('etag'),null)
+    assert.equal(other.body.toString(),'Change')
+  }
+})

@@ -92,6 +92,29 @@ export function staticStore(directory, entries, preload, production = preload) {
   return table
 }
 
+// Bind the public build digest to the pinned files. A replacement between
+// restarts must not inherit a validator, even at the same size. Compute it
+// only on first use so loading a large manifest stays cheap.
+function publicTag(entry) {
+  const tag = createHash('sha256').update(entry.digest).update(entry.identity)
+  if (entry.zipped) tag.update(entry.gzipIdentity)
+  return '"' + tag.digest('base64url') + '"'
+}
+
+// If-None-Match uses weak comparison. A comma inside an opaque tag is
+// ordinary data, so walk complete quoted tags and ignore malformed lists.
+function matches(value, tag) {
+  if (value === '*' || value === tag || value === 'W/' + tag) return true
+  const item = /[ \t]*(?:(?:W\/)?("[\x21\x23-\x7e\x80-\xff]*")[ \t]*)?(?:,|$)/y
+  let hit = false
+  while (item.lastIndex < value.length) {
+    const match = item.exec(value)
+    if (!match) return false
+    if (match[1] === tag) hit = true
+  }
+  return hit
+}
+
 export async function serveStatic(req, res, entry) {
   const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
   const bytes = gzip ? entry.gzip : entry.bytes
@@ -113,9 +136,21 @@ export async function serveStatic(req, res, entry) {
     }
   }
   try {
-    res.setHeader('Content-Type', entry.type)
-    res.setHeader('Cache-Control', entry.cache)
+    // Evaluate only after the checked descriptor is open. The two content
+    // codings share a weak validator and vary on Accept-Encoding.
     if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
+    res.setHeader('Cache-Control', entry.cache)
+    if (entry.kind === 'public' && entry.digest && entry.identity) {
+      const tag = entry.validator ??= publicTag(entry)
+      res.setHeader('ETag', 'W/' + tag)
+      const required = req.headers?.['if-match']
+      // A weak tag cannot satisfy a strong precondition.
+      if (required !== undefined && required !== '*')
+        return res.writeHead(412, { 'Cache-Control': 'no-store' }).end()
+      const condition = req.headers?.['if-none-match']
+      if (condition !== undefined && matches(condition, tag)) return res.writeHead(304).end()
+    }
+    res.setHeader('Content-Type', entry.type)
     if (gzip) res.setHeader('Content-Encoding', 'gzip')
     res.setHeader('Content-Length', bytes)
     if (req.method === 'HEAD' || !bytes) return res.end()
