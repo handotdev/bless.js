@@ -1,12 +1,51 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EventEmitter } from 'node:events'
+import { EventEmitter, once } from 'node:events'
+import { Agent, get } from 'node:http'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { requestBudget } from '../packages/blessjs/src/runtime.mjs'
+import { requestBudget, startRuntime } from '../packages/blessjs/src/runtime.mjs'
 import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
+
+test('only Blood owns idle time on its private socket and active requests keep their deadline', async () => {
+  for (const engine of ['node', 'blood']) {
+    const directory = mkdtempSync(join(tmpdir(), 'vessel-idle-'))
+    const manifest = { id:'test', routes:[], assets:[] }
+    const runtime = startRuntime({ directory, manifest, engine })
+    const { server } = runtime
+    const agent = new Agent({ keepAlive:true, maxSockets:1 })
+    try {
+      const socketPath = join(directory, 'http.sock')
+      if (engine === 'blood') server.listen(socketPath)
+      else server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const address = engine === 'blood' ? { socketPath } : { host:'127.0.0.1', port:server.address().port }
+      for (const reused of [false, true]) {
+        const policy = new Promise(resolve => server.once('request', (req, res) => {
+          const active = req.socket.timeout
+          res.once('close', () => resolve({ active, idle:req.socket.timeout }))
+        }))
+        const request = get({ ...address, agent, path:'/missing' })
+        const [response] = await once(request, 'response')
+        response.resume()
+        await once(response, 'end')
+        assert.equal(request.reusedSocket, reused)
+        assert.equal(response.statusCode, 404)
+        assert.equal(response.headers['keep-alive'], 'timeout=5')
+        const { active, idle } = await policy
+        assert.equal(active, 10000)
+        if (engine === 'blood') assert.equal(idle, 0)
+        else assert.ok(idle >= 5000 && idle < active)
+      }
+    } finally {
+      agent.destroy()
+      await runtime.close()
+      rmSync(directory, { recursive:true, force:true })
+    }
+  }
+})
 
 test('trusted deployments canonicalize the public origin and host together', () => {
   assert.equal(requestOrigin(undefined), undefined)
