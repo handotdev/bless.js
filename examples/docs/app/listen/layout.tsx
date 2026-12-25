@@ -1,9 +1,9 @@
-import { Page, Search } from "../site"
+import { Page } from "../site"
 import type { ReactNode } from "react"
 import { Link } from "blessjs"
 
 export default function Layout({children}:{children:ReactNode}) {
-  return <Page><div className="guideBar"><Link href="/start">Guide</Link><Search/></div><main className="wrap standalone">
+  return <Page><main className="wrap standalone">
     <title>Record selector · Vessel</title>
     <h1>A working page</h1>
     {children}

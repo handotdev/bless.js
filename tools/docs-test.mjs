@@ -221,18 +221,14 @@ async function site(engine) {
     await clean('/listen')
     await tab.getByRole('button',{name:'Next record'}).click()
     assert.equal(await tab.locator('.player h2').innerText(),'Melt Index')
-    await tab.keyboard.press('Control+k')
-    await tab.getByRole('textbox',{name:'Search the guide'}).fill('privacy')
-    await tab.keyboard.press('Enter')
+    await tab.locator('#topbar a[href="/start"]').click()
+    await tab.locator('aside a[href="/data"]').press('Enter')
     await tab.getByRole('heading',{name:'Data & privacy',level:1}).waitFor()
     assert.equal(await tab.evaluate(()=>document.activeElement.tagName),'H1')
-    await tab.getByRole('button',{name:'Search guides'}).click()
-    await clean('/data · search dialog')
-    await tab.keyboard.press('ArrowDown')
-    await tab.keyboard.press('Enter')
+    await tab.locator('aside a[href="/routing"]').press('Enter')
     await tab.getByRole('heading',{name:'Routing',level:1}).waitFor()
     assert.equal(tab.url(),server.url+'/routing')
-    await tab.getByRole('link',{name:'Guide',exact:true}).click()
+    await tab.locator('aside a[href="/start"]').click()
     for(const path of sections) {
       await tab.waitForURL(server.url+'/'+path)
       await tab.waitForFunction(path=>document.querySelector('aside [aria-current]')?.getAttribute('href')==='/'+path,path)
@@ -297,9 +293,7 @@ async function site(engine) {
       await clean('/start · '+width)
       await tab.evaluate(()=>window.scrollTo(0,0))
       if(width===390) await shot('start-mobile')
-      await tab.getByRole('button',{name:'Search guides'}).click()
-      await tab.getByRole('textbox',{name:'Search the guide'}).fill('cache')
-      await tab.getByRole('dialog').getByRole('link',{name:/Caching/}).click()
+      await tab.locator('aside a[href="/cache"]').click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
@@ -315,7 +309,7 @@ async function site(engine) {
     }
     assert.equal((await plain.goto(server.url+'/unknown')).status(),404)
     await plain.close()
-    check(engine+' served the live example and all eight guides with hydration, keyboard search, mobile layout and JS-off reads')
+    check(engine+' served the live example and all eight guides with hydration, keyboard navigation, mobile layout and JS-off reads')
   } finally { await tab.close(); await server.stop() }
 }
 try {

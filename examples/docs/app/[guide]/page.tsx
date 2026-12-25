@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Page, Search } from "../site"
+import { Page } from "../site"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
@@ -44,7 +44,7 @@ function prose(line:string) {
 export default function Chapter({data}:PageProps<typeof load>) {
   const [node, setNode] = useState(false)
   const next = chapters[data.index+1]
-  return <Page><div className="guideBar"><Link href="/start">Guide</Link><Search/></div><main className="wrap manual">
+  return <Page><main className="wrap manual">
     <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
     {data.path==="/start" && <script>{bookmarks}</script>}
