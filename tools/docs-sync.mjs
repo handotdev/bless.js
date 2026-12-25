@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { generate } from '../bench/fixture.mjs'
 import { listing } from './docs-fixture.mjs'
-import { responseChart } from './readme-chart.mjs'
+import { responseChart } from './response-chart.mjs'
 import { migrationSections } from '../examples/docs/lib/migration.ts'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
@@ -60,19 +60,19 @@ for(const n of [1,32]) {
 compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='blue-hour'),e).js.median/1024,1)+' KiB')
 const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
   '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
-const readme = read('README.md')
+const report = read('BENCHMARKS.md')
 const benchmarks = get('examples/docs/public/benchmarks.json')
 for (const mobile of [false, true]) {
   const chart = responseChart(benchmarks, mobile)
   const path = mobile ? 'docs/response-time-mobile.svg' : 'docs/response-time.svg'
   if (write) writeFileSync(path, chart.svg)
-  assert.equal(read(path), chart.svg, 'Refresh the README chart with node tools/docs-sync.mjs --write')
-  assert.ok(readme.includes(path) && readme.includes('alt="' + chart.alt + '"'), 'Keep the README chart description in sync')
-  assert.ok(readme.includes('**' + chart.median + '**'), 'Update the README response time alongside the chart')
+  assert.equal(read(path), chart.svg, 'Refresh the benchmark chart with node tools/docs-sync.mjs --write')
+  assert.ok(report.includes(path) && report.includes('alt="' + chart.alt + '"'), 'Keep the benchmark chart description in sync')
+  assert.ok(report.includes('**' + chart.median + '**'), 'Update the reported response time alongside the chart')
 }
-assert.ok(readme.includes('`' + benchmarks.frameworks.vessel.version + '`'), 'Name the Vessel version used for the benchmark')
+assert.ok(report.includes('`' + benchmarks.frameworks.vessel.version + '`'), 'Name the Vessel version used for the benchmark')
 const guide = read('START-HERE.md')
-const hello = listing(readme, 'app/hello/[name]/page.tsx')
+const hello = listing(guide, 'app/hello/[name]/page.tsx')
 const staticParams = listing(guide, 'app/hello/[name]/page.tsx', 'ts')
 assert.ok(read('tools/npm/app.md').includes(staticParams), 'Keep prerendering in sync with the app guide')
 const crate = listing(guide, 'app/crate/page.tsx')
@@ -133,4 +133,4 @@ const migration = 'examples/docs/public/migration.md'
 const markdown = blocks.join('\n\n') + '\n'
 if (write) writeFileSync(migration, markdown)
 assert.equal(read(migration), markdown, 'Regenerate migration.md with node tools/docs-sync.mjs --write')
-console.log('  ✓ Source listings, migration guide, README examples and measured numbers match '+label)
+console.log('  ✓ Source listings, migration guide, setup examples and measured numbers match '+label)

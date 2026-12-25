@@ -1,6 +1,6 @@
 # Start with Vessel
 
-[Create an app](#create-an-app) · [Prerender it](#prerender-a-static-site) · [Try SQLite](#change-a-query-without-losing-your-search) · [Run the shop](#run-the-repository-examples) · [Work on Vessel](#starting-from-a-fresh-checkout)
+[Create an app](#create-an-app) · [Add a route](#load-data-and-use-react-in-one-file) · [Prerender it](#prerender-a-static-site) · [Try SQLite](#change-a-query-without-losing-your-search) · [Run the shop](#run-the-repository-examples) · [Work on Vessel](#starting-from-a-fresh-checkout)
 
 ## Create an app
 
@@ -22,9 +22,51 @@ The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react), R
 
 The npm package bundles Blood for Apple silicon and glibc Linux on ARM64 and x64. For the direct Node.js server, use `npm run dev -- --engine node` and `npm start -- --engine node`. [Installation options](https://vesseljs.com/start#installation)
 
+## Load data and use React in one file
+
+Create `app/hello/[name]/page.tsx`. The brackets make `name` a URL parameter.
+
+```tsx
+import { useState } from "react"
+import type { LoadContext, PageProps } from "vessel-react"
+
+export function load({ params }: LoadContext<"name">) {
+  return { greeting: "Hello, " + params.name }
+}
+
+export default function Page({ data }: PageProps<typeof load>) {
+  const [stars, setStars] = useState(0)
+
+  return (
+    <main>
+      <h1>{data.greeting}</h1>
+      <button onClick={() => setStars(stars + 1)}>
+        Add a star · {stars}
+      </button>
+    </main>
+  )
+}
+```
+
+Open `/hello/Emi` on your dev server. The server runs `load` and returns HTML containing **Hello, Emi**. Click **Add a star**. React updates the count in the browser without another request.
+
+`PageProps<typeof load>` infers the type of `data`. The browser receives every field you return, including fields you never display. Read credentials in server-only modules (`*.server.ts`) and return just the data the page needs.
+
+[Try a SQLite query](#change-a-query-without-losing-your-search) · [Add an API](#add-an-api) · [Explore routing](https://vesseljs.com/routing)
+
+### Inspect a request
+
+After visiting `/hello/Emi`, run this in a second terminal inside `my-app`.
+
+```sh
+npm run explain -- /hello/Emi
+```
+
+**BUILD** shows which file matched and how much JavaScript it ships. **LAST REQUEST** shows the status, cache decision, and time spent loading data and rendering. Vessel reads the local trace without replaying the request. For JSON, use `npm run --silent explain -- /hello/Emi --json`.
+
 ## Prerender a static site
 
-The unchanged starter exports with `npm run export`. If you added [the README’s dynamic route](README.md#load-data-and-use-react-in-one-file), append this function to `app/hello/[name]/page.tsx` so Vessel knows which URLs to build.
+The unchanged starter exports with `npm run export`. If you added [the dynamic route above](#load-data-and-use-react-in-one-file), append this function to `app/hello/[name]/page.tsx` so Vessel knows which URLs to build.
 
 ```ts
 export function generateStaticParams() {
@@ -318,6 +360,6 @@ The original verification used Node 22.18.0 and npm 10.9.3. The [archived releas
 | `npm run bench` | Collect a [fresh comparison](bench/README.md) in a new directory. Stop other project loads first |
 | `npm run docker:smoke -- --https` | Rebuild the Linux arm64 shop and test saved picks across container replacement behind local nginx |
 
-To verify README snippets and the chart, run `node tools/docs-sync.mjs`. Run `node tools/docs-sync.mjs --write` after updating the source measurements, then check the numbers in the README description. See [npm packaging](tools/npm/README.md) for per-target standalone runtimes and offline builds.
+To verify the examples and the [benchmark chart](BENCHMARKS.md), run `node tools/docs-sync.mjs`. After updating the measurements, run `node tools/docs-sync.mjs --write` and update the chart description in `BENCHMARKS.md`. See [npm packaging](tools/npm/README.md) for per-target standalone runtimes and offline builds.
 
 Use Google Chrome for the browser checks. The macOS meter needs Clang and the macOS SDK. Docker is optional. All host ports default to loopback.

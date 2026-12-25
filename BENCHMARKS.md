@@ -1,8 +1,19 @@
-# VesselJS benchmarks
+# Vessel benchmarks
 
 [Current interactive results](https://vesseljs.com/benchmarks) · [Round data](examples/docs/public/benchmarks.json) · [Server, browser and development charts](https://vesseljs.com/#benchmarks)
 
-The December 24 comparison covers the standalone 0.2.0-alpha.1 server, both Next.js routers, TanStack Start and React Router. The guide reports a separate 0.2.0-alpha.2 preview on a shared host.
+## Fresh HTML response time
+
+In our 100-page catalog benchmark, standalone Vessel `0.2.0-alpha.1` had a median response time of **0.69 ms** for freshly rendered HTML. We measured time to the last byte with 32 concurrent clients on loopback in a Linux ARM64 VM on an Apple M4 Pro.
+
+<a href="https://vesseljs.com/benchmarks">
+  <picture>
+    <source media="(max-width: 540px)" srcset="docs/response-time-mobile.svg">
+    <img src="docs/response-time.svg" alt="Median response time across 12 rounds. Lower is faster. Vessel 0.69 ms, TanStack Start 2.53 ms, React Router 9.18 ms and Next.js App Router 15.27 ms.">
+  </picture>
+</a>
+
+We tested the experimental standalone build with one embedded V8 worker. The default `npm start` server renders React with Node.js.
 
 ## Archived 0.1 performance report
 

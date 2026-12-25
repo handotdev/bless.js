@@ -7,8 +7,7 @@ import { join } from 'node:path'
 import { digest,evidence,json,text } from '../tests/support.mjs'
 
 const {framework,generator,native}=json('artifacts/manifest.json')
-const guide=text('START-HERE.md')
-const onboarding=text('README.md')
+const alpha=text('PUBLIC-ALPHA.md')
 const review=text('VERIFICATION.md')
 const inventory=[framework,generator]
 const checksumList=inventory.map(pkg=>pkg.sha256+'  '+pkg.file).join('\n')
@@ -39,6 +38,8 @@ assert.equal(readme.generator,generator.sha256)
 assert.equal(readme.runtime,framework.sha256)
 assert.equal(readme.cold,false)
 assert.equal(readme.commands[0],'npx --yes ./'+generator.file+' my-app')
+assert.ok(readme.commands.includes('npm run explain -- /shows/Oslo'))
+assert.ok(readme.commands.includes('npm run --silent explain -- /shows/Oslo --json'))
 assert.ok(readme.commands.includes("npm run explain -- '/crate?q=i'"))
 assert.equal(readme.chrome,smoke.browser)
 assert.deepEqual(readme.stops.map(s=>[s.dev,s.leftover]),[[true,[]],[false,[]]])
@@ -99,23 +100,18 @@ for(const [key,ref] of [['beforeChange',visit],['afterChange',fresh('explain/inc
     assert.equal(row.jsGzip,ref.build.browser.gzipBytes)
   }
 }
-const tour=json('evidence/clean/tour.json')
+const tour=fresh('clean/tour')
 assert.ok(tour.passed)
 assert.equal(tour.guide,digest('START-HERE.md'))
 assert.equal(tour.firstVisit.reuse.decision,'miss')
 assert.equal(tour.returnVisit.reuse.reason,'Cookie')
-// The first-screen build and bundle claims should be as reproducible as the
-// interactive chapter. Its tables are independently audited from raw samples.
-const {run}=json('examples/docs/lib/numbers.json')
-const measured=json('evidence/bench/'+run+'/summary.json')
-const js=engine=>measured.browser.find(r=>r.slug==='blue-hour'&&r.engine===engine).js.median
-const saving=(100*(1-js('blood')/js('next'))).toFixed(1)+'%'
-const headline=guide.split('## Go one step further')[0]
-for(const entry of measured.build.filter(row=>row.cold))
-  assert.ok(headline.includes((entry.ms.median/1000).toFixed(3)+' s'),'Stale build time in START-HERE.md')
-assert.ok(headline.includes(saving),'Stale JavaScript comparison in START-HERE.md')
-// The short GitHub table and diagnostic example are public entry points too.
-const metrics=onboarding.split('<summary>Earlier 0.1 release measurements</summary>')[1].split('</details>')[0].replaceAll('**','')
+// Check the historical claims where they are published, against their respective runs.
+const repeat=json('evidence/bench/alpha-1-r3-repeat/summary.json')
+const js=(study,engine)=>study.browser.find(r=>r.slug==='blue-hour'&&r.engine===engine).js.median
+const saving=(100*(1-js(repeat,'blood')/js(repeat,'next'))).toFixed(1)+'%'
+assert.ok(text('BENCHMARKS.md').includes(saving+' less external JavaScript'),'Stale JavaScript comparison in BENCHMARKS.md')
+const measured=json('evidence/bench/alpha-1-r2/summary.json')
+const metrics=alpha.split('## How fast is it?')[1].replaceAll('**','')
 for (const [index,engine] of ['blood','next'].entries()) {
   const dev=measured.dev.find(row=>row.engine===engine)
   const build=measured.build.find(row=>row.cold && row.engine===(engine==='blood'?'bless':'next'))
@@ -123,10 +119,10 @@ for (const [index,engine] of ['blood','next'].entries()) {
     (build.ms.median/1000).toFixed(3)+' s',
     Math.round(dev.interactive.median).toLocaleString('en-US')+' ms',
     dev.edit.median.toFixed(2)+' ms',
-    (js(engine)/1024).toFixed(1)+' KiB'
+    (js(measured,engine)/1024).toFixed(1)+' KiB'
   ]
   const rows=metrics.split('\n').filter(line=>line.startsWith('|')).slice(2)
-  assert.deepEqual(rows.map(line=>line.split('|')[index+2].trim()),expected,'Stale '+engine+' measurements in README.md')
+  assert.deepEqual(rows.map(line=>line.split('|')[index+2].trim()),expected,'Stale '+engine+' measurements in PUBLIC-ALPHA.md')
 }
 // The archived native measurements still appear in VERIFICATION.md.
 const focused=json('evidence/bench/native-r3/summary.json').http
@@ -142,11 +138,11 @@ for(const clients of [1,32]) {
   assert.ok(review.includes(extra+' ms') && review.includes(nativeDelta('ssr',clients).toFixed(1)+'%'),
     'Stale native comparison in VERIFICATION.md · '+clients+' clients')
 }
-const chain=onboarding.split('```text\n')[1].split('\n')[0]
+const chain=alpha.split('](evidence/explain/increased.txt)')[1].split('```text\n')[1].split('\n')[0]
 const increased=text(join(evidence,'explain/increased.txt'))
-assert.ok(chain && increased.includes(chain),'Stale import path in README.md')
+assert.ok(chain && increased.includes(chain),'Stale import path in PUBLIC-ALPHA.md')
 const change=increased.match(/Change\s+\+([\d.]+ KiB) JS gzip/)[1]
-assert.ok(onboarding.includes('**'+change+'**'),'Stale import size in README.md')
+assert.ok(alpha.includes('**'+change+'**'),'Stale import size in PUBLIC-ALPHA.md')
 const docs=fresh('docs/review')
 assert.ok(docs.passed)
 assert.ok(docs.scans>=18)

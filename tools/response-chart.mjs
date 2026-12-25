@@ -1,4 +1,4 @@
-// Keep the README on the same fresh-HTML series and framework labels as the homepage.
+// Use the same fresh-HTML series and framework labels as the homepage.
 import { readFileSync } from 'node:fs'
 
 export function responseChart({ metrics, frameworks }, mobile = false) {
