@@ -18,7 +18,7 @@ const startService = shell("npm start -- --engine node --host 0.0.0.0", "Start c
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", showEngineHint:true, text:[
-      "Use Node.js 22.18+ and npm 10+. Run [create-vessel-app](https://www.npmjs.com/package/create-vessel-app) to create `my-app` with React, TypeScript and [vessel-react](https://www.npmjs.com/package/vessel-react)."
+      "Use a patched Node.js release (22.24.0 or newer) and npm 10+. Run [create-vessel-app](https://www.npmjs.com/package/create-vessel-app) to create `my-app` with React, TypeScript and [vessel-react](https://www.npmjs.com/package/vessel-react)."
     ], examples:[{...shell(quickStart), engine:true}],
       after:"[Quick start for coding agents](/start.md) · [Migrate an existing app](/migration) · [Installation options](#installation)" },
     { title:"Make the first change", text:[
@@ -37,12 +37,17 @@ const pages: Record<string,Section[]> = {
     { title:"Run a production build", anchor:"production", text:[
       "Stop the dev server with Ctrl-C. Build the app and serve it locally using the server you selected above. Open the URL printed by `npm start`."
     ], examples:[{...shell("npm run build\nnpm start"), engine:true}],
-      after:"The server build lives in `.vessel/build/`. For a static starter without the weather route, use `npm run export` to write `dist/`. See [Deployment](/deployment) for setup, hosting and standalone builds." },
+      after:"The server build lives in `.vessel/build/`. For a static starter without the weather route, use `npm run export` to write `dist/`. See [Browser JavaScript](/rendering) to check what a visitor downloads, or [Deployment](/deployment) for hosting." },
     { title:"Installation options", anchor:"installation", text:[
       "Run `npx create-vessel-app@latest .` inside an empty directory to use it directly. Skip `cd my-app` in that case. Omit the directory to enter a name at the prompt, or run `npx create-vessel-app@latest --yes` to use `my-vessel-app`.",
       "Add `--no-install` to write the project files now and install later. Run `npm ci --ignore-scripts --include=dev --include=optional` inside the new project when you are ready. This also works if installation failed after the files were created.",
       "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
-    ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] }
+    ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] },
+    { id:"upgrade", title:"Upgrade an existing app", text:[
+      "Version `0.2.0-alpha.13` can send plain HTML, hydrate an isolated control or run the full React page. It also adds a [server form handler](/data#forms). Keep your existing app and update the framework dependency in its root.",
+      "For an npm project, commit the updated `package.json` and lockfile together. Test pages that rely on hydration, browser state or client navigation. A direct production visit may now skip the browser runtime."
+    ], examples:[shell("npm install --save-exact vessel-react@0.2.0-alpha.13\nnpm run check\nnpm run build\nnpm run explain -- /")],
+      after:"The first [standalone build](/deployment#part-4) now fetches a runtime for the target machine. Prefetch it before disconnecting an offline build host." }
   ],
   "/migration":migrationSections(samples),
   "/routing":[
@@ -111,7 +116,40 @@ const pages: Record<string,Section[]> = {
       "Run `npm run build`, then `npm run explain -- /preferences`. Look for `HTML only` and `0 B JS`. Run `npm start` and open `/preferences` directly with JavaScript disabled. Choose List and reload. The preference stays in the cookie.",
       "A successful save redirects with status 303. Validation errors return status 422 and appear in `actionData`. Check permissions and validate input on the server before changing any user data."
     ], examples:[code(samples.preferences,"app/preferences/page.tsx")],
-      after:"Vessel checks each page and its layouts at build time. A page can ship only HTML and CSS, hydrate independent controls or hydrate the full React tree. Development keeps React active for live edits." }
+      after:"Both `load` and `action` run on the server. Treat `actionData` and the loader result as visible to the visitor. Never return a session token or credentials. See [Browser JavaScript](/rendering) to inspect what the page sends." },
+    { id:"submissions", title:"Handle a submission", text:[
+      "Use `<form method=\"post\">` for a same-page write. The handler receives `request`, `params`, `headers` and `formData`. The last is a `URLSearchParams`. Use `getAll` to detect duplicate values. Authenticate the caller, authorize the specific change and validate every field before writing.",
+      "Only same-origin, URL-encoded POSTs up to 1 MiB and 4,096 fields are supported. Vessel checks `Origin` or, if it is absent, a matching `Referer`. Set [VESSEL_ORIGIN](/deployment#part-2) behind a proxy. Use a separate `route.ts` for JSON, file uploads and webhooks.",
+      "Return nothing to redirect to the same URL, or return a same-origin redirect. Return an object with a nonempty `error` string for a validation failure. Vessel runs the loader again and passes the error object as `actionData`. For a page with no loader, type the props as `PageProps<undefined, typeof action>`.",
+      "A fully hydrated page can preserve component state and focus during a same-page submission. Read `pending` to disable repeat clicks and show progress. Native forms work before hydration too. Design retryable writes to tolerate duplicates, for example by enforcing a unique constraint."
+    ] }
+  ],
+  "/rendering":[
+    { id:"direct", title:"Check a production visit", text:[
+      "All three modes render React on the server. On a direct visit, `html` sends no browser scripts, `islands` starts React only for independent controls and `full` hydrates the page and its layouts. Vessel selects the mode per route at build time.",
+      "Try the following pages in a [new app](/start). Run `npm run build` and `npm start` after adding them. Open each URL directly in a new tab. Development includes React for live edits. Following a Vessel `Link` can reuse an existing React tree and load a page module even when a direct visit would send no scripts."
+    ] },
+    { id:"html", title:"Start with HTML", text:[
+      "Save this page as `app/plain/page.tsx`. It needs only a heading and a native link to the next example. View source at `/plain`. The document contains the heading and link without a router, hydration data or a script tag.",
+      "A script-free page can still read changing data on every request. Try the [preference form](/data#forms) to save a cookie and render the new value with JavaScript disabled. Static export is a separate choice. It cannot run a server action."
+    ], examples:[code(samples.plain,"app/plain/page.tsx")] },
+    { id:"islands", title:"Add one interactive control", text:[
+      "Create `app/about/page.tsx`. The vote button uses state. The article and heading stay outside its React root. Only the control needs React, React DOM and its browser code.",
+      "Keep the control as the only child of a stable element such as `aside`. Pass simple values from the loader or literal props. Independent roots cannot share React context. If controls must coordinate, lift their state into the page or a shared layout."
+    ], examples:[code(samples.vote,"app/about/page.tsx")] },
+    { id:"full", title:"Keep a page interactive", text:[
+      "A page can use hooks and event handlers directly. The starter at `/` uses this approach. An interactive layout, a shared provider or an import the compiler cannot verify can also keep the whole page hydrated.",
+      "Vessel checks the page, each parent layout and their dependencies. A layout that only displays markup and renders `children` once can still qualify for HTML. To opt into full hydration explicitly, put `\"use client\"` at the top of the page. The compiler still removes server handlers and their private dependencies."
+    ] },
+    { id:"inspect", title:"Inspect the result", text:[
+      "Run these commands from the app directory. Expect `HTML only` for `/plain` and `Vote` under Hydrate for `/about`. The starter at `/` keeps the full page interactive. With JSON output, look at `build.browser.mode`, `reason`, `widgets` and `wireBytesWithGzip`."
+    ], examples:[shell("npm run build\nnpm run explain -- /plain\nnpm run explain -- /about\nnpm run --silent explain -- / --json")],
+      after:"To verify the result in a browser, disable the network cache, reload the URL and filter requests by JS. [Compare a form with a counter](/benchmarks#delivery) on the same server-rendered record." },
+    { id:"budget", title:"Set a JavaScript budget", text:[
+      "After adding [the preferences page](/data#forms), merge this rule into `vessel.config.json`. It allows 100,000 initial JavaScript bytes per route and requires zero for `/preferences`. A single number applies to every route. For dynamic pages, use the exact route pattern, such as `/records/[slug]`.",
+      "Vessel counts each initial external script response body once with gzip accepted. HTML, inline data, CSS, later imports and navigation requests are separate. Treat the budget as a build check and verify real transfers in your browser."
+    ], examples:[code(samples.budget,"vessel.config.json")],
+      after:"Try adding `\"use client\"` to the preferences page and building again. The build reports the offending route and preserves the previous working build. Remove the directive and rebuild." }
   ],
   "/cache":[
     { title:"Start fresh", text:[
@@ -123,7 +161,7 @@ const pages: Record<string,Section[]> = {
       "A shared loader gets a headerless Request. Cookie, Authorization, Range and any header outside a small set of ordinary browser headers bypass reuse. Explicit no-cache, no-store or max-age=0 also bypass reuse. Setting response headers prevents storage. Never opt in when data depends on identity, language, location or mutable globals. TypeScript cannot infer that contract."
     ] },
     { title:"Refresh the catalog", text:[
-      "Import `invalidate` from `vessel-react/server` and call `invalidate()` in the API handler after a successful write. This clears all public entries in that renderer. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
+      "Import `invalidate` from `vessel-react/server` and call `invalidate()` in the API handler after a successful write. A successful page `action` also clears the renderer’s public loader cache. Action responses stay private. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
       "The store holds up to 512 entries and 16 MiB of serialized results. Expiry, eviction, a rebuild in development or a process restart also end reuse. Multiple replicas need their own coordination. Browser history and saved picks have separate lifetimes."
     ] }
   ],
@@ -133,6 +171,7 @@ const pages: Record<string,Section[]> = {
       "For another page, replace `/` with the exact path you visited. Quote the path if it includes a query, as in `npm run explain -- \"/weather/Oslo?units=F\"`."
     ], examples:[shell("npm run explain -- /\nnpm run --silent explain -- / --json")] },
     { title:"Read build facts first", text:[
+      "For [production JavaScript](/rendering#inspect), rebuild first and inspect `build.browser`. Check `mode` and `reason` before optimizing a component. For a failed `maxInitialJsBytes` check, inspect the build error. The last successful build is still on disk.",
       "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. Large route maps can have deferred sections. A static path shows file facts.",
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
     ] },
@@ -145,7 +184,7 @@ const pages: Record<string,Section[]> = {
       "In development, a dialog shows the error and its location when available. Choose `Copy error` for the details or the copy icon beside the filename for just the location. Review browser errors before sharing them. They can include values from your app.",
       "Press `Esc` to minimize the dialog. Select the error count to reopen it. When several errors appear, use the left and right arrow keys to move between them. Save your fix and Vessel retries automatically.",
       "For a broken import or syntax error, check the file and line in the dev overlay or terminal. A server-only import error lists the import chain in the terminal. Move private code into `load` and pass public data to the component. For a route conflict, change a literal segment.",
-      "If `load()`, an API handler or a component fails on the server, the dev terminal shows the failing step and the first app location it can resolve. For `ECONNREFUSED`, check the service address and whether it is running.",
+      "If `load()`, `action()`, an API handler or a component fails on the server, the dev terminal shows the failing step and the first app location it can resolve. For `ECONNREFUSED`, check the service address and whether it is running.",
       "To see the first line of the exception message, stop the server and run `npm run dev -- --debug`. Reproduce the failure in a private terminal. Messages can contain secrets. Restart without `--debug` before sharing logs. The flag works only in development and keeps these messages out of browser responses and request traces.",
       "Save again to retry. A failed production build keeps the previous release. Unexpected production errors omit source locations, exception text and stack traces.",
       "Above 32 routes, dev compiles pages and handlers on first use. Their first visit can take longer and discover an import error. Explain marks unvisited routes as uncompiled. A production build always checks the whole app."

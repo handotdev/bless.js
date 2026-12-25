@@ -94,11 +94,19 @@ function recordPage(engine) {
     rmSync(app, { recursive: true, force: true })
   }
 }
-// Publish the same preferences form the installer tests compile and build.
-const preferences = read('tools/npm/framework.md').split('## Save a preference with a form\n')[1]
-  .split('```tsx\n')[1].split('```')[0].trimEnd()
+// Keep the walkthrough in sync with the snippets the packaged starter tests compile.
+function sdkExample(section, language, index = 1) {
+  const source = read('tools/npm/framework.md').split('## ' + section + '\n')[1]?.split('\n## ')[0]
+  const code = source?.split('```' + language + '\n')[index]?.split('```')[0].trimEnd()
+  assert.ok(code, 'Missing ' + language + ' example in ' + section)
+  return code
+}
+const delivery = 'Pages that need no browser JavaScript'
 const snippets = {
-  preferences,
+  preferences:sdkExample('Save a preference with a form','tsx'),
+  plain:sdkExample(delivery,'tsx'),
+  vote:sdkExample(delivery,'tsx',2),
+  budget:sdkExample(delivery,'json'),
   nextRecord:recordPage('next').trimEnd(),
   vesselRecord:publishedSource(recordPage('bless')),
   player:published('examples/docs/app/listen/page.tsx'),

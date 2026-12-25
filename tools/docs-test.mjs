@@ -2,6 +2,7 @@
 // the documentation site itself with and without JavaScript on both engines.
 import { linkArchivedSdk } from './docs-fixture.mjs'
 import './docs-sync.mjs'
+import { chapters } from '../examples/docs/lib/contents.ts'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
 import { join,dirname } from 'node:path'
@@ -17,7 +18,7 @@ const axe=join(root,'node_modules/axe-core/axe.min.js')
 const audit=existsSync(axe)
 assert.ok(audit,'Run npm ci from the repository to install the pinned accessibility engine.')
 const report={start:new Date(),engines:['blood','node'],audit:audit?'axe-core 4.14.1':'unavailable',checks:[],screenshots:[],issues:[],passed:false}
-const sections=['start','migration','routing','data','cache','debugging','deployment','benchmarks']
+const sections=chapters.map(chapter=>chapter.path.slice(1))
 const check=(name,extra={})=>{report.checks.push({name,...extra});console.log('  ✓ '+name)}
 const files=json(join(src,'lib/snippets.json'))
 function put(file,contents) {

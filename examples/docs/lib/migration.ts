@@ -31,7 +31,7 @@ export function migrationSections(samples: { nextRecord: string, vesselRecord: s
         "Split an optional [catch-all route](/routing#catch-all) such as `app/docs/[[...slug]]/page.tsx` into `app/docs/page.tsx` for the parent and `app/docs/[...slug]/page.tsx` for its children. Use a server for unknown paths or list every path in `generateStaticParams()` for static export. The [standalone build](/deployment#builds) does not support catch-all routes.",
         "Move server reads into `load` and type the context with `LoadContext<\"slug\">`. The component receives `PageProps<typeof load>` and can use hooks without a client directive. Keep private dependencies in `*.server.ts` and return only public fields. See the [before and after example](#example).",
         "Use `Link` from `vessel-react` for internal navigation. Keep CSS modules and public paths. Replace `next/image` with an image that has explicit dimensions and plan how to serve optimized files.",
-        "Check middleware and authorization before moving writes. Replace Server Actions with authorized API handlers that validate input and return Web Responses. Handle pending and failure states in the UI. Keep routes that depend on the React Server Component protocol or a distributed cache on Next.js until you have tested a replacement."
+        "For a same-page, URL-encoded form, move the write into a named [action](/data#forms) and use a native POST. Repeat authentication, authorization and input validation in the handler. Use `route.ts` for JSON, uploads or webhooks. Keep routes that depend on the React Server Component protocol or a distributed cache on Next.js until you have tested a replacement."
       ] },
       { id: "react-router", title: "React Router or Remix", text: [
         "Trace the matched [route tree](/routing), including parent loaders, error boundaries and actions. Preserve redirects, status codes and form behavior. Review writes separately."
@@ -56,7 +56,7 @@ export function migrationSections(samples: { nextRecord: string, vesselRecord: s
     { id: "port", title: "Move the route", text: [
       "Use the URL Vessel prints. Match the public path with [file-based routes](/routing). For example, `/records/:slug` becomes `app/records/[slug]/page.tsx`. Put shared UI in `layout.tsx`. Vessel supplies the HTML document.",
       "Move request-time reads into a named [loader](/data#loaders). Read path values from `params` and query values from `new URL(request.url).searchParams`. Keep credentials and private helpers in `*.server.ts`. Return only JSON fields the browser may see. Leave [shared caching](/cache) off until you verify that every visitor can see the same data.",
-      "Keep React components, hooks, CSS and public assets where possible. Use `Link` from `vessel-react` between migrated pages. Use ordinary links to the original app for routes it still serves. Keep writes on the original service until you can test an authorized `route.ts` handler."
+      "Keep React components, hooks, CSS and public assets where possible. Use `Link` from `vessel-react` between migrated pages. Use ordinary links to the original app for routes it still serves. Keep writes on the original service until you have tested the replacement `action` or `route.ts` handler."
     ] },
     { id: "example", title: "Compare a real page", text: [
       "These two versions of `app/records/[slug]/page.tsx` use the same catalog and view. The [Next.js version](#nextjs) reads the record inside an async component. Vessel reads it in `load` and passes the result to the view as `data`.",
@@ -71,6 +71,7 @@ export function migrationSections(samples: { nextRecord: string, vesselRecord: s
       "Compare `/records/blue-hour/?q=Blue&q=Soft` with redirects disabled. To match this app’s 308 and preserve both query values, set `{\"trailingSlash\":\"never\"}` in [vessel.config.json](/routing#redirects). Check that `/records` still returns 404."
     ] },
     { id: "verify", title: "Verify the result", text: [
+      "Check [browser JavaScript](/rendering) on a direct production visit and after following a link. Exercise forms with JavaScript enabled and disabled. Confirm saved data, error messages, focus and redirects. Check that private inputs stay out of the page and navigation response.",
       "With both apps running, compare the same URLs and interactions. In the record example, open `/records/blue-hour`, search for `Blue` and click Picks. Check that both pages show Blue Hour and the counter reaches 1. A new request generates a different serial number, so compare the track list and ignore the serial.",
       "Test the original missing URL and compare the actual HTTP status. Check redirect destinations, repeated query values and signed-out access where relevant. Inspect both HTML and navigation JSON for private fields. Use [Debugging](/debugging) to trace a request that differs.",
       "Stop the Vessel dev server, run the commands below and repeat the checks on the production build. Run the existing project tests too. If a check cannot run, report what blocked it."

@@ -26,7 +26,7 @@ Move server reads into `load` and type the context with `LoadContext<"slug">`. T
 
 Use `Link` from `vessel-react` for internal navigation. Keep CSS modules and public paths. Replace `next/image` with an image that has explicit dimensions and plan how to serve optimized files.
 
-Check middleware and authorization before moving writes. Replace Server Actions with authorized API handlers that validate input and return Web Responses. Handle pending and failure states in the UI. Keep routes that depend on the React Server Component protocol or a distributed cache on Next.js until you have tested a replacement.
+For a same-page, URL-encoded form, move the write into a named [action](https://vesseljs.com/data#forms) and use a native POST. Repeat authentication, authorization and input validation in the handler. Use `route.ts` for JSON, uploads or webhooks. Keep routes that depend on the React Server Component protocol or a distributed cache on Next.js until you have tested a replacement.
 
 ### React Router or Remix
 
@@ -64,7 +64,7 @@ Use the URL Vessel prints. Match the public path with [file-based routes](https:
 
 Move request-time reads into a named [loader](https://vesseljs.com/data#loaders). Read path values from `params` and query values from `new URL(request.url).searchParams`. Keep credentials and private helpers in `*.server.ts`. Return only JSON fields the browser may see. Leave [shared caching](https://vesseljs.com/cache) off until you verify that every visitor can see the same data.
 
-Keep React components, hooks, CSS and public assets where possible. Use `Link` from `vessel-react` between migrated pages. Use ordinary links to the original app for routes it still serves. Keep writes on the original service until you can test an authorized `route.ts` handler.
+Keep React components, hooks, CSS and public assets where possible. Use `Link` from `vessel-react` between migrated pages. Use ordinary links to the original app for routes it still serves. Keep writes on the original service until you have tested the replacement `action` or `route.ts` handler.
 
 ## Compare a real page
 
@@ -110,6 +110,8 @@ For this catalog, use `return readRecord(encodeURIComponent(params.slug))` in `l
 Compare `/records/blue-hour/?q=Blue&q=Soft` with redirects disabled. To match this app’s 308 and preserve both query values, set `{"trailingSlash":"never"}` in [vessel.config.json](https://vesseljs.com/routing#redirects). Check that `/records` still returns 404.
 
 ## Verify the result
+
+Check [browser JavaScript](https://vesseljs.com/rendering) on a direct production visit and after following a link. Exercise forms with JavaScript enabled and disabled. Confirm saved data, error messages, focus and redirects. Check that private inputs stay out of the page and navigation response.
 
 With both apps running, compare the same URLs and interactions. In the record example, open `/records/blue-hour`, search for `Blue` and click Picks. Check that both pages show Blue Hour and the counter reaches 1. A new request generates a different serial number, so compare the track list and ignore the serial.
 

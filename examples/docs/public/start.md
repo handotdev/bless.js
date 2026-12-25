@@ -1,11 +1,11 @@
 # Start a Vessel app
 
-Vessel is a full-stack React framework. Use Node.js 22.18+ and npm 10+. Check with `node --version` and `npm --version`.
+Vessel is a full-stack React framework. Use a patched Node.js release (22.24.0 or newer) and npm 10+. Check with `node --version` and `npm --version`.
 
 ## Choose the project
 
 - For a new app, use the requested directory or a new `my-app` directory. Create in `.` only when the current folder is empty and intended for the project.
-- If `package.json` already lists `vessel-react`, work in that app. Read its local instructions and scripts, skip scaffolding and use `npm ci` if the locked dependencies are missing.
+- If `package.json` already lists `vessel-react`, work in that app. Read its local instructions and scripts, skip scaffolding and use `npm ci` if the locked dependencies are missing. Check the [upgrade instructions](https://vesseljs.com/start#upgrade) before changing its pinned version.
 - If the user wants to move an existing app to Vessel, use the [migration guide](https://vesseljs.com/migration.md). Preserve the original project.
 
 ## Create a new app
@@ -47,9 +47,12 @@ export default function Page({ data }: PageProps<typeof load>) {
 
 `load` runs on the server. Its return value reaches the browser. Keep secrets and private dependencies in `*.server.ts` and return only public fields. Use `route.ts` for HTTP handlers. See [routing](https://vesseljs.com/routing) and [data boundaries](https://vesseljs.com/data).
 
+For a same-origin form, put a named `action` next to `load` and submit with `<form method="post">`. Authenticate the caller, authorize the write and validate every input. Check the [server form example](https://vesseljs.com/data#forms) for typed errors, redirects and limits. An action needs a server. Use a separate `route.ts` for uploads, JSON and webhooks.
+
 ## Verify your changes
 
 1. Visit the changed route and exercise the requested interaction.
 2. To inspect that request as JSON, run `npm run --silent explain -- "/hello/Emi" --json` with the actual path and query. Check `build.route` and `observed.status`.
 3. Run `npm run check` and `npm run build` from the project root.
-4. Report the working URL, changes, checks and any failures. See [debugging](https://vesseljs.com/debugging) or [deployment](https://vesseljs.com/deployment) when needed.
+4. Inspect [production browser JavaScript](https://vesseljs.com/rendering) with `npm run --silent explain -- / --json` for the actual route. Check `build.browser.mode` and `build.browser.wireBytesWithGzip`. Open the production URL directly to verify transfer sizes. Development includes refresh scripts.
+5. Report the working URL, changes, checks and any failures. See [debugging](https://vesseljs.com/debugging) or [deployment](https://vesseljs.com/deployment) when needed.

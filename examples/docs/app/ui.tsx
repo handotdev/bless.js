@@ -21,11 +21,11 @@ export function Copy({value,label="Copy"}:{value:string,label?:string}) {
 }
 
 function highlight(code:string) {
-  const parts = code.split(/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:as|import|type|from|const|export|default|async|function|return|throw|new|await|if)\b|<\/?[a-z]+|\b(?:load|useState|catalog|PageProps|LoadContext|Link|Response|invalidate)\b)/g)
+  const parts = code.split(/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:as|import|type|from|const|export|default|async|function|return|throw|new|await|if)\b|<\/?[a-z]+|\b(?:load|action|useState|catalog|PageProps|LoadContext|ActionContext|Link|Response|invalidate)\b)/g)
   return parts.map((part,i)=>{
     if (i%2===0) return part
     const group = part.startsWith("//") ? "note" : part[0]==='"' ? "str" : part[0]==="<" ? "tag"
-      : /^[A-Z]|^(load|useState|catalog|invalidate)$/.test(part) ? "type" : "key"
+      : /^[A-Z]|^(load|action|useState|catalog|invalidate)$/.test(part) ? "type" : "key"
     return <span className={group} key={i}>{part}</span>
   })
 }
