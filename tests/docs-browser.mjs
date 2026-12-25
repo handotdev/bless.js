@@ -166,7 +166,11 @@ export async function checkBrowser(origin, paths) {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
-    page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText))
+    const startedOn = new WeakMap()
+    page.on('request', req => startedOn.set(req, page.url()))
+    page.on('requestfailed', req => {
+      errors.push(`${req.url()} ${req.failure().errorText} (from ${startedOn.get(req)} to ${page.url()})`)
+    })
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
     async function checkBrand(path) {
       assert.equal(await page.locator('head link[rel="canonical"]').getAttribute('href'), 'https://vesseljs.com' + path)

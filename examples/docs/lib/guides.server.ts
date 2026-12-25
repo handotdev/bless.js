@@ -105,7 +105,13 @@ const pages: Record<string,Section[]> = {
     { id:"part-5", title:"Choose a status and headers", text:[
       "Throw `new Response(null, { status: 404 })` for an absent record. For a redirect, throw a Response with status 303 and a Location header. Set headers on the loader context. Append each Set-Cookie separately. Page responses use private, no-store. API handlers can set their own policy.",
       "Read cookies and authorization from the Request only on private loaders. Use `request.signal` to cancel ongoing work after a client disconnect or deadline."
-    ] }
+    ] },
+    { id:"forms", title:"Save a preference without JavaScript", text:[
+      "In a new app, save this as `app/preferences/page.tsx`. The server reads a cookie in `load` and writes it in `action`. The browser submits an ordinary form to the same URL. This route needs a server and cannot be statically exported.",
+      "Run `npm run build`, then `npm run explain -- /preferences`. Look for `HTML only` and `0 B JS`. Run `npm start` and open `/preferences` directly with JavaScript disabled. Choose List and reload. The preference stays in the cookie.",
+      "A successful save redirects with status 303. Validation errors return status 422 and appear in `actionData`. Check permissions and validate input on the server before changing any user data."
+    ], examples:[code(samples.preferences,"app/preferences/page.tsx")],
+      after:"Vessel checks each page and its layouts at build time. A page can ship only HTML and CSS, hydrate independent controls or hydrate the full React tree. Development keeps React active for live edits." }
   ],
   "/cache":[
     { title:"Start fresh", text:[
@@ -210,6 +216,7 @@ const pages: Record<string,Section[]> = {
     { id:"part-4", title:"Build one executable", text:[
       "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings and custom `app/404.tsx` or `app/error.tsx` pages. If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
       "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.",
+      "The first standalone build downloads and verifies the runtime for the selected target. Normal installs skip these downloads. To prepare for an offline Linux build, run `npx vessel runtime --target linux-x64` while connected, then build with `--standalone --target linux-x64 --offline` after installing dependencies.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
     ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }

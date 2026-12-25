@@ -75,7 +75,11 @@ function recordPage(engine) {
     rmSync(app, { recursive: true, force: true })
   }
 }
+// Publish the same preferences form the installer tests compile and build.
+const preferences = read('tools/npm/framework.md').split('## Save a preference with a form\n')[1]
+  .split('```tsx\n')[1].split('```')[0].trimEnd()
 const snippets = {
+  preferences,
   nextRecord:recordPage('next').trimEnd(),
   vesselRecord:publishedSource(recordPage('bless')),
   player:published('examples/docs/app/listen/page.tsx'),

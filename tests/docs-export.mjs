@@ -373,7 +373,14 @@ try {
       assert.ok(document.includes('href="/migration.md"'))
     }
     assert.ok(!document.includes('href="/docs'), 'Old docs link on ' + path)
-    if (path === '/data') assert.ok(document.includes('href="/record-picker.zip"'))
+    if (path === '/data') {
+      assert.ok(document.includes('href="/record-picker.zip"'))
+      assert.ok(document.includes('id="forms"'))
+      const form = state.data.sections.find(section => section.id === 'forms')
+      assert.equal(form.examples[0].file, 'app/preferences/page.tsx')
+      assert.match(form.examples[0].source, /export function action\(/)
+      assert.match(form.examples[0].source, /<form method="post">/)
+    }
     if (path === '/deployment') assert.ok(document.includes('href="/vessel-static-export.zip" download'))
     if (guide) {
       const ids = [...document.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
