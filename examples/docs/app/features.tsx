@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Artwork, useInView } from "./artwork"
 const features = [
-  ["react", "Write React.", "Use hooks and event handlers directly in your page."],
+  ["react", "Hydrate just the heart.", "Use hooks and event handlers directly in your page."],
   ["typed", "Typed loaders.", "TypeScript infers page props from your loader’s return value."],
   ["ship", "Ship one file.", "Bundle your app, assets and runtime into a single executable."],
   ["route", "File-based routing.", "Your folder structure defines the URLs in your app."],

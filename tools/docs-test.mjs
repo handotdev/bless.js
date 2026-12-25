@@ -256,7 +256,7 @@ async function site(engine) {
     await tab.locator('#theme').click()
     await tab.waitForFunction(()=>!document.documentElement.classList.contains('night'))
     const features=tab.locator('#features article')
-    assert.deepEqual(await features.locator('h3').allTextContents(),['Run on Blood.','Write React.','Typed loaders.','Ship one file.Experimental','File-based routing.'])
+    assert.deepEqual(await features.locator('h3').allTextContents(),['Run on Blood.','Hydrate just the heart.','Typed loaders.','Ship one file.Experimental','File-based routing.'])
     await features.first().scrollIntoViewIfNeeded()
     await features.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
     await tab.getByRole('button',{name:/After Rain/}).click()
