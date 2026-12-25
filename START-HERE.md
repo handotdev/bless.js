@@ -1,10 +1,6 @@
-# Start with Vessel
+# Start with VesselJS
 
-**React framework, built with Blood**
-
-## Start an app
-
-Use Node.js 22.18+ and npm 10+. Run these commands in the directory where you keep projects.
+Use Node.js 22.18+ and npm 10+. Start in the folder where you keep your projects.
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -12,81 +8,51 @@ cd my-app
 npm run dev
 ```
 
-Open the URL in your terminal. Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. The edit should keep both stars. The [first route example](README.md#put-a-query-next-to-a-hook) shows how to add a loader.
+Open the URL in your terminal. Click **Add a star** twice, then change `greeting` from `"Hello"` to `"Welcome"` in `app/page.tsx`. The heading updates and both stars stay. Add a [dynamic route](https://vesseljs.com/start#part-3) to see how server data and React state work together.
 
-The generator installs `vessel-react` from npm. Use `vessel-react/server` for server utilities. Add `--no-install` to generate files only, then run `npm ci` in the project to install from the lockfile. If installation fails, keep your project and retry `npm ci` there.
+The installer adds [vessel-react](https://www.npmjs.com/package/vessel-react) to your dependencies. Use `vessel-react` for types and components, and `vessel-react/server` for server utilities. Commit `package-lock.json` and run `npm ci` on your next machine.
 
-## Use the local SDK
-
-The [local 0.2.0-alpha.2 installer](standalone/production/packages/manifest.json) bundles the SDK and native hosts. From the repository root, run
-
-```sh
-npm run create -- my-app
-cd my-app
-npm run dev -- --port 3001
-```
-
-When the local npm cache contains all required dependencies, use `npm run create -- my-app --offline`. The local SDK uses `vesseljs` as a file dependency. Keep `vendor/vesseljs.tgz` with this checkout-generated app. To work outside this checkout, copy [create-vessel-0.2.0-alpha.2.tgz](standalone/production/packages/create-vessel-0.2.0-alpha.2.tgz) and run `npx --yes ./create-vessel-0.2.0-alpha.2.tgz my-app`. The first dependency install needs the npm registry or a populated cache. The [earlier public archive](PUBLIC-ALPHA.md) is available through `npm run create:legacy -- my-app`.
-
-Open [your app](http://127.0.0.1:3001). Click **Add a star** twice and change the greeting to `"Welcome"` in `app/page.tsx`. The edit should keep both stars.
-
-For the complete SQLite shop, create a separate project from the local checkout with `npm run create:shop -- record-shop`. The [shop guide](standalone/vessel/Shop.md) shows where to change queries, edit UI and rebuild the executable.
+Blood comes bundled for Apple silicon Macs and glibc Linux on ARM64 and x64. Use `npm run dev -- --engine node` to select the direct Node.js server. See [installation options](https://vesseljs.com/docs#installation) for offline installs and troubleshooting.
 
 ## Change a query without losing your search
 
-From a second terminal at the repository root, add a [SQLite-backed route](standalone/vessel/starter/crate.tsx) to the local SDK app. If you created your app through npm, change the example's import from `vesseljs` to `vessel-react`.
+Keep the dev server running. In a second terminal, copy [the SQLite example](examples/docs/samples/crate.tsx) into `my-app/app/crate/page.tsx`. If you created `my-app` in the repository root, you can run
 
 ```sh
-mkdir -p my-app/app/crate
-cp standalone/vessel/starter/crate.tsx my-app/app/crate/page.tsx
+mkdir my-app/app/crate && cp examples/docs/samples/crate.tsx my-app/app/crate/page.tsx
 ```
 
-Visit [My crate](http://127.0.0.1:3001/crate). Type `i` and change `DESC` to `ASC` in the query. After Rain should move ahead of Melt Index. The local search stays in place. This demo opens an in-memory database per request.
+Open [My crate](http://127.0.0.1:3000/crate) and type `i`. In `app/crate/page.tsx`, change `DESC` to `ASC`. After Rain moves above Melt Index. Follow **Back to the starter**, then use your browser’s Back button. The URL restores the query. In `my-app`, run `npm run explain -- '/crate?q=i'`. The [data guide](https://vesseljs.com/data#part-3) shows how to inspect the browser code.
 
-Stop the development server and run the following from `my-app`.
+## Run the repository examples
 
-```sh
-npm run build -- --standalone
-./dist/my-app --port 3001
-```
-
-Reload [the filtered list](http://127.0.0.1:3001/crate?q=i) with JavaScript disabled. Both rows should already be in the HTML. Run `./dist/my-app --inspect` for the embedded build information. To use the ordinary compatibility build, stop the executable and run `npm run build && npm start -- --port 3001`.
-
-## Moving from Bless
-
-| Earlier alpha | Vessel on npm |
-| --- | --- |
-| `create-bless` | `create-vessel-app` |
-| `blessjs` and `blessjs/server` | `vessel-react` and `vessel-react/server` |
-| `bless dev`, `bless build`, `bless start` | `vessel dev`, `vessel build`, `vessel start` |
-| `bless explain` | `vessel explain` |
-| `.bless/` | `.vessel/` |
-| `BLESS_ORIGIN`, `BLESS_TRACE_FILE` | `VESSEL_ORIGIN`, `VESSEL_TRACE_FILE` |
-| `BLESS_CA_FILE`, `BLESS_WORKERS` | `VESSEL_CA_FILE`, `VESSEL_WORKERS` |
-| `application/vnd.bless+json` | `application/vnd.vessel+json`. The original media type also works. |
-
-For an existing app, start with an empty directory from the matching generator. Bring over `app/`, `lib/` and `public/` and merge your dependencies and TypeScript settings. Update import paths, including any listed in the `types` setting. Run `npm run check`. Create a fresh build before switching your server. Keep your old build and data until you verify the new one.
-
-The earlier environment names remain accepted by the corresponding runtime. Vessel settings take precedence. Format 1 keeps its original executable marker, asset URLs, HTML hooks and `X-Bless-*` headers so the shared listener and browser tools can inspect either version.
-
-## Small checkout
-
-For the public repository's ordinary shop and original guide, get only the relevant directories. This is the upstream version. The preview above is local to the delivered checkout.
+The repository includes the original shop and the benchmark fixtures. These commands are for contributors working in the repository root. Stop the starter first to free port 3000.
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.js.git vessel
-cd vessel
-git sparse-checkout set artifacts docs examples native packages tests tools
 npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
 ```
 
-Open [Runout Records](http://127.0.0.1:3000), save a pick, navigate back and check that your pick remains. In the repository root, `npm run inspect -- /records/blue-hour` explains the route. Use `npm run --silent inspect -- /records/blue-hour --json` for JSON. `npm run docs` opens the original guide locally. `npm run docker:smoke -- --https` runs the original Linux arm64 container check when its toolchain is available.
+Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, switch to **List view**, open **Blue Hour**, save it and go Back. Your search and layout stay put. Leave the shop running. In a second terminal at the repository root, inspect that visit.
+
+```sh
+npm run inspect -- /records/blue-hour
+```
+
+For the [current benchmarks](https://vesseljs.com/benchmarks), we compared the standalone server with Next.js, TanStack Start and React Router. The [earlier 0.1 run](BENCHMARKS.md) measured a 1.075 s build versus 3.283 s for Next.js and 47.8% less external JavaScript on Blue Hour. The two studies used different server builds.
+
+## Go one step further
+
+- Try [one SQLite query and a hook](#change-a-query-without-losing-your-search) in your own starter. One file uses the database bundled with Node.
+- Run `npm run docs` from the repository root. Open [the guide](http://127.0.0.1:3100/docs) and press ⌘K or Ctrl-K. In [the benchmark explorer](http://127.0.0.1:3100/benchmarks#part-2), choose **TanStack Start** under **Compare with** and switch from **macOS · Fresh HTML** to **Small SVG**. The [README](README.md) adds a typed weather page and a GET handler.
+- Compare the [catalog page](examples/shop/app/page.tsx), its [SQLite read](examples/shop/lib/catalog.server.ts) and the [picks API](examples/shop/app/api/records/route.ts). Private code stays on the server. Every value returned by `load` becomes public. The experimental SQLite notice from Node 22 is expected.
+- Revisit Blue Hour after your first save and inspect it again. The session cookie bypasses public reuse. `npm run --silent inspect -- /records/blue-hour --json` prints only JSON. [Compare the records](evidence/explain/detail.txt) and [a much heavier build](evidence/explain/increased.txt). Inspect never replays a request.
+- The listener chooses the route and passes application requests to warm JavaScript. `npm run shop -- --engine node` runs a direct Node server after you stop the first one. A failed Blood launch never switches engines. Native builds have passed on macOS arm64 and Linux arm64 with glibc. See [architecture and limits](ARCHITECTURE.md).
 
 ## Starting from a fresh checkout
 
-Use `git sparse-checkout disable` to retrieve the full upstream tree if necessary. The development toolchain uses Node 22.18.0 and npm 10.9.3 in the original verification. From the repository root, run
+Use Node 22.18.0 and npm 10.9.3 to reproduce the run. Here’s the full setup from the repository root. If you followed the shop walkthrough above, only the second install remains. That separate Next.js tree is for benchmarking and verification.
 
 ```sh
 npm ci --ignore-scripts --userconfig=/dev/null
@@ -94,8 +60,16 @@ npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --igno
 npm run restore
 ```
 
-The first install may need the public npm registry. `npm run restore` stages the original listener. Run `npm run test:checkout` to check the source and both versions of the starter, scaffold the shop and reading list, and export the River site. Run `node tests/docs-export.mjs --browser` with Chrome installed to check the exported pages in a browser.
+A cold npm cache needs public package downloads. The [archived release](VERIFICATION.md#exact-distributions) includes the original installer, runtime and checksums used by the offline tests. For a new app, use the [npm starter](#start-with-vesseljs).
 
-The [standalone installer](standalone/production/packages/manifest.json) contains the native hosts. Run `npm run create:vessel -- my-app` for its packaged Afterglow template. See [the production checks](standalone/production/README.md) and [operating guide](standalone/production/OPERATIONS.md) for supported targets, logs and database behavior. The [prebuilt examples and full benchmark replay](standalone/START-HERE.md) use additional files from the local test archive.
+| From the repository root | Purpose |
+| --- | --- |
+| `npm run test:checkout` | Check the workspace, [local SDK](standalone/START-HERE.md), starters and docs export |
+| `npm run test:npm` | Install both [npm packages](tools/npm/README.md) through a temporary local registry |
+| `npm run check:production` | Verify the standalone archive and test records. See [live tests and platform limits](standalone/production/README.md) |
+| `npm run smoke` | Install from tarballs in a fresh temporary directory with Chrome |
+| `npm run verify` | Run the [offline verification suite](VERIFICATION.md), including both servers and evidence checks |
+| `npm run bench` | Collect a [fresh comparison](bench/README.md) in a new directory. Stop other project loads first |
+| `npm run docker:smoke -- --https` | Rebuild the Linux arm64 shop and test saved picks across container replacement behind local nginx |
 
-The [original alpha guide](ALPHA-README.md) and [evidence](VERIFICATION.md) retain the commands, names and measurements for their original revision. Use `npm run create:legacy -- old-app` for the earlier generator in this checkout.
+Use Google Chrome for the browser checks. The macOS meter needs Clang and the macOS SDK. Docker is optional. All host ports default to loopback.

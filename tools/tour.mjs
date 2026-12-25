@@ -16,13 +16,8 @@ if (starter) {
   assert.equal(digest('my-app/vendor/blessjs.tgz'),json('artifacts/manifest.json').framework.sha256)
 }
 const guide=text('START-HERE.md')
-const smallCheckout=(doc,heading)=>doc.split(heading)[1].split('```sh\n')[1].split('```')[0].trimEnd()
-const sparse=smallCheckout(guide,'## Small checkout')
-assert.equal(sparse,smallCheckout(text('README.md'),'For the original Node-backed example'),
-  'Keep both shop walkthroughs on the same small checkout')
-assert.ok(sparse.endsWith('npm ci --ignore-scripts --userconfig=/dev/null\nnpm run restore\nnpm run shop'))
-const commands=['npm run shop','npm run inspect -- /records/blue-hour','npm run create -- my-app --offline',
-  'npm run dev -- --port 3001','npm run build && npm start -- --port 3001','npm run docs',
+const commands=['npm run shop','npm run inspect -- /records/blue-hour','npx create-vessel-app@latest my-app',
+  'npm run dev','npm run explain --','npm run docs',
   'npm run --silent inspect -- /records/blue-hour --json','npm run docker:smoke -- --https']
 for (const command of commands) assert.ok(guide.includes(command),'Missing command · '+command)
 const scratch=mkdtempSync(join(root,'.work/tour-'))
@@ -156,18 +151,20 @@ try {
     pass('Generated app on the second port, two stars, edit heading and title, interrupt, build, start production and interact')
   }
   const docs=await listen(['run','docs'],3100)
-  await open(docs.url)
-  await tab.getByRole('link',{name:/Get started/}).first().click()
+  await open(docs.url+'/docs')
+  await tab.getByRole('link',{name:/Build your first dynamic route/}).click()
   await tab.getByRole('heading',{name:'Quick start',exact:true}).waitFor()
   pass('Open docs and navigate to the quick start while the shop is still running')
   await open(docs.url+'/benchmarks#part-2')
-  await tab.getByLabel('Bless only').check()
-  const metric=tab.locator('[data-engine="blood"] strong')
+  await tab.getByRole('combobox',{name:'Compare with'}).selectOption('start')
+  await tab.getByRole('combobox',{name:'Workload'}).selectOption('ssr')
+  const metric=tab.locator('[data-engine="vessel"] strong')
   const fresh=await metric.innerText()
-  await tab.getByRole('combobox',{name:'Workload'}).selectOption({label:'Small poster'})
+  await tab.getByRole('combobox',{name:'Workload'}).selectOption({label:'Small SVG'})
   const poster=await metric.innerText()
   assert.notEqual(fresh,poster)
-  assert.equal(await tab.locator('[data-engine]').count(),2)
+  assert.equal(await tab.locator('[data-engine]').count(),5)
+  assert.equal(await tab.locator('[data-peer]').getAttribute('data-engine'),'start')
   report.explorer={fresh,poster}
   pass('Compare fresh pages with small static files in the interactive benchmark guide')
   assert.deepEqual(errors,[])

@@ -1,14 +1,12 @@
-# [![Vessel. React framework, built with Blood.](docs/vessel.png)](https://vesseljs.com/)
+# [![VesselJS — The fastest React framework](docs/vessel.png)](https://vesseljs.com/)
 
-**React framework, built with Blood**
+**VesselJS is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 
-Write a server query and an interactive React component in the same TypeScript file. A single `app/` directory defines pages, layouts and API routes. Blood accepts HTTP requests, matches routes and serves static assets. Use the ordinary Node renderer or package Blood, V8, React and the app into one executable.
-
-[Try the executable](standalone/START-HERE.md) · [Installation](#create-an-app) · [Performance](standalone/frameworks/README.md) · [Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Website](https://vesseljs.com)
+[Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
 
 ## Create an app
 
-Use Node.js 22.18+ and npm 10+. The [installer](https://www.npmjs.com/package/create-vessel-app) creates a TypeScript project and installs React and [Vessel](https://www.npmjs.com/package/vessel-react). Blood is included.
+Use **Node.js 22.18+** and **npm 10+**. The [installer](https://www.npmjs.com/package/create-vessel-app) creates a TypeScript app with React, the [VesselJS framework](https://www.npmjs.com/package/vessel-react) and a lockfile. Blood comes bundled.
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -16,82 +14,201 @@ cd my-app
 npm run dev
 ```
 
-Open the URL in the terminal. Click **Add a star** twice. In `app/page.tsx` replace `"Hello"` with `"Welcome"` and save. The greeting changes and both stars should remain.
+Open the URL in your terminal and click **Add a star** twice. In `app/page.tsx`, change `greeting` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. **Both stars stay.**
 
-Use `.` in an empty folder or omit the name for a prompt. Add `--no-install` to write the files only. Run `npm ci` in the app when you're ready to install. Commit the lockfile so teammates get the same versions.
+By default, Blood handles HTTP and Node.js renders React. This alpha includes Blood for Apple silicon Macs and Linux ARM64 and x64 with glibc. For the direct Node.js server, replace the last command with `npm run dev -- --engine node`.
 
-This alpha includes Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. To use the direct Node renderer, run `npm run dev -- --engine node`. Standalone builds are experimental. Keep the ordinary renderer for apps that need unsupported Node APIs, native add-ons or dynamic module loading.
+<details>
+<summary>Installation options and troubleshooting</summary>
 
-For framework development, see the [checkout and offline instructions](START-HERE.md#use-the-local-sdk). The [standalone checks and limits](standalone/production/README.md) cover the local 0.2.0-alpha.2 build. Native Linux x64 verification is still open.
+- Use `.` in an empty folder or omit the directory for a prompt. Pass `--yes` to accept `my-vessel-app`.
+- Add `--no-install` to write only the project files. Run `npm ci` in the new app when you are ready. The same command resumes an interrupted install.
+- Add `--offline` to install dependencies from a populated npm cache. For a fully offline run, cache the installer as well.
+- If port 3000 is busy, run `npm run dev -- --port 3001`.
+
+</details>
 
 ## Put a query next to a hook
 
-Save this as `app/hello/[name]/page.tsx`. Visit [/hello/Han](http://127.0.0.1:3000/hello/Han). Changing the name issues a new server request. Clicking the button only updates local React state.
+Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
+
+<details>
+<summary><strong>Copy the page</strong> · <code>app/crate/page.tsx</code></summary>
+
+```tsx
+import { DatabaseSync } from "node:sqlite"
+import { useState } from "react"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
+import "../style.css"
+
+export function load({ request }: LoadContext) {
+  const db = new DatabaseSync(":memory:")
+  try {
+    db.exec(`CREATE TABLE records (title TEXT, year INTEGER);
+      INSERT INTO records VALUES ('Blue Hour', 1977), ('After Rain', 1972), ('Melt Index', 1994);`)
+    const rows = db.prepare("SELECT title, year FROM records ORDER BY year DESC").all()
+    return {
+      search: new URL(request.url).searchParams.get("q") ?? "",
+      records: rows.map(r => ({ title: String(r.title), year: Number(r.year) }))
+    }
+  } finally {
+    db.close()
+  }
+}
+
+export default function Crate({ data }: PageProps<typeof load>) {
+  const [query, setQuery] = useState(data.search)
+  const matches = data.records.filter(r => r.title.toLowerCase().includes(query.toLowerCase()))
+
+  function search(q: string) {
+    setQuery(q)
+    history.replaceState(history.state, "", q ? "?q=" + encodeURIComponent(q) : location.pathname)
+  }
+
+  return (
+    <main>
+      <title>My crate · Vessel</title>
+      <header><img src="/star.svg" alt="" width="24" /> Vessel</header>
+      <section>
+        <h1>My <em>crate.</em></h1>
+        <p><input type="search" aria-label="Search records" placeholder="Search records"
+          style={{ font: "inherit", maxWidth: "100%", border: "1px solid #81796c", borderRadius: 32, padding: "8px 20px" }}
+          value={query} onChange={e => search(e.target.value)} /></p>
+        <div aria-live="polite">
+          {matches.map(r => <div key={r.title}><code>{r.year}</code> {r.title}</div>)}
+          {!matches.length && "No records found"}
+        </div>
+        <p><Link href="/" style={{ color: "#a62319" }}>Back to the starter</Link></p>
+      </section>
+    </main>
+  )
+}
+```
+
+</details>
+
+1. Open [My crate](http://127.0.0.1:3000/crate) and type `i`. You’ll see **Melt Index** and **After Rain**.
+2. Change `ORDER BY year DESC` to `ORDER BY year ASC` and save. **After Rain** moves to the top. Your search stays put.
+3. Follow **Back to the starter**, then use the browser’s Back button. The URL restores `?q=i`.
+
+`load` runs on the server. `PageProps<typeof load>` gives the component the inferred result type. **Everything you return is public JSON.** Look in page source for *Blue Hour*. The filter hides it, but the browser received all three records. The [browser check](evidence/clean/crate.json) also verifies that the SQL stays out of the scripts.
+
+### Inspect a request
+
+In a second terminal, from `my-app`, inspect the exact URL you just visited.
+
+```sh
+npm run explain -- '/crate?q=i'
+```
+
+**BUILD** identifies the matching file, layouts, server imports and compressed JavaScript. **LAST REQUEST** breaks down loading and rendering and explains the cache decision. The CLI reads a local trace without sending another request. If no trace matches, reload that URL once.
+
+What if a page suddenly gets heavier? Compare [Blue Hour](evidence/explain/detail.txt) with [the next build](evidence/explain/increased.txt). The trace links the extra **51.7 KiB** of compressed JavaScript to a single import.
+
+```text
+app/records/[slug]/page.tsx → lib/notes.ts → @fixture/liner-notes
+```
+
+<details>
+<summary><strong>Build another page</strong> · Typed URL parameters, a response header and a button</summary>
+
+Save this as `app/weather/[city]/page.tsx`. The brackets are part of the folder name. Visit [Oslo](http://127.0.0.1:3000/weather/Oslo), click **Save city**, then try [Oslo in Fahrenheit](http://127.0.0.1:3000/weather/Oslo?units=F). The example reads the URL and needs no weather service.
 
 ```tsx
 import { useState } from "react"
 import { Link, type LoadContext, type PageProps } from "vessel-react"
 
-export function load({ params }: LoadContext<"name">) {
-  return { name: params.name, visit: crypto.randomUUID() }
+export async function load({ params, request, headers }: LoadContext<"city">) {
+  headers.set("X-Example", "weather")
+  const units = new URL(request.url).searchParams.get("units") ?? "C"
+  return { city: params.city, units }
 }
 
-export default function Hello({ data }: PageProps<typeof load>) {
-  const [likes, setLikes] = useState(0)
+export default function Weather({ data }: PageProps<typeof load>) {
+  const [saved, setSaved] = useState(false)
   return (
     <main>
-      <h1>Hello, {data.name}</h1>
-      <p>Visit {data.visit}</p>
-      <button onClick={() => setLikes(n => n + 1)}>Likes {likes}</button>
+      <title>{data.city}</title>
+      <h1>{data.city} ({data.units})</h1>
+      <button onClick={() => setSaved(!saved)}>{saved ? "Saved" : "Save city"}</button>
       <Link href="/">Home</Link>
     </main>
   )
 }
 ```
 
-`load` stays on the server. Its return value reaches the browser, so keep credentials and private fields out of it. `PageProps<typeof load>` infers the component's props. For a working SQLite query and a searchable list, see [the crate example](START-HERE.md#change-a-query-without-losing-your-search).
+Inspect the first URL with `npm run explain -- /weather/Oslo`. Use `npm run --silent explain -- /weather/Oslo --json` for machine-readable output. Include the query string in quotes to inspect the second visit.
 
-### Ask Vessel what happened
+</details>
 
-`npm run explain -- /hello/Han` shows which files matched, what the browser received and any available request timings. Add `--json` for a machine-readable result. To collect standalone timings, set `VESSEL_TRACE_FILE` to a private writable file before starting the executable. Use the same path when running `explain`.
+<details>
+<summary><strong>Add an API</strong> · A Web Request in, a Web Response out</summary>
+
+Create `app/api/records/route.ts` and visit [the search endpoint](http://127.0.0.1:3000/api/records?q=Blue). You’ll get `{"q":"Blue","records":["Blue Hour"]}`.
+
+```ts
+export function GET(request: Request) {
+  const q = new URL(request.url).searchParams.get("q") ?? ""
+  return Response.json({ q, records: ["Blue Hour"].filter(title => title.includes(q)) })
+}
+```
+
+`GET` also handles HEAD. Export `POST` for writes. The shop’s [saved picks handler](examples/shop/app/api/records/route.ts) shows how to check inputs, set cookies and keep two sessions separate.
+
+</details>
+
+<details>
+<summary><strong>Find the right file</strong> · Routing, styles, errors and caching</summary>
+
+| File | What goes here |
+| --- | --- |
+| [`app/page.tsx`](examples/shop/app/page.tsx) | A default React component for `/`. Add `load` when you need server data. |
+| [`app/layout.tsx`](examples/shop/app/layout.tsx) | A shared wrapper around `children`. It stays mounted across `Link` navigation. |
+| [`app/records/[slug]/page.tsx`](examples/shop/app/records/%5Bslug%5D/page.tsx) | A dynamic segment. `LoadContext<"slug">` types its name. |
+| [`lib/catalog.server.ts`](examples/shop/lib/catalog.server.ts) | Private code for loaders and API handlers. |
+| [`public/`](examples/shop/public/) | Static files served at the URL root. Import CSS and `*.module.css` from components. |
+
+For missing data, use `throw new Response(null, { status: 404 })`. Redirect with `throw new Response(null, { status: 303, headers: { Location: "/" } })`. Unexpected errors show a recovery page.
+
+Data is fresh by default. For public results only, add `export const cache = { seconds: 60 } as const` to a page. The process shares data by route and full URL. Cookies, authorization and private requests bypass sharing. Use `invalidate()` from `"vessel-react/server"` after a write to clear the process cache. [How reuse works](ARCHITECTURE.md#one-data-policy)
+
+</details>
 
 ### Run a local production build
 
-From the generated app, `npm run build && npm start` runs Blood and a warm Node renderer. `npm start -- --engine node` selects direct Node. To create a standalone file for the current supported target, run
+Stop dev with Ctrl-C. In `my-app`, check the types, build and serve the result. If you used the direct Node.js server, replace the last command with `npm start -- --engine node`.
 
 ```sh
-npm run build -- --standalone
-./dist/my-app --host 127.0.0.1 --port 3000
+npm run check
+npm run build
+npm start
 ```
 
-For Linux use `--target linux-x64` or `--target linux-arm64`. The Apple silicon target requires a Mac with `codesign`. Copy the file under `dist/` to a compatible host. See the [target requirements, limitations and commands](standalone/START-HERE.md) before moving a build.
+Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching records are already in the HTML, even with JavaScript off. Keep this alpha on loopback while you [review its operating limits](ARCHITECTURE.md#operating-boundary).
+
+To try the experimental [standalone build](https://vesseljs.com/docs#standalone), stop the server and run `npm run build -- --standalone`. Start the executable at the path printed by the build. It embeds Blood and V8. Use the ordinary Node.js renderer for unsupported Node APIs and native addons.
+
+For a controlled ARM64 pilot, see the [alpha.2 test results](standalone/production/RESULTS.md), [operator guide](standalone/production/OPERATIONS.md) and [signed-in shop comparison](standalone/production/STORE.md). Linux x64 has only been tested under translation.
 
 ## Try the record shop
 
-[Start the one-file shop](standalone/START-HERE.md) to browse a SQLite catalog, save picks and try a restart without installing dependencies on the serving machine.
+![Runout Records catalog with original record sleeves, search, genre filters and saved picks](evidence/shop/blood-catalog.jpg)
 
-To edit that full example with the Vessel SDK, run these commands from the local checkout.
-
-```sh
-npm run create:shop -- record-shop
-cd record-shop
-npm run dev
-```
-
-Try a change to `app/page.tsx` or open [the shop guide](standalone/vessel/Shop.md). Stop the development server, then run `npm run build -- --standalone` and `./dist/record-shop --port 3000`. This helper leaves the original example untouched.
-
-For a smaller app with typed SQLite queries, use `npm run create:library -- reading-list`. The [Drizzle example](standalone/examples/drizzle/README.md) imports Drizzle’s SQLite table builder directly and uses Valibot request checks in an interactive React reading list.
-
-For the original Node-backed example in the upstream repository, use the following checkout.
+Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.js.git vessel
-cd vessel
-git sparse-checkout set artifacts docs examples native packages tests tools
+git clone https://github.com/handotdev/vessel.js.git
+cd vessel.js
 npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
 ```
+
+Open [Runout Records](http://127.0.0.1:3000). Search **Blue**, choose **List view**, open **Blue Hour**, save it and go Back. The URL remembers your search, the layout remembers the view, and SQLite remembers your pick.
+
+Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
+
+**The docs run on VesselJS too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100/docs), try [the record picker](http://127.0.0.1:3100/example) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
 
 ### Build the static docs site
 
@@ -101,31 +218,34 @@ Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) 
 
 ## How fast is it?
 
-The [alpha.2 shop comparison](standalone/production/STORE.md) measures signed-in requests to Vessel, Next.js, React Router and TanStack Start with one and 32 clients. Each run includes server-rendered pages, private reads and 20% writes. Check the [release results](standalone/production/RESULTS.md) for throughput changes since alpha.1, memory use and recovery tests.
+Standalone VesselJS had **95.5% lower median response time (p50)** than Next.js App Router when rendering fresh HTML for a 100-page React catalog. The test ran with 32 concurrent clients in a Linux ARM64 VM.
 
-The earlier [interactive comparison](standalone/frameworks/results.html), [scorecard](standalone/frameworks/SCORECARD.md) and [engine experiments](standalone/lab/hosts/README.md) also cover browser work and packaging time. The [compact engine report](standalone/BENCHMARKS.md) uses QuickJS. Check the build and workload before comparing figures.
+| Measurement | Standalone VesselJS | Next.js App Router | Reduction |
+| --- | ---: | ---: | ---: |
+| Response time to last byte (p50) | 0.69 ms | 15.27 ms | 95.5% |
+| CPU time per request | 37.0 µs | 690.5 µs | 94.6% |
+| Resident memory across server processes (RSS) | 46.7 MiB | 408.8 MiB | 88.6% |
 
-### Verify the local results
+Each value is the median of 12 rounds. We calculated reductions from the unrounded medians using Next.js App Router as the baseline.
 
-After installing workspace dependencies, run `npm run test:npm` to build both npm packages and try a clean install against a temporary local registry. This runs TypeScript, development and production checks without publishing. See the [packaging notes](tools/npm/README.md).
+On macOS with the same client count, standalone VesselJS served **33,388 fresh HTML responses per second**. TanStack Start served 12,443, React Router’s Node adapter served 3,691, React Router Serve handled 3,199 and Next.js App Router served 2,214. TanStack Start led on JSON throughput.
 
-After [workspace setup](START-HERE.md#starting-from-a-fresh-checkout), run `npm run test:checkout`. It checks the source, five scaffold commands, the packaged Vessel CLI, the production evidence, the public download and the exported site. A local [QuickJS host](standalone/COMPACT.md) enables two additional compiler checks. Use `npm run check:production` for just the current release and its saved results. See [the operator guide](standalone/production/OPERATIONS.md) for request IDs, database contention and resource limits.
+The [homepage benchmarks](https://vesseljs.com/#benchmarks) show server, browser and development results. The [interactive report](https://vesseljs.com/benchmarks) includes the separate Next.js Pages Router run and a signed-in SQLite shop. [Download the measurements](examples/docs/public/benchmarks.json) to compare individual rounds. These are local Apple M4 Pro results from December 24, 2026.
 
-To rerun the alpha.2 shop comparison, follow the [local measurement instructions](standalone/production/STORE.md#reproduce-the-comparison). The full **alpha.1** replay below requires the separate test archive with its executables and per-request traces. With that archive in place, run
+<details>
+<summary>Earlier 0.1 release measurements</summary>
 
-```sh
-npm run test:vessel -- --quick
-npm run bench:vessel -- --check main
-```
+The [archived run](evidence/bench/alpha-1-r2/SUMMARY.md) used a 100-page catalog with strict type checks. The table shows medians across five trials, with 25 state-preserving saves per engine for the edit measurement.
 
-The first command checks the release, including the packaged hosts, verified app builds and recorded test results. The second recomputes the main comparison from the raw responses. For the full replay, use `npm run review:vessel -- --bench`. [The replay tool](tools/recorded-vessel.mjs) reads the original starter and workspace metadata from Git revision `1f370b8`, which predates Afterglow. It checks the archived runtime and the recorded hashes without changing your project files. See [how to collect a fresh comparison](standalone/frameworks/README.md#run-a-new-comparison) to test your machine.
+| Measurement | VesselJS on Blood | Next.js 16.5.3 |
+| --- | ---: | ---: |
+| Clean build | **1.075 s** | 3.283 s |
+| Dev start to first working button | **467 ms** | 1,313 ms |
+| Stateful edit to repaint | 72.88 ms | **43.29 ms** |
+| Blue Hour external JavaScript, gzip | **71.8 KiB** | 137.6 KiB |
 
-## Go one step further
+[Reproduce the archived measurements](BENCHMARKS.md#reproduce)
 
-- [Try the SDK and migrate an app](START-HERE.md)
-- [Review one-file deployment and evidence](standalone/START-HERE.md)
-- [Read the development history](standalone/PROGRESS.md)
+</details>
 
-## Earlier releases
-
-Bless was the original project name. [The original README](ALPHA-README.md) and [first performance report](BENCHMARKS.md) describe version 0.1.0-alpha.1. Its archives, command names, test fixtures and protocol identifiers retain their historical names. Use `npm run create:legacy -- old-app` to exercise that version. Its original `npm run verify` command checks the source against the archived distribution and fails that identity check on a modified checkout. The [original verification](VERIFICATION.md) and [rerun on the frozen revision](standalone/VERIFICATION.md) are preserved.
+[Run the test suite](VERIFICATION.md#reproduce) · [Follow the full walkthrough](START-HERE.md)

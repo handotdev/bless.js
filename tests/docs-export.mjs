@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
-import { chapters, command } from '../examples/docs/lib/contents.ts'
+import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 import { mime } from '../packages/blessjs/src/assets.mjs'
 import { checkAsset } from '../tools/export-docs.mjs'
 import { json, root } from './support.mjs'
@@ -19,7 +19,58 @@ const paths = ['/', '/docs', '/example', '/listen', ...chapters.map(c => c.path)
 const navigation = 'application/vnd.bless+json'
 const starter = json(join(root, 'artifacts/manifest.json')).generator
 assert.equal(command, 'npx create-vessel-app@latest my-app')
+assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
 assert.equal(new Set(paths).size, 12)
+
+// Keep the headline and the landing page medians tied to the downloadable rounds.
+const report = json(join(dist, 'benchmarks.json'))
+const median = values => {
+  const list = values.toSorted((a, b) => a - b)
+  return (list[Math.floor((list.length - 1) / 2)] + list[Math.floor(list.length / 2)]) / 2
+}
+for (const study of report.studies) {
+  assert.equal(study.series[0].id, 'vessel')
+  for (const row of study.series) {
+    assert.notEqual(row.id, 'node')
+    assert.ok(report.frameworks[row.id].version)
+    for (const name of Object.keys(report.units)) {
+      assert.equal(row[name].length, study.rounds)
+      assert.ok(row[name].every(n => Number.isFinite(n) && n > 0))
+    }
+  }
+}
+assert.equal(new Set(report.metrics.map(m => m.key)).size, 13)
+assert.deepEqual([...new Set(report.metrics.map(m => m.group))], ['lead', 'Browser', 'Server', 'Development'])
+for (const chart of report.metrics) {
+  assert.ok(['ms', 'µs', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
+  for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
+}
+const at32 = key => report.studies.find(s => s.key === key && s.clients === 32)
+const linux = at32('linux').series
+const next = linux.find(s => s.id === 'next')
+const vessel = linux[0]
+const headline = report.headline
+assert.equal(median(vessel.median), headline.median)
+assert.equal(vessel.median.filter((n, i) => n < next.median[i]).length, headline.wins)
+assert.equal(Number(median(vessel.first).toFixed(5)), headline.ttfb)
+const reductions = [
+  ['median', headline.reduction], ['cpu', headline.cpuReduction], ['rss', headline.memoryReduction]
+]
+for (const [field, reduction] of reductions) {
+  const percent = 100 * (1 - median(vessel[field]) / median(next[field]))
+  assert.equal(Number(percent.toFixed(5)), reduction, field)
+}
+assert.deepEqual(report.metrics.filter(m => m.group === 'Server').map(m => m.key), ['cpu', 'memory', 'median', 'rss'])
+for (const [key, study, measure] of [
+  ['latency', 'linux', 'median'], ['cpu', 'linux', 'cpu'], ['memory', 'linux', 'rss'],
+  ['median', 'ssr', 'median'], ['rss', 'ssr', 'rss']
+]) {
+  const metric = report.metrics.find(m => m.key === key)
+  assert.equal(metric.source, at32(study).source)
+  assert.deepEqual(metric.values, at32(study).series.map(row => ({
+    id: row.id, value: Number(median(row[measure]).toFixed(5))
+  })))
+}
 
 // Check the entire output, including unreferenced files. A successful request for
 // the homepage alone would miss accidental publication of the server bundle.
@@ -97,12 +148,40 @@ try {
     const guide = chapters.find(chapter => chapter.path === path)
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
     if (guide) assert.equal(state.data.path, path)
-    if (path === '/docs' || path === '/start') {
-      assert.ok(document.includes('<code>' + command + '\ncd my-app\nnpm run dev</code>'), path)
-      assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
-      assert.ok(!document.includes('blessjs'), 'Legacy import on ' + path)
+    assert.doesNotMatch(document, /create-bless-|\bblessjs\b|VesselJS/, path)
+    assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
+    assert.equal(document.includes('id="hero-frame"'), path === '/')
+    if (path === '/') {
+      assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
+      assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
+      assert.deepEqual(state.data.benchmarks.headline, headline)
+      const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
+      assert.ok(charts, 'Missing benchmark section')
+      assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
+      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), report.metrics.map(m => m.key))
+      assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),
+        report.metrics.flatMap(m => m.values.map(row => row.id)))
+      assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
+      for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
+      assert.match(charts, /lower median response time/i)
+      assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
+      assert.match(document, /<title>Vessel — [^<]+<\/title>/)
+      assert.ok(document.includes('property="og:site_name" content="Vessel"'))
+      assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/docs</code>').length - 1, 2)
+    } else {
+      assert.match(document, /<title>[^<]+ [—·] Vessel<\/title>/, path)
     }
-    if (path === '/docs') assert.ok(document.includes('href="/' + starter.file + '"'))
+    if (path === '/benchmarks') {
+      assert.deepEqual(state.data.trials.frameworks, report.frameworks)
+      assert.deepEqual(state.data.trials.studies, report.studies)
+      for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
+      assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
+    }
+    if (path === '/docs' || path === '/start') {
+      assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
+      assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
+    }
+    if (path === '/docs') assert.ok(document.includes('href="/record-picker.zip"'))
     for (const url of [manifest.boot, state.index, ...state.route.modules, ...state.route.css]) {
       assert.ok(url.startsWith('/_bless/') && files.has(url), 'Missing client asset: ' + url)
     }

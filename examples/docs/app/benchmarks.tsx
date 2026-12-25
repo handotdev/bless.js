@@ -1,58 +1,46 @@
 import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
-const columns = ["Vessel on Blood", "Vessel on Node.js", "Next.js 16.5.3"]
-const logos = ["blood", "node", "next"]
-const measurements: Record<string, [string, number]> = {
-  build: ["100 pages with type checks", 3],
-  startup: ["Cold start to first click in Chrome", 2],
-  edit: ["Save to repaint with state intact", 2],
-  js: ["First visit, compressed with gzip", 1],
-  ssr: ["Time to first byte at 32 clients", 3],
+
+type Metric = typeof results.metrics[number]
+type Frameworks = Record<string, { name: string; version: string }>
+const groups = ["Browser", "Server", "Development"]
+const notes: Record<string, string> = {
+  Browser: "12 cold launches in Chrome per server. Each visit opens the same record.",
+  Server: "32 clients on loopback. Each request renders a fresh HTML page.",
+  Development: "8 builds, 12 dev launches and 120 edits per framework. Vessel uses Node.js in dev.",
 }
-type Metrics = typeof results.metrics
-function Chart({ metric }: { metric: Metrics[number] }) {
+
+function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks }) {
   const { ref, entered } = useInView<HTMLDivElement>()
-  const [subtitle, precision] = measurements[metric.key]
-  const max = Math.max(...metric.numbers)
+  const max = Math.max(...metric.values.map(row => row.value))
   return (
-    <div className={"trial" + (entered ? " entered" : "")} ref={ref}>
-      <h3>
-        {metric.key === "ssr" ? "Fresh HTML · p95" : metric.label}
-        {metric.key === "edit" && <small>Preview</small>}
-      </h3>
-      <p>{subtitle}</p>
-      {metric.numbers.map((n, i) => (
-        <div className="result" key={columns[i]}>
-          <span>
-            <img src={"/river/" + logos[i] + ".svg"} alt="" />
-            {columns[i]}
-          </span>
-          <i>
-            <b style={{ width: (100 * n) / max + "%" }} />
+    <div className={"trial" + (entered ? " entered" : "")} ref={ref} data-metric={metric.key}>
+      <h3>{metric.label}</h3>
+      <p>{metric.detail}</p>
+      {metric.values.map(({ id, value }) => (
+        <div className="result" data-series={id} key={id}>
+          <span>{frameworks[id].name} <small>{"v" + frameworks[id].version}</small></span>
+          <i aria-hidden="true">
+            <b style={{ width: (100 * value) / max + "%" }} />
           </i>
           <code>
-            {n.toLocaleString("en-US", {
-              minimumFractionDigits: precision,
-              maximumFractionDigits: precision,
+            {value.toLocaleString("en-US", {
+              minimumFractionDigits: metric.precision,
+              maximumFractionDigits: metric.precision,
             })}{" "}
-            {metric.unit}
+            {metric.unit === "µs" ? <abbr title="microseconds">µs</abbr> : metric.unit}
           </code>
         </div>
       ))}
     </div>
   )
 }
-export function Benchmarks({
-  metrics,
-  paused,
-  toggle,
-}: {
-  metrics: Metrics
+
+type Props = Pick<typeof results, "metrics" | "frameworks" | "headline"> & {
   paused: boolean
-  toggle: () => void
-}) {
-  const ssr = metrics.find((m) => m.key === "ssr")!
-  const reduction = (100 * (1 - ssr.numbers[0] / ssr.numbers[2])).toFixed(1) + "%"
+}
+export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
+  const lead = metrics.find(m => m.group === "lead")!
   return (
     <section className="wrap" id="benchmarks">
       <h2>
@@ -79,39 +67,39 @@ export function Benchmarks({
             <path fill="#42242e" d="M10 14h5v1h-5z" />
             <path fill="#c13e5c" d="M3 13.75h1.5v1.5H3z" />
           </svg>
-          100-page catalog · Median of five runs
+          100-page React catalog · Lower is better
         </span>
       </h2>
       <div className="trials">
         <article className="lead">
           <Artwork kind="benchmark" paused={paused} />
           <div>
-            {reduction === "90.5%" ? (
-              <img width="298" height="89" className="percent" src="/river/p95.svg" alt={reduction} />
-            ) : (
-              <strong>{reduction}</strong>
-            )}
-            <h3>Lower time to first byte</h3>
-            <p>On Blood vs. Next.js at p95</p>
+            <strong className="multiplier">{headline.reduction.toFixed(1) + "%"}</strong>
+            <h3>Lower median response time</h3>
+            <p>vs. {frameworks.next.name} · Median of {lead.count} rounds</p>
           </div>
-          <Chart metric={ssr} />
+          <Chart metric={lead} frameworks={frameworks} />
         </article>
-        {metrics
-          .filter((m) => m !== ssr)
-          .map((m) => (
-            <Chart key={m.key} metric={m} />
-          ))}
       </div>
+      {groups.map(group => (
+        <div key={group} role="group" aria-label={group}>
+          <div className="benchmarkGroup">
+            {group}
+            {group === groups[0] && (
+              <a href="/benchmarks">Explore all trials <span aria-hidden="true">→</span></a>
+            )}
+          </div>
+          <div className="trials">
+            {metrics.filter(m => m.group === group).map(m => (
+              <Chart key={m.key} metric={m} frameworks={frameworks} />
+            ))}
+          </div>
+          <p className="benchmarkNote">{notes[group]}</p>
+        </div>
+      ))}
       <div className="method">
-        <span>
-          Both Vessel configurations use Node.js to render React.
-          <br />
-          Edit to paint uses a preview build with 50 saves per engine.
-        </span>
-        <button onClick={toggle}>{paused ? "Play" : "Pause"} motion</button>
-        <a href="/benchmarks.json" download>
-          Download trial data
-        </a>
+        <span>Vessel v{frameworks.vessel.version} · Standalone production build · One V8 worker</span>
+        <a href="/benchmarks.json" download>Download trial data</a>
       </div>
     </section>
   )

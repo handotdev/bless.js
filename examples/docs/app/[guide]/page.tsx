@@ -2,8 +2,8 @@ import { Page, Search } from "../site"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
-import { Listing, Results } from "../ui"
-import { Trials } from "../trials"
+import { Listing } from "../ui"
+import { Trials, ResultsTable } from "../trials"
 
 export async function load({params}:LoadContext<"guide">) {
   return guide("/"+params.guide)
@@ -34,8 +34,9 @@ export default function Chapter({data}:PageProps<typeof load>) {
         <h2>{s.title}</h2>
         {s.text.map(p=><p key={p}>{prose(p)}</p>)}
         {s.examples?.map(example=><Listing key={example.file} {...example}/>)}
-        {data.results && i===0 && <Results facts={data.results}/>}
-        {data.trials && i===1 && <Trials data={data.trials}/>}
+        {data.trials && s.table && <ResultsTable data={data.trials} workload={s.table}/>}
+        {data.trials && s.explorer && <Trials data={data.trials}/>}
+        {data.trials && s.download && <p><a href="/benchmarks.json" download>Download the measurements and round data (JSON)</a></p>}
       </section>)}
       <Link href={next?.path??"/"} className="next">
         <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Vessel home"}</strong></div>

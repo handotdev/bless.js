@@ -150,6 +150,11 @@ dialog::backdrop {
 .facts {
   margin: 20px 0 31px;
 }
+.facts th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
 .table-scroll {
   overflow: auto;
   outline-offset: 2px;
@@ -353,8 +358,7 @@ dialog::backdrop {
 .results a[data-chosen] {
   background: var(--panel);
 }
-.player button,
-.download a {
+.player button {
   background: var(--accent);
   color: var(--surface);
   font-size: 15px;
@@ -367,8 +371,7 @@ dialog::backdrop {
   text-decoration: none;
   font-weight: 550;
 }
-.player button:hover,
-.download a:hover {
+.player button:hover {
   filter: brightness(1.12);
 }
 .manual :is(h1, h2),
@@ -500,12 +503,12 @@ dialog::backdrop {
   padding: 0.1em 0.2em;
   overflow-wrap: anywhere;
 }
-.documentation article a:not([download]),
+.documentation article a,
 .manual article a:not(.next) {
   text-decoration: underline 1px var(--underline);
   text-underline-offset: 0.28em;
 }
-.documentation article a:not([download]):hover {
+.documentation article a:hover {
   text-decoration-color: currentColor;
 }
 .documentation section > a {
@@ -529,17 +532,12 @@ dialog::backdrop {
   margin: 0;
   color: var(--muted);
 }
-.download {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-top: 26px;
-  color: var(--muted);
+.documentation .installFlags div {
+  grid-template-columns: minmax(12ch, 27%) 1fr;
 }
-.download code {
-  font: 450 13px var(--mono);
-  overflow-wrap: anywhere;
+.documentation .installFlags dd {
+  font: 420 15px/1.5 Inter;
+  color: var(--body);
 }
 .engines {
   display: flex;

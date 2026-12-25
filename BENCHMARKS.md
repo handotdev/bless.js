@@ -1,4 +1,10 @@
-# Bless performance report
+# VesselJS benchmarks
+
+[Current interactive results](https://vesseljs.com/benchmarks) · [Round data](examples/docs/public/benchmarks.json) · [Server, browser and development charts](https://vesseljs.com/#benchmarks)
+
+The December 24 comparison covers the standalone 0.2.0-alpha.1 server, both Next.js routers, TanStack Start and React Router. The guide reports a separate 0.2.0-alpha.2 preview on a shared host.
+
+## Archived 0.1 performance report
 
 Local alpha `d3f75fd9e570` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm64, 14 logical cores, 48 GiB. The benchmark recorded battery power at all [15 checks](evidence/bench/alpha-1-r3-repeat/power.json).
 
@@ -6,7 +12,7 @@ Local alpha `d3f75fd9e570` · 23 December 2026 · Apple M4 Pro, macOS 26.6.2 arm
 
 [Full tables and ranges](evidence/bench/alpha-1-r3-repeat/SUMMARY.md) · [Recorded trial data](evidence/bench/alpha-1-r3-repeat/run.json) · [Raw HTTP samples](evidence/bench/alpha-1-r3-repeat/samples/) · [Method and commands](bench/README.md)
 
-Run `npm run docs` and open [Explore the trials](http://127.0.0.1:3100/benchmarks#part-2) to see all five rounds. Choose **Fresh HTML**, **32 clients** and **Bless only**. Expand **All values**. The fifth Node round stands out. Compare the medians with the five paired differences. [The guide](tools/docs-sync.mjs) reads the same HTTP blocks as this report.
+The [archived trial data](examples/docs/lib/trials.json) retains all five rounds from this release. The [data check](tools/docs-sync.mjs) reads the HTTP blocks used for this report.
 
 ## How the six goals held up
 

@@ -142,8 +142,7 @@
   margin: 24px 0 30px;
 }
 .river #home a.readDocs,
-.river .method a,
-.river .method button {
+.river .method a {
   color: var(--rv-accent);
   font: 510 14px/22px Inter;
   letter-spacing: -0.025em;
@@ -425,12 +424,32 @@
 .trials .lead:before {
   background: linear-gradient(90deg, #210e17ae, #210e1728 32%, transparent 39%, #210e17ec 55%, #210e17f5);
 }
-.trials .percent {
+.trials .multiplier {
   display: block;
-  width: 234px;
-  margin-bottom: 20px;
-  max-width: 100%;
-  height: auto;
+  margin: 0 0 14px -0.04em;
+  color: #ff9ca9;
+  font: 550 clamp(54px, 6.5vw, 84px)/1 Sora;
+  letter-spacing: -0.075em;
+}
+.river .benchmarkGroup {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 32px 0;
+  padding: 12px 0;
+  font: 520 15px/22px Inter;
+  letter-spacing: -0.02em;
+  color: var(--rv-body);
+  border-bottom: 1px solid var(--rv-rule);
+}
+.river .benchmarkGroup a {
+  color: var(--rv-accent);
+  text-underline-offset: 4px;
+}
+.river .benchmarkNote {
+  margin: 32px 0 0;
+  font-size: 14px;
+  color: var(--rv-body);
 }
 .trials .trial p {
   margin-bottom: 16px;
@@ -438,51 +457,55 @@
 .trials .result {
   display: grid;
   align-items: center;
-  grid-template-columns: 154px 1fr 102px;
+  grid-template-columns: 148px minmax(0, 1fr) 92px;
   gap: 14px;
-  min-height: 32px;
+  min-height: 46px;
 }
 .trials .result span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
   font-size: 14px;
+  line-height: 18px;
 }
-.trials .result img {
-  width: 16px;
-  height: 16px;
+.trials .result small {
+  display: block;
+  font: 450 12px/16px Inter;
+  color: var(--rv-body);
+  letter-spacing: -0.01em;
 }
 .trials .result i {
   height: 9px;
+  background: var(--rv-rule);
 }
 .trials .result b {
   display: block;
   height: 100%;
-  background: #ff6479;
+  background: #958790;
   transform-origin: left;
 }
-.trials .result:nth-child(4) b {
-  background: #ffad85;
+.trials .result[data-series="vessel"] b {
+  background: #ff6479;
 }
-.trials .result:nth-child(5) b {
-  background: #92858d;
+.trials .result[data-series="vessel"] span {
+  font-weight: 670;
 }
 .trials .result code {
   text-align: right;
 }
+.trials .result abbr {
+  font-family: monospace;
+  text-decoration: none;
+}
 .river .method {
   display: flex;
   align-items: center;
-  gap: 23px;
-  margin-top: 36px;
+  gap: 16px 23px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rv-rule);
   font-size: 14px;
   color: var(--rv-body);
 }
 .method span {
   margin-right: auto;
-}
-.river .method button {
-  padding: 0;
 }
 .mac {
   width: 22px;
@@ -584,8 +607,7 @@
   text-decoration: none;
 }
 #top #resources nav a:hover,
-.river a:hover,
-.river .method button:hover {
+.river a:hover {
   text-decoration-color: currentColor;
   color: var(--rv-accent);
 }
@@ -602,14 +624,9 @@
 .river .method {
   flex-wrap: wrap;
 }
-.river .method button,
 .river .method a {
   position: relative;
   z-index: 1;
-}
-.river .trial:not(.lead .trial) small {
-  color: var(--rv-accent);
-  background: var(--rv-code);
 }
 #example .turntable .song {
   color: var(--rv-text);
@@ -619,40 +636,6 @@
 }
 #example .turntable .file {
   color: #efdae1;
-}
-#top .innerPage .download a {
-  border-radius: 0;
-}
-html.starting #top,
-.river.arriving #home :is(header, .wrap),
-.river.arriving > section:not(#home),
-.river.arriving footer,
-#top:has(.arriving) .madeWith {
-  visibility: hidden;
-}
-html:has(.arriving) {
-  overflow: hidden;
-}
-.river .loader {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  background: transparent;
-  cursor: pointer;
-}
-.river .loader:focus-visible {
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .river.arriving #home :is(.wrap, header) {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  .river #home :is(.wrap, header) {
-    transition:
-      opacity 0.46s ease-out,
-      translate 0.46s ease-out;
-  }
 }
 @media (max-width: 1180px) {
   .river #heroStart {
@@ -676,12 +659,11 @@ html:has(.arriving) {
     gap: 34px 26px;
   }
   .trials .result {
-    grid-template-columns: 139px minmax(0, 1fr) 100px;
+    grid-template-columns: 137px minmax(0, 1fr) 94px;
     gap: 8px;
   }
   .trials .result span {
     font-size: 13px;
-    gap: 6px;
   }
   .trials .lead {
     gap: 20px;
@@ -728,8 +710,8 @@ html:has(.arriving) {
   .trials .lead {
     grid-template-columns: 40fr 60fr;
   }
-  .trials .percent {
-    width: 88%;
+  .river #benchmarks h2 > span {
+    text-wrap: balance;
   }
   #top .madeWith {
     position: static;
@@ -778,9 +760,6 @@ html:has(.arriving) {
   }
   .trials .lead:before {
     background: linear-gradient(#210e1788, #210e1766 38%, #210e17f5 65%);
-  }
-  .trials .percent {
-    width: 200px;
   }
   .river .method span {
     width: 100%;
@@ -853,7 +832,7 @@ html:has(.arriving) {
     padding-left: 13px;
   }
   .trials .result {
-    grid-template-columns: 127px minmax(0, 1fr) 88px;
+    grid-template-columns: 126px minmax(0, 1fr) 85px;
     gap: 6px;
   }
   .trials .result span,
@@ -862,9 +841,14 @@ html:has(.arriving) {
     white-space: nowrap;
     letter-spacing: -0.04em;
   }
-  .trials .result img {
-    width: 14px;
-    height: 14px;
+  .river #benchmarks h2 > span {
+    margin-top: 6px;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+  .river .benchmarkGroup {
+    margin: 22px 0;
+    font-size: 14px;
   }
   .river .afterglow {
     margin-top: -22px;
@@ -880,6 +864,9 @@ html:has(.arriving) {
   }
 }
 @media (max-width: 420px) {
+  .signals .native code {
+    font-size: 12px;
+  }
   .signals .signal .drawing {
     width: 109%;
     top: 55%;
@@ -902,6 +889,27 @@ html:has(.arriving) {
   }
   .river .signals .ship-card {
     padding: 16px 20px;
+  }
+  .trials .trial p,
+  .trials .lead :is(h3, p) {
+    text-wrap: balance;
+  }
+  .trials .result {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .trials .result span {
+    white-space: normal;
+  }
+  .trials .result small {
+    display: inline-block;
+    margin-left: 3px;
+  }
+  .trials .result i {
+    grid-row: 2;
+    grid-column: 1/-1;
+    height: 6px;
   }
   .river .trials .lead {
     padding: 16px;
@@ -939,11 +947,6 @@ html:has(.arriving) {
 .innerPage .documentation p {
   font-size: 16px;
 }
-#top .innerPage .download a {
-  font-size: 14px;
-  min-height: 44px;
-  padding: 0 18px;
-}
 @media (max-width: 700px) {
   .innerPage > .benchmark {
     width: 100%;
@@ -959,12 +962,8 @@ html:has(.arriving) {
   z-index: -1;
   mask-image: linear-gradient(black 52%, transparent 84%);
 }
-.river.arriving .hero {
-  height: max(900px, 100dvh);
-  mask-image: none;
-}
 @media (max-width: 700px) {
-  .river:not(.arriving) .hero {
+  .river .hero {
     height: 100%;
     mask-image: linear-gradient(
       transparent calc(100% - 346px),
@@ -981,7 +980,7 @@ html:has(.arriving) {
   color: var(--rv-accent);
 }
 .river #home a.readDocs:hover,
-.river .method :is(button, a):hover {
+.river .method a:hover {
   text-decoration-color: currentColor;
 }
 .river .starter .modes button {
@@ -992,11 +991,10 @@ html:has(.arriving) {
   direction: ltr;
 }
 .river .method a,
-.river .method button,
 .river #home a.readDocs {
   position: relative;
 }
-.river .method :is(a, button):before,
+.river .method a:before,
 .river #home a.readDocs:before {
   content: "";
   position: absolute;
@@ -1058,11 +1056,6 @@ html:has(.arriving) {
   }
 }
 
-html.starting body,
-.river.arriving,
-.river.arriving #home {
-  background: #0f0c0e;
-}
 :root.light .river .afterglow {
   --sky: 480px;
   color-scheme: dark;
@@ -1080,9 +1073,6 @@ html.starting body,
 :root.light .river .sunset {
   mask-image: linear-gradient(transparent 20%, #0002 30%, #0007 41%, black 60%, black 83%, transparent 99%);
 }
-:root.light .river #home :is(header, .wrap) {
-  transition-delay: 0.29s;
-}
 @media (max-width: 980px) {
   #top:has(.river) {
     background: #0f0c0e;
@@ -1093,32 +1083,6 @@ html.starting body,
     --sky: 340px;
   }
 }
-#home:before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: #0f0c0e;
-  opacity: 0;
-  z-index: -2;
-}
-.arriving #home:before {
-  opacity: 1;
-}
-.river.arriving #features,
-#top:has(.arriving) .madeWith {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .river:not(.arriving) #home:before {
-    transition: opacity 760ms cubic-bezier(0.33, 0, 0.67, 1);
-  }
-  .river:not(.arriving) #features,
-  #top:has(.river:not(.arriving)) .madeWith {
-    transition: opacity 0.56s ease-out 0.3s;
-  }
-}
-
 .contents .tocButton:hover {
   color: var(--rv-accent);
 }

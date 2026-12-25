@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import { Link } from "blessjs"
 import { Listing } from "../ui"
 import { Page, Search, github } from "../site"
-import { command } from "../../lib/contents"
+import { quickStart } from "../../lib/contents"
 
 const topics = [
   ["start", "Quick start"],
+  ["installation", "Installation options"],
   ["routes", "File-based routing"],
   ["loaders", "Server loaders"],
   ["runtime", "The Blood runtime"],
@@ -13,12 +14,11 @@ const topics = [
   ["production", "Production build"],
   ["standalone", "Standalone builds"],
 ]
-const starter = "create-bless-0.1.0-alpha.1.tgz"
 const demo = `import { useState } from "react"
-import type { PageProps } from "vessel-react"
+import type { LoadContext, PageProps } from "vessel-react"
 
-export function load() {
-  return { greeting: "Hello from Vessel" }
+export function load({ params }: LoadContext<"name">) {
+  return { greeting: "Hello, " + params.name }
 }
 
 export default function Page({ data }: PageProps<typeof load>) {
@@ -95,10 +95,38 @@ export default function Docs() {
           <section id="start">
             <h1>Get started.</h1>
             <p className="lead">
-              Build your first Vessel page with React and TypeScript. You’ll need Node.js 22.18 or later and
-              npm 10 or later.
+              Create a React and TypeScript app with Node.js 22.18+ and npm 10+.
             </p>
-            <h3>Choose a local server</h3>
+            <Listing file="Terminal" terminal source={quickStart + flags} />
+            <p>
+              <a href="https://www.npmjs.com/package/create-vessel-app">create-vessel-app</a> creates{" "}
+              <code>my-app</code> and installs React, TypeScript and{" "}
+              <a href="https://www.npmjs.com/package/vessel-react">vessel-react</a>. Blood comes bundled.
+            </p>
+            <h3>Make your first edit</h3>
+            <p>
+              Open the URL in your terminal and click <b>Add a star</b> twice. In <code>app/page.tsx</code>,
+              change <code>"Hello"</code> to <code>"Welcome"</code> and save. The heading changes and both
+              stars stay.
+            </p>
+            <Link href="/start">Build your first dynamic route →</Link>
+          </section>
+          <section id="installation">
+            <h2>Installation options</h2>
+            <p>
+              Omit <code>my-app</code> to enter a name at the prompt. To use the current folder, run{" "}
+              <code>npx create-vessel-app@latest .</code> in an empty directory and skip <code>cd my-app</code>.
+            </p>
+            <dl className="installFlags">
+              <div><dt>--yes</dt><dd>Use my-vessel-app if you omit the name.</dd></div>
+              <div><dt>--no-install</dt><dd>Write the files, then install later with npm ci.</dd></div>
+              <div><dt>--offline</dt><dd>Install dependencies from a populated npm cache.</dd></div>
+            </dl>
+            <p>
+              If installation stops after creating the files, open the app directory and run <code>npm ci</code>,
+              then <code>npm run dev</code>. If port 3000 is busy, use <code>npm run dev -- --port 3001</code>.
+            </p>
+            <h3>Local server</h3>
             <div className="engines" role="group" aria-label="Local server">
               {["Blood", "Node.js"].map((name, i) => (
                 <button key={name} aria-pressed={node === Boolean(i)} onClick={() => useNode(Boolean(i))}>
@@ -108,24 +136,13 @@ export default function Docs() {
             </div>
             <p aria-live="polite">
               {node
-                ? "Choose Node.js on machines without a supported Blood binary. The same React pages and loaders work on either server."
-                : "Vessel bundles Blood for Apple silicon Macs and Linux arm64 and x64 with glibc. For other platforms, choose Node.js."}
+                ? "Use Node.js directly on machines without a compatible Blood binary. The same pages and loaders work with either server."
+                : "Blood handles HTTP by default on Apple silicon Macs and on Linux ARM64 or x64 with glibc. On other platforms, choose Node.js."}
             </p>
+            <Listing file="Terminal" terminal source={`npm run dev${flags}`} />
             <p>
-              Run these commands in the folder where you keep your projects. The installer creates{" "}
-              <code>my-app</code> and installs Vessel, React and TypeScript.
-            </p>
-            <Listing
-              file="Terminal"
-              terminal
-              source={`${command}\ncd my-app\nnpm run dev${flags}`}
-            />
-            <p>
-              Open <code>http://127.0.0.1:3000</code> and click <b>Add a star</b>. Edit the greeting in{" "}
-              <code>app/page.tsx</code> and save. You should see the new greeting with your star count intact.
-            </p>
-            <p>
-              Working with the earlier alpha? <a download href={"/" + starter}>Download the legacy starter</a>.
+              Import components and types from <code>vessel-react</code>. Use{" "}
+              <code>vessel-react/server</code> for server utilities such as <code>invalidate</code>.
             </p>
           </section>
           <section id="routes">
@@ -164,13 +181,21 @@ export default function Docs() {
               passes its result to the page as <code>data</code>. TypeScript infers the props from the return
               value.
             </p>
-            <Listing file="app/page.tsx" source={demo} />
+            <p>
+              Create the file below and visit <code>/hello/Emi</code>. The server reads the name from the URL.
+              Clicking the button updates local React state.
+            </p>
+            <Listing file="app/hello/[name]/page.tsx" source={demo} />
             <p>
               Vessel removes the loader and its private imports from the browser bundle. Everything you return
               is public. Keep credentials inside the loader and return only the data the visitor can see. By
               default, each request gets fresh data.
             </p>
-            <a href="/#example">See the working example</a>
+            <p>
+              Try the <Link href="/example">record picker</Link>. To run it locally, extract{" "}
+              <a href="/record-picker.zip" download>the example</a> into <code>my-app</code> and visit{" "}
+              <code>/example</code>.
+            </p>
           </section>
           <section id="runtime">
             <h2>The Blood runtime</h2>
@@ -217,7 +242,7 @@ export default function Docs() {
               like SQLite databases outside the executable.
             </p>
             <p>Use the Node.js renderer if your app depends on native addons or unsupported Node.js APIs.</p>
-            <Link href="/start">Explore the repository guides</Link>
+            <Link href="/deployment">Deployment guide</Link>
           </section>
         </article>
       </main>

@@ -395,7 +395,7 @@ export function drawSymbol(g, name, ms, x, y, progress = 0) {
 
 export function illustration(canvas, kind, light) {
   const g = canvas.getContext("2d")
-  if (kind === "hero") return hero(canvas, g, light)
+  if (kind === "hero") return hero(canvas, g, light, size)
   if (kind === "sunset") {
     size(canvas, g, canvas.clientWidth, canvas.clientHeight)
     return landscape(g, canvas.width, canvas.height)
@@ -429,15 +429,30 @@ export function illustration(canvas, kind, light) {
   return (ms) => drawEtching(g, kind, ms)
 }
 
-// Terraces pick up warm horizon light, then deepen toward the viewer.
-function dawn(t) {
-  const u = Math.min(1, t)
-  return (
-    "rgb(" + Math.round(255 - 122 * u) + "," + Math.round(122 - 101 * u) + "," + Math.round(91 - 25 * u) + ")"
-  )
+// Paint once while parsing the homepage, before React and the animation bundle arrive.
+// Pass every dependency explicitly so the inline script needs no module scope.
+export const initialTime = 5600
+function paintHero(draw, fit, time) {
+  const canvas = document.currentScript.parentElement.querySelector("canvas.hero")
+  const ctx = canvas.getContext("2d")
+  if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return
+  draw(canvas, ctx, document.documentElement.classList.contains("light"), fit)(time)
 }
-function hero(c, ctx, daylight) {
-  let light = daylight
+
+// Hydrate the original script text even when the client bundle is minified.
+export const heroScript = typeof document === "undefined"
+  ? `(${paintHero})(${hero}, ${size}, ${initialTime})`
+  : document.getElementById("hero-frame")?.textContent ?? ""
+
+function hero(c, ctx, light, fit) {
+  const { sin, cos, PI } = Math
+  // Terraces pick up warm horizon light, then deepen toward the viewer.
+  function dawn(t) {
+    const u = Math.min(1, t)
+    return (
+      "rgb(" + Math.round(255 - 122 * u) + "," + Math.round(122 - 101 * u) + "," + Math.round(91 - 25 * u) + ")"
+    )
+  }
   const terrain = document.createElement("canvas"),
     ground = terrain.getContext("2d")
   const width = c.clientWidth,
@@ -446,11 +461,9 @@ function hero(c, ctx, daylight) {
   const scale = mobile ? Math.max(0.54, width / 810) : Math.min(1, Math.max(0.78, width / 1310))
   const left = width / 2 - (mobile ? 1027 : width < 1180 ? 665 : 720) * scale
   const top = mobile ? c.parentElement.offsetHeight - 169 - 431 * scale : 0
-  const scene = Math.ceil((width - left) / scale),
-    origin = left / scale,
-    base = (innerHeight - top) / scale - 900
-  let dark = light ? "#fff8f5" : "#0f0c0e"
-  size(c, ctx, width, height)
+  const scene = Math.ceil((width - left) / scale)
+  const dark = light ? "#fff8f5" : "#0f0c0e"
+  fit(c, ctx, width, height)
   ctx.translate(left, top)
   ctx.scale(scale, scale)
   const d = Math.min(devicePixelRatio, 3)
@@ -548,17 +561,15 @@ function hero(c, ctx, daylight) {
     return { f, t, sides, ink: "rgb(" + Math.round(86 - 69 * f) + ",7," + Math.round(33 - 16 * f) + ")" }
   })
 
-  function drawBanks(phase, s) {
+  function drawBanks(phase) {
     const g = ground
     sunrise(g, phase)
     const bed = []
     for (const { f, t, sides, ink } of shelves) {
-      const ch = arrival(t, phase, s),
+      const ch = channel(t, phase),
         front = 9 * t - phase,
         spread = ch.w + 1 + 6 * t
 
-      const opening = ease(2.84, 3.59, s)
-      ch.x = mix(1027, ch.x, opening)
       bed.push([ch.x - spread, ch.y, ch.x + spread])
       for (let side of [-1, 1]) {
         const pts = sides[side === 1 ? 1 : 0]
@@ -641,25 +652,14 @@ function hero(c, ctx, daylight) {
         ])
       water.addColorStop(a, c)
     g.fillStyle = water
-    g.globalAlpha = ease(3.33, 3.64, s)
+    g.globalAlpha = 1
     g.fill()
     g.strokeStyle = "#ff7276"
-    g.globalAlpha = 0.69 * ease(3.36, 3.74, s)
+    g.globalAlpha = 0.69
     g.lineWidth = 0.8
     g.stroke()
-    if (s < 4.04) {
-      g.save()
-      const edge = 431 + (s - 3.18) * 440
-      const mask = g.createLinearGradient(0, edge - 32, 0, edge + 88)
-      mask.addColorStop(0, dark + "00")
-      mask.addColorStop(1, dark)
-      g.fillStyle = mask
-      g.globalAlpha = 1
-      g.fillRect(0, 0, scene, 900)
-      g.restore()
-    }
     g.globalAlpha = 1
-    edges(g, 1)
+    edges(g)
   }
   const stars = Array.from({ length: 930 }, () => ({
     x: 520 + 930 * r(),
@@ -723,9 +723,8 @@ function hero(c, ctx, daylight) {
     }
     g.globalAlpha = 1
   }
-  function edges(g, strength) {
+  function edges(g) {
     g.save()
-    g.globalAlpha = strength
     const clear = dark + "00"
     g.fillStyle = grad(g, 0, 0, 0, 900, [
       [0, dark + "55"],
@@ -749,211 +748,64 @@ function hero(c, ctx, daylight) {
     g.fillRect(0, 0, scene, 900)
     g.restore()
   }
-  function meter(s) {
-    const u = clamp(s / 0.93),
-      f = 0.32 * u + 0.68 * ease(0, 1, u)
-    const x = 620,
-      end = x + 200 * f
-    ctx.save()
-    ctx.globalAlpha = 1 - ease(1.01, launch, s)
-    ctx.fillStyle = "#483038"
-    ctx.fillRect(x, 441, 200, 2)
-    for (let i = 0; i <= 20; i++) {
-      ctx.fillStyle = i <= 20 * f ? "#e7877a99" : "#503039"
-      ctx.fillRect(x + i * 10, 435 - (i % 5 ? 2 : 5), 1, i % 5 ? 2 : 5)
-    }
-    ctx.fillStyle = grad(ctx, x, 0, end + 0.1, 0, [
-      [0, "#b31839"],
-      [0.64, "#ff4959"],
-      [1, "#ffcca5"],
-    ])
-    ctx.fillRect(x, 441, end - x, 2)
-    ctx.globalCompositeOperation = light ? "source-over" : "lighter"
-    glow(end, 442, 39, 24, "#c42736", "#720922", 0.49 * ctx.globalAlpha)
-    ctx.globalCompositeOperation = "source-over"
-    ctx.fillStyle = "#ffefd3"
-    ctx.fillRect(end - 1, 439, 2, 6)
-    ctx.fillStyle = "#ffb9ae"
-    ctx.textAlign = "center"
-    ctx.font = '500 13px "Geist Mono"'
-    ctx.fillText(Math.floor(f * 100) + "%", 720, 470)
-    ctx.restore()
-  }
-  const launch = 1.22,
-    crest = 2.96
-  // Trace the incoming arc by distance so the steep middle bend never speeds up the tip.
-  function sweep(t) {
-    const endY = (Math.max(innerHeight, top + scale * 480) - top) / scale
-    return [1027 - (1027 + origin + 12) * t, 431 + (endY - 431) * t - 54 * sin(tau * t)]
-  }
-  const distance = [0]
-  for (let i = 1; i <= 240; i++) {
-    const a = sweep(i / 240),
-      b = sweep((i - 1) / 240)
-    distance.push(distance[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]))
-  }
-  function leadDepth(s) {
-    if (s >= crest) return 0
-    const u = clamp((s - launch) / (crest - launch))
-    // Build speed gently, peak just before halfway and spend longer coasting home.
-    const progress = u * u * (3 - 2 * u) + 1.4 * u * u * (1 - u) * (1 - u)
-    const target = (1 - progress) * distance[240]
-    let i = 1
-    while (i < 240 && distance[i] < target) i++
-    return (i - 1 + (target - distance[i - 1]) / (distance[i] - distance[i - 1])) / 240
-  }
-  function settle(t, s) {
-    return ease(2.62 + t * 0.66, 3.58 + t * 0.64, s)
-  }
-  function arrival(t, phase, s) {
-    const b = settle(t, s)
-    const ch = channel(t, phase)
-    if (b === 1) return ch
-    const [x, y] = sweep(t)
-    // Place the tail at the viewport corner. The tip still meets the same horizon.
-
-    return { x: mix(x, ch.x, b), y: mix(y, ch.y, b) + t * 60 * sin(PI * b), w: ch.w * b }
-  }
-  function render(ms, day) {
-    light = day
-    dark = day ? "#fff8f5" : "#0f0c0e"
+  return (ms) => {
     const s = ms * 0.001,
-      land = ease(2.48, 3.71, s),
       phase = ((s - 5.6) * tau) / 6.4
-    ctx.globalAlpha = 1
     ctx.save()
     ctx.resetTransform()
     ctx.clearRect(0, 0, c.width, c.height)
     ctx.restore()
-    if (s < launch) {
-      ctx.save()
-      ctx.translate((width / 2 - left) / scale, (innerHeight / 2 - top) / scale)
-      ctx.scale(1 / scale, 1 / scale)
-      ctx.translate(-720, -450)
-      meter(s)
-      ctx.restore()
+    drawBanks(phase)
+    ctx.drawImage(terrain, 0, 0, scene, 900)
+
+    // Sample the common spine once for every depth, then offset individual filaments.
+    const spine = Array.from({ length: 169 }, (_, i) => channel(i / 168, phase))
+    const point = (t, j) => {
+      const i = Math.min(167, Math.floor(t * 168)),
+        f = t * 168 - i,
+        a = spine[i],
+        z = spine[i + 1],
+        w = mix(a.w, z.w, f)
+      return [
+        mix(a.x, z.x, f) + w * (j + 0.092 * (1 - j * j) * sin(11 * t + 2 * j - phase)),
+        mix(a.y, z.y, f),
+      ]
     }
-    if (land > 0) {
-      drawBanks(phase, s)
-      ctx.save()
-      ctx.globalAlpha = land
-      ctx.drawImage(terrain, 0, 0, scene, 900)
-      ctx.restore()
-    }
-    if (s > launch) {
-      const first = leadDepth(s),
-        flare = 1 - ease(3.05, 3.78, s)
-      // Sample the common spine once for every depth, then offset individual filaments.
-      const spine = Array.from({ length: 169 }, (_, i) => {
-        const t = i / 168,
-          b = settle(t, s)
-        const ch = arrival(t, phase, s)
-        const fan =
-          (10 + 207 * t ** 1.54) * ease(0, 0.27, t - first) * (0.19 + 0.81 * ease(0.02, 0.68, 1 - first))
-        return [ch.x, ch.y, fan * (1 - b), ch.w]
-      })
-      const point = (t, j) => {
-        const i = Math.min(167, Math.floor(t * 168)),
-          f = t * 168 - i,
-          a = spine[i],
-          z = spine[i + 1]
-        const fan = mix(a[2], z[2], f),
-          w = mix(a[3], z[3], f)
-        return [
-          mix(a[0], z[0], f) + fan * j * 0.18 + w * (j + 0.092 * (1 - j * j) * sin(11 * t + 2 * j - phase)),
-          mix(a[1], z[1], f) + fan * (j + 0.13 * sin(9 * t + 2 * j - s * 3)),
-        ]
+    ctx.globalCompositeOperation = light ? "source-over" : "lighter"
+    for (const { j, ink, w, alpha, glints } of threads) {
+      ctx.beginPath()
+      for (let p = 0; p <= 96; p++) {
+        const [x, y] = point(p / 96, j)
+        if (!p) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
       }
-      ctx.globalCompositeOperation = light ? "source-over" : "lighter"
-      const [hx, hy] = point(first, 0)
-      const power = ease(launch, launch + 0.32, s) * flare
-      if (power) {
-        glow(hx, hy, 420, 236, light ? "#ffbc74" : "#640316", light ? "#ff857b" : "#3d0611", power * 0.49)
-        glow(hx, hy, 129, 54, light ? "#ff9944" : "#910d15", light ? "#ff5646" : "#580917", power * 0.48)
-      }
-      for (const { j, ink, w, alpha, glints } of threads) {
-        const start = first + first * (1 - first) * 0.12 * j * j
+      ctx.globalAlpha = alpha * (light ? 0.78 : 0.38)
+      ctx.lineWidth = w
+      ctx.strokeStyle = light ? (j > 0.5 ? "#b5043e" : j < -0.24 ? "#ffbb5c" : "#ff6247") : ink
+      ctx.stroke()
+      ctx.fillStyle = ctx.strokeStyle = light ? "#fffab9" : "#ffbd90"
+      for (const g of glints) {
+        const t = (g.u + 10 + ((s - 2) / 6.4) * (g.v > 0.187 ? 2 : 1)) % 1
+        const [x, y] = point(t, j)
+        const off = g.z * t ** 0.6
+        ctx.globalAlpha = g.a * (0.78 + 0.22 * sin(t * 24 + phase * 2)) * ease(0, 0.085, t)
         ctx.beginPath()
-        for (let p = 0; p <= 96; p++) {
-          let [x, y] = point(start + ((1 - start) * p) / 96, j)
-          if (!p) ctx.moveTo(x, y)
-          else ctx.lineTo(x, y)
-        }
-        ctx.globalAlpha = alpha * (light ? 0.78 : 0.51 - 0.13 * land)
-        ctx.lineWidth = w
-        ctx.strokeStyle = light ? (j > 0.5 ? "#b5043e" : j < -0.24 ? "#ffbb5c" : "#ff6247") : ink
-        ctx.stroke()
-        ctx.fillStyle = ctx.strokeStyle = light ? (land > 0.5 ? "#fffab9" : "#bb092f") : "#ffbd90"
-        for (let g of glints) {
-          const t = (g.u + 10 + ((s - 2) / 6.4) * (g.v > 0.187 ? 2 : 1) + first * 0.86) % 1
-          if (t <= start) continue
-          let [x, y] = point(t, j)
-          let off = g.z * t ** 0.6
-          ctx.globalAlpha = g.a * (0.78 + 0.22 * sin(t * 24 + phase * 2)) * ease(0, 0.085, t - start)
-          ctx.beginPath()
-          if (g.l) {
-            const [xx, yy] = point(Math.min(t + g.l / 1100, 1), j)
-            ctx.moveTo(x, y + off)
-            ctx.lineTo(xx, yy + off)
-            ctx.lineWidth = g.s + 0.23
-            ctx.stroke()
-          } else {
-            ctx.arc(x, y + off, g.s, 0, PI * 2)
-            ctx.fill()
-          }
+        if (g.l) {
+          const [xx, yy] = point(Math.min(t + g.l / 1100, 1), j)
+          ctx.moveTo(x, y + off)
+          ctx.lineTo(xx, yy + off)
+          ctx.lineWidth = g.s + 0.23
+          ctx.stroke()
+        } else {
+          ctx.arc(x, y + off, g.s, 0, PI * 2)
+          ctx.fill()
         }
       }
-      if (power) {
-        const bloom = Math.exp(-((s - crest) ** 2) / 0.071)
-        glow(hx, hy, 26 + 143 * bloom, 12 + 36 * bloom, "#ffaf62", "#df2113", power)
-        glow(hx, hy, 7 + 27 * bloom, 5 + 12 * bloom, "#fffada", "#ffb46e", power)
-      }
-      if (land) {
-        glow(1027, 431, 162, 20, "#ff8b38", "#ff4c16", land * (0.46 + 0.05 * cos(phase)))
-        glow(1027, 431, 49, 3, "#ffedab", "#ff7234", land * 0.89)
-      }
-      ctx.globalCompositeOperation = "source-over"
-      ctx.globalAlpha = 1
     }
-    if (s > 2.58 && s < 3.82) {
-      ctx.save()
-      const u = ease(2.58, 3.27, s)
-      ctx.globalAlpha = u * (1 - ease(3.28, 3.82, s))
-      const floor = 900 + base * (1 - u)
-      ctx.fillStyle = grad(ctx, 0, floor - 250, 0, floor, [
-        [0, dark + "00"],
-        [0.94, dark],
-      ])
-      ctx.fillRect(-origin, floor - 250, width / scale, height / scale)
-      ctx.restore()
-    }
-    if (s > 3.04) edges(ctx, ease(3.04, 3.81, s))
-  }
-  // Run the same arrival for both themes. Dissolve between synchronized banks
-  // only during the handoff so no second scene is allocated at steady state.
-  let nightFrame
-  return (ms) => {
-    const sunrise = daylight ? ease(3280, 4040, ms) : 0
-    if (sunrise === 0 || sunrise === 1) {
-      nightFrame = undefined
-      render(ms, sunrise === 1)
-      return
-    }
-    render(ms, false)
-    if (!nightFrame) {
-      nightFrame = document.createElement("canvas")
-      nightFrame.width = c.width
-      nightFrame.height = c.height
-    }
-    const layer = nightFrame.getContext("2d")
-    layer.fillStyle = "#0f0c0e"
-    layer.fillRect(0, 0, c.width, c.height)
-    layer.drawImage(c, 0, 0)
-    render(ms, true)
-    ctx.save()
-    ctx.resetTransform()
-    ctx.globalAlpha = 1 - sunrise
-    ctx.drawImage(nightFrame, 0, 0)
-    ctx.restore()
+    glow(1027, 431, 162, 20, "#ff8b38", "#ff4c16", 0.46 + 0.05 * cos(phase))
+    glow(1027, 431, 49, 3, "#ffedab", "#ff7234", 0.89)
+    ctx.globalCompositeOperation = "source-over"
+    ctx.globalAlpha = 1
+    edges(ctx)
   }
 }

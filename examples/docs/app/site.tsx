@@ -7,11 +7,27 @@ import { Theme } from "./theme"
 import { chapters, command } from "../lib/contents"
 
 export const github = "https://github.com/handotdev/vessel.js"
+export const siteName = "Vessel"
+
+export function Site({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <aside className="madeWith">
+        <Mark />
+        <span>
+          Made with <strong>{siteName}</strong>
+        </span>
+      </aside>
+    </>
+  )
+}
+
 function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="Vessel home">
+    <Link className="brand" href="/" aria-label={siteName + " home"}>
       <Mark />
-      Vessel
+      {siteName}
     </Link>
   )
 }
@@ -110,28 +126,27 @@ export function FooterLinks() {
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <div className="innerPage">
-      <Artwork kind="benchmark" />
-      <Header />
-      <div id="content" tabIndex={-1}>
-        {children}
+    <Site>
+      <div className="innerPage">
+        <Artwork kind="benchmark" />
+        <Header />
+        <div id="content" tabIndex={-1}>
+          {children}
+        </div>
+        <footer>
+          <FooterLinks />
+        </footer>
       </div>
-      <footer>
-        <FooterLinks />
-      </footer>
-    </div>
+    </Site>
   )
 }
 
 const modes = ["Agent", "Terminal"]
-const prompts = [
-  "Start a Vessel app using https://vesseljs.com/docs",
-  command,
-]
+const prompts = [`Start a ${siteName} app using https://vesseljs.com/docs`, command]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
   return (
     <div className="starter" id={id}>
-      <div className="modes" role="tablist" aria-label="Create a Vessel app">
+      <div className="modes" role="tablist" aria-label={`Create a ${siteName} app`}>
         {modes.map((name, i) => (
           <button
             type="button"

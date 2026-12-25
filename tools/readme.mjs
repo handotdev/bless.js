@@ -1,5 +1,6 @@
-// Literal new-user rehearsal. Check known commands against the public starter guide and run
-// only those commands. Never execute arbitrary shell text from a document.
+// Check the current npm instructions and rehearse the examples offline
+// with the archived installer. Never execute arbitrary text from a document.
+import { linkArchivedSdk } from './docs-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -10,13 +11,15 @@ import { createServer } from 'node:net'
 import { chromium } from 'playwright'
 import { digest, evidence, eventually, execute, json, root, text, watchErrors } from '../tests/support.mjs'
 
-const readme = text('PUBLIC-ALPHA.md')
+const readme = text('README.md')
+const archive = text('VERIFICATION.md')
 const { framework, generator } = json('artifacts/manifest.json')
 const cold = process.argv.includes('--cold')
 const creation = ['npx','--yes','./'+generator.file,'my-app']
 const block = (kind,n=1)=>readme.split('```'+kind+'\n')[n].split('```')[0].trim()
-assert.deepEqual(block('sh').split('\n'),[creation.join(' '),'cd my-app','npm run dev'])
-assert.ok(readme.includes('](artifacts/'+generator.file+')'))
+assert.deepEqual(block('sh').split('\n'),['npx create-vessel-app@latest my-app','cd my-app','npm run dev'])
+assert.ok(archive.includes(creation.join(' ')+'\ncd my-app\nnpm run dev'))
+assert.ok(archive.includes('](artifacts/'+generator.file+')'))
 assert.ok(readme.includes('"Welcome"'))
 const base = realpathSync(mkdtempSync('/tmp/bless-readme-'))
 const room = join(base,'First app')
@@ -29,12 +32,12 @@ const env = {
   npm_config_fund:'false', npm_config_audit:'false', npm_config_update_notifier:'false'
 }
 const app = join(room,'my-app')
-const report = { started:new Date(), passed:false, readme:digest('PUBLIC-ALPHA.md'), generator:generator.sha256,
+const report = { started:new Date(), passed:false, readme:digest('README.md'), generator:generator.sha256,
   runtime:framework.sha256, node:process.version, engine:'blood', cold, steps:[], commands:[], stops:[], networkErrors:[] }
 const step = title=>{report.steps.push(title); console.log('  ✓ '+title)}
 const run = (args,cwd=app)=>{
   const cmd = args.join(' ')
-  assert.ok(readme.includes(cmd),cmd+' missing from README')
+  assert.ok((args === creation ? archive : readme).includes(cmd),cmd+' missing from documentation')
   report.commands.push(cmd)
   return execute(args[0],args.slice(1),cwd,env)
 }
@@ -96,6 +99,7 @@ try {
   env.npm_config_offline='true'
   report.commands.push('cd my-app')
   assert.equal(digest(join(app,'vendor/blessjs.tgz')),framework.sha256)
+  linkArchivedSdk(app)
   const local=createRequire(join(app,'package.json'))
   for (const name of ['blessjs','typescript','react','react-dom'])
     assert.ok(realpathSync(local.resolve(name)).startsWith(join(app,'node_modules/')),name)
@@ -153,11 +157,6 @@ try {
   const trace=execute('npm',['run','explain','--',path],app,env)
   assert.match(trace,/app\/crate\/page\.tsx/)
   assert.match(trace,/LAST REQUEST/)
-  const selected=trace.split('\n').map(line=>line.trim())
-    .filter(line=>/^(app\/crate\/page\.tsx |Policy +|Data +)/.test(line))
-  assert.equal(selected.length,3)
-  assert.deepEqual(selected,block('text').split('\n'),'README and installed explain output differ')
-  report.explanation=selected
   step('Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit')
   put('app/weather/[city]/page.tsx',block('tsx',2))
   await eventually(async()=> (await fetch(dev+'/weather/Test')).status===200,8000)

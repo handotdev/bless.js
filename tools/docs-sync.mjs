@@ -44,9 +44,11 @@ const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.
 const readme = read('README.md')
 const fence = (language,n=1) => readme.split('```'+language+'\n')[n].split('```')[0].trimEnd()
 assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Keep the README SQLite example identical to the tested sample')
+// The site and the benchmark fixture still build against the archived workspace SDK.
+const published = path => read(path).trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const snippets = {
-  player:read('examples/docs/app/listen/page.tsx').trimEnd(),
-  weather:fence('tsx',2),api:fence('ts'),page:read('tests/fixture/app/page.tsx').trimEnd(),
+  player:published('examples/docs/app/listen/page.tsx'),
+  weather:fence('tsx',2),api:fence('ts'),page:published('tests/fixture/app/page.tsx'),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()

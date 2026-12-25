@@ -1,5 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react"
-import { Mark } from "./icons"
+import { useState, useLayoutEffect, type ReactNode } from "react"
 import { Theme } from "./theme"
 import "./fonts.css"
 import "./landing.css"
@@ -15,13 +14,7 @@ try {
   const theme = localStorage.getItem("bless-theme")
   document.documentElement.classList.toggle("light",theme === "light")
   document.documentElement.classList.toggle("night",theme !== "light")
-} catch { document.documentElement.classList.add("night") }
-try {
-  if(location.pathname==="/" && !location.hash && performance.getEntriesByType("navigation")[0]?.type!=="back_forward" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.documentElement.classList.add("starting")
-    setTimeout(()=>document.documentElement.classList.remove("starting"),4500)
-  }
-} catch {}`
+} catch { document.documentElement.classList.add("night") }`
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(true)
@@ -34,7 +27,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       localStorage.setItem("bless-theme", next ? "dark" : "light")
     } catch {}
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDark(document.documentElement.classList.contains("night"))
     function keyboard(e: KeyboardEvent) {
       if (
@@ -62,12 +55,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         {children}
-        <aside className="madeWith">
-          <Mark />
-          <span>
-            Made with <strong>Vessel</strong>
-          </span>
-        </aside>
       </div>
     </Theme.Provider>
   )

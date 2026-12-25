@@ -28,6 +28,14 @@ Verification runs Chrome and both macOS adapters live. It checks archived Linux,
 
 ## Exact distributions
 
+These instructions reproduce the archived 0.1 starter used by the offline tests. For a new VesselJS app, follow the [npm quick start](https://vesseljs.com/docs). To test the archived release, run these commands in a directory containing the generator tarball linked below.
+
+```sh
+npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app
+cd my-app
+npm run dev
+```
+
 The public Afterglow starter and its runtime are pinned at `a54d640`. The earlier tests above used the pair at [`dc53320`](https://github.com/handotdev/vessel.js/tree/dc53320/artifacts). [Inventory and file list](artifacts/manifest.json) · [Tarball checksums](artifacts/SHA256SUMS). From `artifacts/` use `shasum -a 256 -c SHA256SUMS`. The generator carries the runtime. The CLI reports the active engine and fails if the requested native file cannot run.
 
 | File | Bytes | SHA-256 |

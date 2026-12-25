@@ -1,21 +1,19 @@
 import samples from "./snippets.json"
-import figures from "./numbers.json"
-import trials from "./trials.json"
-import { chapters, command } from "./contents"
+import benchmarks from "../public/benchmarks.json"
+import { chapters, quickStart } from "./contents"
 
 type Example = { file:string, source:string, terminal?:boolean }
-type Section = { title:string, text:string[], examples?:Example[] }
+type Section = { title:string, text:string[], examples?:Example[], table?:string, explorer?:boolean, download?:boolean }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", text:[
-      "Use Node.js 22.18+ and npm 10+. Run these commands in the folder where you keep your projects. The installer creates `my-app` and installs Vessel, React and TypeScript.",
-      "To use the current directory, run the first command with `.` instead of `my-app` in an empty folder and skip `cd my-app`."
-    ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
+      "Use Node.js 22.18+ and npm 10+. Run these commands in the folder where you keep your projects. The installer creates `my-app` and installs `vessel-react`, React and TypeScript."
+    ], examples:[shell(quickStart)] },
     { title:"Make the first change", text:[
-      "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay. Changing the order of hooks can reset state.",
-      "If port 3000 is busy, run `npm run dev -- --port 3001` in your new app. The terminal prints the active engine and address."
+      "Open the URL in your terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay.",
+      "If port 3000 is busy, run `npm run dev -- --port 3001`. On a machine without a compatible Blood listener, use `npm run dev -- --engine node`."
     ] },
     { title:"Add your first route", text:[
       "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
@@ -23,8 +21,12 @@ const pages: Record<string,Section[]> = {
     { title:"Inspect the result", text:[
       "Open another terminal in `my-app`. Quote the query string so Vessel can find the same request. The first command reads the last local trace. The second checks the inferred types."
     ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')] },
-    { title:"Try the complete shop", text:[
-      "From the Vessel checkout, run `npm run shop` on a free port 3000. Search for Blue, pick list view, open Blue Hour and save it. Go Back, then reload. Search lives in the URL, the view in a layout, and saved picks in SQLite."
+    { title:"Run a production build", text:[
+      "Stop the development server with Ctrl-C. In `my-app`, build the app and serve it locally. If you used the Node.js adapter, replace the last command with `npm start -- --engine node`."
+    ], examples:[shell("npm run build\nnpm start")] },
+    { title:"More ways to install", text:[
+      "Use `npx create-vessel-app@latest .` inside an empty folder to install there. Omit the directory to enter a name at the prompt, or use `--yes` to accept `my-vessel-app`.",
+      "Add `--no-install` to write the project without installing dependencies. Use `--offline` for a populated npm cache. If a download fails, run `npm ci` inside the new project when you reconnect."
     ] }
   ],
   "/routing":[
@@ -54,7 +56,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.catalog,"lib/catalog.server.ts"),code(samples.page,"app/page.tsx")] },
     { title:"Follow the data", text:[
       "Open the page source. The records are already in the HTML. Hydration reads the same snapshot, so the initial loader runs once. Type Blue and React filters the list in memory. Add the detail page in Caching to open a record.",
-      "Change `title` to `name` in the query result, then run `npm run check`. TypeScript points to each use of `title`. The component infers its prop from `PageProps<typeof load>`."
+      "Change `title` to `name` in the query result, then run `npm run check`. TypeScript points to each use of `title` because the component infers its props from `PageProps<typeof load>`. Restore `title` before continuing."
     ] },
     { title:"Try a real query", text:[
       "In an unmodified starter, save this one file as `app/crate/page.tsx`. It reuses the starter stylesheet. Node’s built-in SQLite creates three records in memory for each request. The driver and SQL stay in the loader. Node 22 prints an experimental warning.",
@@ -87,8 +89,9 @@ const pages: Record<string,Section[]> = {
   ],
   "/debugging":[
     { title:"Ask what happened", text:[
-      "Run the shop from the Vessel checkout. Request `/records/blue-hour` in your browser. In another terminal at the checkout root, inspect the page. Include the same query string if there was one."
-    ], examples:[shell("npm run inspect -- /records/blue-hour\nnpm run --silent inspect -- /records/blue-hour --json")] },
+      "Start your app with `npm run dev` and open its home page. Run these commands in a second terminal inside the app. The first prints a report. The second returns the same information as JSON.",
+      "For another page, replace `/` with the exact path you visited. Quote the path if it includes a query, as in `npm run explain -- \"/weather/Oslo?units=F\"`."
+    ], examples:[shell("npm run explain -- /\nnpm run --silent explain -- / --json")] },
     { title:"Read build facts first", text:[
       "The winning file and layouts explain routing. The server list shows loader-only app dependencies. Chunk sizes are gzip estimates. Page-only counts initial JavaScript used by just that route. The largest app input is measured before compression. Large route maps can have deferred sections. A static path shows file facts.",
       "After a change, compare the total gzip difference with the largest growing input. The import chain shows how it reached this page. Input sizes are measured before compression and can overlap across pages. Move work into `load` when the component needs only its result."
@@ -116,26 +119,41 @@ const pages: Record<string,Section[]> = {
       "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
       "At an HTTPS proxy, set `VESSEL_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
-    { title:"Check the Docker image", text:[
-      "In the checkout, `npm run docker:smoke` builds a fresh Linux arm64 image with pinned Node and the local packages. It verifies a private session, deep link and static file through a loopback port, then stops its container. This requires a local Docker daemon, public dependency access and installed Chrome.",
-      "Use `npm run docker:smoke -- --https` to add a local nginx proxy and a short-lived test certificate. The test saves a pick, replaces both containers, and checks that the same user still sees it on the retained volume. The test deletes that volume on exit."
-    ] }
+    { title:"Build one executable", text:[
+      "The experimental standalone build embeds Blood and V8. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",
+      "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
+      "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
+    ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }
   ],
   "/benchmarks":[
-    { title:"Read the same workload", text:[
-      "The benchmark generates 100 real pages plus an API per app. It shares the record data, React view, filter, CSS and artwork. The two Vessel adapters use the same compiled app. Next.js uses the App Router and performs its own server-component and generated type work.",
-      "The table comes from the archived run named below. External scripts are recompressed at gzip level 6. Inline data, the route index, style sheets and document bytes are separate costs. Inspect the complete report in `BENCHMARKS.md`."
+    { title:"Fresh React HTML on Linux", table:"linux", text:[
+      "With 32 concurrent clients, standalone Vessel had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for Vessel and 15.27 ms for Next.js. Vessel had a lower p50 in all 12 rounds.",
+      "Vessel also used 94.6% less CPU time per request and 88.6% less resident memory across the server processes. At p95, response times were 1.19 ms for Vessel and 24.21 ms for Next.js.",
+      "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. Each client checked the response before sending another request."
     ] },
-    { title:"Explore the trials", text:[
-      "Select a round to see its measurements. Median compares the middle result for each engine. Pairing compares Blood with direct Node in each round first, then takes the middle percentage. Watch how the two answers can disagree."
+    { title:"Explore the trials", explorer:true, text:[
+      "Pick a workload, a measurement and a comparison server. Select a round to see the individual results. The bars default to each server’s median. The paired change compares the two servers within each round before taking the median.",
+      "The lead changes with the workload. On macOS at 32 clients, TanStack Start handled more JSON requests per second, and React Router’s Node adapter served more large SVGs. The separate Next.js Pages Router run used the same standalone executable."
     ] },
-    { title:"Repeat the comparison", text:[
-      "Start from the checkout with both dependency locks installed, Chrome available and the host quiet. Run `npm run bench`. Every run gets a new directory in `evidence/bench`. Keep the raw trial files with their summaries.",
-      "The harness checks complete content, a different identifier on each fresh request and a working hydrated control. It warms every HTTP workload, then interleaves five trials at one and 32 clients. It counts errors, checks process trees, and reports the median of per-trial percentiles. Read ranges before drawing conclusions."
+    { title:"Fresh React HTML on macOS", table:"ssr", text:[
+      "On macOS, median response time was 0.86 ms for Vessel and 14.21 ms for Next.js App Router. Vessel served 33,388 requests per second and Next.js served 2,214. Each row summarizes the same 12 rounds on macOS."
     ] },
-    { title:"Know the limits", text:[
-      "This is one local interactive fixture. It cannot predict your database, internet latency or deployment. Shared loader hits and misses, fresh SSR, JSON and static responses are measured separately. Production latency uses identity encoding. Browser repaint timing has frame-level resolution.",
-      "Blood adds a private hop to React and can answer small files itself. Direct Node is the control for that tradeoff. In the separate 16-round repeat in `BENCHMARKS.md`, Blood missed the 5% overhead target for fresh HTML. The poster benefited from direct delivery. Review the sample counts before interpreting p99."
+    { title:"Signed-in record shop", table:"shop", text:[
+      "Each shopper searched the catalog, opened record pages, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each client had its own session. The test checked its final saved list against the database.",
+      "Both Next.js routers ran in this study. The Pages Router used `getServerSideProps` for HTML. Both used an App Router handler for JSON."
+    ] },
+    { title:"Preview on a shared Mac", table:"preview-overlap", text:[
+      "We repeated the shop test with the 0.2.0-alpha.2 standalone preview. A separate Linux x64 test ran on the same Mac. Compare servers within this table. The different background load makes it unsuitable for measuring the change between releases."
+    ] },
+    { title:"How we measured", download:true, text:[
+      "The main studies used a local Vessel 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
+      "Vessel ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
+      "Within each round, p50 and p95 measure how long it took 50% and 95% of requests to reach the last byte. The tables show the median of each measurement across rounds. We calculated the Linux reductions from the unrounded medians using Next.js App Router as the baseline.",
+      "CPU time and resident memory (RSS) cover the server process tree. Summing RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
+    ] },
+    { title:"Browser and development", text:[
+      "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",
+      "Build times cover eight runs with dependencies installed. The Vessel production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
     ] }
   ],
   "/from-next":[
@@ -157,6 +175,9 @@ const pages: Record<string,Section[]> = {
 export function guide(path:string) {
   const index = chapters.findIndex(c=>c.path===path)
   if (index<0 || !pages[path]) throw new Response(null,{status:404})
-  return { ...chapters[index], index, sections:pages[path], results:path==="/benchmarks"?figures:null,
-    trials:path==="/benchmarks"?trials:null }
+  return { ...chapters[index], index, sections:pages[path],
+    trials:path==="/benchmarks" ? {
+      frameworks: benchmarks.frameworks,
+      studies: benchmarks.studies
+    } : null }
 }
