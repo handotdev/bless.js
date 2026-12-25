@@ -122,9 +122,15 @@ async function checkCharts(tab,{metrics,frameworks,headline}) {
     ['[data-metric="cpu"]',headline.cpuReduction],['[data-metric="memory"]',headline.memoryReduction]]) {
     assert.ok((await section.locator(selector).innerText()).includes(reduction.toFixed(1)+'%'),selector)
   }
-  const current=section.getByRole('group',{name:'Initial JavaScript'})
-  assert.deepEqual(await current.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
-  assert.equal(await current.locator('a[href="/benchmarks#delivery"]').count(),1)
+  assert.equal(await section.getByRole('group',{name:'Initial JavaScript'}).count(),0)
+  const browserGroup=section.getByRole('group',{name:'Browser',exact:true})
+  assert.deepEqual(await browserGroup.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric)),
+    ['initial-form','initial-control',...metrics.filter(m=>m.group==='Browser').map(m=>m.key)])
+  const forms=browserGroup.locator('[data-metric^="initial-"]')
+  assert.deepEqual(await forms.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
+  for(const target of ['/benchmarks#delivery','/benchmarks#part-7','/rendering']) {
+    assert.equal(await browserGroup.locator('a[href="'+target+'"]').count(),1)
+  }
   const charts=section.locator('.trial:visible:not([data-metric^="initial-"])')
   assert.equal(metrics.length,13)
   assert.deepEqual(await charts.evaluateAll(rows=>rows.map(row=>row.dataset.metric)),metrics.map(m=>m.key))

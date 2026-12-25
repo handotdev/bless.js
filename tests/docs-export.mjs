@@ -343,7 +343,9 @@ try {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
       const { metrics, frameworks, initial } = state.data.benchmarks
       checkInitial(initial)
-      const shown = [...initial, ...metrics]
+      const [lead, ...catalog] = metrics
+      assert.equal(lead.group, 'lead')
+      const shown = [lead, ...initial, ...catalog]
       assert.equal(frameworks.router.name, 'React Router')
       assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node/)
       assert.equal(metrics.length, report.metrics.length)
@@ -356,6 +358,8 @@ try {
       assert.deepEqual(state.data.benchmarks.headline, headline)
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
+      assert.deepEqual(Array.from(charts.matchAll(/role="group" aria-label="([^"]+)"/g), m => m[1]),
+        ['Browser', 'Server', 'Development'])
       assert.doesNotMatch(charts, /\bNode(?:\.js)?\b/)
       assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
       assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), shown.map(m => m.key))

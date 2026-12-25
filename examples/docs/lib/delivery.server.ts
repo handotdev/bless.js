@@ -19,8 +19,11 @@ function median(values: number[]) {
 // The comparison tests verify that both runs and all three Vessel engines agree.
 export const initial = (["form", "control"] as const).map(variant => ({
   key: "initial-" + variant,
+  group: "Browser",
   label: variant === "form" ? "Native form" : "Form with a counter",
-  detail: variant === "form" ? "Save a record with a normal browser POST." : "Add a React button with local state.",
+  detail: variant === "form"
+    ? "Initial JavaScript for a page with a Save button"
+    : "Initial JavaScript after adding a React counter",
   precision: 0,
   unit: "B",
   values: (["vessel", "next"] as const).map(id => {

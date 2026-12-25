@@ -2,13 +2,19 @@ import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
 import { FrameworkLabel } from "./framework-label"
 
-type Metric = Pick<typeof results.metrics[number], "key" | "label" | "detail" | "unit" | "precision"> & {
+type Metric = Pick<typeof results.metrics[number], "key" | "group" | "label" | "detail" | "unit" | "precision"> & {
   values: { id: string; version?: string; value: number }[]
 }
 type Frameworks = Record<string, { name: string; version: string }>
-const groups = ["Browser", "Server", "Development"]
-const notes: Record<string, string> = {
-  Browser: "12 fresh Chrome sessions per build. Each visit opens the same record. Sizes include React and app code, with each external script gzipped separately.",
+const groups = ["Browser", "Server", "Development"] as const
+const notes = {
+  Browser: (
+    <>
+      The <a href="/benchmarks#delivery">form tests</a> measure external scripts on the first visit. Both forms work without JavaScript.
+      {" "}The <a href="/benchmarks#part-7">catalog tests</a> use 12 fresh Chrome sessions per build and gzip each script separately.
+      {" "}<a href="/rendering">Choose what to hydrate</a>
+    </>
+  ),
   Server: "32 clients on loopback. Each request renders a fresh HTML page.",
   Development: "8 builds, 12 dev launches and 120 edits per framework.",
 }
@@ -48,6 +54,7 @@ type Props = Pick<typeof results, "metrics" | "headline"> & {
 }
 export function Benchmarks({ metrics, initial, frameworks, headline, paused }: Props) {
   const lead = metrics.find(m => m.group === "lead")!
+  const charts = [...initial, ...metrics]
   return (
     <section className="wrap" id="benchmarks">
       <h2>
@@ -77,19 +84,6 @@ export function Benchmarks({ metrics, initial, frameworks, headline, paused }: P
           Local production builds · Lower is better
         </span>
       </h2>
-      <div role="group" aria-label="Initial JavaScript">
-        <div className="benchmarkGroup">
-          Initial JavaScript
-          <a href="/benchmarks#delivery">How we measured <span aria-hidden="true">→</span></a>
-        </div>
-        <div className="trials">
-          {initial.map(metric => <Chart key={metric.key} metric={metric} frameworks={frameworks} />)}
-        </div>
-        <p className="benchmarkNote">
-          External script bytes on the first visit in Chrome. Both forms work with JavaScript disabled.
-          {" "}<a href="/rendering">Choose what to hydrate</a>
-        </p>
-      </div>
       <div className="benchmarkGroup">
         100-page catalog
         <a href="/benchmarks#part-1">Explore all trials <span aria-hidden="true">→</span></a>
@@ -109,7 +103,7 @@ export function Benchmarks({ metrics, initial, frameworks, headline, paused }: P
         <div key={group} role="group" aria-label={group}>
           <div className="benchmarkGroup">{group}</div>
           <div className="trials">
-            {metrics.filter(m => m.group === group).map(m => (
+            {charts.filter(m => m.group === group).map(m => (
               <Chart key={m.key} metric={m} frameworks={frameworks} />
             ))}
           </div>
