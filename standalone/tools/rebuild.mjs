@@ -1,6 +1,7 @@
 // Cold host rebuilds. Each run starts with source and verified release
 // archives only. The compiler Docker image and OS packages may be cached.
 import assert from 'node:assert/strict'
+import {bloodVersion} from '../../native/toolchain.mjs'
 import {execFileSync,spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {constants,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs'
@@ -65,7 +66,7 @@ function recordMac(target,dir) {
   assert(!/libnode|node_modules|javascriptcore|libv8|libuv\.|libbun/i.test([members,libs,symbols].join('\n')))
 }
 try {
-  for(const item of ['native/setup.sh','native/src','native/notices','standalone/engine','standalone/native'])copy(join(root,item),join(build,item))
+  for(const item of ['native/setup.sh','native/blood.version','native/src','native/notices','standalone/engine','standalone/native'])copy(join(root,item),join(build,item))
   for(const file of files(build))report.source[relative(build,file)]=sha(file)
   mkdirSync(join(build,'.work/blood/home'),{recursive:true})
   for(const path of ['.work/blood','.work/standalone/download']) {
@@ -73,7 +74,7 @@ try {
     if(!existsSync(src)) continue
     for(const name of readdirSync(src)) {
       if(!/\.(tar\.gz|tar\.bz2|zip|whl)$/.test(name))continue
-      if(path==='.work/blood' && !/^blood-0\.0\.19-/.test(name))continue
+      if(path==='.work/blood' && !name.startsWith('blood-'+bloodVersion+'-'))continue
       const file=join(path,name)
       copy(join(root,file),join(build,file))
       report.archive[file]=sha(join(build,file))
@@ -88,6 +89,7 @@ try {
     mkdirSync(folder)
     const descriptor=JSON.parse(readFileSync(join(dir,'host.json')))
     assert.equal(descriptor.target,target)
+    assert.equal(descriptor.blood,bloodVersion)
     assert.equal(sha(join(dir,'bless')),descriptor.sha256)
     facts.host=descriptor
     facts.bytes=statSync(join(dir,'bless')).size

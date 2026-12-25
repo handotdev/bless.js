@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { bloodVersion } from './toolchain.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rmdir } from 'node:fs/promises'
@@ -8,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { createElement, version } from 'react'
 import { renderToString } from 'react-dom/server'
 
-const results = { engine: 'blood', compiler: '0.0.19', node: process.version, react: version, ranAt: new Date() }
+const results = { engine: 'blood', compiler: bloodVersion, node: process.version, react: version, ranAt: new Date() }
 const routes = ['/', '/records/blue-hour', '/missing']
 const dir = await mkdtemp('/tmp/bless-native-')
 const socket = dir + '/r.sock'

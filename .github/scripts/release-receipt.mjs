@@ -12,8 +12,15 @@ const revision = ref => execFileSync('git', ['rev-parse', ref], { encoding: 'utf
 execFileSync('git', ['diff', '--exit-code', '--quiet', 'HEAD'])
 const manifest = join(directory, 'manifest.json')
 const release = JSON.parse(readFileSync(manifest))
-const native = 'standalone/production/packages/manifest.json'
-const { version, hosts, listeners } = JSON.parse(readFileSync(native))
+const native = 'native/prebuilt/manifest.json'
+const { version, hosts, listeners, patch } = JSON.parse(readFileSync(native))
+assert.equal(hash('native/prebuilt/runtime.patch.gz'), patch)
+assert.deepEqual(Object.keys(release.runtimes).sort(), Object.keys(hosts).sort())
+for (const [target, host] of Object.entries(hosts)) {
+  const runtime = release.runtimes[target]
+  assert.equal(runtime.version, version)
+  assert.equal(runtime.descriptor, createHash('sha256').update(JSON.stringify(host, null, 2) + '\n').digest('hex'))
+}
 
 for (const item of [release.framework, release.generator, ...Object.values(release.runtimes ?? {})]) {
   assert.match(item.filename, /^[a-z0-9.-]+\.tgz$/)

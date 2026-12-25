@@ -1,6 +1,8 @@
 # The Blood listener
 
-Bless ships a reusable native executable. The CLI starts it with one private manifest and one private Unix socket. A new app, route or edit requires no Blood compiler. The [framework architecture](../ARCHITECTURE.md) describes the React side.
+Vessel uses [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23) for two server paths. In development and on the Node compatibility path, the listener forwards requests to React over a private Unix socket. A standalone executable runs Blood and V8 in one process. Neither path requires app developers to install Blood.
+
+The [compiler pin](blood.version) selects the same release for the local build, the Docker builds and the [npm runtime inputs](prebuilt/manifest.json). Historical installers and benchmark reports retain the versions they measured.
 
 ## Run the standalone proof
 
@@ -16,7 +18,7 @@ The [small probe](src/probe.blood) first answers GETs itself. It then connects t
 
 ## Rebuild or verify the release
 
-The compiler archives live in `.work/blood`. The native incremental store lives in `native/.blood`. The only tools installed there are private to this checkout.
+Run `native/setup.sh` from the checkout root. It verifies the archive in `.work/blood` and checks the compiler banner after extraction. Each release lives in `.work/blood/<version>/<target>`, so an older installation can stay in place. The compiler cache lives under `.work/blood/home`.
 
 ```sh
 native/build.sh
@@ -33,6 +35,21 @@ node native/reliability.mjs packages/blessjs/bin/bless-darwin-arm64
 ```
 
 The [cold-build measurement](../evidence/first/native/build-release-darwin-arm64.json) used a new package directory, new compiler home and fresh store on an M4 Pro. The cached archive took 1.657 s to verify and unpack. The first native compile took 5.896 s and its immediate repeat took 0.384 s. These are single observations. Network download, app build time and candidate checks are separate. The [earlier measurement](../evidence/first/native/build-darwin-arm64.json) predates the fix for relative Unix socket paths.
+
+### Rebuild the npm binaries
+
+This is a maintainer workflow on Apple silicon. Use the pinned [V8 and linker inputs](../standalone/lab/hosts/) and the SQLite, curl and Mbed TLS inputs under `.work/standalone`. The two Linux builds use Docker with the pinned Debian toolchain. Start with a fresh run name for each set of builds.
+
+```sh
+native/setup.sh
+node standalone/vessel/notices.mjs --fetch
+node standalone/vessel/listeners.mjs my-build all
+node standalone/vessel/native.mjs my-build all wired
+node native/prebuild.mjs my-build
+npm run pack:npm -- --preview
+```
+
+The listener builds optimize for size and use full link-time optimization. The standalone V8 builds keep their own compiler settings. Each build writes a receipt under `standalone/evidence/vessel`. The final two steps record and verify the changes from the archived SDK. See [npm packaging](../tools/npm/README.md#release-prerequisites) for the separate runtime release process.
 
 ### Linux arm64 with Docker BuildKit
 
@@ -81,7 +98,9 @@ The private socket name can be relative to the common process directory. The sha
 
 ## Provenance
 
-[Anomaly's immutable Blood 0.0.19 release](https://github.com/anomalyco/blood/releases/tag/v0.0.19) points to source revision `2d107f137191b2c89b36998034017627a48fbf34`. The pinned [setup script](setup.sh) checks archive SHA-256 against the release digests before extraction. The compiler reports build ID `54f5e63e` on macOS arm64 and `834b4810` on Linux arm64. Both report standard store `c0ae8ad1`. Upstream describes the compiler as pre-alpha, prebuilt archives as privately built, and builds as lacking a bit-for-bit guarantee. Independently built executable hashes can differ. No unaudited Blood TLS or cryptography is used. [License and upstream notices](notices/THIRD-PARTY-NOTICES.md) come directly from both verified archives.
+[Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23) points to source revision `f3fc22cb0beab5bef698feaf274a7d472deb61af`. The [setup script](setup.sh) pins the SHA-256 digest of each upstream archive. The macOS arm64 compiler reports build ID `d1b78d0b` and the Linux arm64 compiler reports `2104e071`. Both use standard store `ce5d0f30`. The [license and notices](notices/) match the verified macOS arm64, Linux arm64 and Linux x86-64 archives. Upstream labels Blood pre-alpha and does not guarantee byte-identical rebuilds.
+
+The first production checkpoint and the recorded alpha.2 SDK used [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19). Run `npm run check:production` to verify those artifacts against their original sources.
 
 The connected Mintlify tools did not expose the Index `context` endpoint. Following the brief's fallback, implementation used release-matched `blood guide`, `blood show`, the bundled standard-library signatures and examples, [Node's pinned libuv source](https://github.com/nodejs/node/tree/v22.18.0/deps/uv), and [React's server API](https://react.dev/reference/react-dom/server/renderToString).
 

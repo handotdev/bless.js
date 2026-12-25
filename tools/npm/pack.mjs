@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { precheck } from './precheck.mjs'
+import { stageNative } from './stage-native.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
 import { stageCli, stageInstaller } from './stage-cli.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
@@ -72,12 +73,12 @@ try {
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
-  // Unchanged modules and native inputs are inherited from the verified
-  // distribution. Authored SDK changes live in sdk/ and take precedence.
+  // Reconstruct and verify the current native files in the disposable SDK.
+  const native = stageNative(sdk)
   cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
   stageCli(sdk, { live:true })
   await precheck(sdk)
-  const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
+  const runtimes = packRuntimes(sdk, stage, pkg, native, pack)
   // Native runtime archives retain their own versioned license notices.
   copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
   const framework = pack(sdk)

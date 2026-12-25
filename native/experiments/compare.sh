@@ -13,7 +13,7 @@ root=$PWD
 work="$root/.work/blood"
 base=40f57debdf8539eebdbf265ffeb326a48247f545
 runtime=62554eb
-compiler="$work/macos-arm64/blood"
+compiler="$work/$(cat native/blood.version)/macos-arm64/blood"
 dir=$(mktemp -d "$work/compare.XXXXXX")
 export BLOOD_CALLS=0 HOME="$work/home"
 # At this checkpoint both the renderer and listener have the files in memory.

@@ -11,11 +11,12 @@ mkdir -p /out obj
   cd ir
   grep -Fx "target: $target" MANIFEST.txt
   sha256sum --check --quiet SHA256SUMS
+  # Blood emits plain IR. Apply the listener's size and LTO flags at the Clang step.
   CFLAGS=$(sed -n 's/^cflags: //p' MANIFEST.txt)
   export CFLAGS
-  awk '/^[0-9]+-.*\.ll / {print $1}' MANIFEST.txt | xargs -P 3 -I '{}' sh -c 'exec clang-19 -c $CFLAGS "$1" -o "../obj/$1.o"' _ '{}'
+  awk '/^[0-9]+-.*\.ll / {print $1}' MANIFEST.txt | xargs -P 3 -I '{}' sh -c 'exec clang-19 -c $CFLAGS -Os -flto=full "$1" -o "../obj/$1.o"' _ '{}'
 )
-clang-19 -fuse-ld=/usr/bin/ld.lld-19 -Wl,--gc-sections -o /out/listener obj/*.o -lm -lpthread -ldl
+clang-19 -Os -flto=full -fuse-ld=/usr/bin/ld.lld-19 -Wl,--gc-sections -o /out/listener obj/*.o -lm -lpthread -ldl
 strip --strip-all /out/listener
 readelf -Wd /out/listener >/out/libs.txt
 clang-19 --version > /out/compiler.txt

@@ -7,13 +7,14 @@ import { arch, cpus, platform, release, totalmem } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
+import { bloodVersion } from './toolchain.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const cache = join(here, '..', '.work', 'blood')
 const key = platform() + '-' + arch()
 const tool = ({ 'darwin-arm64': 'macos-arm64', 'linux-arm64': 'linux-arm64', 'linux-x64': 'linux-x86_64' })[key]
 if (!tool) throw Error('No native build recipe for ' + key)
-const file = 'blood-0.0.19-' + tool + '.tar.gz'
+const file = 'blood-' + bloodVersion + '-' + tool + '.tar.gz'
 const task = await mkdtemp(join(cache, 'cold-'))
 const cwd = join(task, 'native')
 const temp = join(task, '.work', 'blood')
@@ -29,7 +30,7 @@ try {
   await mkdir(cwd)
   await mkdir(temp, { recursive: true })
   await copyFile(join(cache, file), join(temp, file))
-  for (const path of ['src', 'blood.sh', 'setup.sh', 'package.blood', 'check.mjs', 'static-check.mjs']) {
+  for (const path of ['src', 'blood.sh', 'setup.sh', 'blood.version', 'package.blood', 'check.mjs', 'static-check.mjs']) {
     await cp(join(here, path), join(cwd, path), { recursive: true })
   }
   const hashes = {}

@@ -151,7 +151,7 @@ pub fn main() -> u8 {
                 return 0
             }
             if arg == "--version" || arg == "-v" {
-                std.sys.Stdio.write_out("Bless standalone 0.1.0-alpha.1 / Blood 0.0.19 / QuickJS-NG 0.18.0\n") ?? ()
+                std.sys.Stdio.write_out("Bless standalone 0.1.0-alpha.1 / Blood @BLOOD_VERSION@ / QuickJS-NG 0.18.0\n") ?? ()
                 return 0
             }
             if arg == "--inspect" || arg == "--licenses" {

@@ -1,5 +1,6 @@
 // Test-only clocks. Build in a disposable directory. The distributed listener,
 // request parser, renderer module and HTTP client on disk remain untouched.
+import { macCompiler } from '../toolchain.mjs'
 import { cpSync,readFileSync,writeFileSync,mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -55,7 +56,7 @@ pub struct Runtime {
     for hop in runtime.probes {
         std.sys.Stdio.write_out("H \${hop.route} \${hop.dispatch} \${hop.received} \${hop.started} \${hop.finished}\\n")?
     }`)
-  const compiler=join(root,'.work/blood/macos-arm64/blood')
+  const compiler=macCompiler
   const env={PATH:process.env.PATH,HOME:join(root,'.work/blood/home'),BLOOD_CALLS:'0'}
   for (const args of [['check'],['build','bless.main','-o','listener']])
     execFileSync(compiler,args,{cwd:source,env,stdio:'inherit'})

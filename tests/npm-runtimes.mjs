@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { nativeInventory } from '../tools/npm/stage-native.mjs'
 import { checkViews } from './npm-static.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { digest, json, root, text } from './support.mjs'
@@ -20,7 +21,7 @@ export function registerRuntimes(release, archives) {
 
 export async function checkRuntimes({ app, bin, env, fetched, release }) {
   const { framework, runtimes } = json(join(release, 'manifest.json'))
-  const pinned = json(join(root, 'standalone/production/packages/manifest.json'))
+  const pinned = nativeInventory()
   const cache = join(env.HOME, 'runtime cache')
   const lock = join(app, 'package-lock.json'), before = text(lock)
   const local = process.platform + '-' + process.arch
@@ -28,6 +29,11 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   const installed = join(app, 'node_modules', framework.name)
   assert(!existsSync(join(installed, 'bin/standalone')))
   assert.deepEqual(json(join(installed, 'bin/runtimes.json')), runtimes)
+  assert.deepEqual(Object.keys(runtimes).sort(), Object.keys(pinned.hosts).sort())
+  for (const [target, item] of Object.entries(runtimes)) {
+    assert.equal(item.version, pinned.version)
+    assert.equal(digest(join(installed, 'bin/vessel-' + target)), pinned.listeners[target])
+  }
   const downloaded = () => Object.values(runtimes).filter(x => fetched.has(path(x))).map(x => x.name).sort()
   assert.deepEqual(downloaded(), [], 'Development or a normal build fetched a standalone runtime')
   const run = (args, extra = {}) => execute(process.execPath, [bin, ...args], {
@@ -46,6 +52,13 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.deepEqual(downloaded(), [runtimes[local].name])
   assert.equal(read().hostSha256, pinned.hosts[local].sha256)
   assert.equal(read().version, framework.version)
+  assert.equal(read().blood, pinned.blood)
+  const { stdout } = await execute(dest, ['--version'])
+  assert.equal(stdout.trim(), 'Vessel standalone ' + pinned.version + ' / Blood ' + pinned.blood + ' / ' + pinned.hosts[local].js)
+  const inspection = JSON.parse((await execute(dest, ['--inspect'])).stdout)
+  assert.equal(inspection.blood, pinned.blood)
+  const { stdout: notices } = await execute(dest, ['--licenses'], { maxBuffer: 8 << 20 })
+  assert(notices.includes('Blood ' + pinned.blood + '\n' + text(join(root, 'native/notices/LICENSE'))))
   const good = digest(dest)
   const server = await launch(dest, { cwd: env.HOME })
   try {
@@ -177,6 +190,7 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.equal(readdirSync(cache).length, 2)
   await run([...build, '--target', foreign, '--offline'], offline)
   assert.equal(read().hostSha256, pinned.hosts[foreign].sha256)
+  assert.equal(read().blood, pinned.blood)
   assert.equal(text(lock), before)
   assert(!existsSync(join(installed, 'bin/standalone')))
   rmSync(join(cache, foreign + '-' + runtimes[foreign].descriptor), {recursive:true})

@@ -5,7 +5,8 @@
 // https://google.github.io/osv.dev/post-v1-querybatch/
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { current, digest, evidence, json, label, root, targets } from '../../standalone/vessel/shared.mjs'
+import { nativeInventory } from '../../tools/npm/stage-native.mjs'
+import { current, digest, evidence, json, label, replay, root, targets } from '../../standalone/vessel/shared.mjs'
 
 const sqlite = 'https://github.com/sqlite/sqlite'
 const production = join(root, 'standalone/production')
@@ -17,9 +18,9 @@ const production = join(root, 'standalone/production')
 // Only these exact hosts qualify. The publish job also requires a runtime
 // capability check in tests/npm-install.mjs on every target before release.
 const reviewedHosts = {
-  'darwin-arm64': '4ac312f5d7cc83b1d5fa3f66a2016cd29a09c51ce018ca26a94f66d0f29c4d9a',
-  'linux-arm64': '1971be6656d5745bcec0211555c9b4dc8837325a11cd45d7774dcf1bd2167cde',
-  'linux-x64': '69c29389208f2b889c59954cefe9e6f502716ec25c73b4f182ce5fd597d3809f'
+  'darwin-arm64': '880f0c52da6e4b575f4bc51def5f5bcdbd62cf5f5f52284727593360e1480e8f',
+  'linux-arm64': '562e314af631d6bd84c8328e8ffd4fcc432fd2affbbe0001c43fcfcd452e8eaf',
+  'linux-x64': 'cd54c49f3570a604c85b42866c30364355b3ced99dc4bc6458223c55a110126e'
 }
 const fts5 = new Set(['CVE-2026-152923', 'CVE-2026-154739', 'CVE-2026-154740', 'CVE-2026-154741', 'CVE-2026-154742'])
 
@@ -29,16 +30,31 @@ export function inventory() {
   const record = join(evidence, 'packs', label(release.pack) + '.json')
   assert.equal(digest(manifest), release.manifest)
   assert.equal(digest(record), release.receipt)
-  const { hosts, listeners, version } = json(manifest)
+  const { hosts, listeners, version, run, base, patch, blood } = nativeInventory()
+  assert.equal(base, json(manifest).framework.sha256)
+  assert.equal(patch, digest(join(root, 'native/prebuilt/runtime.patch.gz')))
+  label(run)
   const lock = join(root, 'standalone/vessel/notice-lock.json')
   const { pinned, crates, temporal, v8, rust } = json(lock)
-  const run = label(json(record).hosts)
   assert.deepEqual(Object.keys(hosts).sort(), targets)
   assert.deepEqual(Object.keys(listeners).sort(), targets)
   const components = new Map()
   const git = (name, version) => components.set(name, { package: { ecosystem: 'GIT', name }, version })
   for (const target of targets) {
-    const { info, source } = json(join(evidence, 'hosts', run, target + '.json'))
+    const build = json(join(evidence, 'hosts', run, target + '.json'))
+    const listener = json(join(evidence, 'listeners', run, target + '.json'))
+    const { info, source } = build
+    for (const item of [build, listener]) {
+      assert.equal(item.run, run)
+      assert.equal(item.target, target)
+      replay(item.source)
+    }
+    assert.equal(build.variant, 'wired')
+    assert.equal(listener.output.sha256, listeners[target])
+    assert.equal(listener.blood, blood)
+    const compiler = '.work/blood/' + blood + '/macos-arm64/blood'
+    assert.match(source[compiler], /^[a-f0-9]{64}$/)
+    assert.equal(source[compiler], listener.source[compiler])
     assert.equal(source['standalone/vessel/notice-lock.json'], digest(lock))
     assert.deepEqual(hosts[target], info)
     assert.equal(info.target, target)
@@ -48,6 +64,7 @@ export function inventory() {
     }
   }
   const host = hosts[targets[0]]
+  git('https://github.com/anomalyco/blood', 'v' + host.blood)
   git(sqlite, 'version-' + host.sqlite)
   git('https://github.com/curl/curl', 'curl-' + host.curl.replaceAll('.', '_'))
   git('https://github.com/Mbed-TLS/mbedtls', 'mbedtls-' + host.mbedtls)
