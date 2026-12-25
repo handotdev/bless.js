@@ -1,7 +1,6 @@
-// Run `node tools/docs-social.mjs` after changing the website titles or artwork.
-// The published site serves these snapshots without needing Chrome at build time.
+// The docs exporter runs this before compilation. Run directly to refresh every card locally.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildSync } from 'esbuild'
 import { chromium } from 'playwright'
@@ -10,7 +9,7 @@ import { chapters, headline, pickerTitle, selectorTitle } from '../examples/docs
 const docs = join(import.meta.dirname, '../examples/docs')
 const assets = join(docs, 'public')
 const artwork = buildSync({
-  entryPoints: [join(docs, 'lib/river.js')], bundle: true, write: false, globalName: 'art'
+  absWorkingDir: docs, entryPoints: [join(docs, 'lib/river.js')], bundle: true, write: false, globalName: 'art'
 }).outputFiles[0].text
 const svg = name => 'data:image/svg+xml;base64,' + readFileSync(join(assets, name + '.svg')).toString('base64')
 const fonts = readFileSync(join(docs, 'app/fonts.css'), 'utf8')
@@ -43,14 +42,58 @@ const reliefs = {
 }
 const cards = [
   { path: '/', title: headline.join('\n') },
-  ...chapters.map((chapter, i) => ({ ...chapter, section: 'Guide / ' + String(i + 1).padStart(2, '0') })),
+  ...chapters.map(({ path, title }) => ({ path, title, guide: true })),
   { path: '/example', title: pickerTitle, section: 'Live example', label: 0 },
   { path: '/listen', title: selectorTitle, section: 'Live example', label: 1 }
 ]
-const images = {}
-mkdirSync(join(assets, 'og'), { recursive: true })
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
-try {
+const manifest = join(docs, 'lib/social-images.json')
+const output = path => path === '/' ? '/og.png' : '/og' + path + '.png'
+const digest = value => createHash('sha256').update(value).digest('hex').slice(0, 12)
+const logo = svg('favicon')
+const source = digest(JSON.stringify([
+  cards, logo, fonts, artwork, svg('river/record'), svg('river/label-0'), svg('river/label-1'),
+  readFileSync(import.meta.filename, 'utf8')
+]))
+
+// A normal local checkout can reuse the committed cards without installing Chrome.
+// A new title, updated artwork or missing image invalidates the snapshots.
+function current() {
+  if (!existsSync(manifest)) return false
+  const cached = JSON.parse(readFileSync(manifest, 'utf8'))
+  return cached.source === source && cards.every(({ path }) => {
+    const file = output(path)
+    const png = join(assets, file)
+    return existsSync(png) && cached.images[path] === file + '?v=' + digest(readFileSync(png))
+  })
+}
+
+async function launchOptions() {
+  if (process.env.CHROME) return { executablePath: process.env.CHROME }
+  if (process.env.VERCEL === '1' && process.platform === 'linux') {
+    const renderer = await import('./docs-chromium/launch.mjs')
+    return renderer.launchOptions()
+  }
+  return { channel: 'chrome' }
+}
+
+export async function renderSocialCards({ all = false } = {}) {
+  for (const { path } of cards) {
+    if (!/^\/(?:[a-z0-9-]+)?$/.test(path)) throw new Error('Invalid social card path: ' + path)
+  }
+  if (!all && process.env.VERCEL !== '1' && current()) return
+  mkdirSync(join(assets, 'og'), { recursive: true })
+  const browser = await chromium.launch(await launchOptions())
+  try {
+    const images = await render(browser, all)
+    writeFileSync(manifest, JSON.stringify({ source, images }, null, 2) + '\n')
+    console.log('Rendered ' + chapters.length + ' guide cards from their page titles')
+  } finally {
+    await browser.close()
+  }
+}
+
+async function render(browser, all) {
+  const images = {}
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'dark' })
   await page.setContent(`<!doctype html><style>
     ${fonts}
@@ -64,8 +107,10 @@ try {
     main { position:absolute; inset:0 0 0 78px; display:flex; flex-direction:column; justify-content:center }
     h1 { margin:18px 0 0 -3px; font:550 80px/1.045 Sora; letter-spacing:-.06em; white-space:pre; width:max-content }
     small { font:500 22px/1 PlexMono; text-transform:uppercase; color:#ff8795; letter-spacing:.07em; margin-top:60px }
-    .home small, [hidden] { display:none }
-    .home h1 { margin-top:44px; font-size:78px }
+    small:empty, [hidden] { display:none }
+    small:empty + h1 { margin-top:44px }
+    .home h1 { font-size:78px }
+    .guide h1 { font-size:86px; width:600px; white-space:normal; text-wrap:balance; hyphens:none; overflow-wrap:anywhere }
     svg { position:absolute; width:400px; right:86px; top:115px }
     figure { position:absolute; margin:0; width:415px; right:66px; top:108px; filter:drop-shadow(0 20px 30px #10040999) }
     figure img { display:block; width:100% }
@@ -81,12 +126,19 @@ try {
     <g id="relief"></g>
   </svg>
   <figure hidden><img src="${svg('river/record')}"><img></figure>
-  <main><header><img src="${svg('favicon')}">Vessel</header><small></small><h1></h1></main>`)
+  <main><header><img src="${logo}">Vessel</header><small></small><h1></h1></main>`)
   await page.addScriptTag({ content: artwork })
-  for (const [index, { path, title, section, label }] of cards.entries()) {
+  await page.locator('header img').evaluate(img => img.decode())
+  for (const [index, { path, title, section, label, guide }] of cards.entries()) {
+    const file = output(path)
+    // A documentation build leaves the separate homepage and demo artwork intact.
+    if (!all && !guide) {
+      images[path] = file + '?v=' + digest(readFileSync(join(assets, file)))
+      continue
+    }
     const record = label == null ? null : svg('river/label-' + label)
     await page.evaluate(async ({ path, title, section, record, index, relief }) => {
-      document.body.className = path === '/' ? 'home' : ''
+      document.body.className = path === '/' ? 'home' : record ? 'example' : 'guide'
       document.querySelector('#relief').innerHTML = relief
       document.querySelector('small').textContent = section ?? ''
       const heading = document.querySelector('h1')
@@ -99,7 +151,17 @@ try {
         await figure.lastElementChild.decode()
       }
       await document.fonts.ready
-      if (heading.offsetWidth > 600) {
+      if (document.body.className === 'guide') {
+        // Keep titles legible at thumbnail sizes, with up to three balanced lines.
+        const words = document.createRange()
+        words.selectNodeContents(heading)
+        const maxLines = title.length < 16 ? 1 : 3
+        for (let size = 86; size >= 40; size -= 2) {
+          heading.style.fontSize = size + 'px'
+          if (words.getClientRects().length <= maxLines && heading.offsetHeight <= 276) break
+        }
+        if (words.getClientRects().length > 3 || heading.offsetHeight > 276 || heading.scrollWidth > 600) throw new Error('Card title will not fit: ' + title)
+      } else if (heading.offsetWidth > 600) {
         const size = parseFloat(getComputedStyle(heading).fontSize)
         heading.style.fontSize = Math.floor(600 * size / heading.offsetWidth) + 'px'
       }
@@ -114,11 +176,10 @@ try {
         art.drawSymbol(ctx, symbols[path], t, 0, 0, path === '/deployment' ? 0.5 : 0)
       }
     }, { path, title, section, record, index, relief: reliefs[path] ?? '' })
-    const file = path === '/' ? '/og.png' : '/og' + path + '.png'
     const png = await page.screenshot({ path: join(assets, file) })
-    images[path] = file + '?v=' + createHash('sha256').update(png).digest('hex').slice(0, 12)
+    images[path] = file + '?v=' + digest(png)
   }
-  writeFileSync(join(docs, 'lib/social-images.json'), JSON.stringify(images, null, 2) + '\n')
-} finally {
-  await browser.close()
+  return images
 }
+
+if (import.meta.main) await renderSocialCards({ all: true })

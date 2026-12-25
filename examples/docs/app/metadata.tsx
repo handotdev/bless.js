@@ -1,5 +1,5 @@
 import { siteName } from "./site"
-import images from "../lib/social-images.json"
+import { images } from "../lib/social-images.json"
 
 const origin = "https://vesseljs.com"
 const cards: Record<string, string> = images

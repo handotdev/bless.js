@@ -100,6 +100,9 @@ async function prerender(stage, manifest) {
 
 async function exportDocs() {
   process.env.NODE_ENV = 'production'
+  // The compiler inventories the PNGs and bundles the URLs into the client and server.
+  const { renderSocialCards } = await import('./docs-social.mjs')
+  await renderSocialCards()
   const { buildApp } = await import('../packages/blessjs/src/build.mjs')
   const { manifest } = await buildApp(docs)
   const stage = mkdtempSync(join(docs, '.bless/export-'))
