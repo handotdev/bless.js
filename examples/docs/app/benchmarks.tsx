@@ -86,7 +86,7 @@ export function Benchmarks({ metrics, initial, frameworks, headline, paused }: P
       </h2>
       <div className="benchmarkGroup">
         100-page catalog
-        <a href="/benchmarks#part-1">Explore all trials <span aria-hidden="true">→</span></a>
+        <a href="/benchmarks#part-1">Explore all trials</a>
       </div>
       <div className="trials">
         <article className="lead">

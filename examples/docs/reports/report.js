@@ -4,7 +4,7 @@
     Promise.allSettled([
       document.fonts.load("530 1em Sora"),
       document.fonts.load("440 1em Inter"),
-      document.fonts.load("500 1em PlexMono")
+      document.fonts.load("500 1em Paper Mono")
     ])
   }
   const root = document.documentElement

@@ -105,7 +105,7 @@ async function checkEmbeddedFonts(page) {
     loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
     requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
   }))
-  assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] }, page.url())
+  assert.deepEqual(fonts, { loaded: ['Inter', 'Paper Mono', 'Sora'], requests: [] }, page.url())
 }
 
 async function checkReports(page, origin) {
@@ -239,7 +239,14 @@ export async function checkBrowser(origin, paths, boot) {
           assert.equal(await page.locator(`article section:first-of-type a[href="#${id}"]`).count(), 1)
         }
       }
-      if (path === '/') await checkEmbeddedFonts(page)
+      if (path === '/') {
+        await checkEmbeddedFonts(page)
+        const readings = await page.locator('.clock, .multiplier').evaluateAll(nodes => nodes.map(node => {
+          const style = getComputedStyle(node)
+          return style.fontFamily.includes('Paper Mono') && style.fontVariantNumeric === 'tabular-nums'
+        }))
+        assert.deepEqual(readings, [true, true])
+      }
     }
 
     const starters = ['#heroStart', '#command']

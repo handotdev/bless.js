@@ -14,7 +14,7 @@
   background:var(--warm);
   border-bottom:1px solid var(--hair);
 }
-.pickers label { font-size:14px; font-weight:600; min-width:0 }
+.pickers label { font:var(--doc-action); min-width:0 }
 .pickers select {
   display:block;
   border:1px solid #8b867b;
@@ -23,28 +23,28 @@
   width:100%;
   height:42px;
   padding:0 8px;
-  font:500 15px Inter,sans-serif;
+  font:var(--doc-action);
   border-radius:6px;
   margin-top:6px;
 }
 .chart { padding:20px var(--inset) }
 .header,.label { display:flex; justify-content:space-between; align-items:center; gap:8px }
-.header { font-size:14px; color:var(--muted); flex-wrap:wrap }
+.header { font-size:0.875rem; line-height:1.25rem; color:var(--muted); flex-wrap:wrap }
 .row { padding:16px 0 7px; --paint:#958790 }
 .row[data-engine="vessel"] { --paint:var(--accent) }
-.version { font:450 12px/1.5 Inter,sans-serif; color:var(--muted); white-space:nowrap }
-.label { font-size:16px; font-weight:610 }
-.label strong { color:var(--ink); font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums }
+.version { font:400 0.8125rem/1.25rem Inter,sans-serif; color:var(--muted); white-space:nowrap }
+.label { font-weight:500 }
+.label strong { color:var(--ink); font:500 0.875rem/1.25rem var(--mono); font-variant-numeric:tabular-nums }
 .track { position:relative; height:10px; margin-top:8px; background:var(--rule); border-radius:3px }
 .track span { display:block; height:100%; background:var(--paint); border-radius:3px }
 .track b { position:absolute; border:1.5px solid var(--surface); background:var(--paint); width:10px; height:10px; border-radius:50%; top:0; transform:translateX(-50%) }
 .track b[data-active] { outline:1px solid var(--paint) }
-.delta { font-size:15px; letter-spacing:-.01em; margin:18px 0 }
+.delta { margin:18px 0 }
 .delta p + p { margin-top:5px }
-.delta strong { font-variant-numeric:tabular-nums }
+.delta strong { font-weight:500; font-variant-numeric:tabular-nums }
 .rounds { display:flex; flex-wrap:wrap; gap:5px }
 .rounds button:first-child { flex-basis:72px }
-.rounds button { flex:1 0 34px; padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
+.rounds button { flex:1 0 34px; padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 0.875rem/1.25rem var(--mono) }
 .rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }
 .rounds button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
 .switches { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px }
@@ -52,10 +52,10 @@
 @media (max-width:600px) {
   .switches .rounds { width:100% }
 }
-.note { font-size:13px; color:var(--muted); margin-top:11px }
-.detail { border-top:1px solid var(--hair); padding:19px var(--inset); font-size:14px; color:var(--muted) }
-.detail p:first-child { color:var(--ink); font-size:15px; margin-bottom:4px }
-.detail summary { cursor:pointer; font-weight:580; color:var(--accent); margin-top:10px }
+.note { font-size:0.8125rem; line-height:1.25rem; color:var(--muted); margin-top:11px }
+.detail { border-top:1px solid var(--hair); padding:19px var(--inset); font-size:0.875rem; line-height:1.25rem; color:var(--muted) }
+.detail p:first-child { color:var(--ink); font-size:0.9375rem; line-height:1.5rem; margin-bottom:4px }
+.detail summary { cursor:pointer; font-weight:500; color:var(--accent); margin-top:10px }
 .detail table { margin-top:8px; color:var(--ink) }
 @media (max-width:650px) {
   .pickers { grid-template-columns:minmax(0,1fr) 72px; gap:9px 12px; padding-block:15px 18px }
@@ -65,7 +65,6 @@
   .label strong { white-space:nowrap }
   .version { display:block }
   .rounds { gap:3px }
-  .rounds button { font-size:13px }
-  .label,.label strong { font-size:14px }
-  .header { font-size:13px }
+  .rounds button,.header { font-size:0.8125rem }
+  .label { font-size:0.875rem; line-height:1.25rem }
 }

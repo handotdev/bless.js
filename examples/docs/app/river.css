@@ -148,9 +148,6 @@
   color: var(--rv-accent);
   font: 510 14px/22px Inter;
   letter-spacing: -0.025em;
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-color: var(--rv-rule);
 }
 .river #home a.readDocs {
   display: inline-block;
@@ -225,9 +222,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   display: block;
-  font:
-    450 13px/21px "PlexMono",
-    monospace;
+  font: 450 13px/21px var(--mono);
   letter-spacing: -0.018em;
 }
 .river .starter button.copyPrompt {
@@ -338,24 +333,24 @@
     radial-gradient(ellipse 75% 55% at 2% 2%, #ff526c47, #f4385826 43%, transparent),
     linear-gradient(#1d0d16f5, #230c15a9 24%, #310b173d 47%, #230c17ee 79%, #200d16);
 }
+.signals .native .clock,
+.trials .multiplier {
+  color: #ff9ca9;
+  font: 500 clamp(54px, 6.5vw, 84px)/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
 .signals .native .clock {
-  display: flex;
-  gap: 2%;
-  align-items: center;
-  width: min(100%, 353px);
-  margin: auto 0 10px;
+  margin: auto 0 8px -0.04em;
 }
-.clock svg {
-  width: 68%;
-}
-.clock img {
-  width: 30%;
+.clock span {
+  margin-left: 0.12em;
+  font-size: 0.8em;
 }
 .signals code,
 .trial code {
-  font:
-    450 13px/19px "PlexMono",
-    monospace;
+  font: 450 13px/19px var(--mono);
   letter-spacing: -0.015em;
 }
 .signals .signal p {
@@ -383,7 +378,7 @@
   gap: 6px;
   align-items: center;
   padding: 7px 10px;
-  font: 13px "PlexMono";
+  font: 13px var(--mono);
   border: 1px solid #ffc8cd40;
   color: #e5b7c1;
 }
@@ -423,9 +418,6 @@
 .trials .multiplier {
   display: block;
   margin: 0 0 14px -0.04em;
-  color: #ff9ca9;
-  font: 550 clamp(54px, 6.5vw, 84px)/1 Sora;
-  letter-spacing: -0.075em;
 }
 .river .benchmarkGroup {
   display: flex;
@@ -440,7 +432,6 @@
 }
 .river .benchmarkGroup a {
   color: var(--rv-accent);
-  text-underline-offset: 4px;
 }
 .river .benchmarkNote {
   margin: 32px 0 0;
@@ -493,14 +484,21 @@
   align-items: center;
   grid-template-columns: 165px minmax(0, 1fr) 92px;
   gap: 14px;
-  min-height: 46px;
+  min-height: 52px;
 }
 .trials .result span {
   font-size: 14px;
   line-height: 18px;
 }
+.trials .frameworkLabel {
+  align-items: flex-start;
+}
+.trials .frameworkLogo {
+  height: 1lh;
+}
 .trials .result small {
   display: block;
+  margin-top: 3px;
   font: 450 12px/16px Inter;
   color: var(--rv-body);
   letter-spacing: -0.01em;
@@ -525,7 +523,7 @@
   text-align: right;
 }
 .trials .result abbr {
-  font-family: monospace;
+  font-family: inherit;
   text-decoration: none;
 }
 .river .method {
@@ -935,14 +933,14 @@
   .trials .result {
     grid-template-columns: minmax(0,1fr) auto;
     gap: 6px;
-    margin: 12px 0;
+    margin: 16px 0;
   }
   .trials .result span {
     white-space: normal;
   }
   .trials .result small {
     display: inline-block;
-    margin-left: 3px;
+    margin: 0 0 0 3px;
   }
   .trials .result i {
     grid-row: 2;
@@ -1001,10 +999,6 @@
 #top #navToggle:hover,
 .manual .engines button:hover {
   color: var(--rv-accent);
-}
-.river #home a.readDocs:hover,
-.river .method a:hover {
-  text-decoration-color: currentColor;
 }
 .river .starter .modes button {
   min-height: 44px;
@@ -1105,9 +1099,6 @@
   :root.light .river .afterglow {
     --sky: 340px;
   }
-}
-.river .clock img {
-  height: auto;
 }
 #top .river .method span {
   line-height: 1.55;
