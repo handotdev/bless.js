@@ -256,6 +256,16 @@ The response deadline runs until the first byte. A stalled handler receives an a
 
 The standalone executable keeps its fixed 1 MiB, nine-second first-byte and idle limits, plus a 60-second native ceiling. It ignores these server settings.
 
+## Trace a production request
+
+Run `VESSEL_ACCESS_LOG=json npm start` for one JSON line on standard output when a renderer response closes. The default is `off`. Filter for `event` equal to `vessel.request`. Other terminal messages and application logs can share the stream.
+
+Match the response's `X-Vessel-Request-Id` with `requestId` in the log. The same ID is available in the loader or action context and the second argument of an API handler. Shared loader work has no individual request ID. Incoming IDs are ignored.
+
+Check `outcome` alongside `status`. A response can start with 200 and then time out, disconnect or fail while streaming. A `complete` record describes the renderer finishing its response. Check the final event at the client for end-to-end delivery. Compare `durationMs` with `handlerMs` to see how long a stream stayed open after its handler ran.
+
+The log uses route patterns such as `/orders/[id]` and omits query strings, parameter values, headers, request bodies, loader results and exception messages. If the output is backed up, the next record reports how many lines were `dropped`. Requests handled entirely by the native listener or a proxy need their own ingress logs. The standalone executable does not emit these records.
+
 ## Before you deploy
 
 - Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.

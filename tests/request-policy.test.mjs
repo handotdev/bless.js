@@ -9,6 +9,35 @@ import { requestBudget, startRuntime } from '../packages/blessjs/src/runtime.mjs
 import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
 import { serverLimits } from '../packages/blessjs/src/server-limits.mjs'
+import { accessLog, accessLogEnabled } from '../packages/blessjs/src/trace.mjs'
+
+test('JSON access logs are opt-in and drop records while the collector is blocked', () => {
+  assert(!accessLogEnabled({}))
+  assert(!accessLogEnabled({VESSEL_ACCESS_LOG:'off'}))
+  assert(accessLogEnabled({VESSEL_ACCESS_LOG:'json'}))
+  assert.throws(()=>accessLogEnabled({VESSEL_ACCESS_LOG:'private'}),error=>!error.message.includes('private'))
+  const rows = []
+  const sink = {writableNeedDrain:true,write:line=>rows.push(JSON.parse(line))}
+  const begin = accessLog('node',sink)
+  const run = () => {
+    const res = Object.assign(new EventEmitter(),{setHeader(){},headersSent:false})
+    begin({url:'/private',method:'GET'},res)
+    res.emit('close')
+    res.emit('close')
+  }
+  run()
+  run()
+  assert.equal(rows.length,0)
+  sink.writableNeedDrain=false
+  run()
+  run()
+  assert.equal(rows.length,2)
+  assert.equal(rows[0].dropped,2)
+  assert.equal(rows[0].status,null)
+  assert.equal(rows[0].outcome,'disconnected')
+  assert.equal(rows[1].dropped,undefined)
+  assert.doesNotMatch(JSON.stringify(rows),/private/)
+})
 
 test('server limits validate at startup and never silently switch adapters', () => {
   const defaults = { bodyBytes:1048576, requestMs:9000, streamIdleMs:9000 }

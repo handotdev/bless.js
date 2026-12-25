@@ -11,6 +11,7 @@ export const navigation = req => req.headers.accept === 'application/vnd.bless+j
 export function outgoing(res, headers, allowCachePolicy = false) {
   if (!headers) return
   for (const [key, value] of headers) {
+    if (key === 'x-vessel-request-id' && res.hasHeader(key)) continue
     if (!allowCachePolicy && isSharedCacheHeader(key)) continue
     if (!ignored.has(key) && key !== 'set-cookie' && !key.startsWith('x-bless-')) res.setHeader(key, value)
   }

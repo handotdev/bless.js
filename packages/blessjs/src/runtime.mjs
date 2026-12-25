@@ -15,7 +15,7 @@ import {
   compressionBudget, htmlDocument, json, methodError, navigation, outgoing, prepareBody, problem, send, sendBody, webResponse
 } from './responses.mjs'
 import { encodeLoader } from './serialize.mjs'
-import { roundMs, traceLog } from './trace.mjs'
+import { accessLog, accessLogEnabled, roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { preparePage, problemDetails } from './document.mjs'
 import { deferredLoader, streamPage } from './stream-page.mjs'
@@ -169,6 +169,7 @@ function buildFailure(app, req, res, changes, route) {
 
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory, debug = false }) {
   const limits = serverLimits(engine)
+  const observe = accessLogEnabled() ? accessLog(engine) : undefined
   let state = appState(directory, manifest, engine, metadata)
   const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
@@ -179,6 +180,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     keepAliveTimeout: 5000, connectionsCheckingInterval: 1000 }, (req, res) => {
     res.setHeader('X-Bless-Engine', engine)
     res.setHeader('X-Content-Type-Options', 'nosniff')
+    const access = observe?.(req,res)
     const refusal = active >= 512 ? 503 : admit(req, res)
     if (refusal) {
       res.shouldKeepAlive = false
@@ -186,10 +188,11 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     }
     active++
     const controller = new AbortController()
-    const observation = { bodyBytes: limits.bodyBytes }
+    const observation = { bodyBytes: limits.bodyBytes, access }
     const policy = changes && pathname(req.url) === '/_bless/dev' ? { ...limits, requestMs: 9000 } : limits
     const deadline = responseDeadline(policy, () => {
       if (res.destroyed || res.writableFinished) return
+      if (access) access.timeout = true
       observation.stopped?.(504)
       if (!req.complete) res.shouldKeepAlive = false
       controller.abort()
@@ -296,6 +299,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     compilation = roundMs(performance.now()-before)
   }
   const { route, params } = match
+  const { access } = observation
+  if (access) access.route = route.pattern
   const { manifest } = app
   const elapsedUs = receivedUs == null ? NaN : receivedUs - Number(req.headers['x-bless-sent-us'])
   const ingress = elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
@@ -320,6 +325,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
     traced = app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    if (access) access.trace = traced
   }
   // Record before aborting even if application code never settles. A late
   // resolution cannot overwrite the response status that the visitor got.
@@ -367,7 +373,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       const handler = page[req.method] ?? page.GET
       const before = phaseStart = performance.now()
       let result
-      try { result = await handler(request, { params }) }
+      try { result = await handler(request, access ? { params, requestId:access.requestId } : { params }) }
       catch(error) {
         if (!(error instanceof Response)) throw error
         result = error
@@ -387,7 +393,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       phase = 'action()'
       phaseStart = performance.now()
       const result = await runAction(page.action, incoming.request, params, app.actionCache, wantsJSON, incoming.bytes,
-        route.browser.multipart && multipartFields)
+        route.browser.multipart && multipartFields, access?.requestId)
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }
@@ -413,6 +419,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
           route.seconds && !submission ? new Request(request.url, request) : request
         const context = { params, request: loaderRequest, headers }
         if (nonce) context.nonce = nonce
+        if (access && !shared) context.requestId = access.requestId
         const data = await page.load(context)
         phase = 'data validation'
         if (route.stream) {
@@ -494,6 +501,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   } catch (error) {
     if (signal.aborted || res.destroyed) return
     if (traced && res.headersSent) {
+      if (access) access.failed = true
       if (!traced.interrupted) app.log.interrupted(traced)
       if (!res.destroyed) res.destroy()
       return

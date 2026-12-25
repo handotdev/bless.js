@@ -19,6 +19,8 @@ export type LoadContext<Key extends string = never, Rest extends string = never>
   headers: Headers
   /** Per-document script nonce on an uncached streaming page. */
   nonce?: string
+  /** Server-generated when JSON access logs are enabled. Absent for shared loader work. */
+  requestId?: string
 }
 /** A same-origin POST from a standard HTML form. Repeated names are preserved. */
 export type ActionContext<Key extends string = never, Rest extends string = never> = LoadContext<Key, Rest> & {

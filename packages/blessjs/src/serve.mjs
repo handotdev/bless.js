@@ -7,6 +7,7 @@ import { spawn, fork } from 'node:child_process'
 import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
 import { publicOrigin } from './origin.mjs'
 import { serverLimits } from './server-limits.mjs'
+import { accessLogEnabled } from './trace.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const binary = join(here, '..', 'bin', `bless-${process.platform}-${process.arch}`)
@@ -48,6 +49,7 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
   publicOrigin(process.env.BLESS_ORIGIN)
   // Report configuration errors here, before forking a renderer or watching.
   serverLimits(engine)
+  accessLogEnabled()
   const mode = dev ? 'dev' : 'build'
   const out = outputRoot(root, mode)
   const metadata = join(out, mode)

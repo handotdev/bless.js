@@ -60,13 +60,15 @@ function loaderRequest(request) {
 // no response headers can run the fresh GET loader in this request. Keep
 // real redirects for cookie changes, explicit destinations and any other
 // response policy that must reach the browser before the next request.
-export async function runAction(action, request, params, cache, enhanced = false, bytes, multipart) {
+export async function runAction(action, request, params, cache, enhanced = false, bytes, multipart, requestId) {
   const url = new URL(request.url)
   const formData = await fields(request, url.origin, bytes, multipart)
   request.signal.throwIfAborted()
   const headers = new Headers()
   let result
-  try { result = await action({ params, request, headers, formData }) }
+  const context = { params, request, headers, formData }
+  if (requestId) context.requestId = requestId
+  try { result = await action(context) }
   catch (error) {
     if (!(error instanceof Response)) throw error
     result = error
