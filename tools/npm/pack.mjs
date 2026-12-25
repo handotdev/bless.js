@@ -93,6 +93,19 @@ try {
   lock.packages['node_modules/' + sdkName] = pin
   pin.resolved = `https://registry.npmjs.org/${sdkName}/-/${framework.filename}`
   pin.integrity = framework.integrity
+  // The starter gets a pinned native TypeScript CLI. Existing apps keep
+  // their own TypeScript version, with no compiler dependency on the SDK.
+  const compiler = json(join(import.meta.dirname, 'typescript/package-lock.json')).packages
+  const ts = compiler['node_modules/typescript']
+  assert.equal(ts.version, compiler[''].devDependencies.typescript)
+  assert.equal(app.devDependencies.typescript, lock.packages[''].devDependencies.typescript)
+  for (const [path, item] of Object.entries(compiler)) {
+    if (!path) continue
+    assert(path === 'node_modules/typescript' || path.startsWith('node_modules/@typescript/typescript-'))
+    assert(item.dev && item.version === ts.version && item.integrity.startsWith('sha512-'))
+    lock.packages[path] = item
+  }
+  app.devDependencies.typescript = lock.packages[''].devDependencies.typescript = ts.version
   save(appFile, app)
   save(lockfile, lock)
   renameImports(join(template, 'tsconfig.json'))

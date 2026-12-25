@@ -31,7 +31,12 @@ function typeCheck(root) {
   if (!existsSync(join(root, 'tsconfig.json'))) throw new Error('Add a strict tsconfig.json to your project. See the starter for a working example.')
   const require = createRequire(join(root, 'package.json'))
   let cli
-  try { cli = require.resolve('typescript/bin/tsc') } catch {
+  try {
+    // Use the application's installed CLI. The native TypeScript 7 package
+    // exports its package metadata but keeps the bin path private.
+    const pkg = require.resolve('typescript/package.json')
+    cli = resolve(dirname(pkg), require(pkg).bin.tsc)
+  } catch {
     throw new Error('TypeScript is missing. Install typescript and React types as development dependencies.')
   }
   const start = performance.now()

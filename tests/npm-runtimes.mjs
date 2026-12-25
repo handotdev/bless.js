@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { checkViews } from './npm-static.mjs'
@@ -65,6 +65,31 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   await run([...build, '--offline'], offline)
   assert.equal(digest(dest), good)
   assert(!existsSync(offline.npm_config_cache))
+  // The file isn't imported. Failing it requires a full, strict project check.
+  const invalid = join(app, 'app/unused.ts')
+  const ts = join(app, 'node_modules/typescript')
+  const checkFailure = async () => {
+    writeFileSync(invalid, 'export const value: string = null\n')
+    await assert.rejects(run([...build, '--offline'], offline), /unused\.ts.*TS2322/)
+    assert.equal(digest(dest), good)
+    unlinkSync(invalid)
+  }
+  assert.match(json(join(ts,'package.json')).version, /^7\./)
+  await checkFailure()
+  // Existing apps can keep their compiler. Borrow the checkout's TypeScript 6
+  // in the isolated fixture, and require a byte-identical executable.
+  const saved = join(env.HOME, 'new-compiler')
+  renameSync(ts, saved)
+  symlinkSync(join(root, 'node_modules/typescript'), ts, 'dir')
+  try {
+    assert.match(json(join(ts,'package.json')).version, /^6\./)
+    await checkFailure()
+    await run([...build, '--offline'], offline)
+    assert.equal(digest(dest), good)
+  } finally {
+    unlinkSync(ts)
+    renameSync(saved, ts)
+  }
   const descriptor = join(cache, local + '-' + runtimes[local].descriptor, 'host.json')
   const original = readFileSync(descriptor)
   writeFileSync(descriptor, '{}')
