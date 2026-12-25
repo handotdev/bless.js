@@ -98,6 +98,10 @@ try {
       if (process.argv.includes('--browser')) {
         const { checkStarter } = await import('./starter-browser.mjs')
         await checkStarter(server.url)
+        if (mode === 'dev') {
+          const { checkRefresh } = await import('./npm-refresh.mjs')
+          await checkRefresh(app, server)
+        }
       }
       const hello = await server.get('/hello/Emi')
       assert.equal(hello.status, 200)
