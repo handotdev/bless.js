@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
 import { Artwork, useInView } from "./artwork"
 const features = [
-  ["react", "Hydrate just the heart.", "React for the button. HTML for the rest."],
-  ["rack", "Server-side by default.", "Load data and submit forms without browser JavaScript."],
-  ["ship", "Ship one executable.", "Bundle your app with Blood and V8. Run it without installing Node.js."],
-  ["route", "File-based routing.", "Your folder structure defines the URLs in your app."],
+  ["react", "Hydrate just the heart", "React for the button. HTML for the rest."],
+  ["rack", "Server-side by default", "Load data and submit forms without browser JavaScript."],
+  ["ship", "Ship one executable", "Bundle your app with Blood and V8. Run it without installing Node.js."],
+  ["route", "File-based routing", "Your folder structure defines the URLs in your app."],
 ] as const
 const faces = [
   "M14 6H49L55 12V75L49 81H14L8 75V12Z",
@@ -68,7 +68,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
       <div className="signals">
         <article className="native">
           <Artwork kind="blood" paused={paused} />
-          <h3>Run on Blood.</h3>
+          <h3>Run on Blood</h3>
           <p>Blood routes requests and serves static files.</p>
           <Timer ms={ms} paused={paused} />
           <code>Linux p50 · 32 clients · alpha.1</code>
