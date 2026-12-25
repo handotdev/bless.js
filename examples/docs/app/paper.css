@@ -109,10 +109,6 @@ dialog::backdrop {
   z-index: 10;
   padding: 10px 20px;
 }
-.wrap {
-  width: min(1216px, 88%);
-  margin: auto;
-}
 .player {
   display: flex;
   flex-direction: column;
@@ -175,8 +171,8 @@ dialog::backdrop {
 }
 .manual {
   display: grid;
-  grid-template-columns: 195px minmax(0, 1fr) 178px;
-  gap: clamp(36px, 5vw, 74px);
+  grid-template-columns: 15% minmax(0, 1fr) 17%;
+  gap: 4%;
   margin: 68px auto 114px;
 }
 .manual .eyebrow {
@@ -282,9 +278,6 @@ dialog::backdrop {
   color: var(--ink);
 }
 @media (max-width: 1100px) {
-  .wrap {
-    width: 90%;
-  }
   .manual {
     grid-template-columns: 188px minmax(0, 1fr);
     gap: 46px;
@@ -301,8 +294,7 @@ dialog::backdrop {
   .manual aside nav {
     overflow-x: auto;
     flex-direction: row;
-    padding: 6px 6px 13px;
-    margin-inline: -6px;
+    padding: 6px 0 13px;
     white-space: nowrap;
     gap: 23px;
     margin-bottom: 37px;
@@ -311,6 +303,7 @@ dialog::backdrop {
   }
   .manual aside a {
     font-size: 14px;
+    outline-offset: -2px;
   }
   .manual aside .eyebrow,
   .manual aside a span {
@@ -336,7 +329,6 @@ dialog::backdrop {
   left: auto;
   top: auto;
   position: relative;
-  max-width: 90%;
   margin: auto;
   border-top: 1px solid var(--rule);
   padding: 36px 0 66px;
@@ -346,7 +338,6 @@ dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   margin: 32px auto;
-  width: min(1216px, 88%);
   font-size: 16px;
 }
 .find {
@@ -414,7 +405,6 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: 23% minmax(0, 1fr);
   gap: 10%;
-  width: min(72.22222%, 1213px);
   margin: clamp(54px, 6vw, 105px) auto 138px;
   align-items: start;
 }
@@ -606,7 +596,6 @@ dialog::backdrop {
 }
 @media (max-width: 1070px) {
   .documentation {
-    width: 87%;
     gap: 7%;
     grid-template-columns: 190px minmax(0, 1fr);
   }
@@ -615,7 +604,6 @@ dialog::backdrop {
   .documentation {
     display: block;
     margin: 18px auto 88px;
-    width: 89%;
   }
   .documentation aside {
     position: relative;

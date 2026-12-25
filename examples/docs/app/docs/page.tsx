@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "blessjs"
 import { Listing } from "../ui"
-import { Page, Search, github } from "../site"
+import { Page, Search } from "../site"
 import { quickStart } from "../../lib/contents"
 
 const topics = [
@@ -71,6 +71,7 @@ function Contents() {
               {label}
             </a>
           ))}
+          <Link href="/deployment">Deployment</Link>
           <Link href="/">Back home</Link>
         </nav>
         <Search />
@@ -226,9 +227,10 @@ export default function Docs() {
             </p>
             <Listing file="Terminal" terminal source={`npm run check\nnpm run build\nnpm start${flags}`} />
             <p>
-              Keep this alpha on loopback for local evaluation. See the{" "}
-              <a href={github}>project documentation</a> for platform support and operating limits.
+              Publish the starter on Vercel, Netlify or Cloudflare Pages. For dynamic routes and API
+              handlers, run the Node.js server on Render or Railway.
             </p>
+            <Link href="/deployment">Choose a host and deploy →</Link>
           </section>
           <section id="standalone">
             <h2>Standalone builds</h2>

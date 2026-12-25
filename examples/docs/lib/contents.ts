@@ -4,7 +4,7 @@ export const chapters = [
   { path: "/data", title: "Data & privacy", hint: "Separate a loader from its public result.", tags: "server load hooks types json database headers cookies sqlite crate" },
   { path: "/cache", title: "Caching", hint: "Share public results and invalidate them.", tags: "reuse fresh ttl cache policy invalidate coalesce" },
   { path: "/debugging", title: "Debugging", hint: "Read a trace and fix a broken page.", tags: "explain trace 404 500 errors bundle imports" },
-  { path: "/deployment", title: "Deployment", hint: "Run a build behind your own server.", tags: "hosting tls docker node blood https start standalone executable v8" },
+  { path: "/deployment", title: "Deployment", hint: "Publish the starter as a static page or run a Vessel server for dynamic routes, loaders and APIs.", tags: "deploy hosting static export vercel netlify cloudflare pages wrangler render railway port tls docker node blood https start standalone executable v8" },
   { path: "/benchmarks", title: "Benchmarks", hint: "Compare server performance, browser startup and development speed across React frameworks.", tags: "next performance measurements ssr latency speed tanstack react router app pages sqlite cpu memory" },
   { path: "/from-next", title: "From Next.js", hint: "Move one App Router page at a time.", tags: "nextjs migration react server components" }
 ]

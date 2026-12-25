@@ -3,9 +3,10 @@ import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
 
 type Example = { file:string, source:string, terminal?:boolean }
-type Section = { title:string, text:string[], examples?:Example[], table?:string, explorer?:boolean, download?:boolean }
+type Section = { id?:string, title:string, text:string[], examples?:Example[], after?:string, table?:string, explorer?:boolean, download?:boolean }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
+const startService = shell('npm start -- --engine node --host 0.0.0.0 --port "$PORT"', "Start command")
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", text:[
@@ -108,18 +109,52 @@ const pages: Record<string,Section[]> = {
     ] }
   ],
   "/deployment":[
-    { title:"Build once", text:[
-      "Stop development and run these commands inside your generated app. The build bundles both sides and checks strict TypeScript in parallel. Start launches a long-running server at `127.0.0.1:3000`."
-    ], examples:[shell("npm run build\nnpm start")] },
-    { title:"Choose an engine", text:[
+    { title:"Choose a host", text:[
+      "For the single-page starter, [export the homepage](#export) and upload it to [Vercel](#vercel), [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
+      "For dynamic routes like `/weather/[city]`, per-request loaders or API handlers, run a Node.js service on [Render](#render) or [Railway](#railway). Push your app and `package-lock.json` to GitHub. Set the service root to the folder containing `package.json`.",
+      "Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic."
+    ] },
+    { id:"export", title:"Export the starter", text:[
+      "This example captures only the public `/` page of the Vessel 0.2.0 alpha starter. Any loader data in that page becomes public and stays fixed until you export again. Never upload the whole `.vessel` directory. It contains server code and request traces.",
+      "Open two terminals in `my-app` on macOS or Linux. In the first, build the app and wait for the production server to print its URL. In the second, save the HTML and browser assets to a fresh `site` folder. Move any previous `site` folder aside first."
+    ], examples:[
+      shell("npm run build && npm start -- --engine node --port 4173", "Terminal 1"),
+      shell(`mkdir site &&
+  cp -R public/. site/ &&
+  mkdir site/_bless &&
+  cp .vessel/build/client/*.{js,css,json} site/_bless/ &&
+  curl -fsS http://127.0.0.1:4173/ -o site/index.html`, "Terminal 2 · Bash or Zsh")
+    ], after:"Check that `site/index.html` and `site/_bless/` exist. Stop the server with Ctrl-C, then upload just `site` using one of the examples below." },
+    { id:"vercel", title:"Vercel", text:[
+      "Drag the [exported folder](#export) onto [Vercel Drop](https://vercel.com/drop) or run the command below from `my-app`. Sign in and create a project for `site`. Choose Other if prompted for a framework.",
+      "The [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) publishes the first deployment to production. Later deployments are previews by default. To publish an update, add `--prod` and link the new export to the existing project when prompted."
+    ], examples:[shell("npx vercel@latest deploy ./site")],
+      after:"Open the returned URL, click Add a star and refresh. If styles are missing or the button does nothing, check that the upload included `_bless` alongside `index.html`." },
+    { id:"netlify", title:"Netlify", text:[
+      "Open [Netlify Drop](https://app.netlify.com/drop) and drag in the [exported folder](#export). Open the assigned `.netlify.app` URL and try the theme switch.",
+      "To update the same site, rebuild and export again. Open the project’s Deploys page and drop the new `site` folder into the [manual deploy area](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)."
+    ] },
+    { id:"cloudflare-pages", title:"Cloudflare Pages", text:[
+      "Run these commands from `my-app` after [exporting the starter](#export). Choose a project name and production branch when Wrangler prompts you. Run the deploy command from that branch."
+    ], examples:[shell("npx wrangler login\nnpx wrangler pages project create\nnpx wrangler pages deploy ./site")],
+      after:"Visit the `.pages.dev` URL. Repeat the last command after each export. If you later want Git integration, create a new Pages project. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) projects can’t switch to Git." },
+    { id:"render", title:"Render", text:[
+      "Create a [Web Service](https://render.com/docs/web-services) and connect your GitHub repository. Select Node and use Node.js 22.18 or later. Enter the commands below in the build and start fields. The build includes TypeScript from the starter’s development dependencies."
+    ], examples:[shell("npm ci --include=dev && npm run build", "Build command"), startService],
+      after:"Select Deploy Web Service. Set `VESSEL_ORIGIN` to the assigned HTTPS origin, such as `https://my-app.onrender.com`, and redeploy. Open a dynamic route in a new tab and refresh it." },
+    { id:"railway", title:"Railway", text:[
+      "In a new Railway project, choose Deploy from GitHub repo and select your app. Railpack installs the dependencies. Use Node.js 22.18 or later and set the [build and start commands](https://docs.railway.com/builds/build-and-start-commands) in the service settings."
+    ], examples:[shell("npm run build", "Build command"), startService],
+      after:"After deployment, open [Public Networking](https://docs.railway.com/networking/public-networking) and select Generate Domain. Set `VESSEL_ORIGIN` to the resulting HTTPS origin and deploy the changes. If the domain returns a 502, check that the server listens on `0.0.0.0` and the port Railway supplies." },
+    { id:"part-2", title:"Choose an engine", text:[
       "Vessel bundles the Blood listener for Apple silicon Macs and Linux arm64 and x64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
-    ] },
-    { title:"Keep deployment explicit", text:[
+    ], examples:[shell("npm run build\nnpm start", "Local production server")] },
+    { id:"part-3", title:"Server settings", text:[
       "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
       "At an HTTPS proxy, set `VESSEL_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
-    { title:"Build one executable", text:[
+    { id:"part-4", title:"Build one executable", text:[
       "The experimental standalone build embeds Blood and V8. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
@@ -175,7 +210,8 @@ const pages: Record<string,Section[]> = {
 export function guide(path:string) {
   const index = chapters.findIndex(c=>c.path===path)
   if (index<0 || !pages[path]) throw new Response(null,{status:404})
-  return { ...chapters[index], index, sections:pages[path],
+  const sections = pages[path].map((s,i)=>({ ...s, id:s.id ?? "part-"+(i+1) }))
+  return { ...chapters[index], index, sections,
     trials:path==="/benchmarks" ? {
       frameworks: benchmarks.frameworks,
       studies: benchmarks.studies

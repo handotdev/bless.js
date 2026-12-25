@@ -10,7 +10,13 @@ export async function load({params}:LoadContext<"guide">) {
 }
 
 function prose(line:string) {
-  return line.split("`").map((part,i)=>i%2 ? <code key={i}>{part}</code> : part)
+  // Guide prose supports inline code, section anchors and HTTPS links.
+  return line.split(/(`[^`]+`|\[[^\]]+\]\((?:#|https:\/\/)[^)]+\))/g).map((part,i)=>{
+    if (i%2===0) return part
+    if (part.startsWith("`")) return <code key={i}>{part.slice(1,-1)}</code>
+    const end = part.indexOf("](")
+    return <a key={i} href={part.slice(end+2,-1)}>{part.slice(1,end)}</a>
+  })
 }
 
 export default function Chapter({data}:PageProps<typeof load>) {
@@ -30,10 +36,11 @@ export default function Chapter({data}:PageProps<typeof load>) {
       <div className="byline eyebrow"><i/> Guide / {String(data.index+1).padStart(2,"0")}</div>
       <h1>{data.title}</h1>
       <p className="lead">{data.hint}</p>
-      {data.sections.map((s,i)=><section id={"part-"+(i+1)} key={s.title}>
+      {data.sections.map(s=><section id={s.id} key={s.id}>
         <h2>{s.title}</h2>
         {s.text.map(p=><p key={p}>{prose(p)}</p>)}
         {s.examples?.map(example=><Listing key={example.file} {...example}/>)}
+        {s.after && <p>{prose(s.after)}</p>}
         {data.trials && s.table && <ResultsTable data={data.trials} workload={s.table}/>}
         {data.trials && s.explorer && <Trials data={data.trials}/>}
         {data.trials && s.download && <p><a href="/benchmarks.json" download>Download the measurements and round data (JSON)</a></p>}
@@ -44,7 +51,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
       </Link>
     </article>
     <nav className="outline" aria-label="On this page"><span className="eyebrow">On this page</span>
-      {data.sections.map((s,i)=><a key={s.title} href={"#part-"+(i+1)}>{s.title}</a>)}
+      {data.sections.map(s=><a key={s.id} href={"#"+s.id}>{s.title}</a>)}
     </nav>
   </main></Page>
 }

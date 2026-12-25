@@ -2,6 +2,27 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { command, quickStart } from '../examples/docs/lib/contents.ts'
 
+async function checkDocsLayout(page, path) {
+  const initial = page.viewportSize()
+  for (const width of [390, 820, 1024, 1101, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const aligned = await page.evaluate(() => {
+      const rect = selector => document.querySelector(selector)?.getBoundingClientRect()
+      const header = rect('#topbar')
+      const outline = rect('main .outline')
+      const right = outline?.width ? outline : rect('main article')
+      const guide = rect('.guideBar')
+      const matches = (a, b) => Math.abs(a - b) < 1
+      return matches(rect('main aside').left, rect('#topbar .brand').left) &&
+        matches(right.right, header.right) &&
+        (!guide || (matches(guide.left, header.left) && matches(guide.right, header.right))) &&
+        document.documentElement.scrollWidth <= innerWidth
+    })
+    assert.ok(aligned, `${path} should align with the topbar at ${width}px`)
+  }
+  await page.setViewportSize(initial)
+}
+
 // Delay the external modules so hydration cannot hide a blank first frame.
 async function checkHero(browser, origin, width, theme) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
@@ -69,6 +90,21 @@ export async function checkBrowser(origin, paths) {
         const styles = [...document.querySelectorAll('link[data-bless-css]')]
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
+      if (path === '/docs' || path === '/deployment') await checkDocsLayout(page, path)
+      if (path === '/docs') {
+        assert.equal(await page.locator('#docs-index a[href="/deployment"], #production a[href="/deployment"]').count(), 2)
+        await page.getByRole('button', { name: 'Search guides' }).click()
+        await page.getByRole('textbox', { name: 'Search the guide' }).fill('Vercel')
+        await page.locator('dialog a[data-chosen][href="/deployment"]').waitFor()
+        await page.keyboard.press('Escape')
+      }
+      if (path === '/deployment') {
+        for (const id of ['export', 'vercel', 'netlify', 'cloudflare-pages', 'render', 'railway']) {
+          const heading = await page.locator('section#' + id + ' h2').innerText()
+          assert.equal(await page.locator(`.outline a[href="#${id}"]`).innerText(), heading)
+          assert.equal(await page.locator(`article section:first-of-type a[href="#${id}"]`).count(), 1)
+        }
+      }
       if (path === '/') {
         // All three faces must render the first screen without a late network font swap.
         const fonts = await page.evaluate(() => ({
