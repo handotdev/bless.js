@@ -22,6 +22,10 @@ cd .work/listening-shelf
 
 The checkout CLI still uses its original binary name. An installed app uses `vessel`. The example creates `shelf.sqlite` in its working directory unless you set `SHELF_DB`. Session cookies belong to the current profile. Use disposable data and local access only.
 
+## Create an editable preview outside this checkout
+
+After `npm run pack:npm -- --preview`, run `node examples/delivery/project.mjs /path/to/side-a` with an unused destination. It uses the checked compact installer to generate a standalone npm project with the same sources, budgets, SDK and lockfile. Follow the [playground instructions](PLAYGROUND.md) in that project's README.
+
 ## Check the packed standalone executable
 
 After `npm run pack:npm`, build an unused label for your platform. The three targets are `darwin-arm64`, `linux-arm64` and `linux-x64`. The Mac build needs macOS. Omit the target list on a Mac to build all three.

@@ -1,10 +1,10 @@
 // Exercise both private pre-publication installers with a disconnected npm.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { digest, execute, json, root } from './support.mjs'
+import { digest, execute, explain, json, root, text } from './support.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 
 const release = join(root,'.work/npm-release')
@@ -15,6 +15,36 @@ const local = process.platform + '-' + process.arch
 const pin = runtimes[local]
 assert.equal(previews.version,version)
 assert(previews.compact.size < 1_000_000)
+function checkProject(cwd,env) {
+  const project=join(cwd,'side a')
+  const create=[join(root,'examples/delivery/project.mjs'),project]
+  execute(process.execPath,create,cwd,env)
+  const page=join(project,'app/page.tsx')
+  const source=text(page)
+  const lock=join(project,'package-lock.json')
+  const sha=digest(lock)
+  assert.equal(digest(join(project,'vendor/vessel-react.tgz')),digest(join(release,framework.filename)))
+  execute('npm',['ci','--offline','--ignore-scripts'],project,env)
+  assert.equal(digest(lock),sha)
+  const bin=join(project,'node_modules/.bin/vessel')
+  execute('npm',['run','check'],project,env)
+  execute('npm',['run','build'],project,env)
+  for (const [path,mode] of [['/','html'],['/tempo','islands'],['/search','full']]) {
+    const analysis=explain(project,path,env,bin).build.browser
+    assert.equal(analysis.mode,mode)
+    assert(analysis.wireBytesWithGzip<=analysis.maxInitialJsBytes)
+  }
+  const manifest=join(project,'.vessel/build/manifest.json')
+  const working=digest(manifest)
+  writeFileSync(page,'"use client"\n'+source)
+  assert.throws(()=>execute(process.execPath,create,cwd,env),/Choose a new directory/)
+  assert.equal(text(page),'"use client"\n'+source)
+  assert.throws(()=>execute(bin,['build'],project,env),/maxInitialJsBytes/)
+  assert.equal(digest(manifest),working)
+  assert.equal(explain(project,'/',env,bin).build.browser.wireBytesWithGzip,0)
+  console.log('Verified the editable Side A project, all delivery modes and zero-byte budget rollback')
+}
+
 let expected
 for (const kind of ['compact','bundled']) {
   const home = realpathSync(mkdtempSync(join(tmpdir(),'vessel-local-')))
@@ -63,6 +93,7 @@ for (const kind of ['compact','bundled']) {
       assert.equal(response.status,200)
       assert.match(await response.text(),/Add a star/)
     } finally { await server.stop() }
+    if (kind==='compact') checkProject(cwd,{...env,npm_config_cache:cache})
     console.log('Verified',kind,'installer, offline build and standalone executable',sha)
   } finally { rmSync(home,{recursive:true,force:true}) }
 }
