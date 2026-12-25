@@ -6,8 +6,16 @@ export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { dark } = useContext(Theme)
   const time = useRef(initialTime)
+  const firstHero = useRef<{ dark: boolean } | null | undefined>(undefined)
   useLayoutEffect(() => {
     const canvas = ref.current!
+    // The inline script paints before the layout's React theme is initialized.
+    // A client navigation starts with an empty canvas instead.
+    if (firstHero.current === undefined) {
+      firstHero.current = kind === "hero" && canvas.hasAttribute("width")
+        ? { dark: document.documentElement.classList.contains("night") }
+        : null
+    }
     let paint: ((ms: number) => void) | undefined
     let frame = 0,
       previous = 0,
@@ -25,9 +33,18 @@ export function Artwork({ kind, paused }: { kind: Scene; paused?: boolean }) {
       cancelAnimationFrame(frame)
       previous = 0
       if (document.hidden || !canvas.clientWidth || !canvas.clientHeight) return
+      const moving = visible && !(paused ?? motion.matches)
+      // The first intersection and resize notifications can both request the
+      // same still frame. Leave its pixels intact until something changes.
+      if (kind === "hero" && !moving && firstHero.current?.dark === dark) {
+        const bounds = canvas.getBoundingClientRect()
+        const d = Math.min(devicePixelRatio, 3)
+        if (canvas.width === Math.round(bounds.width * d) && canvas.height === Math.round(bounds.height * d)) return
+      }
+      firstHero.current = null
       if (!paint) paint = illustration(canvas, kind, !dark)
       paint(time.current)
-      if (visible && !(paused ?? motion.matches)) frame = requestAnimationFrame(tick)
+      if (moving) frame = requestAnimationFrame(tick)
     }
     // Client navigation inserts a fresh canvas without running the inline script.
     if (kind === "hero" && !canvas.hasAttribute("width")) refresh()
