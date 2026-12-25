@@ -25,7 +25,7 @@ function fixture(t) {
   const env = { PATH: process.env.PATH, HOME: root, npm_config_cache: join(root, 'cache'),
     npm_config_offline: 'true', npm_config_update_notifier: 'false', npm_config_globalconfig: join(root, 'npmrc') }
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd, env, encoding: 'utf8', timeout: 15000 })
-  return { cwd, run }
+  return { cwd, run, template: join(root, 'package/template') }
 }
 
 test('help and noninteractive usage explain how to start without writing files', t => {
@@ -64,6 +64,23 @@ test('creating in the current directory preserves .git and omits a redundant cd'
   assert.equal(readFileSync(head, 'utf8'), 'ref: refs/heads/main')
   assert.equal(readFileSync(join(cwd, 'app/page.tsx'), 'utf8'), 'starter')
   assert.doesNotMatch(result.stdout, /\n  cd /)
+})
+
+test('an existing directory keeps its metadata while the app receives only template files', t => {
+  const { cwd, run, template } = fixture(t)
+  const app = join(cwd, 'new app')
+  mkdirSync(app)
+  writeFileSync(join(app, '.DS_Store'), 'preserve')
+  writeFileSync(join(template, '.DS_Store'), 'ignore')
+  writeFileSync(join(template, '.dockerignore'), 'local')
+  mkdirSync(join(template, 'app/node_modules'))
+  writeFileSync(join(template, 'app/.DS_Store'), 'ignore')
+  const result = run('new app', '--no-install')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(readFileSync(join(app, '.DS_Store'), 'utf8'), 'preserve')
+  assert.equal(readFileSync(join(app, '.dockerignore'), 'utf8'), 'local')
+  assert.deepEqual(readdirSync(join(app, 'app')), ['page.tsx'])
+  assert.equal(JSON.parse(readFileSync(join(app, 'package.json'))).name, 'new-app')
 })
 
 test('existing files and broken symlinks are refused without changing the destination', t => {
