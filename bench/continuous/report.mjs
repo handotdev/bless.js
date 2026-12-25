@@ -44,7 +44,7 @@ export function changes(summary,history) {
   for (const pair of summary.comparisons) {
     const baseline = earlier.map(h=>h.pairs.find(p=>p.candidate===pair.candidate &&
       p.against===pair.against && p.workload===pair.workload))
-      .filter(p=>p && ['measured','investigate'].includes(p.status) && Number.isFinite(p.delta) && p.delta > -100)
+      .filter(p=>p && ['measured','investigate','check trend'].includes(p.status) && Number.isFinite(p.delta) && p.delta > -100)
       .slice(-5).map(p=>100+p.delta)
     pair.historyCount = baseline.length
     pair.changePct = baseline.length>=3 && ['measured','investigate'].includes(pair.status)
@@ -65,6 +65,10 @@ export function changes(summary,history) {
       }
     }
   }
+  // historyFor took its snapshot before the trend checks. Preserve the final
+  // readout and keep valid slow runs eligible for subsequent comparisons.
+  const current = history.findIndex(h=>h.manifest===summary.manifest)
+  if (current>=0) history[current]=snapshot(summary)
   return earlier.length
 }
 

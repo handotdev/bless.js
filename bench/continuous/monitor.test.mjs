@@ -153,6 +153,28 @@ test('history alerts require persistent paired changes and an absolute effect',(
   assert.equal(tiny.status,'measured')
 })
 
+test('saved history retains a trend alert and reuses the valid measurement next time',()=>{
+  const make=(index,delta)=>({
+    series:'f'.repeat(64),manifest:fingerprint(index),sha:'a'.repeat(40),profile:'monitor',
+    started:new Date(10000*index).toISOString(),host:{arch:'x64'},status:'measured',policy:settings.policy,
+    comparisons:[{candidate:'default',against:'reference-default',workload:'ssr',delta,status:'measured'}],
+    results:[{id:'default',workload:'ssr',p50ByRound:Array(4).fill(1000+10*delta)},
+      {id:'reference-default',workload:'ssr',p50ByRound:Array(4).fill(1000)}]
+  })
+  const original=[1,2,3].map(i=>snapshot(make(i,-40)))
+  const slow=make(4,-20)
+  const history=historyFor(slow,original)
+  changes(slow,history)
+  assert.equal(history.at(-1).status,'investigate')
+  assert.equal(history.at(-1).pairs[0].status,'check trend')
+  const next=make(5,-40)
+  const reloaded=historyFor(next,JSON.parse(JSON.stringify(history)))
+  changes(next,reloaded)
+  assert.equal(next.comparisons[0].historyCount,4)
+  assert.equal(reloaded.at(-2).pairs[0].status,'check trend')
+  assert.equal(reloaded.at(-1).status,'measured')
+})
+
 test('p95 can alert independently when p50 is flat, with agreement and absolute change required',()=>{
   const c = {...samples([1000,1000,1000,1000]), p95ByRound:[2200,2200,2200,1500]}
   const base = {...reference,p95ByRound:[1600,1600,1600,1600]}
