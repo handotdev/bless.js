@@ -1,5 +1,3 @@
-import { standardInputs } from './static-view.mjs'
-
 // Report the conservative decision made *after* server-only bindings
 // disappear. Never quote source text or data in a build diagnostic.
 export function viewReason(ast, layout = false) {
@@ -23,12 +21,12 @@ export function viewReason(ast, layout = false) {
     'the view contains behavior outside the supported HTML and independent component checks'
 }
 
-export function delivery(route, policies, inputs) {
+export function delivery(route, policies, plain) {
   if (!route.js.length) return {mode:'html',reason:'HTML and native browser behavior cover this page'}
   if (route.widgets) return {mode:'islands',reason:'Only the independent React components hydrate'}
   for (const file of [...route.layouts,route.file]) {
     const policy = policies.get(file)
-    if (policy.html && standardInputs(inputs[file])) continue
+    if (plain.has(file)) continue
     const reason = policy.reason ?? (policy.widgets ?
       'could not verify all component modules and their imports' : 'custom JSX runtime or nonstandard import resolution')
     return {mode:'full',reason:`${file} · ${reason}`}

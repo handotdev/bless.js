@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { DatabaseSync } from "node:sqlite"
 import type { ActionContext, LoadContext, PageProps } from "blessjs"
+import { RecordRow } from "./record-row"
 import "./style.css"
 
 function database() {
@@ -34,10 +35,14 @@ export function action({ formData, request, headers }: ActionContext) {
   if (formData.getAll("intent").length !== 1 || (intent !== "save" && intent !== "remove")) {
     return { error: "Choose Save or Remove." }
   }
-  const current = shelf(request)
-  const id = current ?? randomBytes(24).toString("hex")
+  const candidate = shelf(request)
   const db = database()
   try {
+    // Only reuse a key that already has a shelf. After the last removal
+    // the next save will mint a new key, even for a well-formed cookie.
+    const current = candidate && db.prepare("SELECT 1 FROM records WHERE shelf = ?").get(candidate)
+      ? candidate : undefined
+    const id = current ?? randomBytes(24).toString("hex")
     if (intent === "remove") {
       db.prepare("DELETE FROM records WHERE shelf = ? AND title = ?").run(id, title)
     } else {
@@ -67,15 +72,7 @@ export default function Shelf({ data, actionData }: PageProps<typeof load, typeo
       </form>
       <h2>Saved records ({data.titles.length})</h2>
       <ul>
-        {data.titles.map(title => (
-          <li key={title}>
-            <span>{title}</span>
-            <form method="post">
-              <input type="hidden" name="title" value={title} />
-              <button name="intent" value="remove">Remove</button>
-            </form>
-          </li>
-        ))}
+        {data.titles.map(title => <RecordRow key={title} title={title} />)}
       </ul>
     </main>
   )

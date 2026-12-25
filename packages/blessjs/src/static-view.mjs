@@ -102,7 +102,7 @@ function propValue(node, names) {
   return false
 }
 
-export function staticView(ast, layout = false, {loader=false, action=false, widgets} = {}) {
+export function staticView(ast, layout = false, {loader=false, action=false, widgets, accepts, componentProps=false} = {}) {
   if (ast.program.directives.length || ast.comments?.some(comment => /@jsx/i.test(comment.value))) return false
   let fn
   for (const node of ast.program.body) {
@@ -122,6 +122,8 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     const [prop] = param.properties
     if (prop.type !== 'ObjectProperty' || prop.computed || !prop.shorthand ||
         prop.value.type !== 'Identifier' || prop.value.name !== 'children') return false
+  } else if (componentProps) {
+    if (fn.params.length && !bind(fn.params[0],names)) return false
   } else if (fn.params.length) {
     const props = new Set()
     if (loader) props.add('data')
@@ -141,6 +143,14 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     if (node.type === 'JSXElement') {
       const { name, attributes } = node.openingElement
       if (name.type !== 'JSXIdentifier' || !attributes.every(attr=>plainAttribute(attr,scope))) return false
+      if (accepts && /^[A-Z]/.test(name.name)) {
+        // Custom components may receive only the same values already
+        // allowed in JSX. Never pass the layout slot through a component
+        // that might hide, move or repeat it.
+        return !scope.has(name.name) && accepts(name.name) &&
+          node.children.every(item=>ignored(item) || (!layout && (item.type === 'JSXText' ||
+            (item.type === 'JSXExpressionContainer' && expression(item.expression,scope)))))
+      }
       if (widgets && fixed && !form && hosts.has(name.name)) {
         const items = node.children.filter(node => !ignored(node))
         const only = items.length === 1 && items[0].type === 'JSXElement' && items[0]

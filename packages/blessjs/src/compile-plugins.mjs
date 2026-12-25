@@ -5,7 +5,7 @@ import { transform as transformCSS } from 'lightningcss'
 import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
 import { staticView } from './static-view.mjs'
 import { viewReason } from './delivery.mjs'
-import { widgetPlan } from './widget-plan.mjs'
+import { contentPlan, widgetPlan } from './widget-plan.mjs'
 import { hash } from './routes.mjs'
 
 // Apply the same convention to imports, their resolved targets and public
@@ -68,8 +68,11 @@ function analyzePage(original, file, dev, views) {
       return { contents:split.code, policy:{ ...prior, seconds:split.seconds } }
     const client = split.code === original ? ast : parsePage(split.code, file)
     policy.html = staticView(client, false, policy)
-    if (!policy.html && /<[A-Z]/.test(split.code))
-      policy.widgets = widgetPlan(client,split.code,policy)
+    if (!policy.html && /<[A-Z]/.test(split.code)) {
+      policy.content = contentPlan(client,policy)
+      if (policy.content?.imports.size === 0) policy.html = true
+      else policy.widgets = widgetPlan(client,split.code,policy)
+    }
     if (!policy.html && !policy.widgets) policy.reason = viewReason(client)
     views?.set(split.code,policy)
   }
@@ -169,8 +172,9 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
         } else if (!dev && layoutFiles.has(file)) {
           ast = parsePage(original,file)
           const html = staticView(ast,true)
-          policies.set(file, { html, reason:html ? undefined : viewReason(ast,true) })
-        } else if (prepared?.entries.size && local(root,path)) prepared.sources.set(file,original)
+          const content = !html && /<[A-Z]/.test(original) ? contentPlan(ast,{},true) : undefined
+          policies.set(file, { html, content, reason:html ? undefined : viewReason(ast,true) })
+        } else if (prepared && local(root,path) && /\.[jt]sx$/.test(file)) prepared.sources.set(file,original)
         checkBrowserGlobals(contents, file)
         if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       } catch (error) {

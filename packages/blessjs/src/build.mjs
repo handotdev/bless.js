@@ -12,9 +12,8 @@ import { compareBuilds, contributors } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
-import { standardInputs } from './static-view.mjs'
 import { delivery, checkBudgets } from './delivery.mjs'
-import { verifiedWidgets } from './widget-plan.mjs'
+import { contentVerifier, verifiedWidgets } from './widget-plan.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
 const clientPrefix = '/_bless/'
@@ -134,12 +133,15 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   // Keep client modules in mixed apps for incoming Link navigations. In a
   // wholly static site no browser can initiate one, so don't compress, ship
   // or serve the bootstrap, any generated modules, or the navigation index.
-  const html = new Set(), islands = new Map()
+  const html = new Set(), islands = new Map(), plain = new Set()
+  if (!dev) {
+    const verify = contentVerifier(browser.inputs,prepared.sources)
+    for (const [file,policy] of policies) if (verify(file,policy)) plain.add(file)
+  }
   if (!dev) for (const route of manifest.routes) {
-    if (route.kind !== 'page' || !route.layouts.every(file =>
-      policies.get(file)?.html && standardInputs(browser.inputs[file]))) continue
+    if (route.kind !== 'page' || !route.layouts.every(file=>plain.has(file))) continue
     const policy = policies.get(route.file)
-    if (policy?.html && standardInputs(browser.inputs[route.file])) html.add(route.file)
+    if (plain.has(route.file)) html.add(route.file)
     else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources)) {
       const entry = clientGraph.entries.get('vessel-widget:' + route.id)
       if (entry) islands.set(route.file,entry)
@@ -198,7 +200,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
       route.browser.islands = route.widgets.length
     }
     route.js = all.map(url)
-    if (!dev) route.delivery = delivery(route,policies,browser.inputs)
+    if (!dev) route.delivery = delivery(route,policies,plain)
     route.contributors = all.length ? contributors(browser,all,files) : []
     if (island) for (const item of route.contributors) if (item.file === 'vessel-widget:' + route.id) {
       item.file = route.file
