@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Artwork, useInView } from "./artwork"
 const features = [
-  ["react", "Hydrate just the heart.", "Use hooks and event handlers directly in your page."],
+  ["react", "Hydrate just the heart.", "Send JavaScript only for the controls that need it."],
   ["rack", "Server-side by default.", "Load data and submit forms without browser JavaScript."],
   ["ship", "Ship one executable.", "Bundle your app with Blood and V8. Run it without installing Node.js."],
   ["route", "File-based routing.", "Your folder structure defines the URLs in your app."],

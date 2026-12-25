@@ -264,6 +264,7 @@ async function site(engine) {
     await tab.waitForFunction(()=>!document.documentElement.classList.contains('night'))
     const features=tab.locator('#features article')
     assert.deepEqual(await features.locator('h3').allTextContents(),['Run on Blood.','Hydrate just the heart.','Server-side by default.','Ship one executable.','File-based routing.'])
+    assert.equal(await tab.locator('#features .react-card p').innerText(),'Send JavaScript only for the controls that need it.')
     assert.equal(await tab.locator('#features .ship-card p').innerText(),'Bundle your app with Blood and V8. Run it without installing Node.js.')
     assert.equal(await tab.locator('#features .rack-card p').innerText(),'Load data and submit forms without browser JavaScript.')
     assert.equal(await tab.locator('#features .rack-card code').innerText(),'Native form　→　0 B JS')
