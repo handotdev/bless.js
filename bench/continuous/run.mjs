@@ -1,4 +1,4 @@
-// node bench/continuous/run.mjs smoke|check|monitor RUN_DIRECTORY [PREVIOUS_HISTORY.json]
+// node bench/continuous/run.mjs smoke|check|monitor|control RUN_DIRECTORY [PREVIOUS_HISTORY.json]
 // node bench/continuous/run.mjs replay EVIDENCE_DIRECTORY REPORT_DIRECTORY [PREVIOUS_HISTORY.json]
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -11,7 +11,7 @@ import { render } from './report.mjs'
 import { save, settings, validate } from './suite.mjs'
 
 const [profile,directory,arg,history] = process.argv.slice(2)
-assert(directory,'Expected smoke|check|monitor RUN_DIRECTORY or replay EVIDENCE_DIRECTORY REPORT_DIRECTORY')
+assert(directory,'Expected smoke|check|monitor|control RUN_DIRECTORY or replay EVIDENCE_DIRECTORY REPORT_DIRECTORY')
 const run = resolve(directory)
 function report(evidence,dir,previous) {
   const result = render(evidence,dir,previous)
@@ -39,7 +39,7 @@ if (profile === 'replay') {
   const controller = new AbortController()
   for (const event of ['SIGINT','SIGTERM','SIGHUP']) process.once(event,()=>controller.abort())
   try {
-    const receipt = build(settings,work,evidence)
+    const receipt = build(settings,work,evidence,profile==='control')
     if (process.env.GITHUB_ACTIONS) assert.equal(receipt.sha, process.env.GITHUB_SHA, 'Unexpected commit')
     await runBlocks({ config:settings,profile,apps:join(work,'apps'),evidence,build:receipt,seed,signal:controller.signal })
     report(evidence,join(run,'report'),arg)

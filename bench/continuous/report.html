@@ -47,17 +47,20 @@ details{border-block:1px solid var(--edge);padding:16px 0;margin-top:30px}
 </style>
 <main>
 <header><b><svg aria-hidden="true" viewBox="0 0 288 288"><g transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</b><span>Benchmark monitor</span><code class="right" id="stamp"></code></header>
-<h1 id="heading"></h1>
+<div class="line"><h1 id="heading"></h1><label class="right" id="machineChoice" hidden>Machine <select id="machine"></select></label></div>
 <p id="context"></p><p id="alert" class="note"></p>
 <div class="stats" id="stats"></div>
 <section>
 <h2>Framework comparison</h2>
 <div class="options"><label>Workload <select id="lane"></select></label><label>Metric <select id="metric"><option value="p50">Median latency</option><option value="p95">p95 latency</option><option value="p99">p99 latency</option><option value="rate">Valid requests per second</option></select></label></div>
-<div id="chart" aria-live="polite"></div><p class="muted" id="direction"></p>
+<p id="driverAlert" class="note" aria-live="polite"></p><div id="chart" aria-live="polite"></div><p class="muted" id="direction"></p>
 </section>
 <section><div class="line"><h2>Paired latency</h2><label class="right">Compare <select id="candidate"></select></label></div>
 <p>Negative values favor the tested commit. Each comparison pairs the same round and workload on this machine.</p>
 <div id="paired" class="scroll"></div></section>
+<section id="across" hidden><h2>Across machines</h2>
+<p>Each column is one reading of the selected metric. Keep the two host results separate.</p>
+<div class="scroll" id="hosts"></div></section>
 <section><h2>Run quality</h2><div class="scroll" id="quality"></div></section>
 <section><h2>Recent runs</h2><p id="trendNote"></p><div class="scroll" id="history"></div></section>
 <details><summary>Method and provenance</summary><p id="method"></p>
@@ -67,12 +70,14 @@ details{border-block:1px solid var(--edge);padding:16px 0;margin-top:30px}
 </main>
 <script>
 const data = /*DATA*/null
-const {summary:s, history:runs}=data
+const files=Array.isArray(data)?data:[data]
+let s,runs
+const machineName=host=>(host.os==='darwin'?'macOS':'Linux')+' / '+(host.arch==='arm64'?'Arm64':'x86-64')
 const $=id=>document.getElementById(id)
 function el(parent,tag,text,cls=''){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
 const fmt=n=>Math.round(n).toLocaleString('en-US')
 const ms=n=>n==null?'n/a':(n/1000).toFixed(3)+' ms'
-const pct=n=>n==null?'n/a':(n>0?'+':'')+n.toFixed(1)+'%'
+const pct=n=>n==null?'n/a':Math.abs(n)<.05?'0.0%':(n>0?'+':'')+n.toFixed(1)+'%'
 const label=id=>s.labels[id]
 function table(id,columns,rows){
   const root=$(id);root.replaceChildren()
@@ -81,20 +86,36 @@ function table(id,columns,rows){
   const body=el(t,'tbody','')
   for(const row of rows){const tr=el(body,'tr','');row.forEach(k=>el(tr,'td',k))}
 }
-$('heading').textContent=(s.host.os==='darwin'?'macOS':'Linux')+' / '+(s.host.arch==='arm64'?'Arm64':'x86-64')
+function selectMachine(){
+const load=$('lane').value, mode=$('candidate').value
+const file=files[Number($('machine').value)]
+s=file.summary
+runs=file.history
+for (const id of ['lane','candidate','stats']) $(id).replaceChildren()
+$('heading').textContent=machineName(s.host)
 $('stamp').textContent=s.started.slice(0,16).replace('T',' ')+' UTC'
-$('context').textContent=[s.host.cpu,s.host.cpus+' logical CPUs','Node '+s.host.node,s.profile+' profile'].join(' · ')
+$('context').textContent=[s.host.cpu==='unknown'?'CPU model unavailable':s.host.cpu,s.host.cpus+' logical CPUs','Node '+s.host.node,s.profile+' profile'].join(' · ')
 $('alert').textContent=({noisy:'Some measurements were noisy. Check the flags before comparing.',investigate:'A slowdown crossed the review threshold. Repeat on an independent allocation.',invalid:'Validation failed. Do not use this run for performance claims.',exploratory:'Short validation run. No regression decision.'})[s.status]||''
+if(s.profile==='control') $('alert').textContent='Same-code control. Both Vessel builds contain identical SDK bytes. Any difference between them reflects measurement variation. '+$('alert').textContent
 for(const [k,v] of [['Commit',s.sha.slice(0,8)],['Timed requests',fmt(s.requests)],['Rounds',s.rounds],['Failures',fmt(s.failures)]]){
   const stat=el($('stats'),'div',k);el(stat,'strong',v)
 }
 const lanes={ssr:'Fresh HTML',json:'JSON API'}
 for(const id of new Set(s.results.map(x=>x.workload)))el($('lane'),'option',lanes[id]).value=id
 for(const id of new Set(s.comparisons.map(x=>x.candidate)))el($('candidate'),'option',label(id).split(' commit')[0]).value=id
+if(load && [...$('lane').options].some(opt=>opt.value===load))$('lane').value=load
+if(mode && [...$('candidate').options].some(opt=>opt.value===mode))$('candidate').value=mode
+details()
+draw()
+}
 function draw(){
   const lane=$('lane').value, m=$('metric').value,c=$('candidate').value
   const rows=s.results.filter(x=>x.workload===lane)
   const max=Math.max(0,...rows.map(r=>r[m]||0))
+  const share=Math.max(...rows.map(r=>r.peakDriverShare??0))
+  $('driverAlert').textContent=share>(s.policy.maxDriverSharePct??70)?
+    'Driver load reached '+share.toFixed(1)+'% of the available CPU in this workload. Treat these timings as provisional. Repeat with a separate driver.'+
+      (s.policy.maxDriverSharePct?'':' This diagnostic was added after collection.') : ''
   $('chart').replaceChildren()
   for(const r of rows){
     const row=el($('chart'),'div','',r.role==='candidate'?'row current':'row')
@@ -109,18 +130,31 @@ function draw(){
   const pairs=s.comparisons.filter(p=>p.candidate===c && p.workload===lane)
   table('paired',['Compared with','p50 change','p50 difference','p95 change','p50 ratio vs history','Readout'],pairs.map(p=>[label(p.against),pct(p.delta),ms(p.absoluteUs),pct(p.tailDelta),pct(p.changePct),[p.status,...(p.reasons||[])].join(' ')]))
   table('quality',['Configuration','Requests','Failures','Median absolute deviation','Worker CPU','Driver share','CPU steal','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.peakDriverShare==null?'n/a':r.peakDriverShare.toFixed(1)+'%',r.peakSteal==null?'n/a':r.peakSteal.toFixed(1)+'%',r.flags.join(', ')||'None']))
+  if(files.length>1){
+    table('hosts',['Configuration',...files.map(f=>machineName(f.summary.host))],rows.map(r=>[
+      label(r.id),...files.map(f=>{
+        const value=f.summary.results.find(v=>v.id===r.id && v.workload===lane)?.[m]
+        return value==null?'n/a':m==='rate'?fmt(value)+'/s':ms(value)
+      })
+    ]))
+  }
   const compatible=runs.filter(x=>x.series===s.series)
-  $('trendNote').textContent=compatible.length===1?'First run in this series. A ratio change needs three compatible earlier runs.':'Showing up to 20 runs in this series, newest first. Ratio changes use up to five compatible earlier runs.'
+  $('trendNote').textContent=s.host.cpu==='unknown'?'This host did not expose its CPU model. Keep this run separate from cross-run trends.':compatible.length===1?'First run in this series. A ratio change needs three compatible earlier runs.':'Showing up to 20 runs in this series, newest first. Ratio changes use up to five compatible earlier runs.'
   table('history',['Commit','UTC','p50','p95','Valid/s','vs reference','Readout'],compatible.slice(-20).reverse().map(x=>{
     const r=x.metrics.find(y=>y.id===c&&y.workload===lane),p=x.pairs.find(y=>y.candidate===c&&y.against==='reference-'+c&&y.workload===lane)
     return [x.sha.slice(0,8),x.started.slice(0,16).replace('T',' '),ms(r?.p50),ms(r?.p95),r?.rate==null?'n/a':fmt(r.rate),pct(p?.delta),p?.status||'n/a']
   }))
 }
+function details(){
 const t=s.settings,p=s.policy
 $('method').textContent=[s.pages+' pages',t.clients+' clients',t.workers+' driver workers',t.warmupMs/1000+' s warmup',t.durationMs/1000+' s measured per block',t.timeoutMs/1000+' s deadline'].join(' · ')
 $('rule').textContent='Flag a candidate slowdown of at least '+p.slowdownPct+'% and '+p.slowdownUs+' µs against its Vessel reference in at least '+Math.round(p.roundAgreement*100)+'% of rounds. Require at least '+p.minimumRounds+' rounds and review noisy comparisons separately.'+(p.tailSlowdownPct?' Review p95 at '+p.tailSlowdownPct+'% and '+p.tailSlowdownUs+' µs with the same agreement rule.':'')
 $('ids').textContent='Commit '+s.sha+' · Series '+s.series+' · Evidence '+s.manifest
+}
+for(const [i,file] of files.entries())el($('machine'),'option',machineName(file.summary.host)).value=i
+$('machineChoice').hidden=$('across').hidden=files.length<2
+$('machine').addEventListener('change',selectMachine)
 for(const id of ['metric','lane','candidate'])$(id).addEventListener('change',draw)
-draw()
+selectMachine()
 </script>
 </html>

@@ -28,7 +28,7 @@ on:
       profile:
         description: Measurement profile
         type: choice
-        options: [monitor, check]
+        options: [monitor, check, control]
         default: monitor
 
 permissions:
@@ -42,7 +42,11 @@ concurrency:
 jobs:
   measure:
     # Explicit opt-in for a pre-merge pilot branch. Follow-up edits do not spend runner time.
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[benchmark]') || contains(github.event.head_commit.message, '[benchmark-check]')
+    if: >-
+      github.event_name != 'push' || github.ref == 'refs/heads/main' ||
+      contains(github.event.head_commit.message, '[benchmark]') ||
+      contains(github.event.head_commit.message, '[benchmark-check]') ||
+      contains(github.event.head_commit.message, '[benchmark-control]')
     name: ${{ matrix.arch }} performance
     strategy:
       fail-fast: false
@@ -53,6 +57,9 @@ jobs:
             (github.event_name == 'pull_request' || inputs.profile == 'check' ||
               (github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[benchmark-check]'))) &&
             '[{"arch":"x64","profile":"check","timeout":12}]' ||
+            (inputs.profile == 'control' ||
+              (github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[benchmark-control]'))) &&
+            '[{"arch":"x64","profile":"control","timeout":11},{"arch":"arm64","profile":"control","timeout":11}]' ||
             '[{"arch":"x64","profile":"monitor","timeout":23},{"arch":"arm64","profile":"monitor","timeout":23}]'
           ) }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -78,7 +85,7 @@ jobs:
           node --test --test-concurrency=1 bench/continuous/*.test.mjs
           python3 -B -m unittest discover -s bench/continuous
       - name: Load previous main history
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && matrix.profile != 'control'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B bench/continuous/history.py "$PROFILE" "$BENCH_ARCH" "$RUNNER_TEMP/history.json"

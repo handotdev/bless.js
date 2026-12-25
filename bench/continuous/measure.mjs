@@ -14,12 +14,21 @@ const file = path => {
   try { return readFileSync(path, 'utf8').trim() }
   catch { return null }
 }
+// On some Linux Arm hosts os.cpus() reports only "unknown". Record exposed
+// CPU part codes when available. Never include serial numbers or VM identifiers.
+export function cpuModel(model,info='') {
+  if (model && !/^(unknown|generic|arm64|aarch64)$/i.test(model.trim())) return model.trim()
+  const fields=['CPU implementer','CPU part','CPU variant','CPU revision']
+  const codes=fields.map(key=>
+    info.match(new RegExp('^'+key+'[ \\t]*:[ \\t]*(0x[0-9a-f]+|[0-9]+)[ \\t]*$','im'))?.[1])
+  return codes[0] && codes[1] ? 'Arm '+codes.map(x=>x??'?').join('/') : 'unknown'
+}
 export function environment() {
   const cpulist = cpus()
   const quota = file('/sys/fs/cgroup/cpu.max')
   return {
     os: process.platform, arch: process.arch, node: process.versions.node, kernel: release(),
-    cpu: cpulist[0]?.model || 'unknown', threads: cpulist.length, cpus: availableParallelism(),
+    cpu: cpuModel(cpulist[0]?.model,file('/proc/cpuinfo') ?? ''), threads: cpulist.length, cpus: availableParallelism(),
     quota, memory: totalmem(), memoryLimit: file('/sys/fs/cgroup/memory.max'),
     runner: process.env.GITHUB_ACTIONS ? process.env.RUNNER_ENVIRONMENT ?? 'github' : 'local',
     image: process.env.ImageOS ?? null, imageVersion: process.env.ImageVersion ?? null

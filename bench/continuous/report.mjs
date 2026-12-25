@@ -76,6 +76,7 @@ export function markdown(s,matched) {
     '',
     `${s.profile} · ${s.rounds} rounds · ${s.settings.clients} clients · ${integer(s.requests)} timed requests · ${integer(s.failures)} failures`,
     '',
+    ...(s.profile==='control' ? ['**Same-code control.** Two independently built copies of the same commit test for spurious alerts. Treat any difference as measurement variation.',''] : []),
     'These are same-machine observations. The load generator shares the host. No cross-machine significance is implied.',
     ''
   ]
@@ -109,9 +110,7 @@ export function render(evidence, output, previous) {
   save(join(output,'summary.json'),summary)
   save(join(output,'history.json'),history)
   writeFileSync(join(output,'summary.md'),md,{flag:'wx'})
-  const html = readFileSync(new URL('report.html',import.meta.url),'utf8')
-  const data = JSON.stringify({summary,history}).replaceAll('<','\\u003c')
-  writeFileSync(join(output,'index.html'),html.replace('/*DATA*/null',()=>data),{flag:'wx'})
+  dashboard(join(output,'index.html'), {summary,history})
   for (const pair of summary.comparisons) {
     if (pair.status==='investigate' || pair.historyWarning)
       console.log('::warning::Review '+pair.workload+' '+pair.candidate+' vs '+pair.against+
@@ -120,4 +119,10 @@ export function render(evidence, output, previous) {
   if (summary.status==='noisy') console.log('::warning::Some comparisons were too noisy to evaluate. See the benchmark report.')
   console.log(`Replayed ${summary.requests} requests. ${summary.failures} failures. Status ${summary.status}.`)
   return summary
+}
+
+export function dashboard(output,dataSet) {
+  const html = readFileSync(new URL('report.html',import.meta.url),'utf8')
+  const data = JSON.stringify(dataSet).replaceAll('<','\\u003c')
+  writeFileSync(output,html.replace('/*DATA*/null',()=>data),{flag:'wx'})
 }

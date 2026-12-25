@@ -45,7 +45,9 @@ export function validate(config) {
   count(clients, 1, 128)
   assert([1,4].includes(workers) && clients % workers === 0, 'Divide clients evenly between one or four workers')
   count(timeoutMs, 100, 30000)
-  for (const id of ['smoke', 'check', 'monitor']) {
+  for (const required of ['smoke','check','monitor']) assert(Object.hasOwn(config.profiles,required))
+  for (const id of Object.keys(config.profiles)) {
+    assert(['smoke','check','monitor','control'].includes(id),'Unknown measurement profile')
     const { rounds, workloads, warmupMs, durationMs } = config.profiles[id]
     list(workloads, routes)
     count(rounds, 1, 32)

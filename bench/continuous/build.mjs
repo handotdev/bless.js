@@ -31,7 +31,7 @@ function fileHash(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
-export function build(config, work, evidence) {
+export function build(config, work, evidence, control=false) {
   validate(config)
   assert.equal(process.versions.node, config.node)
   assert(['linux','darwin'].includes(process.platform))
@@ -42,8 +42,9 @@ export function build(config, work, evidence) {
   if (process.env.GITHUB_ACTIONS) assert.equal(revision, 'HEAD', 'CI must use the triggering revision')
   const candidate = pack(work, anchor.version, revision)
   const { sha, tree, integrity } = candidate
-  const base = process.env.BENCH_BASE
-    ? pack(join(work,'base'), anchor.version, process.env.BENCH_BASE) : null
+  const baseRevision = control ? sha : process.env.BENCH_BASE
+  const base = baseRevision ? pack(join(work,'base'), anchor.version, baseRevision) : null
+  if (control) assert.equal(base.integrity, integrity, 'Same-code packages have different contents')
   const reference = base ? { sha:base.sha, tree:base.tree, integrity:base.integrity }
     : { version:anchor.version, integrity:anchor.integrity }
   console.log('Compare', sha, 'with', reference.sha ?? reference.version)

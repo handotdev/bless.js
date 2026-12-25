@@ -11,11 +11,12 @@ Open **Actions > Vessel performance**, select a run, then choose the architectur
 | Relevant PR targeting main | Exact base commit vs the proposed merge commit | Linux x64, 4 mirrored rounds of fresh HTML |
 | Relevant push to main | Locked npm release vs the pushed commit | Linux x64 and Arm64, 6 mirrored rounds each of HTML and JSON |
 | Manual workflow dispatch | Locked npm release | Choose `check` for x64 or `monitor` for both architectures |
+| Manual `control` | Two builds of the same commit | Linux x64 and Arm64, 4 rounds each of HTML and JSON |
 | Local run | Locked npm release or a chosen Git commit | Choose any profile, including `smoke` for a single short round |
 
 The workflow watches source, packaging, fixture, lockfile and harness changes. It uses the existing Ubuntu runner classes and commit-pinned Actions. Superseded PR runs can be cancelled. Integration runs use GitHub concurrency per branch. During a burst of pushes GitHub can replace an older pending run. Use manual dispatch on a branch at a specific revision when a missing point matters.
 
-For an opt-in pilot before merging, push a branch under `bench/run/`. Include `[benchmark]` in the tip commit message for the full run, or `[benchmark-check]` for the short run against the first parent. Follow-up commits on these branches skip measurement unless explicitly marked. There is no direct push to main in this procedure.
+For an opt-in pilot before merging, push a branch under `bench/run/`. Include `[benchmark]` in the tip commit message for the full run, `[benchmark-check]` for the short run against the first parent, or `[benchmark-control]` for a same-code calibration. Follow-up commits on these branches skip measurement unless explicitly marked. There is no direct push to main in this procedure.
 
 ## Run or reproduce a comparison
 
@@ -25,7 +26,10 @@ Use the Node version pinned in [suite.json](suite.json), npm bundled with that r
 node bench/continuous/run.mjs smoke .work/performance/smoke-01
 node bench/continuous/run.mjs check .work/performance/check-01
 node bench/continuous/run.mjs monitor .work/performance/monitor-01
+node bench/continuous/run.mjs control .work/performance/control-01
 ```
+
+The `control` profile packages the same commit twice, checks identical archive bytes and compares them on the same runner. Treat differences between these two copies as measurement variation. This calibration never feeds the main performance history.
 
 The SDK always comes from committed Git inputs. Uncommitted runtime edits are excluded. The fixture and measurement scripts come from the current checkout. Save them before trying to reproduce a result. To use specific trusted local revisions for a comparison, run the following command. It executes those revisions' packaging code.
 
@@ -38,13 +42,26 @@ For repeatable order, set `BENCH_SEED` to the seed saved in `evidence/run.json`.
 
 ### Audit a result
 
-Download the matching `vessel-evidence-…` artifact. Extract it and run the replay command from the tested harness checkout, with the input folder containing `build.json` and `run.json`.
+With the GitHub CLI signed into the private repository, run the audit below. Replace the example run ID with a completed run. The audit verifies the GitHub SHA-256 digest of each archive, reads only evidence and summary data, and compares recomputed times with the job reports. Open `index.html` in the new audit directory. Both machine results are available in one local dashboard. Run this before raw evidence expires.
+
+```sh
+python3 -B bench/continuous/audit.py 51734503137 .work/performance/pilot-audit
+```
+
+For a manual audit, download the matching `vessel-evidence-…` artifact. Extract it and run the replay command from the tested harness checkout, with the input folder containing `build.json` and `run.json`.
 
 ```sh
 node bench/continuous/run.mjs replay .work/performance/check-01/evidence .work/performance/replayed
 ```
 
 Replay verifies the build receipt, generated schedule, block identity, response counts, deadlines, hashes, order and nearest-rank quantiles. It rejects an incomplete run or a changed or missing trace. The paired results are recomputed from raw request timings. Replaying does not access the registry. To reproduce history comparisons, also supply the previous history file as a final argument.
+
+For multiple allocations, compare verified evidence on one page without pooling host metrics. This command rejects duplicate or incomplete runs, failed responses, mismatched source revisions, fixture inputs, framework versions, runtime settings or harnesses. The comparison view is separate from the historical trend.
+
+```sh
+node bench/continuous/compare.mjs .work/performance/machines.html \
+  .work/performance/pilot-audit/x64/evidence .work/performance/pilot-audit/arm64/evidence
+```
 
 Each trace is a gzipped JSON header followed by 20-byte records described in [driver.mjs](driver.mjs). The oracle checks every response live. It stores validation outcomes and timing records, omitting response bodies, cookies and UUIDs. Replay cannot independently revalidate omitted HTML. Preserve the original artifact digest and workflow link when exporting evidence.
 

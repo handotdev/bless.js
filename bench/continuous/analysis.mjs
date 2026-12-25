@@ -25,6 +25,10 @@ export function verify(evidence) {
   assert.equal(run.host.node,config.node)
   assert.equal(run.buildHash,fingerprint(build),'Build receipt changed')
   assert.match(build.sha, /^[0-9a-f]{40}$/)
+  if (profile === 'control') {
+    assert.equal(build.reference?.sha,build.sha,'Control revisions differ')
+    assert.equal(build.reference.integrity,build.integrity,'Control packages differ')
+  }
   const expected = plan(config,profile,seed)
   assert.deepEqual(run.schedule,expected,'Schedule changed')
   assert.deepEqual(Object.keys(build.builds),targets(config).map(t=>t.id))
@@ -67,6 +71,7 @@ export function seriesFor(run,build) {
   const { imageVersion, memory, ...hardware } = run.host
   // Small differences in reserved RAM on otherwise equivalent VMs are normal.
   hardware.memoryGiB = Math.round(memory / 2**30)
+  if (hardware.cpu === 'unknown') hardware.unknownAllocation = run.started
   const { profiles,...config } = run.config
   const inputs = Object.values(build.builds).map(b=>[b.id,b.sourceHash,b.lockHash,
     b.role === 'candidate' ? 'checkout' : b.integrity])

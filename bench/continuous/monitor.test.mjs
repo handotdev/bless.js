@@ -164,3 +164,27 @@ test('p95 can alert independently when p50 is flat, with agreement and absolute 
   assert.equal(compare({...c,flags:['driver share']},base,settings.policy).status,'noisy')
   assert.equal(compare({...c,p95ByRound:[2200,2200,1700,1700]},base,settings.policy).status,'measured')
 })
+
+test('CPU model fallback uses Arm part codes without exposing machine IDs or matching unclassified hosts',async()=>{
+  const {cpuModel}=await import('./measure.mjs')
+  assert.equal(cpuModel('unknown','CPU implementer : 0x41\nCPU part : 0xd49\nSerial : 1234'),'Arm 0x41/0xd49/?/?')
+  assert.equal(cpuModel('AMD EPYC','Serial : 1234'),'AMD EPYC')
+  assert.equal(cpuModel('unknown','Serial : 1234'),'unknown')
+  const r={profile:'check',host:{cpu:'unknown'},config:settings}
+  assert.notEqual(seriesFor({...r,started:'1'},{builds:{}}),seriesFor({...r,started:'2'},{builds:{}}))
+})
+
+test('calibration covers both workloads and multi-host matching excludes unrelated revisions',async()=>{
+  const {comparable}=await import('./compare.mjs')
+  const group=plan(settings,'control','same-code')
+  assert.deepEqual(new Set(group.map(b=>b.workload)),new Set(['ssr','json']))
+  const run={config:settings,profile:'control',harness:'abc',host:{arch:'arm64'}}
+  const build={sha:'abc',builds:{target:{id:'x',sourceHash:'source',lockHash:'deps',integrity:'bytes',buildMs:234}}}
+  const sample=comparable({run,build})
+  run.host.arch='x64'
+  build.builds.target.buildMs=500
+  assert.deepEqual(sample,comparable({run,build}))
+  assert.notDeepEqual(sample,comparable({run,build:{...build,sha:'different'}}))
+  build.builds.target.integrity='other'
+  assert.notDeepEqual(sample,comparable({run,build}))
+})
