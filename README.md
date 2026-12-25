@@ -266,6 +266,8 @@ Visit **Blue Hour** again. From another terminal at the repository root, run `np
 
 From the repository root with Node 22.18+ and the workspace dependencies, run `npm run build:docs`. The build uses the Node adapter on loopback to render each page twice. It checks that the HTML and navigation JSON agree, verifies browser assets and checks the starter archive against the release checksum. No Blood binary or running server is needed. To also check hydration and client navigation in installed Chrome, run `node tests/docs-export.mjs --browser` after the build.
 
+Each Vercel build generates 1200 × 630 social images using the Vessel logo and the guide titles in [contents.ts](examples/docs/lib/contents.ts). The image URLs change with the PNG contents. Local builds reuse the saved images when the inputs match. To regenerate them locally, install Chrome or set `CHROME` to a Chromium executable and run `node tools/docs-social.mjs`.
+
 Keep Vercel’s project root at the repository root. [vercel.json](vercel.json) publishes only `examples/docs/dist`. The sibling `.bless/build` contains private server modules and request traces. When adding a page or guide, update the route lists in [the exporter](tools/export-docs.mjs), [the export checks](tests/docs-export.mjs) and `vercel.json`. On a preview URL, verify that a normal request to each route returns HTML and the same URL with `Accept: application/vnd.bless+json` returns JSON.
 
 ## How fast is it?

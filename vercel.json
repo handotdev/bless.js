@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --include=dev --include=optional --ignore-scripts",
+  "installCommand": "npm ci --include=dev --include=optional --ignore-scripts && npm ci --prefix tools/docs-chromium --ignore-scripts",
   "buildCommand": "npm run build:docs",
   "outputDirectory": "examples/docs/dist",
   "redirects": [

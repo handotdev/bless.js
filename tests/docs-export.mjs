@@ -270,7 +270,12 @@ try {
     assert.equal(state.build, manifest.id)
     const guide = chapters.find(chapter => chapter.path === path)
     assert.equal(state.route.pattern, guide ? '/[guide]' : path)
-    if (guide) assert.equal(state.data.path, path)
+    if (guide) {
+      assert.equal(state.data.path, path)
+      assert.equal(state.data.title, guide.title)
+      const heading = document.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1]
+      assert.ok(heading && document.includes('property="og:image:alt" content="' + heading + ' · Vessel"'), path)
+    }
     assert.doesNotMatch(document, /create-bless-|\bblessjs\b|VesselJS/, path)
     assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
     assert.equal(document.includes('id="hero-frame"'), path === '/')
