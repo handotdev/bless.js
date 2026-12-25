@@ -132,7 +132,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Then read the observation", text:[
       "With `npm run dev` or `npm start`, an observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
-      "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
+      "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. For compressed pages and navigation data, Gzip shows the time after the handler and whether Vessel reused compressed public data. A dash marks unavailable data.",
       "A request with a Cookie header bypasses public loader caching. Try the same link in a fresh private window to compare. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
     { title:"Fix a broken edit", text:[

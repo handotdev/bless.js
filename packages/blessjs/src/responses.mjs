@@ -42,7 +42,7 @@ export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024) {
 export function prepareBody(req, text, { cache, entry, compress } = {}) {
   const saved = entry && cache.compressed.get(entry)
   const accept = req.headers['accept-encoding']
-  if (saved && acceptsGzip(accept)) return { ...saved, encoding: 'gzip' }
+  if (saved && acceptsGzip(accept)) return { ...saved, encoding: 'gzip', reused: true }
   const raw = Buffer.from(text)
   const decodedBytes = raw.length
   if (saved || decodedBytes < 1024 || !acceptsGzip(accept))

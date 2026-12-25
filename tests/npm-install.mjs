@@ -351,7 +351,14 @@ try {
       await checkGreeting(server)
       if (mode === 'start') {
         await checkProfile(server.url)
-        await checkNavigations(server.url)
+        const path = await checkNavigations(server.url)
+        const trace = await eventually(async () => {
+          const { observed } = JSON.parse((await invoke('explain', path, '--json')).stdout)
+          return observed?.engine === engine && observed.reply?.reusedGzip && observed
+        })
+        assert.equal(trace.kind, 'data')
+        assert.ok(trace.timings.encode >= 0)
+        assert.match((await invoke('explain', path)).stdout, /Gzip.*after handler.*reused public bytes/)
       }
       // Traces are flushed asynchronously. Both production engines reuse the
       // same build, so a trace from the previous engine cannot satisfy this check.

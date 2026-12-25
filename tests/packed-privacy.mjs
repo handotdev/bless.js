@@ -105,6 +105,8 @@ export async function checkNavigations(url) {
   const html = await fetch(url + path)
   assert.equal(html.headers.get('x-bless-cache'), 'hit')
   assert.match(await html.text(), /<h1>&lt;Field &amp; Stone&gt;<\/h1>/)
+  await navigate('gzip', 'hit')
+  return path
 }
 
 // Check capabilities in the shipped executable, never the runner's own SQLite.

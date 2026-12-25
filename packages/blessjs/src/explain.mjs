@@ -152,6 +152,7 @@ export function formatExplanation({ build: b, observed: t }) {
       ...(t.reply ? [`  Reply    ${bytes(t.reply.bodyBytes)} body (${t.reply.encoding}) · ${bytes(t.reply.decodedBytes)} decoded · ${bytes(t.reply.dataBytes)} public JSON`] : []),
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
+      ...(m.encode != null ? [`  Gzip     ${ms(m.encode)} after handler · ${t.reply?.reusedGzip ? 'reused public bytes' : 'compressed this response'}`] : []),
       '  Handler includes setup, load or cache wait, and render. Do not add the rows.',
       t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. — means unavailable.' :
       t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. — means unavailable.' :

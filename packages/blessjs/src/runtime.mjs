@@ -281,7 +281,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     const timings = {
       routing: roundMs(Number.isFinite(routeMs) ? routeMs : null), ingress: roundMs(ingress),
       modules: roundMs(moduleMs), load: roundMs(loadMs), render: roundMs(renderMs),
-      handler: roundMs(performance.now() - start), compilation
+      // Keep the existing handler span independent of response encoding.
+      handler: roundMs((phase === 'compression' ? phaseStart : performance.now()) - start), compilation
     }
     if (!res.headersSent) {
       let header = ''
@@ -388,11 +389,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       renderMs = performance.now() - before
     }
     phase = 'compression'
+    phaseStart = performance.now()
     const body = prepareBody(req, text, { cache: app.cache, entry: wantsJSON ? entry : undefined, compress })
     const encoded = body instanceof Promise ? await body : body
     if (signal.aborted || res.destroyed || res.writableEnded) return
+    const encodingMs = encoded.encoding === 'gzip' ? roundMs(performance.now() - phaseStart) : undefined
     record(200)
     traced.reply = { ...sendBody(req, res, 200, encoded, wantsJSON), dataBytes }
+    if (encodingMs !== undefined) {
+      traced.timings.encode = encodingMs
+      traced.reply.reusedGzip = !!encoded.reused
+    }
   } catch (error) {
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
