@@ -14,7 +14,7 @@ export default function Page() {
   return <main>
     <h1>{title}</h1>
     <textarea aria-label="Draft" value={draft} onChange={e => setDraft(e.target.value)} />
-    <button onClick={() => { throw Error("Click failed") }}>Throw</button>
+    <button title="${'Long line '.repeat(15)}" onClick={() => { throw Error("Click failed") }}>Throw</button>
     <button onClick={() => Promise.reject(Error("Save failed"))}>Save</button>
   </main>
 }`
@@ -51,6 +51,23 @@ async function copy(page, name = 'Copy error') {
   const details = await eventually(() => page.evaluate(() => window.copied))
   assert.doesNotMatch(details, guard)
   return details
+}
+
+async function checkWrapping(page, wrapped) {
+  await dialog(page).getByText(/^app\/page\.tsx:9:\d+$/).filter({ visible: true }).waitFor()
+  const excerpt = dialog(page).getByRole('region', { name: 'Code excerpt' })
+  const wrap = button(dialog(page), 'Wrap lines')
+  await excerpt.waitFor()
+  const check = async expected => {
+    assert.equal(await wrap.getAttribute('aria-pressed'), String(expected))
+    assert.equal(await excerpt.evaluate(el => el.scrollWidth > el.clientWidth), !expected)
+  }
+  const code = await excerpt.textContent()
+  await check(wrapped)
+  await wrap.click()
+  await check(!wrapped)
+  assert.equal(await excerpt.textContent(), code)
+  return excerpt
 }
 
 const vote = `export function action() { throw Error("PRIVATE_ACTION_MESSAGE") }
@@ -180,20 +197,37 @@ async function development(browser, dir, engine, bin) {
 
     await page.goto(url)
     await ready(page)
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+    await page.locator('main').evaluate(el => { el.dataset.theme = 'light' })
     await button(page, 'Throw').click()
-    await dialog(page).getByText(/^app\/page\.tsx:9:\d+$/).waitFor()
-    const excerpt = dialog(page).getByRole('region', { name: 'Code excerpt' })
-    await excerpt.waitFor()
+    const excerpt = await checkWrapping(page, false)
+    assert.equal(await dialog(page).evaluate(el => getComputedStyle(el).colorScheme), 'light')
     assert.equal((await excerpt.locator('.fault .num').textContent()).trim(), '9')
     assert.match(await excerpt.innerText(), /throw Error\("Click failed"\)/)
+    const stack = dialog(page).locator('summary').filter({ hasText: /Call stack/ })
+    assert.match(await stack.textContent(), /\d+/)
+    await stack.click()
+    assert.match(await dialog(page).locator('ol li').first().innerText(), /app\/page\.tsx:9:\d+/)
+    const framework = dialog(page).locator('details details')
+    assert.equal(await framework.evaluate(el => el.open), false)
+    await framework.locator('summary').click()
+    await framework.locator('li').first().waitFor()
     assert.match(await copy(page), /Click failed[\s\S]*app\/page\.tsx:9:\d+[\s\S]*Call stack/)
     assert.match(await copy(page, 'Copy location'), /^app\/page\.tsx:9:\d+$/)
+
+    await phone.goto(url)
+    await ready(phone)
+    await button(phone, 'Throw').click()
+    await checkWrapping(phone, true)
     await button(dialog(page), 'Minimize error').click()
     await button(page, 'Show errors').waitFor()
     await button(page, 'Save').click()
     assert.match(await copy(page), /Unhandled rejection[\s\S]*Save failed/)
     await button(dialog(page), 'Next error').click()
     await dialog(page).getByRole('heading', { name: 'Click failed' }).waitFor()
+    const status = dialog(page).getByRole('status')
+    assert.match(await status.textContent(), /2 of 2. Click failed/)
+    assert.ok(await status.evaluate(el => el.offsetHeight <= 1))
     await button(dialog(page), 'Previous error').click()
     await dialog(page).getByRole('heading', { name: 'Save failed' }).waitFor()
     await page.keyboard.press('ArrowRight')

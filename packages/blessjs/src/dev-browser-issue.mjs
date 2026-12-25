@@ -24,14 +24,17 @@ export function browserIssue(error, fallback, type) {
       if (!match) continue
       const [, file, row, col] = match
       const symbol = line.slice(0, at).trimStart().replace(/^at /, '').replace(/[(@ ]+$/, '')
-      const fn = /^[\w$. <>[\]]{1,90}$/.test(symbol) ? symbol + '  ' : ''
-      frames.push(fn + file + ':' + row + ':' + col)
+      const fn = /^[\w$. <>[\]]{1,90}$/.test(symbol) ? symbol : ''
+      frames.push({ fn, file, location: file + ':' + row + ':' + col })
       if (!issue.file || (issue.file.startsWith('app-') && !file.startsWith('app-')))
         Object.assign(issue, { file, line: Number(row), column: Number(col) })
       if (frames.length === 12) break
     }
   }
-  if (frames.length) issue.stack = frames.join('\n')
+  if (frames.length) {
+    issue.frames = frames
+    issue.stack = frames.map(({ fn, location }) => fn ? fn + '  ' + location : location).join('\n')
+  }
   if (type === 'Unhandled rejection') issue.hint = 'Handle the failed promise with a catch handler or a try/catch around await.'
   if (type === 'Hydration') issue.hint = 'Use the same initial data and markup on the server and in the browser.'
   return issue
