@@ -28,7 +28,8 @@ strong,.value,td,code{font-variant-numeric:tabular-nums}
 code{word-break:break-all;font-size:.9em}
 .options{margin:22px 0;justify-content:space-between}
 select{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:9px;font:inherit;margin-left:6px}
-label{font-size:14px}
+label{font-size:14px;max-width:100%}
+select{max-width:calc(100% - 6px)}
 .row{display:grid;align-items:center;grid-template-columns:minmax(175px,27%) auto 112px;gap:14px;margin:15px 0;font-size:14px}
 .row small{display:block;font:12px/1.4 ui-monospace,monospace;color:var(--muted)}
 .track{height:14px;border-radius:3px;background:var(--edge)}
@@ -57,15 +58,20 @@ details{border-block:1px solid var(--edge);padding:16px 0;margin-top:30px}
 </section>
 <section><div class="line"><h2>Paired latency</h2><label class="right">Compare <select id="candidate"></select></label></div>
 <p>Negative values favor the tested commit. Each comparison pairs the same round and workload on this machine.</p>
-<div id="paired" class="scroll"></div></section>
+<div id="paired" class="scroll"></div>
+<details id="perRound"><summary>Inspect individual rounds</summary>
+<div class="options"><label>Compare against <select id="opponent"></select></label></div>
+<p id="spread" aria-live="polite"></p><div id="rounds" class="scroll"></div>
+<p class="muted">The paired change is the median of the changes within each round. Rounds share a machine. They do not provide independent evidence about other machines.</p>
+</details></section>
 <section id="across" hidden><h2>Across machines</h2>
-<p>Each column is one reading of the selected metric. Keep the two host results separate.</p>
+<p>Each column shows the selected metric on one machine. An asterisk marks results to review in that machine's Run quality table.</p>
 <div class="scroll" id="hosts"></div></section>
 <section><h2>Run quality</h2><div class="scroll" id="quality"></div></section>
 <section><h2>Recent runs</h2><p id="trendNote"></p><div class="scroll" id="history"></div></section>
 <details><summary>Method and provenance</summary><p id="method"></p>
 <p>Each fresh server uses a closed loop over HTTP/1.1. The client validates each full response and waits for completion before issuing another request. The API returns fresh JSON. The HTML includes a unique identifier, the requested record and the ordered catalog. Requests still outstanding at the cutoff are included.</p>
-<p>Each column reports the median of per-round measurements. p99 is withheld if a round has fewer than 1,000 valid responses. Failed configurations have no speed ranking. Worker CPU shows the busiest worker as a fraction of one core. Driver share shows the peak process fraction of the CPU allocation. CPU steal is the highest block-level fraction of CPU time taken by the hypervisor. The app and driver share this host. These results describe one allocation and cannot establish statistical significance across machines.</p>
+<p>Each headline metric reports the median of per-round measurements. p99 is withheld if a round has fewer than 1,000 valid responses. Failed configurations have no speed ranking. Worker CPU shows the busiest worker as a fraction of one core. Driver share shows the peak process fraction of the CPU allocation. CPU steal is the highest block-level fraction of CPU time taken by the hypervisor. The app and driver share a host. These results describe individual allocations and cannot establish statistical significance across machines.</p>
 <p id="rule"></p><code id="ids"></code></details>
 </main>
 <script>
@@ -73,12 +79,16 @@ const data = /*DATA*/null
 const files=Array.isArray(data)?data:[data]
 let s,runs
 const machineName=host=>(host.os==='darwin'?'macOS':'Linux')+' / '+(host.arch==='arm64'?'Arm64':'x86-64')
+const platforms=files.map(f=>machineName(f.summary.host))
+const machines=platforms.map((name,i)=>platforms.indexOf(name)===platforms.lastIndexOf(name)?name:name+' ('+(i+1)+')')
 const $=id=>document.getElementById(id)
 function el(parent,tag,text,cls=''){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
 const fmt=n=>Math.round(n).toLocaleString('en-US')
 const ms=n=>n==null?'n/a':(n/1000).toFixed(3)+' ms'
 const pct=n=>n==null?'n/a':Math.abs(n)<.05?'0.0%':(n>0?'+':'')+n.toFixed(1)+'%'
 const label=id=>s.labels[id]
+const warnings=(row,policy)=>!policy.maxDriverSharePct && row.peakDriverShare>70
+  ? [...row.flags,'driver share (retrospective)'] : row.flags
 function table(id,columns,rows){
   const root=$(id);root.replaceChildren()
   const t=el(root,'table',''),head=el(el(t,'thead',''),'tr','')
@@ -92,7 +102,7 @@ const file=files[Number($('machine').value)]
 s=file.summary
 runs=file.history
 for (const id of ['lane','candidate','stats']) $(id).replaceChildren()
-$('heading').textContent=machineName(s.host)
+$('heading').textContent=machines[Number($('machine').value)]
 $('stamp').textContent=s.started.slice(0,16).replace('T',' ')+' UTC'
 $('context').textContent=[s.host.cpu==='unknown'?'CPU model unavailable':s.host.cpu,s.host.cpus+' logical CPUs','Node '+s.host.node,s.profile+' profile'].join(' · ')
 $('alert').textContent=({noisy:'Some measurements were noisy. Check the flags before comparing.',investigate:'A slowdown crossed the review threshold. Repeat on an independent allocation.',invalid:'Validation failed. Do not use this run for performance claims.',exploratory:'Short validation run. No regression decision.'})[s.status]||''
@@ -107,6 +117,25 @@ if(load && [...$('lane').options].some(opt=>opt.value===load))$('lane').value=lo
 if(mode && [...$('candidate').options].some(opt=>opt.value===mode))$('candidate').value=mode
 details()
 draw()
+}
+function drawRounds(){
+  const rows=s.results.filter(x=>x.workload===$('lane').value)
+  const a=rows.find(x=>x.id===$('candidate').value), b=rows.find(x=>x.id===$('opponent').value)
+  $('rounds').replaceChildren()
+  if(!a?.p50ByRound?.length || !b?.p50ByRound?.length){
+    $('spread').textContent='This comparison has no valid round data.'
+    return
+  }
+  const delta=(x,y)=>x==null||!y?null:100*(x-y)/y
+  const values=a.p50ByRound.map((v,i)=>delta(v,b.p50ByRound[i]))
+  const flags=[...new Set([...warnings(a,s.policy),...warnings(b,s.policy)])]
+  $('spread').textContent=label(a.id)+' had lower p50 latency in '+values.filter(v=>v<0).length+' of '+values.length+
+    ' rounds. Changes ranged from '+pct(Math.min(...values))+' to '+pct(Math.max(...values))+'.'+
+    (flags.length?' Review '+flags.join(', ')+'.':'')
+  table('rounds',['Round','Vessel p50','Other p50','p50 change','Vessel p95','Other p95','p95 change'],values.map((d,i)=>{
+    const x=a.p95ByRound?.[i],y=b.p95ByRound?.[i]
+    return [i+1,ms(a.p50ByRound[i]),ms(b.p50ByRound[i]),pct(d),ms(x),ms(y),pct(delta(x,y))]
+  }))
 }
 function draw(){
   const lane=$('lane').value, m=$('metric').value,c=$('candidate').value
@@ -128,13 +157,19 @@ function draw(){
   }
   $('direction').textContent=(m==='rate'?'Higher is better.':'Lower is better.')+' Bars share a zero baseline. The brighter bars show the tested commit.'
   const pairs=s.comparisons.filter(p=>p.candidate===c && p.workload===lane)
+  const old=$('opponent').value
+  $('opponent').replaceChildren()
+  for(const pair of pairs)el($('opponent'),'option',label(pair.against)).value=pair.against
+  if(pairs.some(p=>p.against===old))$('opponent').value=old
+  drawRounds()
   table('paired',['Compared with','p50 change','p50 difference','p95 change','p50 ratio vs history','Readout'],pairs.map(p=>[label(p.against),pct(p.delta),ms(p.absoluteUs),pct(p.tailDelta),pct(p.changePct),[p.status,...(p.reasons||[])].join(' ')]))
-  table('quality',['Configuration','Requests','Failures','Median absolute deviation','Worker CPU','Driver share','CPU steal','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.peakDriverShare==null?'n/a':r.peakDriverShare.toFixed(1)+'%',r.peakSteal==null?'n/a':r.peakSteal.toFixed(1)+'%',r.flags.join(', ')||'None']))
+  table('quality',['Configuration','Requests','Failures','Median absolute deviation','Worker CPU','Driver share','CPU steal','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.peakDriverShare==null?'n/a':r.peakDriverShare.toFixed(1)+'%',r.peakSteal==null?'n/a':r.peakSteal.toFixed(1)+'%',warnings(r,s.policy).join(', ')||'None']))
   if(files.length>1){
-    table('hosts',['Configuration',...files.map(f=>machineName(f.summary.host))],rows.map(r=>[
+    table('hosts',['Configuration',...machines],rows.map(r=>[
       label(r.id),...files.map(f=>{
-        const value=f.summary.results.find(v=>v.id===r.id && v.workload===lane)?.[m]
-        return value==null?'n/a':m==='rate'?fmt(value)+'/s':ms(value)
+        const result=f.summary.results.find(v=>v.id===r.id && v.workload===lane),value=result?.[m]
+        const warn=result&&warnings(result,f.summary.policy).length
+        return value==null?'n/a':(m==='rate'?fmt(value)+'/s':ms(value))+(warn?' *':'')
       })
     ]))
   }
@@ -151,7 +186,8 @@ $('method').textContent=[s.pages+' pages',t.clients+' clients',t.workers+' drive
 $('rule').textContent='Flag a candidate slowdown of at least '+p.slowdownPct+'% and '+p.slowdownUs+' µs against its Vessel reference in at least '+Math.round(p.roundAgreement*100)+'% of rounds. Require at least '+p.minimumRounds+' rounds and review noisy comparisons separately.'+(p.tailSlowdownPct?' Review p95 at '+p.tailSlowdownPct+'% and '+p.tailSlowdownUs+' µs with the same agreement rule.':'')
 $('ids').textContent='Commit '+s.sha+' · Series '+s.series+' · Evidence '+s.manifest
 }
-for(const [i,file] of files.entries())el($('machine'),'option',machineName(file.summary.host)).value=i
+for(const [i,name] of machines.entries())el($('machine'),'option',name).value=i
+$('opponent').addEventListener('change',drawRounds)
 $('machineChoice').hidden=$('across').hidden=files.length<2
 $('machine').addEventListener('change',selectMachine)
 for(const id of ['metric','lane','candidate'])$(id).addEventListener('change',draw)

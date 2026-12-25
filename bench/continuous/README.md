@@ -4,7 +4,7 @@ This is the ongoing regression check for the shipped SDK. Run it from the reposi
 
 ## Where to look
 
-Open **Actions > Vessel performance**, select a run, then choose the architecture. The job summary shows latency, validated requests per second, failures, and paired changes. Download the `vessel-report-…` artifact and open `index.html` for the offline dashboard. Use the metric, workload and Vessel mode selectors. Markdown, JSON and the rolling history are beside the HTML. No remote assets or browser extensions are required.
+Open **Actions > Vessel performance**, select a run, then choose the architecture. The job summary shows latency, validated requests per second, failures, and paired changes. Download the `vessel-report-…` artifact and open `index.html` for the offline dashboard. Use the metric, workload and Vessel mode selectors. Under **Paired latency**, open **Inspect individual rounds** to compare the p50 and p95 for each round with a specific peer or Vessel reference. Markdown, JSON and the rolling history are beside the HTML. No remote assets or browser extensions are required.
 
 | Trigger | Reference on the same runner | Coverage |
 | --- | --- | --- |
@@ -55,6 +55,12 @@ node bench/continuous/run.mjs replay .work/performance/check-01/evidence .work/p
 ```
 
 Replay verifies the build receipt, generated schedule, block identity, response counts, deadlines, hashes, order and nearest-rank quantiles. It rejects an incomplete run or a changed or missing trace. The paired results are recomputed from raw request timings. Replaying does not access the registry. To reproduce history comparisons, also supply the previous history file as a final argument.
+
+For every successful CI measurement, a separate Python implementation reads the binary traces and recalculates latency percentiles, throughput and paired changes. A disagreement fails the job. The compact report includes `blocks.csv`, with one row per timed block. The private audit also runs this check on completed measurements with zero failures. You can run it on local output with Python 3 and no installed packages.
+
+```sh
+python3 -B bench/continuous/crosscheck.py .work/performance/check-01 --csv .work/performance/blocks.csv
+```
 
 For multiple allocations, compare verified evidence on one page without pooling host metrics. This command rejects duplicate or incomplete runs, failed responses, mismatched source revisions, fixture inputs, framework versions, runtime settings or harnesses. The comparison view is separate from the historical trend.
 

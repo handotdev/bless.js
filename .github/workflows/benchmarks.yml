@@ -56,7 +56,7 @@ jobs:
           ${{ fromJSON(
             (github.event_name == 'pull_request' || inputs.profile == 'check' ||
               (github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[benchmark-check]'))) &&
-            '[{"arch":"x64","profile":"check","timeout":12}]' ||
+            '[{"arch":"x64","profile":"check","timeout":10}]' ||
             (inputs.profile == 'control' ||
               (github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[benchmark-control]'))) &&
             '[{"arch":"x64","profile":"control","timeout":11},{"arch":"arm64","profile":"control","timeout":11}]' ||
@@ -102,11 +102,16 @@ jobs:
           history="$RUNNER_TEMP/history.json"
           if [ ! -f "$history" ]; then printf '[]\n' > "$history"; fi
           node bench/continuous/run.mjs "$PROFILE" "$RUNNER_TEMP/bench" "$history"
+      - name: Cross-check raw timings with an independent reader
+        id: crosscheck
+        run: python3 -B bench/continuous/crosscheck.py "$RUNNER_TEMP/bench" --csv "$RUNNER_TEMP/bench/report/blocks.csv"
       - name: Display performance summary
         if: always()
         run: |
           summary="$RUNNER_TEMP/bench/report/summary.md"
-          if [ -f "$summary" ]; then
+          if [ "${{ steps.crosscheck.outcome }}" = failure ]; then
+            echo "Independent timing check failed. Do not use the report. Review the raw evidence." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f "$summary" ]; then
             cat "$summary" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No complete run. Review the first failed step and evidence logs." >> "$GITHUB_STEP_SUMMARY"

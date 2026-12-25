@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import zipfile
 
+import crosscheck
+
 REPO = 'handotdev/vessel.js'
 SCRIPT = Path(__file__).resolve().with_name('run.mjs')
 ARCHIVE_LIMIT = 1024 ** 3
@@ -62,10 +64,18 @@ def download(item, dest, kind):
 def compare(original, replayed):
     for key in ('manifest','profile','sha','settings','host','requests','failures','rounds','labels'):
         require(original[key] == replayed[key], 'Mismatched ' + key)
-    for section, fields in [
-        ('results', ('workload','id','count','invalid','errors','p50','p95','p99','rate','p50ByRound')),
-        ('comparisons',('workload','candidate','against','delta','absoluteUs'))
+    for section, fields, newer in [
+        ('results', ('workload','id','count','invalid','errors','p50','p95','p99','rate','p50ByRound'),
+         ('p95ByRound','peakDriverShare','peakSteal')),
+        ('comparisons',('workload','candidate','against','delta','absoluteUs'),('tailDelta',))
     ]:
+        # The first pilot predates per-round tail and driver diagnostics.
+        # Require them on later reports, and check any values the original included.
+        if 'tailSlowdownPct' in original.get('policy',{}):
+            require(all(k in row for k in newer for row in original[section]
+                        if section != 'comparisons' or row.get('status') != 'invalid'),
+                    'Missing metrics in ' + section)
+        fields += tuple(k for k in newer if any(k in row for row in original[section]))
         def records(summary):
             return [[row.get(k) for k in fields] for row in summary[section]]
         require(records(original) == records(replayed), 'Changed replay metrics in ' + section)
@@ -110,6 +120,8 @@ def audit(run_id, folder):
         subprocess.run(['node',str(SCRIPT),'replay',str(dest/'evidence'),str(dest/'verified'),str(previous)], check=True)
         replayed = json.loads((dest/'verified/summary.json').read_text())
         compare(original,replayed)
+        if not original['failures']:
+            crosscheck.export(dest/'verified/blocks.csv', crosscheck.verify(dest))
         entries = json.loads((dest/'verified/history.json').read_text())
         reports.append(dict(summary=replayed,history=entries))
         print('Verified', arch, original['requests'], 'requests and all published timing metrics.',flush=True)

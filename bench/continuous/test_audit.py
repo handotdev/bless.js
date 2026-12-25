@@ -37,3 +37,10 @@ class TestAudit(unittest.TestCase):
             audit.compare(summary, dict(summary, results=[{'p50':11}]))
         with self.assertRaisesRegex(ValueError,'manifest'):
             audit.compare(summary, dict(summary, manifest='b'))
+        richer = dict(summary,results=[{'p50':10,'p95ByRound':[21]}],comparisons=[{'tailDelta':5}])
+        with self.assertRaisesRegex(ValueError,'metrics'):
+            audit.compare(richer,dict(richer,comparisons=[{'tailDelta':6}]))
+        with self.assertRaisesRegex(ValueError,'metrics'):
+            audit.compare(richer,dict(richer,results=[{'p50':10,'p95ByRound':[22]}]))
+        with self.assertRaisesRegex(ValueError,'Missing metrics'):
+            audit.compare(dict(summary,policy={'tailSlowdownPct':20}),summary)
