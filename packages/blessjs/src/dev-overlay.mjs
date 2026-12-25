@@ -6,7 +6,10 @@ const icons = {
   check: '<path d="m4 12 5 5L20 6"/>',
   close: '<path d="M6 6l12 12M6 18 18 6"/>',
   alert: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5V13m0 3v.25"/>',
-  file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v7h7M8 13h8m-8 4h5"/>',
+  file: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v7h7M10 12l-2.5 2.5L10 17m4-5 2.5 2.5L14 17"/>',
+  wrap: '<path d="M3 5h18M3 11h14a3.5 3.5 0 0 1 0 7h-5m3-3-3 3 3 3M3 18h4"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+  terminal: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
   bulb: '<path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zm1 4h4"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
@@ -24,42 +27,55 @@ function template() {
   </svg>`
   return `<style>${styles}</style>
     <button id="reopen" class="badge" aria-label="Show errors" hidden>${logo}<span></span>${icon('up')}</button>
-    <dialog id="__bless_issue" aria-labelledby="title" aria-describedby="message">
-      <header>
-        <div class="group brand">${logo}Vessel<span>Development</span></div>
-        <div class="group">
-          <button id="copy" aria-label="Copy error">${icon('copy')}Copy error</button>
-          <button id="minimize" aria-label="Minimize error" title="Minimize error (Esc)">${icon('close', 20)}</button>
-        </div>
-      </header>
-      <main>
-        <div class="label"><div class="group">${icon('alert', 17)}<span id="kind"></span></div><code id="code"></code></div>
-        <h2 id="title" tabindex="-1" autofocus></h2>
-        <p id="message"></p>
-        <div class="source">
-          <div class="bar">
-            <div class="place">${icon('file', 17)}<code id="location"></code></div>
-            <span class="caption">Compiled JS</span>
-            <button id="path" aria-label="Copy location" title="Copy location">${icon('copy')}</button>
+    <dialog id="__bless_issue" aria-labelledby="title" aria-describedby="kind code message">
+      <div class="panel">
+        <header>
+          <div class="group label">${icon('alert', 17)}<span id="kind"></span><code id="code"></code></div>
+          <div class="group actions">
+            <button id="copy" aria-label="Copy error">${icon('copy')}Copy error</button>
+            <button id="minimize" aria-label="Minimize error" aria-keyshortcuts="Escape" title="Minimize error (Esc)">${icon('close', 19)}</button>
           </div>
-          <div id="frame" tabindex="0" role="region" aria-label="Code excerpt"></div>
-        </div>
-        <div class="tip"><h3>${icon('bulb', 17)}How to fix</h3><p id="hint"></p></div>
-        <details><summary>${icon('right')}<span></span></summary><pre></pre></details>
-        <div id="manual" hidden>
-          <p id="instructions">Clipboard unavailable. Copy the selected text manually.</p>
-          <textarea readonly aria-label="Error details" aria-describedby="instructions"></textarea>
-        </div>
-        <span class="sr" role="status"></span>
-      </main>
+        </header>
+        <main>
+          <h2 id="title" tabindex="-1" autofocus></h2>
+          <p id="message"></p>
+          <div class="source">
+            <div class="bar">
+              <div class="place">${icon('file', 17)}<code id="location"></code></div>
+              <button id="path" aria-label="Copy location" title="Copy location">${icon('copy', 15)}</button>
+              <span class="caption">Compiled JS</span>
+              <button id="wrap" aria-label="Wrap lines" title="Wrap lines">${icon('wrap', 16)}</button>
+            </div>
+            <div id="frame" tabindex="0" role="region" aria-label="Code excerpt"></div>
+          </div>
+          <div class="tip"><h3>${icon('bulb', 17)}How to fix</h3><p id="hint"></p></div>
+          <details id="stack">
+            <summary>${icon('layers', 17)}Call stack <small></small>${icon('right')}</summary>
+            <ol></ol>
+            <details id="framework">
+              <summary>${icon('right')}<span></span></summary>
+              <ol></ol>
+            </details>
+          </details>
+          <details id="debug">
+            <summary>${icon('terminal', 17)}<span></span>${icon('right')}</summary>
+            <pre></pre>
+          </details>
+          <div id="manual" hidden>
+            <p id="instructions">Clipboard unavailable. Copy the selected text manually.</p>
+            <textarea readonly aria-label="Error details" aria-describedby="instructions"></textarea>
+          </div>
+          <span class="sr" role="status"></span>
+        </main>
+      </div>
       <footer>
+        <div class="group brand">${logo}Vessel</div>
         <div class="group" id="watch"></div>
         <div class="group" id="pager">
           <button id="prev" aria-label="Previous error" title="Previous error (Left arrow)">${icon('left')}</button>
           <span id="count"></span>
           <button id="next" aria-label="Next error" title="Next error (Right arrow)">${icon('right')}</button>
         </div>
-        <div class="group" id="shortcut"><kbd>Esc</kbd> Minimize</div>
       </footer>
     </dialog>`
 }
@@ -76,7 +92,11 @@ function renderLocation(file, issue) {
   const source = issue.original ?? issue
   const pos = document.createElement('b')
   pos.textContent = position(source)
-  file.replaceChildren(source.file || '', pos)
+  const path = source.file || ''
+  const start = path.lastIndexOf('/') + 1
+  const directory = document.createElement('span')
+  directory.textContent = path.slice(0, start)
+  file.replaceChildren(directory, path.slice(start), pos)
 }
 
 function additional(issue) {
@@ -124,21 +144,53 @@ function renderFrame(element, issue) {
     const gutter = document.createElement('span')
     gutter.className = 'num'
     gutter.textContent = label(number).padStart(digits)
-    row.append(gutter)
+    const code = document.createElement('span')
+    row.append(gutter, code)
     if (number === issue.line) {
       row.classList.add('fault')
       const offset = issue.column - 1
       const token = document.createElement('mark')
       token.textContent = text.slice(offset).match(/^[\w$]+|^./u)?.[0] || ' '
-      codeText(row, text.slice(0, offset))
-      row.append(token)
-      codeText(row, text.slice(offset + token.textContent.length))
-    } else codeText(row, text)
+      codeText(code, text.slice(0, offset))
+      code.append(token)
+      codeText(code, text.slice(offset + token.textContent.length))
+    } else codeText(code, text)
     listing.append(row)
   }
   element.append(listing)
+  centerFault(element)
+}
+
+function centerFault(element) {
   const token = element.querySelector('mark')
-  element.scrollLeft = token ? token.offsetLeft - element.offsetLeft - element.clientWidth / 2 : 0
+  if (!token) return
+  element.scrollLeft = token.offsetLeft - element.clientWidth / 2
+  element.scrollTop = token.offsetTop - element.clientHeight / 2
+}
+
+function renderStack(details, issue) {
+  details.querySelector('small').textContent = issue.frames.length
+  const own = details.querySelector('ol')
+  const framework = details.querySelector('details')
+  const internal = framework.querySelector('ol')
+  own.replaceChildren()
+  internal.replaceChildren()
+  const origin = issue.file + position(issue)
+  for (const { fn, file, location } of issue.frames) {
+    const row = document.createElement('li')
+    const name = document.createElement('span')
+    name.textContent = fn || '(anonymous)'
+    const path = document.createElement('code')
+    path.textContent = location === origin && issue.original
+      ? issue.original.file + position(issue.original) : location
+    row.append(name, path)
+    // The app- entry is the dev bootstrap. It contains no application code.
+    const group = file.startsWith('app-') ? internal : own
+    group.append(row)
+  }
+  const count = internal.childElementCount
+  framework.hidden = !count
+  framework.querySelector('span').textContent = count === 1 ? '1 framework frame' : count + ' framework frames'
 }
 
 // Keep the panel independent of React. Even a broken root or module import
@@ -153,6 +205,11 @@ function panel() {
   const badge = get('#reopen')
   const status = get('[role=status]')
   const manual = get('#manual')
+  const stack = get('#stack')
+  const debug = get('#debug')
+  const frame = get('#frame')
+  const wrap = get('#wrap')
+  wrap.setAttribute('aria-pressed', String(matchMedia('(max-width: 540px)').matches))
   let issues = [], index = 0, prior, timer, copyId = 0
 
   function resetCopy() {
@@ -199,18 +256,24 @@ function panel() {
     get('.source').hidden = !issue.file
     renderLocation(get('#location'), issue)
     get('.caption').hidden = issue.kind !== 'client'
+    wrap.hidden = !issue.frame?.length
     get('.tip').hidden = !issue.hint
     get('#hint').textContent = issue.hint || ''
     const [label, detail] = additional(issue)
-    get('details').hidden = !detail
-    get('details').open = false
-    get('summary span').textContent = label || ''
-    get('pre').textContent = detail || ''
+    stack.hidden = !issue.frames
+    stack.open = false
+    get('#framework').open = false
+    debug.hidden = issue.kind !== 'server'
+    debug.open = false
+    if (issue.frames) renderStack(stack, issue)
+    if (!debug.hidden) {
+      get('#debug span').textContent = label
+      get('#debug pre').textContent = detail
+    }
     get('#count').textContent = (index + 1) + ' of ' + issues.length
     get('#pager').hidden = issues.length === 1
-    get('#shortcut').hidden = issues.length > 1
     get('#reopen span').textContent = issues.length === 1 ? '1 error' : issues.length + ' errors'
-    renderFrame(get('#frame'), issue)
+    renderFrame(frame, issue)
     get('main').scrollTop = 0
     if (modal.open) status.textContent = get('#count').textContent + '. ' + issue.title
   }
@@ -219,8 +282,14 @@ function panel() {
     if (modal.open) return
     if (document.activeElement !== host) prior = document.activeElement
     badge.hidden = true
+    // The starter sets its theme on main. Other apps can set a document theme
+    // or let the browser choose the system scheme.
+    const theme = document.querySelector(':is(html, body, main):is([data-theme=dark], [data-theme=light])')?.dataset.theme
+    const root = document.documentElement
+    host.style.colorScheme = theme || (root.matches('.light') ? 'light' : root.matches('.dark, .night') ? 'dark' : 'light dark')
     if (!host.isConnected) document.body.append(host)
     modal.showModal()
+    centerFault(frame)
   }
 
   function close() {
@@ -237,6 +306,10 @@ function panel() {
 
   get('#copy').onclick = event => copy(event.currentTarget, reportText(issues[index]))
   get('#path').onclick = event => copy(event.currentTarget, get('#location').textContent)
+  wrap.onclick = () => {
+    wrap.setAttribute('aria-pressed', String(wrap.getAttribute('aria-pressed') !== 'true'))
+    centerFault(frame)
+  }
   get('#prev').onclick = () => step(-1)
   get('#next').onclick = () => step(1)
   get('#minimize').onclick = close
@@ -270,13 +343,17 @@ function panel() {
         issue.original = source
         if (issues[index] === issue) {
           renderLocation(get('#location'), issue)
-          renderFrame(get('#frame'), issue)
+          renderStack(stack, issue)
+          renderFrame(frame, issue)
         }
       })
-      browserFrame(issue).then(frame => {
-        if (!frame) return
-        issue.frame = frame
-        if (issues[index] === issue) renderFrame(get('#frame'), issue)
+      browserFrame(issue).then(rows => {
+        if (!rows) return
+        issue.frame = rows
+        if (issues[index] === issue) {
+          wrap.hidden = false
+          renderFrame(frame, issue)
+        }
       })
     },
     watch(connected) {
