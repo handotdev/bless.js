@@ -178,7 +178,7 @@ async function render(browser, all) {
         heading.style.fontSize = Math.floor(600 * size / heading.offsetWidth) + 'px'
       }
       const canvas = document.querySelector('canvas')
-      const symbols = { '/start': 'ship', '/migration': 'react', '/routing': 'route', '/data': 'typed', '/rendering': 'react', '/deployment': 'ship' }
+      const symbols = { '/start': 'ship', '/migration': 'react', '/routing': 'route', '/data': 'rack', '/rendering': 'react', '/deployment': 'ship' }
       // Sample a different frame of the site's artwork on each page.
       const t = art.initialTime + index * 500
       art.illustration(canvas, path === '/' ? 'hero' : 'blood', false)(t)

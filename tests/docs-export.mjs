@@ -345,7 +345,7 @@ try {
       checkInitial(initial)
       const shown = [...initial, ...metrics]
       assert.equal(frameworks.router.name, 'React Router')
-      assert.doesNotMatch(document, /React Router (?:Serve|Node)|\bNode(?:\.js)?\b|router-node/)
+      assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node/)
       assert.equal(metrics.length, report.metrics.length)
       for (const [index, source] of report.metrics.entries()) {
         const adapter = source.values.find(row => row.id === 'router-node')
@@ -356,6 +356,7 @@ try {
       assert.deepEqual(state.data.benchmarks.headline, headline)
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
+      assert.doesNotMatch(charts, /\bNode(?:\.js)?\b/)
       assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
       assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), shown.map(m => m.key))
       assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),

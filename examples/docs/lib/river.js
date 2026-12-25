@@ -70,7 +70,7 @@ function drawStack(g, ms, progress) {
   }
   g.restore()
 }
-const specs = ["react", "typed", "route"]
+const specs = ["react", "rack", "route"]
 const inkSeeds = specs.map((_, k) => {
   let seed = 8735 + k
   const R = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -254,15 +254,6 @@ export function drawSymbol(g, name, ms, x, y, progress = 0) {
       }
       shade(lid, k ? "#86041d" : grad(0, -102, 0, 0, "#fff6da", "#ffc9b1", "#ff806f"))
       line(lid, cream, 1.1)
-      if (!k) {
-        g.save()
-        g.transform(0.87, 0.42, -0.85, 0.43, 0, -top)
-        g.fillStyle = "#9e0921"
-        g.font = "800 52px Inter, Arial, sans-serif"
-        g.textAlign = "center"
-        g.fillText("TS", 0, 20)
-        g.restore()
-      }
       for (let j = 0; j < 3; j++)
         dot(-72 + j * 8, 9 + j * 4 - top + 12, 1.63, cream, 0.52 + 0.48 * cos(ph + k - j))
     }

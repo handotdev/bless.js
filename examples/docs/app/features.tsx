@@ -2,8 +2,8 @@ import { useEffect, useState } from "react"
 import { Artwork, useInView } from "./artwork"
 const features = [
   ["react", "Hydrate just the heart.", "Use hooks and event handlers directly in your page."],
-  ["typed", "Typed loaders.", "TypeScript infers page props from your loader’s return value."],
-  ["ship", "Ship one file.", "Bundle your app, assets and runtime into a single executable."],
+  ["rack", "Server-side by default.", "Load data and submit forms without browser JavaScript."],
+  ["ship", "Ship one executable.", "Bundle your app with Blood and V8. Run it without installing Node.js."],
   ["route", "File-based routing.", "Your folder structure defines the URLs in your app."],
 ] as const
 const faces = [
@@ -76,10 +76,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
         {features.map(([kind, title, body]) => (
           <article key={kind} className={"signal " + kind + "-card"}>
             <Artwork kind={kind} paused={paused} />
-            <h3>
-              {title}
-              {kind === "ship" && <small>Experimental</small>}
-            </h3>
+            <h3>{title}</h3>
             <p>{body}</p>
             {kind === "react" && (
               <button
@@ -102,7 +99,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
                 {liked ? 25 : 24}
               </button>
             )}
-            {kind === "typed" && <code>track.likes　→　number</code>}
+            {kind === "rack" && <code>Native form　→　0 B JS</code>}
             {kind === "route" && (
               <code>
                 app/tracks/page.tsx
