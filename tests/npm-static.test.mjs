@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePage, splitPage } from '../tools/npm/sdk/src/split.mjs'
-import { staticView, standardInputs } from '../tools/npm/sdk/src/static-view.mjs'
+import { parsePage, splitPage } from '../packages/blessjs/src/split.mjs'
+import { staticView, standardInputs } from '../packages/blessjs/src/static-view.mjs'
 
 const view = (code, layout) => staticView(parsePage(code, 'app/page.tsx'), layout)
 const simple = 'export default function Page() { return <h1>Hello</h1> }'

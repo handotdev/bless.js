@@ -75,15 +75,25 @@ function scriptWatches(root, schedule) {
 
 function notifications() {
   const waiting = new Set()
+  let previous
+  const hints = new Map()
   const changes = {
     id: '', error: '', closed: false,
-    notify(id, error = '') {
+    notify(id, error = '', manifest) {
+      previous = changes.id
+      hints.clear()
+      // The old prediction map remains valid on a plain edit, but its
+      // module hashes no longer do. Only offer new URLs on that exact
+      // transition. A structural change or missing generation falls back.
+      if (manifest) for (const route of manifest.routes)
+        if (route.browser) hints.set(route.id, { id:route.id, modules:route.browser.modules })
       changes.id = id
       changes.error = error
       for (const reply of [...waiting]) reply()
     },
     poll(req, res) {
-      const since = new URL(req.url, 'http://localhost').searchParams.get('since')
+      const params = new URL(req.url, 'http://localhost').searchParams
+      const since = params.get('since')
       let timer
       function remove() {
         clearTimeout(timer)
@@ -91,7 +101,8 @@ function notifications() {
       }
       function reply() {
         remove()
-        json(req, res, 200, { id: changes.id, error: changes.error, closed: changes.closed })
+        const hint = since === previous ? hints.get(params.get('route')) : undefined
+        json(req, res, 200, { id: changes.id, error: changes.error, closed: changes.closed, hint })
       }
       if (changes.closed || since !== changes.id) return reply()
       timer = setTimeout(reply, 4000)
@@ -122,7 +133,11 @@ export async function development(root, directory, onBuild) {
     for (const file of active) if (!known.has(file)) active.delete(file)
   }
   let scan = false
-  let timer, building, pending = false, dirty = false, closed = false
+  let timer, immediate, building, pending = false, dirty = false, closed = false
+  function unschedule() {
+    clearTimeout(timer)
+    clearImmediate(immediate)
+  }
   async function compile() {
     do {
       // Merge simultaneous cold visits. File saves use the watcher debounce.
@@ -151,7 +166,7 @@ export async function development(root, directory, onBuild) {
         await onBuild(next, changes, !refresh)
         remember(next)
         if (refresh) {
-          changes.notify(next.id)
+          changes.notify(next.id, '', inspect ? undefined : next)
           console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)
         }
       } catch (error) {
@@ -172,7 +187,7 @@ export async function development(root, directory, onBuild) {
   changes.ensure = file=>{
     if (closed) return
     if (!active.has(file)) { active.add(file); pending = true }
-    clearTimeout(timer)
+    unschedule()
     return launch()
   }
   function schedule(structural = true) {
@@ -180,10 +195,11 @@ export async function development(root, directory, onBuild) {
     scan ||= structural
     dirty = true
     if (building) { pending = true; return }
-    clearTimeout(timer)
-    // Coalesce ordinary writes briefly. Keep the longer delay for
-    // structural changes and error recovery.
-    timer = setTimeout(launch, scan || changes.error ? 8 : 1)
+    unschedule()
+    // Coalesce ordinary writes in the same turn. Keep the longer delay
+    // for structural edits and recovery. ready() still guards truncation.
+    if (scan || changes.error) timer = setTimeout(launch, 8)
+    else immediate = setImmediate(launch)
   }
   function attach() {
     const dirs = new Set(readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() &&
@@ -202,7 +218,7 @@ export async function development(root, directory, onBuild) {
         // events and unknown events recheck the entire tree.
         if (!file || event!=='change' || name==='public') return schedule()
         const path = join(name,file)
-        if (name==='app' && /\/(?:(?:page|layout)\.tsx|route\.ts)$/.test(path) && !known.has(path)) return schedule()
+        if (name==='app' && /\/(?:(?:page|layout|404|error)\.tsx|route\.ts)$/.test(path) && !known.has(path)) return schedule()
         try { schedule(!lstatSync(join(root,path)).isFile()) }
         catch { schedule() }
       }))
@@ -210,7 +226,7 @@ export async function development(root, directory, onBuild) {
   }
   function closeWatchers() {
     closed = true
-    clearTimeout(timer)
+    unschedule()
     for (const watcher of watchers.values()) watcher.close()
     scripts.close()
     changes.close()
@@ -224,7 +240,7 @@ export async function development(root, directory, onBuild) {
       if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
       if (scripts.duplicate(file)) return
       if (event === 'rename') attach()
-      if (rootInputs.has(file)) return schedule(false)
+      if (file === 'vessel.config.json' || rootInputs.has(file)) return schedule(false)
       if (file.startsWith('.')) return
       // An unresolved or malformed new input is absent from the last good
       // graph. Retry on creation and correction, but never watch output logs.

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
-import { parse } from '@babel/parser'
 import { transform as transformCSS } from 'lightningcss'
-import { splitPage } from './split.mjs'
+import { parsePage, splitPage } from './split.mjs'
+import { staticView } from './static-view.mjs'
 import { hash } from './routes.mjs'
 
 const serverOnly = /(?:^|[./])server(?:\.[a-z0-9]+)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
@@ -27,8 +27,7 @@ function importError(root, args, parents, target) {
 
 // Registers named top-level components without changing their identity or
 // wrapping functions. The signature is conservative when hook order changes.
-export function refreshSource(code, file, epoch = 0) {
-  const ast = parse(code, { sourceType: 'module', plugins: ['jsx', 'typescript'], attachComment: false })
+export function refreshSource(code, file, epoch = 0, ast = parsePage(code, file)) {
   function register(id, fn) {
     if (!id || !/^[A-Z]/.test(id.name) || !fn) return
     const signature = [...code.slice(fn.start, fn.end).matchAll(/\b(use[A-Z]\w*)\s*\(/g)].map(m => m[1]).join(',')
@@ -45,7 +44,7 @@ export function refreshSource(code, file, epoch = 0) {
   return code
 }
 
-export function clientBoundary(root, pageFiles, dev, policies, history) {
+export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles) {
   const parents = new Map()
   const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
@@ -78,19 +77,30 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
       if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
       if (!local(root, path) || !codeFile.test(path)) return
       const file = relative(root, path)
-      if (!pageFiles.has(file) && !dev) return
+      if (!dev && !pageFiles.has(file) && !layoutFiles.has(file)) return
       const original = readFileSync(path, 'utf8')
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
       if (prior?.original === original && prior.epoch === history?.epoch) return prior.result
-      let contents = original
-      if (pageFiles.has(file)) {
-        const split = splitPage(contents, file)
-        contents = split.code
-        policies.set(file, { loader: split.exports.includes('load'), seconds: split.seconds })
+      let contents = original, ast
+      try {
+        if (pageFiles.has(file)) {
+          ast = parsePage(original, file)
+          const split = splitPage(original, file, ast)
+          contents = split.code
+          const loader = split.exports.includes('load')
+          policies.set(file, { loader, seconds: split.seconds, html: !dev && !loader && staticView(ast) })
+        } else if (!dev) {
+          policies.set(file, { html: staticView(parsePage(original, file), true) })
+        }
+        if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
+      } catch (error) {
+        if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
+        const { line, column } = error.loc
+        const text = error.message.replace(/ \(\d+:\d+\)$/, '')
+        return { errors: [{ text, location: { file, line, column } }] }
       }
-      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
       if (dev) transformed.set(path, { original, result, epoch:history.epoch })

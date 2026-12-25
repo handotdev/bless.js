@@ -8,14 +8,15 @@ import {current,root,json,digest,text,print,sdkVersion as version} from './share
 
 // Use the same current starter in the npm installer and both checkout commands.
 // Historical runs call create() directly and keep the measured template and SDK.
-export function afterglow(template){
+export function afterglow(template, sdkExport=true){
   const source=join(root,'tools/npm/template')
   for(const dir of ['app','lib','public'])rmSync(join(template,dir),{recursive:true})
   const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg',
-    'scripts/export.mjs','vercel.json']
+    'vercel.json']
+  if(!sdkExport)files.push('scripts/export.mjs')
   const pkg=join(template,'package.json')
   const app=json(pkg)
-  app.scripts.export='node scripts/export.mjs'
+  app.scripts.export=sdkExport?'vessel export':'node scripts/export.mjs'
   writeFileSync(pkg,print(app))
   const readme=text(join(root,'tools/npm/app.md')).replaceAll('"vessel-react"','"vesseljs"')
   writeFileSync(join(template,'README.md'),readme+'\nKeep `vendor/vesseljs.tgz` with this checkout app.\n')
@@ -41,7 +42,7 @@ export function create(dir,args,{cwd,cache=join(root,'.work/npm'),node=process.e
     if(digest(entry)!==generator.members['bin/create-vessel.mjs']||
         digest(join(tmp,'package/runtime/vesseljs.tgz'))!==manifest.framework.sha256)
       throw Error('The starter and framework packages do not match.')
-    if(starter)afterglow(join(tmp,'package/template'))
+    if(starter)afterglow(join(tmp,'package/template'),workspace)
     if(workspace){
       // Keep the archived CLI intact for the historical fixtures.
       stageInstaller(entry)

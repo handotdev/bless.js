@@ -136,7 +136,7 @@ export async function bundle(root,manifest) {
       format:'iife', target:'es2022', minify:true, jsx:'automatic',
       define:{
         'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false',
-        'import.meta.vesselInteractiveOnly':String(manifest.routes.every(r=>r.kind!=='page' || r.js?.length))
+        __VESSEL_INTERACTIVE_ONLY__:String(manifest.routes.every(r=>r.kind!=='page' || r.js?.length))
       },
       logLevel:'silent', legalComments:'inline',
       logOverride:{

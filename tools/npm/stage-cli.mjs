@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { json, print, replace, text } from '../../standalone/vessel/shared.mjs'
+import { stageFramework } from './stage-framework.mjs'
 
 function entrypoint(source, dest) {
   copyFileSync(join(import.meta.dirname, source), dest)
@@ -16,6 +17,7 @@ export function stageInstaller(dest) {
 }
 
 export function stageCli(sdk, { live = false } = {}) {
+  stageFramework(sdk)
   entrypoint('vessel.mjs', join(sdk, 'bin/vessel.mjs'))
   const serve = join(sdk, 'src/serve.mjs')
   // Only reached after the active listener has resolved the port, pending
@@ -23,38 +25,22 @@ export function stageCli(sdk, { live = false } = {}) {
   writeFileSync(serve, replace(text(serve),
     /^    console\.log\(`✦ Vessel · .*http:\/\/\$\{host\}:\$\{port\}`\)$/m, '    return port'))
 
-  // The current public compiler already integrates terminal events. Only
-  // the frozen checkout SDK needs the compatibility transforms below.
-  if (live) return
   const dev = join(sdk, 'src/dev.mjs')
   let source = replace(text(dev),
-    'changes.notify(next.id)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)',
-    'const recovered = !!changes.error\n          changes.notify(next.id)\n          updated(Math.round(performance.now() - start), recovered)')
+    "changes.notify(next.id, '', inspect ? undefined : next)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)",
+    "const recovered = !!changes.error\n          changes.notify(next.id, '', inspect ? undefined : next)\n          updated(Math.round(performance.now() - start), recovered)")
   source = replace(source, 'console.error(`  ${message}`)',
     "if (err.interactive) err.error(message, 'Build failed')\n        else console.error(`  ${message}`)")
   writeFileSync(dev, "import { updated, err } from '../bin/terminal.mjs'\n" + source)
 
-  // A parser exception escaping onLoad points esbuild at the parser's own
-  // throw site. Return its actual app location, without echoing source text.
-  const plugin = join(sdk, 'src/compile-plugins.mjs')
-  const inputs = text(plugin)
-  const transform = inputs.slice(inputs.indexOf('      if (pageFiles.has(file)) {'), inputs.indexOf('      const loader = extname(path)'))
-  if (!transform.includes('splitPage(contents, file)') || !transform.includes('refreshSource(contents, file'))
-    throw Error('Review the SDK page transform before packaging CLI diagnostics.')
-  writeFileSync(plugin, replace(inputs, transform, `      try {
-${transform.trimEnd().replace(/^/gm, '  ')}
-      } catch (error) {
-        if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
-        const { line, column } = error.loc
-        const text = error.message.replace(/ \\(\\d+:\\d+\\)$/, '')
-        return { errors: [{ text, location: { file, line, column } }] }
-      }
-`))
-
+  // The current standalone SDK already has the terminal and routing hooks.
+  if (live) return
   const standalone = join(sdk, 'src/standalone/package.mjs')
   const report = '    const count = result.routes === 1'
-  writeFileSync(standalone, "import { out as terminal } from '../../bin/terminal.mjs'\n" +
-    replace(text(standalone), report, '    if (terminal.interactive) return { ...result, dataHint }\n' + report))
+  const contents = 'function contents(dir, manifest, app, info, nativeLicenses) {'
+  const host = replace(text(standalone), contents, contents + '\n  checkStandaloneRoutes(manifest)')
+  writeFileSync(standalone, "import { checkStandaloneRoutes } from '../routes.mjs'\nimport { out as terminal } from '../../bin/terminal.mjs'\n" +
+    replace(host, report, '    if (terminal.interactive) return { ...result, dataHint }\n' + report))
 }
 
 // The checkout installer pins a file dependency rather than a registry URL.

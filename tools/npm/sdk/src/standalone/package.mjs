@@ -6,6 +6,7 @@ import { runtime } from './runtime.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { out as terminal } from '../../bin/terminal.mjs'
 import { buildApp } from '../build.mjs'
+import { checkStandaloneRoutes } from '../routes.mjs'
 import { bundle, diagnoseBundle } from './bundle.mjs'
 
 const version = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).version
@@ -13,6 +14,7 @@ const version = JSON.parse(readFileSync(new URL('../../package.json', import.met
 // Append length-prefixed, NUL-terminated items to the reusable native host.
 // The NUL is for the engine's source reader. It is never part of an HTTP reply.
 function contents(dir, manifest, app, info, nativeLicenses) {
+  checkStandaloneRoutes(manifest)
   const notices = [nativeLicenses,...app.notices.map(n=>`${n.name} ${n.version} (${n.license})\n${n.text}`)].join('\n\n')
   const items = [null, Buffer.from(app.source), Buffer.from(notices), null]
   const lines = manifest.routes.map(r=>[r.id,r.kind,r.pattern])

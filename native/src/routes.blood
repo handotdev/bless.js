@@ -5,6 +5,7 @@ namespace bless
 priv struct Pattern {
     id: str,
     parts: Vec<str>,
+    catch_all: bool,
 }
 
 pub struct Routes {
@@ -79,7 +80,17 @@ pub fn parse_routes(text: str) -> Option<Routes> {
             if kind == "asset" && path == "/_bless/*" {
                 result.assets = fields[0].clone()
             } else if (kind == "page" || kind == "api") && path.contains("[") {
-                result.dynamic.push(Pattern { id: fields[0].clone(), parts: path.split("/") })
+                let parts = path.split("/")
+                let catch_all = false
+                for i in 0..parts.len() {
+                    if parts[i].starts_with("[...") {
+                        if i + 1 != parts.len() || !parts[i].ends_with("]") || parts[i].len() <= 5 {
+                            return .None
+                        }
+                        catch_all = true
+                    }
+                }
+                result.dynamic.push(Pattern { id: fields[0].clone(), parts: move parts, catch_all: catch_all })
             } else if kind == "page" || kind == "api" || kind == "public" || kind == "asset" || kind == "dev" {
                 result.literal.insert_str_view(path, fields[0].clone())
             } else { return .None }
@@ -89,8 +100,8 @@ pub fn parse_routes(text: str) -> Option<Routes> {
 }
 
 priv fn matches(rule: Pattern, parts: Vec<str>) -> bool {
-    if rule.parts.len() != parts.len() { return false }
-    for i in 0..parts.len() {
+    if rule.parts.len() > parts.len() || (!rule.catch_all && rule.parts.len() != parts.len()) { return false }
+    for i in 0..rule.parts.len() {
         if !(rule.parts[i].starts_with("[") && rule.parts[i].ends_with("]")) && rule.parts[i] != parts[i] {
             return false
         }
@@ -134,4 +145,16 @@ test "literal, dynamic and reserved manifest routes" {
     assert choose(routes, "/_bless/app.js") == "__assets"
     assert choose(routes, "/") == "r0"
     assert parse_routes("x\n").is_none()
+}
+
+test "terminal catch-alls consume one or more segments in manifest order" {
+    let table = parse_routes("one\tpage\t/docs/[slug]\nmany\tpage\t/docs/[...slug]\nall\tapi\t/[...rest]\n")
+    let .Some(routes) = table else { assert false; return }
+    assert choose(routes, "/docs/a") == "one"
+    assert choose(routes, "/docs/a/b/c") == "many"
+    assert choose(routes, "/docs") == "all"
+    assert choose(routes, "/") == ""
+    assert choose(routes, "/_bless/private") == ""
+    assert parse_routes("bad\tpage\t/[...slug]/a\n").is_none()
+    assert parse_routes("bad\tpage\t/[...]\n").is_none()
 }

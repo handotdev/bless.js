@@ -14,10 +14,11 @@ const commands = {
   ...(onDemand && {runtime: 'Prepare and verify a standalone runtime'}),
   dev: 'Start development with React refresh',
   build: 'Check types and build for production',
+  export: 'Prerender public pages into dist/',
   start: 'Serve a production build',
   explain: 'Inspect a route and its last local request'
 }
-const labels = { runtime:'Standalone runtime', dev: 'Development', build: 'Production build', start: 'Production', explain: 'Route inspection' }
+const labels = { runtime:'Standalone runtime', dev: 'Development', build: 'Production build', export: 'Static export', start: 'Production', explain: 'Route inspection' }
 let heading = false
 
 function header(label, ...details) {
@@ -32,6 +33,7 @@ function help(command) {
   const items = [
     ['vessel dev', commands.dev],
     ['vessel build', commands.build],
+    ['vessel export', commands.export],
     ['vessel build --standalone', 'Package an executable in dist/'],
     ...(onDemand ? [['vessel runtime', commands.runtime]] : []),
     ['vessel start', commands.start],
@@ -103,7 +105,7 @@ function routeSummary({ routes, assets }) {
   const pages = routes.slice(0, 8).map(route => {
     const bytes = route.js?.reduce((total, path) => total + sizes.get(path), 0)
     const size = route.kind === 'api' ? 'API' : Number.isFinite(bytes) ? (bytes / 1024).toFixed(1) + ' KiB' : '-'
-    return [clean(route.pattern), size]
+    return [clean(route.special ? route.file : route.pattern), size]
   })
   const pad = Math.min(48, out.width() - 18, Math.max(16, ...pages.map(([path]) => path.length + 4)))
   if (pad < 8 || !pages.length) return
@@ -197,6 +199,18 @@ async function main() {
   if (args.length || values.json) throw Error(`Unexpected argument for vessel ${command}. Run vessel --help.`)
   process.env.NODE_ENV = command === 'dev' ? 'development' : 'production'
   if (command === 'build') return build(values)
+  if (command === 'export') {
+    if (values.port || values.host || values.engine) throw Error('Static export does not start a listener.')
+    header(labels.export)
+    const { exportSite } = await import('../src/export.mjs')
+    const { pages, endpoints, warnings, totalMs } = await exportSite(root)
+    for (const warning of warnings) err.write(clean(warning))
+    const files = endpoints ? ' and ' + endpoints + (endpoints === 1 ? ' endpoint' : ' endpoints') : ''
+    const summary = 'Exported ' + pages + (pages === 1 ? ' static page' : ' static pages') + files + ' to dist/'
+    if (out.interactive) out.success(summary, totalMs)
+    else console.log('✦ Vessel · ' + summary)
+    return
+  }
   return server(command === 'dev', values)
 }
 

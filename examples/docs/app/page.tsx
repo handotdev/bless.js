@@ -9,7 +9,7 @@ import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 
-const shareTitle = `${siteName} — The fastest React framework`
+const shareTitle = `${siteName} - The fastest React framework`
 const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
 const shareImage = "https://vesseljs.com/og.png"
 

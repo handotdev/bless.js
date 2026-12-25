@@ -1,0 +1,154 @@
+// Run with node tests/routing-browser.mjs using the same Chrome as the other browser checks.
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { dirname, join } from 'node:path'
+import { chromium } from 'playwright'
+import { command, root, serve, text, watchErrors } from './support.mjs'
+
+function fixture(dir) {
+  function put(file, body) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
+    writeFileSync(join(dir, file), body)
+  }
+  put('tsconfig.json', text(join(root, 'tests/fixture/tsconfig.json')))
+  put('vessel.config.json', JSON.stringify({
+    redirects: [{ source: '/old/[...path]', destination: '/docs/[...path]#intro' }]
+  }))
+  put('app/layout.tsx', `
+    import { Link } from 'blessjs'
+    export default function Layout({children}: {children: React.ReactNode}) {
+      return <main><nav>
+        <Link href="/">Home</Link>
+        <Link href="/docs/caf%C3%A9/start">Guide</Link>
+        <Link href="/missing">Missing</Link>
+        <Link href="/docs/broken">Broken</Link>
+        <Link href="/old/new/path?q=1">Old guide</Link>
+      </nav>{children}</main>
+    }
+  `)
+  put('app/page.tsx', `
+    import { useState } from 'react'
+    export default function Home() {
+      const [failed, setFailed] = useState(false)
+      if (failed) throw Error('expected client render failure')
+      return <><h1>Welcome</h1><button onClick={() => setFailed(true)}>Crash</button></>
+    }
+  `)
+  put('app/docs/[...parts]/page.tsx', `
+    import type { LoadContext, PageProps } from 'blessjs'
+    export function generateStaticParams() { return [{ parts: ['café', 'start'] }] }
+    export function load({params}: LoadContext<never, 'parts'>) {
+      if (params.parts[0] === 'broken') throw Error('private loader error')
+      return params.parts.join(' / ')
+    }
+    export default function Guide({data}: PageProps<typeof load>) { return <h1 id="intro">{data}</h1> }
+  `)
+  for (const [name, heading] of [['404','Custom missing'], ['error','Custom failure']]) {
+    put('app/' + name + '.tsx', `
+      import type { ErrorPageProps } from 'blessjs'
+      export default function Status({data}: ErrorPageProps) { return <h1>${heading} {data.status}</h1> }
+    `)
+  }
+}
+
+const ready = page => page.locator('html[data-bless-ready="true"]').waitFor()
+const click = (page, name) => page.getByRole('link', { name, exact: true }).click()
+const heading = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor()
+
+async function checkServer(browser, dir) {
+  const server = await serve(dir, { engine: 'node' })
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(7000)
+    const errors = watchErrors(page)
+    const documents = []
+    page.on('request', req => { if (req.resourceType() === 'document') documents.push(req.url()) })
+    await page.goto(server.url)
+    await ready(page)
+    async function visit(link, path, title, status) {
+      const [response] = await Promise.all([
+        page.waitForResponse(res => res.url() === server.url + path && res.request().resourceType() === 'fetch'),
+        click(page, link)
+      ])
+      assert.equal(response.status(), status)
+      assert.doesNotMatch(await response.text(), /private loader error/)
+      await heading(page, title)
+      assert.equal(page.url(), server.url + path)
+    }
+    await visit('Guide', '/docs/caf%C3%A9/start', 'café / start', 200)
+    await visit('Missing', '/missing', 'Custom missing 404', 404)
+    await visit('Broken', '/docs/broken', 'Custom failure 500', 500)
+    await page.goBack()
+    await heading(page, 'Custom missing 404')
+    await page.goBack()
+    await heading(page, 'café / start')
+    await page.goBack()
+    await heading(page, 'Welcome')
+    assert.deepEqual(errors, [])
+    await page.getByRole('button', { name: 'Crash' }).click()
+    await heading(page, 'Custom failure 500')
+    await click(page, 'Home')
+    await heading(page, 'Welcome')
+    assert.deepEqual(documents, [server.url + '/'])
+    await click(page, 'Old guide')
+    await heading(page, 'new / path')
+    await ready(page)
+    assert.equal(page.url(), server.url + '/docs/new/path?q=1#intro')
+    assert.deepEqual(errors.filter(message => !message.includes('expected client render failure')), [])
+    await page.close()
+  } finally { await server.stop() }
+}
+
+async function checkStatic(browser, dist) {
+  // Serve exported bytes only. There is no JSON navigation endpoint.
+  const files = new Set(readdirSync(dist, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)))
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+    let file = join(dist, path)
+    if (!files.has(file)) file = join(file, 'index.html')
+    if (!files.has(file)) return res.writeHead(404).end()
+    res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8')
+    res.end(readFileSync(file))
+  })
+  try {
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const origin = 'http://127.0.0.1:' + server.address().port
+    const page = await browser.newPage()
+    page.setDefaultTimeout(7000)
+    const errors = watchErrors(page)
+    const requests = []
+    page.on('request', req => {
+      if (['document','fetch'].includes(req.resourceType())) requests.push([req.resourceType(), req.url()])
+    })
+    await page.goto(origin)
+    await ready(page)
+    await click(page, 'Guide')
+    await heading(page, 'café / start')
+    await ready(page)
+    await click(page, 'Home')
+    await heading(page, 'Welcome')
+    await ready(page)
+    assert.deepEqual(requests, ['/', '/docs/caf%C3%A9/start', '/'].map(path => ['document', origin + path]))
+    assert.deepEqual(errors, [])
+    await page.close()
+  } finally { server.closeAllConnections(); server.close() }
+}
+
+mkdirSync(join(root, '.work'), { recursive: true })
+const dir = mkdtempSync(join(root, '.work/routing-browser-'))
+let browser
+try {
+  fixture(dir)
+  command(dir, ['export'])
+  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
+  await checkServer(browser, dir)
+  await checkStatic(browser, join(dir, 'dist'))
+  console.log('Verified server navigation, custom error recovery, redirects and hydrated static links')
+} finally {
+  await browser?.close()
+  rmSync(dir, { recursive: true, force: true })
+}

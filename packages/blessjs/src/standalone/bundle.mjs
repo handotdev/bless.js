@@ -121,7 +121,10 @@ export async function bundle(root,manifest) {
       bundle:true, splitting:false, write:false, metafile:true, outfile:'standalone.js',
       platform:'neutral', mainFields:['module','main'], conditions:['edge-light','production'],
       format:'iife', target:'es2022', minify:true, jsx:'automatic',
-      define:{ 'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false' },
+      define:{
+        'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false',
+        __VESSEL_INTERACTIVE_ONLY__:String(manifest.routes.every(r=>r.kind!=='page' || r.js?.length))
+      },
       logLevel:'silent', legalComments:'inline',
       logOverride:{
         'unsupported-require-call':'error','unsupported-dynamic-import':'error',

@@ -1,0 +1,201 @@
+import {
+  constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
+  readFileSync, renameSync, rmSync, writeFileSync
+} from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { renderToString } from 'react-dom/server'
+import { buildApp } from './build.mjs'
+import { htmlDocument, problemDetails } from './document.mjs'
+import { router } from './match.mjs'
+import { publicOrigin } from './origin.mjs'
+import { serialize } from './serialize.mjs'
+import { pageTree } from './tree.mjs'
+
+const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
+
+// Keep the ownership record outside dist/. In addition to unrelated files,
+// protect edited outputs, links and standalones that replaced a previous file.
+function inventory(dir) {
+  const files = new Map()
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const path = join(entry.parentPath, entry.name)
+    const name = relative(dir, path)
+    if (!entry.isDirectory() && !entry.isFile()) throw Error(`Move the link or special file at dist/${name} before exporting.`)
+    const file = stat(path)
+    files.set(name, entry.isDirectory() ? null : `${file.ino}/${file.size}/${file.mtimeNs}`)
+  }
+  return files
+}
+
+function publish(dist, stage, record) {
+  const previous = stat(dist)
+  const saved = stat(record)
+  if (saved && !saved.isFile()) throw Error('Expected a regular file at ' + record)
+  if (previous) {
+    if (!previous.isDirectory()) throw Error('Move the file or symlink at dist/ before exporting.')
+    const old = saved ? JSON.parse(readFileSync(record, 'utf8')) : []
+    // The original starter exporter recorded names only.
+    const owned = Array.isArray(old) ? new Map(old.map(name => [name, undefined])) : new Map(old.files)
+    for (const [name, identity] of inventory(dist)) {
+      if (!owned.has(name) || (owned.get(name) !== undefined && owned.get(name) !== identity))
+        throw Error(`Move dist/${name} outside dist/ before exporting. It is new or has changed since the last export.`)
+    }
+  }
+  writeFileSync(stage + '.json', JSON.stringify({ files: [...inventory(stage)] }), { flag: 'wx' })
+  if (previous) renameSync(dist, stage + '.old')
+  try {
+    renameSync(stage, dist)
+    try { renameSync(stage + '.json', record) }
+    catch (error) { renameSync(dist, stage); throw error }
+  } catch (error) {
+    if (previous) renameSync(stage + '.old', dist)
+    throw error
+  }
+}
+
+function unsupported(route, reason, fix) {
+  throw Error(`Cannot export ${route.pattern} (${reason}). ${fix} Otherwise use npm run build and npm start on a server.`)
+}
+
+async function parameters(route, page) {
+  const dynamic = route.pattern.includes('[')
+  const generate = page.generateStaticParams
+  if (route.kind === 'api') {
+    if (page.prerender !== true || typeof page.GET !== 'function' ||
+        ['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].some(method => method in page))
+      unsupported(route, 'API handler', 'Export only GET and set export const prerender = true for a public static response.')
+  } else if (page.prerender === false) {
+    unsupported(route, 'prerender disabled', 'Only public pages can be exported.')
+  }
+  if (dynamic && typeof generate !== 'function')
+    unsupported(route, 'dynamic route', 'Export generateStaticParams() to list the paths to build.')
+  if (route.loader && page.prerender !== true && !generate)
+    unsupported(route, 'server loader', 'Set export const prerender = true only if the result can be public.')
+  if (generate === undefined) return [{}]
+  if (typeof generate !== 'function') throw Error(`${route.file} must export generateStaticParams as a function.`)
+  const records = await generate()
+  if (!Array.isArray(records) || (!dynamic && records.length !== 1))
+    throw Error(`generateStaticParams() in ${route.file} must return an array of parameter records${dynamic ? '' : ' with a single entry'}.`)
+  return records
+}
+
+// Parameter values are decoded names. Never allow them to change the route
+// shape, escape the output directory or create hidden files on the host.
+function destination(route, params) {
+  if (route.special) return route.special === '404' ? '/404.html' : '/500.html'
+  const invalid = detail => { throw Error(`Invalid generateStaticParams() entry in ${route.file}. ${detail}`) }
+  if (!params || typeof params !== 'object' || Array.isArray(params) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(params))) invalid('Expected a parameter record.')
+  const keys = new Set(Reflect.ownKeys(params))
+  const path = route.pattern.split('/').flatMap(part => {
+    if (!part.startsWith('[')) return part
+    const rest = part.startsWith('[...')
+    const key = part.slice(rest ? 4 : 1, -1)
+    if (!keys.delete(key)) invalid(`Missing ${key}.`)
+    const value = Object.getOwnPropertyDescriptor(params, key).value
+    if (rest && (!Array.isArray(value) || !value.length)) invalid(`${key} must be a non-empty string array.`)
+    const segments = rest ? [...value] : [value]
+    for (const segment of segments) {
+      if (typeof segment !== 'string' || !segment || segment.startsWith('.') ||
+          /[\x00-\x1f\x7f/\\?#%]/.test(segment) || !segment.isWellFormed())
+        invalid(`${key} must contain safe, non-empty path segments.`)
+    }
+    return segments
+  }).join('/')
+  if (keys.size) invalid('Unexpected parameter. Return exactly the keys in the route.')
+  return path
+}
+
+function checkHeaders(path, headers, endpoint) {
+  for (const key of headers.keys()) {
+    if (endpoint && key === 'content-type') continue
+    throw Error(`Cannot export ${path} with response header ${key}. Static files cannot preserve response headers.`)
+  }
+}
+
+async function render(manifest, route, modules, path, request, params) {
+  const page = modules.at(-1)
+  if (route.kind === 'api') {
+    const response = await page.GET(request, { params })
+    if (!(response instanceof Response) || response.status !== 200)
+      throw Error(`Cannot export ${path}. GET must return a public Response with status 200.`)
+    checkHeaders(path, response.headers, true)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+  let data = null
+  if (route.special) data = problemDetails(route.special === '404' ? 404 : 500)
+  else if (route.loader) {
+    const headers = new Headers()
+    const value = await page.load({ params, request, headers })
+    checkHeaders(path, headers, false)
+    data = JSON.parse(serialize(value))
+  }
+  const errorRoute = route.special ? undefined : manifest.routes.find(r => r.special === 'error')?.browser
+  const state = JSON.stringify({ build: manifest.id, route: route.browser, index: manifest.index, static: true, errorRoute, data })
+  return htmlDocument(renderToString(pageTree(modules, data)), state, manifest, route)
+}
+
+export async function exportSite(root) {
+  root = resolve(root)
+  const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN) ?? 'http://localhost'
+  let stage, pages = 0, endpoints = 0
+  const warnings = []
+  try {
+    // buildApp publishes the private build and this export together. A failed
+    // type check, loader, render or destination check keeps the old pair.
+    const result = await buildApp(root, async (build, manifest) => {
+      const { routes, assets, routing } = manifest
+      if (!routes.some(route => route.pattern === '/' && route.kind === 'page'))
+        throw Error('Add app/page.tsx to export a homepage.')
+      if (routing?.redirects?.length) warnings.push('Configure redirects on your static host. HTML files cannot issue HTTP redirects.')
+      const slash = routing?.trailingSlash
+      if (slash && slash !== 'ignore') warnings.push(`Configure trailingSlash "${slash}" on your static host to match the build.`)
+      const match = router(routes)
+      const paths = new Set()
+      stage = mkdtempSync(join(dirname(build), 'export-'))
+      for (const { kind, file, path } of assets) {
+        const client = kind === 'asset' && file.startsWith('client/') && path === '/_bless/' + file.slice(7)
+        const asset = kind === 'public' && file === 'public' + path
+        if ((!client && !asset) || path.split('/').includes('..')) throw Error('Unexpected asset ' + path)
+        paths.add(path)
+        const out = join(stage, path)
+        mkdirSync(dirname(out), { recursive: true })
+        copyFileSync(join(build, file), out, constants.COPYFILE_EXCL)
+      }
+      for (const route of routes) {
+        const modules = await Promise.all(route.server.map(file => import(pathToFileURL(join(build, file)))))
+        const records = await parameters(route, modules.at(-1))
+        for (const params of records) {
+          const path = destination(route, params)
+          if (paths.has(path) || (!route.special && match(path)?.route !== route))
+            throw Error(`Duplicate or shadowed static path ${path} from ${route.file}.`)
+          paths.add(path)
+          const directory = route.kind === 'page' && !route.special
+          const out = directory ? join(stage, path, 'index.html') : join(stage, path)
+          if (stat(out)) throw Error(`A static file conflicts with ${route.file} at ${path}.`)
+          const trailing = slash === 'always' && path !== '/' && !/\.[^/]+$/.test(path)
+          const url = path.split('/').map(encodeURIComponent).join('/') + (trailing ? '/' : '')
+          const request = new Request(origin + url)
+          const content = await render(manifest, route, modules, path, request, params).catch(error => {
+            if (error instanceof Response)
+              throw Error(`Cannot export ${path}. ${route.file} threw an HTTP ${error.status} response. Only successful public output can be prerendered.`)
+            throw error
+          })
+          mkdirSync(dirname(out), { recursive: true })
+          writeFileSync(out, content, { flag: 'wx' })
+          if (route.kind === 'api') endpoints++
+          else pages++
+        }
+      }
+      return () => publish(join(root, 'dist'), stage, join(dirname(build), 'static-files.json'))
+    })
+    rmSync(stage + '.old', { recursive: true, force: true })
+    return { ...result, pages, endpoints, warnings }
+  } finally {
+    if (stage) {
+      rmSync(stage, { recursive: true, force: true })
+      rmSync(stage + '.json', { force: true })
+    }
+  }
+}

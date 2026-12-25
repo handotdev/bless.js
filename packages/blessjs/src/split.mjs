@@ -1,8 +1,8 @@
 import { parse } from '@babel/parser'
-import traverseModule from '@babel/traverse'
+import { createRequire } from 'node:module'
 
-const traverse = traverseModule.default
-const reserved = new Set(['load', 'cache'])
+let traverse
+const reserved = new Set(['load', 'cache', 'generateStaticParams', 'prerender'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false
@@ -39,14 +39,22 @@ function closure(roots, edges) {
   return reached
 }
 
+export function parsePage(source, filename) {
+  return parse(source, { sourceType: 'module', sourceFilename: filename,
+    plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
+}
+
 // Split before esbuild resolves any page imports. Binding identity matters here:
 // a shadowed parameter called "load" must never pull a server import into a chunk.
-export function splitPage(source, filename = 'page.tsx') {
-  const ast = parse(source, { sourceType: 'module', sourceFilename: filename,
-    plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
+export function splitPage(source, filename = 'page.tsx', ast = parsePage(source, filename)) {
+  // With no named exports there are no server roots. Avoid building a lexical
+  // scope graph for default-only pages, even if they contain interactive JSX.
+  if (!ast.program.body.some(s => s.type === 'ExportNamedDeclaration' || s.type === 'ExportAllDeclaration'))
+    return { code:source, exports:[], seconds:undefined }
+  traverse ??= createRequire(import.meta.url)('@babel/traverse').default
   const fail = (node, reason) => {
     const { line, column } = node.loc.start
-    const error = new Error(`${filename}:${line}:${column + 1} — ${reason}`)
+    const error = new Error(`${filename}:${line}:${column + 1} - ${reason}`)
     error.location = { line, column }
     throw error
   }
@@ -68,7 +76,7 @@ export function splitPage(source, filename = 'page.tsx') {
       for (const item of decl.declarations) {
         units.add(item)
         if (named && item.id.type !== 'Identifier' && reservedBinding(item.id))
-          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ...')
+          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and separate declarations for static exports.')
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
@@ -130,7 +138,7 @@ export function splitPage(source, filename = 'page.tsx') {
   const client = closure(clientRoots, edges)
   for (const node of server) {
     if (client.has(node) && serverRoots.has(node)) {
-      fail(node, 'A browser expression uses load or cache. Read the result from PageProps data instead.')
+      fail(node, 'A browser expression uses load, cache, prerender or generateStaticParams. Read the result from PageProps data instead.')
     }
     if (!client.has(node)) remove.add(node)
   }
