@@ -66,8 +66,8 @@ export async function checkProfile(url) {
 }
 
 export async function checkNavigations(url) {
-  // Cross the short-burst threshold with cookies and bearer credentials on
-  // one URL. Each row must belong to the client who requested it.
+  // Exercise large record arrays on one URL with mixed credentials. Each
+  // row must belong to the client who requested it.
   await Promise.all(Array.from({ length: 48 }, async (_, i) => {
     const visitor = i % 2 ? 'visitor=' + i : 'Bearer visitor-' + i
     const credentials = i % 2 ? { cookie: visitor } : { authorization: visitor }
