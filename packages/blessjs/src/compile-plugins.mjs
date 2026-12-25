@@ -3,7 +3,7 @@ import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { parse } from '@babel/parser'
 import { transform as transformCSS } from 'lightningcss'
-import { checkBrowserGlobals, splitPage } from './split.mjs'
+import { checkBrowserGlobals, loadTraversal, splitPage } from './split.mjs'
 import { hash } from './routes.mjs'
 
 // Apply the same convention to imports, their resolved targets and public
@@ -60,7 +60,12 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
   const parents = new Map()
   const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
-    build.onStart(() => { parents.clear() })
+    build.onStart(() => {
+      parents.clear()
+      // Warm scope analysis alongside the dev bootstrap so the first edit
+      // that adds a loader or reads build flags never pays the import cost.
+      if (dev) loadTraversal()
+    })
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path

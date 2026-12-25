@@ -1,7 +1,12 @@
+import { createRequire } from 'node:module'
 import { parse } from '@babel/parser'
-import traverseModule from '@babel/traverse'
 
-const traverse = traverseModule.default
+const require = createRequire(import.meta.url)
+let visit
+export function loadTraversal() {
+  return visit ??= require('@babel/traverse').default
+}
+
 const reserved = new Set(['load', 'cache', 'generateStaticParams', 'prerender'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
@@ -73,6 +78,7 @@ export function checkBrowserGlobals(source, filename) {
     const { line, column } = path.node.loc.start
     throw new Error(`${filename}:${line}:${column + 1} - Server environment access in browser code. Read private settings in load() or a route.ts handler and return only public data. For build mode, use process.env.NODE_ENV, import.meta.env.MODE, import.meta.env.DEV or import.meta.env.PROD.`)
   }
+  const traverse = loadTraversal()
   traverse(ast, {
     ReferencedIdentifier(path) {
       if (path.node.name !== 'process' || bound(path, 'process')) return
@@ -100,6 +106,11 @@ export function checkBrowserGlobals(source, filename) {
 export function splitPage(source, filename = 'page.tsx') {
   const ast = parse(source, { sourceType: 'module', sourceFilename: filename,
     plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
+  // Server bindings require named exports. Keep star exports on the full
+  // validation path. Browser global and import checks run independently.
+  if (!ast.program.body.some(node => node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration'))
+    return { code: source, exports: [], seconds: undefined }
+
   const fail = (node, reason) => {
     const { line, column } = node.loc.start
     const error = new Error(`${filename}:${line}:${column + 1} — ${reason}`)
@@ -109,6 +120,7 @@ export function splitPage(source, filename = 'page.tsx') {
   const serverRoots = new Set(), clientRoots = new Set(), edges = new Map()
   const exported = new Set(), units = new Set(), remove = new Set(), edits = []
   let bindings, seconds
+  const traverse = loadTraversal()
   traverse(ast, { Program(path) { bindings = path.scope.bindings; path.stop() } })
   const bindingNode = name => bindings[name]?.path.node
   for (const statement of ast.program.body) {
