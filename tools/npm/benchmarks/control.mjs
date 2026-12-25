@@ -7,13 +7,14 @@ import { cpus, tmpdir } from 'node:os'
 import { launch } from '../../../standalone/tests/service.mjs'
 import { trial } from '../../../bench/http.mjs'
 import { digest, json, root, text } from '../../../tests/support.mjs'
-import { prepare, build } from './fixture.mjs'
+import { prepare, build, reference } from './fixture.mjs'
 
 const [label, directory, studyFile] = process.argv.slice(2)
 assert(/^[a-z0-9-]+$/.test(label??'') && directory && studyFile)
 const study = json(studyFile)
 assert(study.finished && study.mode==='study')
-const old = join(resolve(directory),json(join(root,'tools/npm/releases/0.2.0-alpha.2.json')).framework.filename)
+const prior = reference(directory)
+const old = join(resolve(directory),prior.framework.filename)
 const report = {
   started:new Date(), cpu:cpus()[0].model, node:process.version, platform:process.platform+'-'+process.arch,
   study:digest(studyFile), hashes:{}, requests:10000, warmup:1500, trials:[]
@@ -32,7 +33,7 @@ function keep(arm, job, sha) {
 try {
   for (const arm of ['baseline','candidate']) {
     const dir = join(temp,arm+'-project')
-    const job = prepare(dir,arm,old)
+    const job = prepare(dir,arm,old,study.options.pages,prior)
     assert.equal(job.details.integrity,study.inputs[arm].integrity)
     const result = build(job)
     assert.equal(result.sha256,study.inputs[arm].exe)

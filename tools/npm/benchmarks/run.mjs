@@ -6,17 +6,18 @@ import { cpus, release, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { trial } from '../../../bench/http.mjs'
 import { launch } from '../../../standalone/tests/service.mjs'
-import { json, root, text } from '../../../tests/support.mjs'
-import { build, prepare } from './fixture.mjs'
+import { root, text } from '../../../tests/support.mjs'
+import { build, prepare, reference } from './fixture.mjs'
 import { editTrial, stopwatch, wireTrial } from './browser.mjs'
 import { summarize } from './summary.mjs'
 
 const [tag, directory, mode = 'smoke'] = process.argv.slice(2)
-assert(directory && /^[a-z0-9-]+$/.test(tag), 'Supply a label and the directory holding both alpha.2 tarballs')
+assert(directory && /^[a-z0-9-]+$/.test(tag), 'Supply a label and the directory holding both reference tarballs')
 const modes = ['smoke','study','build','edit','http','wire']
 assert(modes.includes(mode),'Choose ' + modes.join(', '))
 const run = phase => ['smoke','study',phase].includes(mode)
-const old = join(resolve(directory),json(join(root,'tools/npm/releases/0.2.0-alpha.2.json')).framework.filename)
+const prior = reference(directory)
+const old = join(resolve(directory),prior.framework.filename)
 const output = join(root,'.work/npm-benchmarks')
 mkdirSync(output,{recursive:true})
 const file = join(output,tag+'.json')
@@ -24,7 +25,7 @@ const smoke = mode === 'smoke'
 const rounds = smoke ? 1 : 12
 const options = { pages:100, rounds, requests:smoke?250:10000, warmup:smoke?50:1500, edits:smoke?3:10 }
 const report = {
-  mode, started:new Date(), node:process.version, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),
+  mode, reference:prior.revision ?? prior.version, started:new Date(), node:process.version, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),
   platform:process.platform+'-'+process.arch, os:release(), cpu:cpus()[0].model, options,
   inputs:{}, build:[], http:[], edit:[], wire:{}
 }
@@ -89,7 +90,7 @@ async function serveTrial(arm,i) {
 
 try {
   for (const arm of order(0)) {
-    const job = prepare(join(tmp,arm),arm,old,options.pages)
+    const job = prepare(join(tmp,arm),arm,old,options.pages,prior)
     report.inputs[arm] = job.details
     jobs[arm] = job
     save()
@@ -103,6 +104,8 @@ try {
     assert.equal(baseline.host,candidate.host)
     assert.deepEqual(baseline.program,candidate.program,'Embedded routes or server changed')
     assert.deepEqual(baseline.js,candidate.js,'Interactive route bundle changed')
+    if (baseline.version===candidate.version)
+      assert.equal(baseline.exe,candidate.exe,'Same-version interactive executable changed')
   }
   if (run('http')) for (let i=0;i<rounds;i++)
     for (const arm of order(i)) await serveTrial(arm,i)

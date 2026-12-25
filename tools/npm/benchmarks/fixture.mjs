@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, constants, copyFileSync, openSync, readSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, constants, copyFileSync, existsSync, openSync, readSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { bench, generate, root } from '../../../bench/fixture.mjs'
 import { round } from '../../../bench/http.mjs'
@@ -10,7 +10,15 @@ import { tabIcon } from '../../../standalone/frameworks/projects.mjs'
 import { digest, json, text } from '../../../tests/support.mjs'
 
 const release = join(root, '.work/npm-release')
-const baseline = json(join(root, 'tools/npm/releases/0.2.0-alpha.2.json'))
+const original = json(join(root, 'tools/npm/releases/0.2.0-alpha.2.json'))
+
+export function reference(directory) {
+  const record = join(resolve(directory),'reference.json')
+  if (!existsSync(record)) return original
+  const expected = json(join(import.meta.dirname,'results/main-packages.json'))
+  assert.deepEqual(json(record),expected,'Unexpected comparison packages')
+  return expected
+}
 const target = process.platform + '-' + process.arch
 const save = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2) + '\n')
 const timed = fn => {
@@ -43,17 +51,17 @@ function installedBytes(app, cache, pin) {
   return bytes
 }
 
-export function prepare(dir, arm, old, pages = 100) {
+export function prepare(dir, arm, old, pages = 100, baseline = original) {
   const info = json(join(release, 'manifest.json'))
   const pin = arm === 'baseline' ? { ...baseline.framework, version:baseline.version } : info.framework
   const sdk = arm === 'baseline' ? resolve(old) : join(release, pin.filename)
   const home = join(dir, 'home')
   const app = join(dir, 'listening-room')
   const archive = arm === 'candidate' ? join(release, info.generator.filename) : join(dirname(resolve(old)),baseline.generator.filename)
-  if (arm !== 'candidate') {
-    const bytes = readFileSync(archive)
-    assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), baseline.generator.integrity)
-  }
+  const generator = arm === 'candidate' ? info.generator : baseline.generator
+  const bytes = readFileSync(archive)
+  assert.equal(bytes.length,generator.size)
+  assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'),generator.integrity)
   const unpack = name => JSON.parse(execFileSync('tar', ['-xOzf',archive,'package/'+name]))
   const pkg = unpack('template/package.json')
   const lock = unpack('runtime/starter-lock.json')
