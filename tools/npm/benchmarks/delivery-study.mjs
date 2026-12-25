@@ -9,17 +9,20 @@ import { generate } from '../../../bench/fixture.mjs'
 import { trial, round } from '../../../bench/http.mjs'
 import { tabIcon } from '../../../standalone/frameworks/projects.mjs'
 import { launch } from '../../../standalone/tests/service.mjs'
-import { command, digest, json, root, text, watchErrors } from '../../../tests/support.mjs'
+import { command, digest, json, root, serve, text, watchErrors } from '../../../tests/support.mjs'
+import { cloneTestHost } from '../../../tests/clone-test-host.mjs'
 import { testSDK } from '../../../tests/test-sdk.mjs'
 import { editTrial, stopwatch } from './browser.mjs'
 
 const smoke=process.argv.includes('--quick')
+const followup=process.argv.includes('--repeat')
 const work=join(root,'.work')
 const target=process.platform+'-'+process.arch
 const previous=json(join(import.meta.dirname,'results/matched-packages.json'))
 const candidate=json(join(work,'npm-release/manifest.json'))
 assert.deepEqual(previous.runtimes[target],candidate.runtimes[target])
 const options={pages:100,workers:4,rounds:smoke?1:12,requests:smoke?250:5000,warmup:smoke?50:800,edits:smoke?3:10}
+if (followup) Object.assign(options,{rounds:smoke?1:24,requests:smoke?250:10000,warmup:smoke?50:1500,edits:0})
 const details={
   target,cpu:cpus()[0].model,os:release(),node:process.version,options,
   runtime:candidate.runtimes[target],previous:previous.framework,candidate:candidate.framework,
@@ -45,6 +48,14 @@ function prepare(arm) {
   tabIcon(app)
   const bin=testSDK(app,{manifest:arms[arm]})
   command(app,['runtime','--offline'],env,bin)
+  if (followup) {
+    // No build timings here. Reclaim the temporary archives and verify
+    // the cached host before preparing a private copy-on-write clone.
+    const runtime=arms[arm].runtimes[target]
+    rmSync(join(app,'vendor',runtime.filename))
+    cloneTestHost(join(env.VESSEL_RUNTIME_CACHE,target+'-'+runtime.descriptor,'vessel'),target)
+    details.clonedHosts=!!process.env.VESSEL_BENCH_HOSTS
+  }
   details.apps[arm]={fixture}
   return {app,bin,env,exe:join(app,'dist/listening-room'),view:join(app,'app/view.tsx')}
 }
@@ -146,6 +157,34 @@ async function wire(job,arm,variant,browser) {
   } finally {await page.close();await server.stop()}
 }
 
+// Additional matched runs of the noisier measurements. Time readiness
+// separately from the first response and real browser-confirmed click.
+async function startup(jobs) {
+  const driver=await stopwatch()
+  const browser=await driver.openBrowser()
+  details.chrome=browser.version()
+  details.startup=[]
+  try {
+    for (let i=0;i<options.rounds;i++) for(const arm of order(i)) {
+      clear(jobs[arm])
+      const {app,bin}=jobs[arm]
+      const tab=await driver.newPage(browser)
+      let server
+      try {
+        const start=performance.now()
+        server=await serve(app,{bin,env,mode:'dev'})
+        const readyMs=round(performance.now()-start)
+        const {verifiedMs,interactiveMs}=await driver.firstPage(tab,{...server,engine:'blood'},
+          '/records/blue-hour','blue-hour',start)
+        await driver.search(tab.page)
+        assert.deepEqual(tab.errors,[])
+        details.startup.push({arm,i,readyMs,verifiedMs,interactiveMs})
+        console.error('start',i,arm,readyMs,verifiedMs,interactiveMs)
+      } finally {try {await server?.stop()} finally {await tab.context.close()}}
+    }
+  } finally {await browser.close()}
+}
+
 async function study() {
   const jobs={}
   for(const arm of order(0)) {
@@ -153,7 +192,7 @@ async function study() {
     compile(jobs[arm])
   }
   assert.deepEqual(details.apps.previous.fixture,details.apps.candidate.fixture)
-  for(let i=0;i<options.rounds;i++) for(const arm of order(i)) {
+  if (!followup) for(let i=0;i<options.rounds;i++) for(const arm of order(i)) {
     const job=jobs[arm]
     clear(job)
     const clean=compile(job)
@@ -172,6 +211,11 @@ async function study() {
   for(let i=0;i<options.rounds;i++)
     for(const arm of order(i)) await http(jobs[arm],arm,i)
   for(const job of Object.values(jobs)) clear(job)
+  if (followup) {
+    await startup(jobs)
+    console.log(JSON.stringify(details,null,2))
+    return
+  }
   const driver=await stopwatch()
   const browser=await driver.openBrowser()
   details.chrome=browser.version()
