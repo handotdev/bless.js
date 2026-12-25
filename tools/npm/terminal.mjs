@@ -23,14 +23,15 @@ export function terminal(stream = process.stdout, env = process.env) {
     const label = fields.join('  ·  ')
     const title = bold('Vessel') + '  ' + muted(clean(version))
     if (!interactive) return write('✦ Vessel ' + clean(version) + ' · ' + label)
-    if (width() < 42 || label.length + 11 > width()) {
+    if (width() < 42 || label.length + 13 > width()) {
       const short = fields.join(' · ')
       const contextLine = short.length + 2 <= width() ? short : fields.slice(1).join(' · ') || short
       return write('\n  ' + rose('✦') + ' ' + title + '\n  ' + muted(contextLine) + '\n')
     }
-    // Two strokes of the Vessel mark in terminal quadrant blocks.
-    write('\n  ' + rose('▜▙') + '  ' + coral('▟▛') + '  ' + title)
-    write('   ' + rose('▜▙') + coral('▟▛') + '   ' + muted(label) + '\n')
+    // Mirror the two strokes around the center seam on the terminal grid.
+    write('\n  ' + rose('▜█▖') + '  ' + coral('▗█▛') + '  ' + title)
+    write('   ' + rose('▜█▙') + coral('▟█▛') + '   ' + muted(label))
+    write('    ' + rose('▝█') + coral('█▘') + '\n')
   }
 
   function rows(items) {
