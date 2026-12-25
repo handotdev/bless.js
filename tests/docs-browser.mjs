@@ -2,6 +2,38 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 
+async function checkOutline(page) {
+  const links = page.locator('.outline a')
+  const active = page.locator('.outline a[aria-current="location"]')
+  async function expectSection(id) {
+    await page.locator(`.outline a[aria-current="location"][href="#${id}"]`).waitFor()
+    assert.equal(await active.count(), 1)
+    assert.equal(await active.innerText(), await page.locator('#' + id + ' > h2').innerText())
+  }
+  await expectSection('part-1')
+  const initial = page.url()
+  await page.locator('#part-2').evaluate(section => window.scrollBy(0, section.getBoundingClientRect().top - 90))
+  await expectSection('part-2')
+  assert.equal(page.url(), initial)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expectSection('part-3')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expectSection('part-1')
+  await links.nth(1).click()
+  await expectSection('part-2')
+  assert.equal(page.url(), initial + '#part-2')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expectSection('part-1')
+  assert.equal(page.url(), initial + '#part-2')
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 1440, height: 1450 })
+  await links.last().click()
+  await expectSection('part-3')
+  await links.nth(1).click()
+  await expectSection('part-2')
+  await page.setViewportSize(viewport)
+}
+
 async function checkDocsLayout(page, path) {
   const initial = page.viewportSize()
   for (const width of [390, 820, 1024, 1101, 1440]) {
@@ -147,6 +179,7 @@ export async function checkBrowser(origin, paths) {
       }), 'Missing styles on ' + path)
       assert.equal(await page.locator('.guideBar, [aria-label="Search guides"], dialog[aria-label="Find a guide"]').count(), 0, path)
       if (['/start', '/migration', '/deployment'].includes(path)) await checkDocsLayout(page, path)
+      if (path === '/cache') await checkOutline(page)
       if (path === '/' || path === '/benchmarks') {
         const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
@@ -224,6 +257,7 @@ export async function checkBrowser(origin, paths) {
     await page.waitForURL(origin + '/migration#nextjs')
     await page.locator('html[data-bless-ready="true"] #nextjs').waitFor()
     assert.equal(await page.locator('aside [aria-current="page"]').getAttribute('href'), '/migration')
+    await page.locator('.outline a[aria-current="location"][href="#frameworks"]').waitFor()
     assert.equal(await page.locator('#nextjs').innerText(), 'Next.js')
     for (const [hash, target] of Object.entries({
       start: '/start#start', installation: '/start#installation', production: '/start#production',
