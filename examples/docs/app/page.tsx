@@ -4,6 +4,8 @@ import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
 import { Site, Header, Starter, FooterLinks } from "./site"
 import { Metadata } from "./metadata"
+import { landingAnalytics } from "../lib/analytics.server"
+import { startLandingAnalytics } from "../lib/analytics"
 import { headline } from "../lib/contents"
 import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
@@ -27,6 +29,7 @@ export async function load() {
     return { ...metric, values }
   })
   return {
+    analytics: landingAnalytics(),
     records,
     benchmarks: { metrics, headline: trials.headline, frameworks },
   }
@@ -34,6 +37,7 @@ export async function load() {
 export default function Home({ data }: PageProps<typeof load>) {
   const [mode, select] = useState(0)
   const [paused, pause] = useState(true)
+  useEffect(() => startLandingAnalytics(data.analytics), [data.analytics])
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)")
     function change() {

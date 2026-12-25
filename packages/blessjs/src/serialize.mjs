@@ -1,76 +1,81 @@
-// Walk own data descriptors once. Never ask JSON.stringify to inspect an
-// application object, its getters, inherited properties or a toJSON hook.
-// Keep one detached, writable JSON tree for the request's own render and
-// capture the bytes before app components can mutate it. Clone repeated
-// siblings independently, matching JSON.parse and the browser.
-export function dataSnapshot(value) {
+// A shared, empty prototype lets records with the same keys reuse their shape.
+// No Object.prototype setters (including __proto__) or inherited JSON hooks
+// are reachable while constructing and encoding the private snapshot.
+function Snapshot() {}
+Snapshot.prototype = Object.freeze(Object.create(null))
+
+const scalar = value => value === null || typeof value === 'string' || typeof value === 'boolean' ||
+  (typeof value === 'number' && Number.isFinite(value) && !Object.is(value, -0))
+
+// Copy only validated descriptors. Never read a value a second time from the
+// application object. Track the active path only, and format it on failure.
+function validatedCopy(value, records) {
+  if (scalar(value)) return value
   const parents = [], path = []
   function invalid(reason, depth) {
     let at = 'data'
-    for (let i = 0; i < depth; i++)
-      at += Array.isArray(parents[i]) ? '[' + path[i] + ']' : '.' + path[i]
+    for (let i = 0; i < depth; i++) at += Array.isArray(parents[i]) ? '[' + path[i] + ']' : '.' + path[i]
     throw new TypeError(`load() returned ${reason} at ${at}. Return JSON data only.`)
   }
-  function visit(current, depth) {
-    if (depth > 96) invalid('deeply nested data',depth)
-    if (current === null || typeof current === 'string' || typeof current === 'boolean') return current
-    if (typeof current === 'number') {
-      if (!Number.isFinite(current) || Object.is(current,-0)) invalid('a non-JSON number',depth)
-      return current
-    }
-    if (typeof current !== 'object') invalid(typeof current,depth)
-    if (parents.includes(current)) invalid('a cycle',depth)
-    const array = Array.isArray(current)
-    const proto = Object.getPrototypeOf(current)
-    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null)
-      invalid('a class instance',depth)
-    const keys = Reflect.ownKeys(current)
-    const length = array && Object.getOwnPropertyDescriptor(current,'length')?.value
-    if (array && (!Number.isInteger(length) || keys.length !== length + 1)) invalid('a sparse or extended array',depth)
-    const copy = array ? [] : {}
-    let index = 0
+  function copy(current, depth) {
+    if (typeof current !== 'object') invalid(typeof current === 'number' ? 'a non-JSON number' : typeof current, depth)
+    if (parents.includes(current)) invalid('a cycle', depth)
     parents.push(current)
-    for (const key of keys) {
+    const proto = Object.getPrototypeOf(current)
+    const array = Array.isArray(current)
+    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid('a class instance', depth)
+    const names = Reflect.ownKeys(current)
+    const count = array ? names.length - 1 : names.length
+    if (array && Object.getOwnPropertyDescriptor(current,'length')?.value !== count)
+      invalid('a sparse or extended array',depth)
+    const result = array ? Object.setPrototypeOf(new Array(count), null) : new Snapshot()
+    let index = 0
+    for (let i = 0; i < names.length; i++) {
+      let key = names[i]
       if (typeof key !== 'string') invalid('a symbol key',depth)
       if (array) {
         if (key === 'length') continue
-        // Normal arrays enumerate indices in order. A proxy may reorder
-        // its own keys, but each one must still be a canonical array index.
-        if (key !== String(index++) && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= length))
+        // A proxy may reorder its own keys. Still require a complete
+        // set of canonical indices, without asking it to enumerate twice.
+        if (key === String(index)) key = index
+        else if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= count)
           invalid('an extended array',depth)
+        index++
       }
-      const item = Object.getOwnPropertyDescriptor(current,key)
-      if (!item?.enumerable || !Object.hasOwn(item,'value')) invalid('a non-enumerable or computed property',depth)
-      path[depth] = key
-      const value = visit(item.value,depth+1)
-      // Define inherited names (including __proto__) as ordinary data.
-      // This also avoids invoking setters on the built-in prototypes.
-      if (key in copy) Object.defineProperty(copy,key,{value,enumerable:true,writable:true,configurable:true})
-      else copy[key] = value
+      const field = Object.getOwnPropertyDescriptor(current, key)
+      if (!field?.enumerable || !Object.hasOwn(field, 'value')) invalid('a non-enumerable or computed property', depth)
+      const item = field.value
+      if (depth < 96 && scalar(item)) result[key] = item
+      else {
+        path[depth] = key
+        if (depth === 96) invalid('deeply nested data', depth + 1)
+        result[key] = copy(item, depth + 1)
+      }
     }
     parents.pop()
-    return copy
+    records?.push(result)
+    return result
   }
-  const data = visit(value,0)
-  // Do not let a global toJSON hook on the built-in prototypes affect
-  // hydration. This rare case still gets a normal JSON tree for rendering.
-  if ('toJSON' in Object.prototype || 'toJSON' in Array.prototype) {
-    const json = JSON.stringify(strip(data))
-    return {json,data:JSON.parse(json)}
-  }
-  return {json:JSON.stringify(data),data}
-}
-
-function strip(value) {
-  if (value && typeof value === 'object') {
-    Object.setPrototypeOf(value,null)
-    for (const key of Object.keys(value)) strip(value[key])
-  }
-  return value
+  return copy(value, 0)
 }
 
 export function serialize(value) {
-  return dataSnapshot(value).json
+  return JSON.stringify(validatedCopy(value))
+}
+
+// For request-local HTML only, hand React the same validated values without
+// parsing the JSON again. Restore ordinary JSON.parse prototypes only AFTER
+// encoding. Shared loads and navigations retain just the immutable bytes.
+export function encodeLoader(value, renderHere) {
+  if (!renderHere) return { json: serialize(value), data: undefined }
+  const records = []
+  const data = validatedCopy(value, records)
+  const json = JSON.stringify(data)
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i]
+    Object.setPrototypeOf(record, Array.isArray(record) ? Array.prototype : Object.prototype)
+  }
+  return { json, data }
 }
 
 const escapes = { '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '\u2028': '\\u2028', '\u2029': '\\u2029' }

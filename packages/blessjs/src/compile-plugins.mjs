@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { transform as transformCSS } from 'lightningcss'
-import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
+import { checkBrowserGlobals, loadTraversal, parsePage, splitPage } from './split.mjs'
 import { possibleWidget, staticView } from './static-view.mjs'
 import { viewReason } from './delivery.mjs'
 import { contentPlan, widgetPlan } from './widget-plan.mjs'
@@ -11,9 +11,14 @@ import { hash } from './routes.mjs'
 // Apply the same convention to imports, their resolved targets and public
 // assets. An explicit .server directory is private. A /server URL is legal.
 export function serverOnly(path) {
-  const file = path.split(/[?#]/, 1)[0]
-  return /\.server(?:\/|$)|(?:^|[./])server(?:\.[^/]+)?$|(?:^|\/)route\.ts$/i.test(file) ||
-    /\.env(?:\.[^/]+)?$|\.(?:key|pem|p12|pfx)$|(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/i.test(file)
+  const suffix = path.search(/[?#]/)
+  const file = suffix < 0 ? path : path.slice(0, suffix)
+  if (/\.server(?:\/|$)|(?:^|\/)route\.ts$/i.test(file) ||
+    /\.env(?:\.[^/]+)?$|\.(?:key|pem|p12|pfx)$|(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/i.test(file)) return true
+  // A literal server.svg is a normal asset. Keep *.server.svg private, and
+  // reserve bare server imports, code and data files such as server.json.
+  return /(?:^|[./])server(?:\.[^/]+)?$/i.test(file) &&
+    !/(?:^|\/)server\.(?:svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|mp3|mp4|pdf|(?:module\.)?css)$/i.test(file)
 }
 const application = path => !path.includes('/node_modules/')
 const local = (root, path) => path.startsWith(root + sep) && !path.includes('/node_modules/')
@@ -120,7 +125,10 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
   const parents = new Map()
   const transformed = new Map()
   return { name: 'bless-browser', setup(build) {
-    build.onStart(() => { parents.clear() })
+    build.onStart(() => {
+      parents.clear()
+      if (dev) loadTraversal()
+    })
     if (prepared?.entries.size) {
       build.onResolve({filter:/^vessel-widget:/}, args => {
         const id = args.path.slice('vessel-widget:'.length)

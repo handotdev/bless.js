@@ -6,8 +6,8 @@ import { SharedDataCache } from './shared-cache.mjs'
 import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
 import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
-import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
-import { dataSnapshot } from '../serialize.mjs'
+import { requestOrigin, transportOnly, validAuthority } from '../origin.mjs'
+import { encodeLoader } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
 import { native } from './web-base.mjs'
 import { databaseFailure } from './db-errors.mjs'
@@ -61,7 +61,7 @@ function requestHref(origin, target) {
   return normalizedOrigin + target
 }
 
-function incoming(call, target, pairs, body, origin) {
+function incoming(call, target, pairs, body, configured) {
   const headers = new Headers(filter(pairs, true))
   const host = headers.get('host') ?? 'localhost'
   // Reuse only the grammar check for an identical Host. Never retain an
@@ -70,7 +70,8 @@ function incoming(call, target, pairs, body, origin) {
     if (!validAuthority(host)) throw new TypeError('Invalid host.')
     validatedHost = host
   }
-  if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
+  const origin = configured?.origin
+  if (configured) headers.set('host', configured.host)
   // Every page is already private. Only API response policy needs a
   // credential check here. The loader cache has its own eligibility check.
   if (call.api) call.private = hasCredentials(headers)
@@ -225,7 +226,7 @@ class Call {
 
 export function install(manifest, modules, {runAction,renderWidgets} = {}) {
   let origin
-  try { origin = publicOrigin(native.env('VESSEL_ORIGIN') ?? native.env('BLESS_ORIGIN')) }
+  try { origin = requestOrigin(native.env('VESSEL_ORIGIN') ?? native.env('BLESS_ORIGIN')) }
   catch (error) { native.log(error.message); throw error }
   const routes = new Map(manifest.routes.map(route => [route.id, route]))
   const imported = new Map()
@@ -303,9 +304,9 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
         native.executing?.(call.id)
         call.phase = 'serialization'
         // A coalesced read must give every observer its own object graph.
-        const result = dataSnapshot(data)
-        if (!shared) ownData = result.data
-        return { json:result.json, headers }
+        const encoded = encodeLoader(data, !shared && !call.navigation)
+        ownData = encoded.data
+        return { json:encoded.json, headers }
       }
       // Without an explicit shared policy the request always owns its data.
       // The loader stays asynchronous. Skip cache keys and two promise layers.

@@ -1,6 +1,18 @@
 /// <reference path="./css.d.ts" />
 import type { ComponentPropsWithRef, ReactElement } from 'react'
 
+declare global {
+  /** Compile-time constants. Read individual fields directly. */
+  interface ImportMetaEnv {
+    readonly MODE: string
+    readonly DEV: boolean
+    readonly PROD: boolean
+  }
+  interface ImportMeta {
+    readonly env: ImportMetaEnv
+  }
+}
+
 export type LoadContext<Key extends string = never, Rest extends string = never> = {
   params: Readonly<Record<Key, string> & Record<Rest, string[]>>
   request: Request

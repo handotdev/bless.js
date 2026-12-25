@@ -1,4 +1,4 @@
-import { dataSnapshot } from './serialize.mjs'
+import { encodeLoader } from './serialize.mjs'
 
 // Both servers use the same contract, including native forms submitted before
 // the browser runtime starts. An explicit public origin wins over Host at the
@@ -60,7 +60,7 @@ export async function runAction(action, request, params, cache, enhanced = false
     result = error
   }
   if (result !== undefined && !(result instanceof Response)) {
-    const {json:feedback,data} = dataSnapshot(result)
+    const {json:feedback,data} = encodeLoader(result,true)
     if (!data || !Object.hasOwn(data,'error') || typeof data.error !== 'string' || !data.error)
       throw new TypeError('Return { error: "..." } for invalid fields or nothing on success.')
     request.signal.throwIfAborted()

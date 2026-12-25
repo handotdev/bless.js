@@ -28,7 +28,10 @@ export function stageFramework(sdk) {
       const release = readFileSync(dest, 'utf8')
       if (!entry.test(code) || !entry.test(release)) throw Error('Review the standalone entry point.')
       const bootstrap = code.match(entry)[0]
-      code = release.replace(entry, () => bootstrap)
+      const define = `'process.env.NODE_ENV':'"production"'`
+      if (!release.includes(define)) throw Error('Review standalone build mode defines.')
+      code = "import { buildModeDefines } from '../split.mjs'\n" +
+        release.replace(entry, () => bootstrap).replace(define,'...buildModeDefines(false)')
     }
     if (file === 'build.mjs') {
       // Retain the release SDK's parallel standalone linker and publish step.

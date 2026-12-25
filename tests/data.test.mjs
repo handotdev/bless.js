@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DataCache } from '../packages/blessjs/src/cache.mjs'
-import { dataSnapshot, serialize, escapeJSON } from '../packages/blessjs/src/serialize.mjs'
+import { encodeLoader, serialize, escapeJSON } from '../packages/blessjs/src/serialize.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 
+const dataSnapshot = input => encodeLoader(input,true)
 const url = 'http://localhost/records/blue-hour'
 const request = (headers, signal) => new Request(url, { headers, signal })
 

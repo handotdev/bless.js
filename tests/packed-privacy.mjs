@@ -4,6 +4,10 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+// The trusted origin is a deployment setting. The actual server listens on
+// a local HTTP port, and the public setting takes precedence over legacy apps.
+export const deployment = { VESSEL_ORIGIN: 'https://Records.example:8443/', BLESS_ORIGIN: 'https://legacy.example' }
+
 function route(app, path, contents) {
   const dir = join(app, 'app', path)
   mkdirSync(dir)
@@ -18,7 +22,11 @@ export function addProfile(app, sdk) {
     export function load({ request, headers }: LoadContext) {
       const visitor = request.headers.get('cookie') ?? request.headers.get('authorization') ?? 'guest'
       if (visitor !== 'guest') headers.set('CDN-Cache-Control', 'public')
-      return { visitor, title: '<Field & Stone>', proxy: request.headers.get('x-forwarded-host') }
+      return {
+        visitor, title: '<Field & Stone>', url: request.url, host: request.headers.get('host'),
+        mode: import.meta.env.MODE, dev: import.meta.env.DEV, prod: import.meta.env.PROD,
+        proxy: ['x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'x-real-ip'].some(k => request.headers.has(k))
+      }
     }
     export default function Profile({ data }: PageProps<typeof load>) {
       return <h1>{data.title}</h1>
@@ -28,8 +36,9 @@ export function addProfile(app, sdk) {
 
 export async function checkProfile(url) {
   async function read(visitor, credentials) {
-    const response = await fetch(url + '/profile', {
-      headers: { ...credentials, 'x-forwarded-host': 'edge.example' }, signal: AbortSignal.timeout(8000)
+    const response = await fetch(url + '/profile?view=sample', {
+      headers: { ...credentials, 'x-forwarded-host': 'edge.example', 'x-forwarded-proto': 'http',
+        forwarded: 'host=edge.example', 'x-real-ip': '192.0.2.1' }, signal: AbortSignal.timeout(8000)
     })
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('cache-control'), 'private, no-store')
@@ -38,7 +47,13 @@ export async function checkProfile(url) {
     assert.ok(html.includes('&lt;Field &amp; Stone&gt;'))
     const state = html.match(/<script id="__bless" type="application\/json">([^<]*)<\/script>/)?.[1]
     assert.ok(state && !state.includes('&'))
-    assert.deepEqual(JSON.parse(state).data, { visitor, title: '<Field & Stone>', proxy: null })
+    // Public cached loaders deliberately receive a headerless request. The URL
+    // is canonical for both public and private requests.
+    assert.deepEqual(JSON.parse(state).data, {
+      visitor, title: '<Field & Stone>', url: 'https://records.example:8443/profile?view=sample',
+      mode: 'production', dev: false, prod: true,
+      host: credentials ? 'records.example:8443' : null, proxy: false
+    })
   }
   await read('guest')
   await Promise.all([read('visitor=Ada', { cookie: 'visitor=Ada' }), read('Lin', { authorization: 'Lin' })])

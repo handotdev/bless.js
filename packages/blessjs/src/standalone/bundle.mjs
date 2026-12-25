@@ -4,6 +4,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
 import { styles } from '../compile-plugins.mjs'
 import { specializeDocument } from '../static-view.mjs'
+import { buildModeDefines } from '../split.mjs'
 import { discover } from '../routes.mjs'
 import { inspectSource, shims, common, shimFile } from './compiler-inputs.mjs'
 import { packageNotices } from './compiler-notices.mjs'
@@ -130,7 +131,7 @@ export async function bundle(root,manifest) {
       bundle:true, splitting:false, write:false, metafile:true, outfile:'standalone.js',
       platform:'neutral', mainFields:['module','main'], conditions:['edge-light','production'],
       format:'iife', target:'es2022', minify:true, jsx:'automatic',
-      define:{ 'process.env.NODE_ENV':'"production"', __BLESS_DEV__:'false' },
+      define:{ ...buildModeDefines(false), __BLESS_DEV__:'false' },
       logLevel:'silent', legalComments:'inline',
       logOverride:{
         'unsupported-require-call':'error','unsupported-dynamic-import':'error',

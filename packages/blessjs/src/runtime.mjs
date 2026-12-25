@@ -6,13 +6,13 @@ import { DataCache } from './cache.mjs'
 import { runAction } from './action.mjs'
 import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
-import { pathname, parameters, router } from './match.mjs'
+import { pathname, parameters, serverRouter } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
-import { dataSnapshot } from './serialize.mjs'
+import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
-import { publicOrigin, transportOnly, validAuthority } from './origin.mjs'
-import { problemDetails } from './document.mjs'
+import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
+import { prepareDocument, problemDetails } from './document.mjs'
 import { routeRedirect } from './routing-config.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
@@ -22,13 +22,14 @@ const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
 
-async function toRequest(req, signal, origin) {
-  const host = req.headers.host ?? 'localhost'
+async function toRequest(req, signal, configured) {
+  const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const headers = new Headers()
-  for (const [key, value] of Object.entries(req.headers)) {
-    if (!skipped.has(key) && !transportOnly(key)) headers.set(key, value)
+  for (const key of Object.keys(req.headers)) {
+    if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
+    headers.set(key, req.headers[key])
   }
-  if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
+  if (configured) headers.set('host', configured.host)
   let body
   if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
     let size = 0
@@ -41,7 +42,7 @@ async function toRequest(req, signal, origin) {
     }
     body = bytes.subarray(0, size)
   }
-  try { return new Request((origin ?? 'http://' + host) + req.url, { method: req.method, headers, body, signal }) }
+  try { return new Request(origin + req.url, { method: req.method, headers, body, signal }) }
   catch { throw new Response(null, { status: 400 }) }
 }
 
@@ -53,7 +54,7 @@ function apiMethods(module) {
 }
 
 function appState(directory, manifest, engine, metadata) {
-  const match = router(manifest.routes)
+  const match = serverRouter(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
@@ -67,7 +68,7 @@ function appState(directory, manifest, engine, metadata) {
   }
   const cache = new DataCache()
   const log = traceLog(metadata, manifest.id)
-  const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN)
+  const origin = requestOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN)
   const modules = new Map()
   function select(req, path) {
     if (engine === 'node' || req.headers['x-bless-route'] === '__router') return match(path)
@@ -85,7 +86,7 @@ function appState(directory, manifest, engine, metadata) {
     return modules.get(route.id)
   }
   const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
-  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special }
+  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, templates: new Map() }
 }
 
 // Error pages receive only public, status-based details. Avoid running the
@@ -317,11 +318,12 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       phase = 'API response'
       return await webResponse(req, res, result, record)
     }
+    const wantsJSON = navigation(req)
     let submission
     if (req.method === 'POST') {
       phase = 'action()'
       phaseStart = performance.now()
-      const result = await runAction(page.action, request, params, app.actionCache, navigation(req))
+      const result = await runAction(page.action, request, params, app.actionCache, wantsJSON)
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }
@@ -346,9 +348,9 @@ async function handle(req, res, current, engine, signal, changes, observation) {
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
         // A coalesced read must give every observer its own object graph.
-        const result = dataSnapshot(data)
-        if (!shared) ownData = result.data
-        return { json:result.json, headers }
+        const encoded = encodeLoader(data, !shared && !wantsJSON)
+        ownData = encoded.data
+        return { json:encoded.json, headers }
       })
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before
@@ -361,19 +363,22 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     res.setHeader('Cache-Control', 'private, no-store')
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
     const feedback = submission?.feedback
-    const navigate = navigation(req)
-    let snapshot
-    if (navigate || (route.js.length && !route.browser.islands)) {
-      const info = { build:manifest.id, route:route.browser, index:manifest.index }
+    // Only immutable build metadata and asset tags are reusable. In dev
+    // the edit id can change independently of the current route.
+    let template = app.templates.get(route.id)
+    if (!template) {
+      const info = { build: manifest.id, route: route.browser, index: manifest.index }
       if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
       if (changes) info.edit = changes.id
-      snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON +
-        (feedback ? ',"actionData":' + feedback + '}' : '}')
-      if (navigate) {
-        record(status)
-        traced.reply = { ...json(req, res, status, snapshot), dataBytes }
-        return
-      }
+      template = { prefix: JSON.stringify(info).slice(0, -1) + ',"data":', document: prepareDocument(manifest, route) }
+      if (!changes) app.templates.set(route.id, template)
+    }
+    const snapshot = (wantsJSON || (route.js.length && !route.browser.islands)) &&
+      template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
+    if (wantsJSON) {
+      record(status)
+      traced.reply = { ...json(req, res, status, snapshot), dataBytes }
+      return
     }
     phase = 'render'
     const before = phaseStart = performance.now()
@@ -381,7 +386,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     const actionData = submission?.actionData
     const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
     const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
-    const html = htmlDocument(markup, view ? view.state : snapshot, manifest, route)
+    const html = template.document(markup, view ? view.state : snapshot)
     renderMs = performance.now() - before
     record(status)
     traced.reply = { ...send(req, res, status, html), dataBytes }

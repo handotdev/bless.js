@@ -1,10 +1,21 @@
-// A trusted deploy-time choice. Never infer a public URL from a forwarded
-// header supplied by an HTTP client.
-export function publicOrigin(value) {
+// A trusted deploy-time choice. Keep both canonical strings so renderers
+// never have to split the origin or infer it from forwarding headers.
+export function requestOrigin(value) {
   if (value === undefined) return
-  const invalid = () => new Error('BLESS_ORIGIN must be a single HTTP or HTTPS origin, such as https://records.example. Omit credentials, paths, queries and fragments.')
-  if (!/^https?:\/\/[^/?#\\@\s]+\/?$/i.test(value)) throw invalid()
-  try { return new URL(value).origin } catch { throw invalid() }
+  // The original value may contain credentials. Never echo it on failure.
+  const invalid = hint => new Error('BLESS_ORIGIN must be a single HTTP or HTTPS origin. ' +
+    hint + ' Use a value like https://records.example:8443.')
+  if (!/^https?:\/\//i.test(value)) throw invalid('Include the public protocol and host.')
+  if (!/^https?:\/\/[^/?#\\@\s]+\/?$/i.test(value))
+    throw invalid('Omit credentials, paths, queries, fragments and spaces.')
+  try {
+    const { origin, host } = new URL(value)
+    return { origin, host }
+  } catch { throw invalid('Check the public hostname and port.') }
+}
+
+export function publicOrigin(value) {
+  return requestOrigin(value)?.origin
 }
 
 // Use the same authority grammar as the Blood listener. A configured public

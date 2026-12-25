@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { chromium } from 'playwright'
-import { command, root, serve, text, watchErrors } from './support.mjs'
+import { command, json, root, serve, text, watchErrors } from './support.mjs'
 
 function fixture(dir) {
   function put(file, body) {
@@ -77,6 +77,24 @@ async function checkServer(browser, dir) {
       await heading(page, title)
       assert.equal(page.url(), server.url + path)
     }
+    // The loader fails before the predicted Guide script finishes. The
+    // server's error page must render without waiting for that script.
+    const { routes } = json(join(dir, '.bless/build/manifest.json'))
+    const guide = routes.find(route => route.pattern === '/docs/[...parts]')
+    const script = server.url + guide.browser.modules.at(-1)
+    const gate = Promise.withResolvers()
+    await page.route(script, async route => {
+      await gate.promise
+      await route.continue()
+    }, { times: 1 })
+    try {
+      await Promise.all([
+        page.waitForRequest(script),
+        visit('Broken', '/docs/broken', 'Custom failure 500', 500)
+      ])
+    } finally { gate.resolve() }
+    await page.goBack()
+    await heading(page, 'Welcome')
     await visit('Guide', '/docs/caf%C3%A9/start', 'café / start', 200)
     await visit('Missing', '/missing', 'Custom missing 404', 404)
     await visit('Broken', '/docs/broken', 'Custom failure 500', 500)
