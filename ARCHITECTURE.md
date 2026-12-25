@@ -84,6 +84,8 @@ A server module is excluded from browser compilation. **Everything a loader retu
 
 ## One data policy
 
+The [loader snapshot](packages/blessjs/src/serialize.mjs) copies fields from their own property descriptors before JSON encoding. Node can identify ordinary records and dense arrays without running application code. Proxies and hosts without a proxy detector use a single ordered key enumeration. Both paths reject accessors, hidden fields, symbol keys and sparse arrays.
+
 [DataCache](packages/blessjs/src/cache.mjs) stores validated loader JSON in one renderer. The default is fresh. Declare `export const cache = { seconds: 60 } as const` directly in the page for anonymous data. Durations are whole seconds from 1 through 86,400.
 
 | Decision | Cause |

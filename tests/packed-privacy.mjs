@@ -26,7 +26,9 @@ export function addProfile(app, sdk) {
       if (visitor !== 'guest') headers.set('CDN-Cache-Control', 'public')
       return {
         visitor, title: '<Field & Stone>', url: request.url, host: request.headers.get('host'),
-        details: request.url.includes('view=full') ? 'Café '.repeat(25000) : '',
+        details: request.url.includes('view=full') ? 'Café '.repeat(25000) :
+          request.url.includes('view=orders') ? Array.from({length:512}, (_, id) =>
+            ({ id, visitor, title:'Limited edition record with illustrated sleeve' })) : '',
         mode: import.meta.env.MODE, dev: import.meta.env.DEV, prod: import.meta.env.PROD,
         proxy: ['x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'x-real-ip'].some(k => request.headers.has(k))
       }
@@ -64,6 +66,25 @@ export async function checkProfile(url) {
 }
 
 export async function checkNavigations(url) {
+  // Exercise large record arrays on one URL with mixed credentials. Each
+  // row must belong to the client who requested it.
+  await Promise.all(Array.from({ length: 48 }, async (_, i) => {
+    const visitor = i % 2 ? 'visitor=' + i : 'Bearer visitor-' + i
+    const credentials = i % 2 ? { cookie: visitor } : { authorization: visitor }
+    const response = await fetch(url + '/profile?view=orders', {
+      headers: { accept:'application/vnd.vessel+json', 'accept-encoding':'gzip', ...credentials },
+      signal: AbortSignal.timeout(8000)
+    })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('x-bless-cache'), 'bypass')
+    assert.equal(response.headers.get('cache-control'), 'private, no-store')
+    assert.equal(response.headers.has('cdn-cache-control'), false)
+    assert.equal(response.headers.get('content-encoding'), 'gzip')
+    const { data } = await response.json()
+    assert.equal(data.visitor, visitor)
+    assert.deepEqual(data.details, Array.from({ length: 512 }, (_, id) =>
+      ({ id, visitor, title:'Limited edition record with illustrated sleeve' })))
+  }))
   const path = '/profile?view=full'
   async function navigate(encoding, decision, credentials = {}) {
     const response = await fetch(url + path, {

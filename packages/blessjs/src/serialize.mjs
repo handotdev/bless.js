@@ -9,7 +9,7 @@ const scalar = value => value === null || typeof value === 'string' || typeof va
 
 // Copy only validated descriptors. Never read a value a second time from the
 // application object. Track the active path only, and format it on failure.
-function validatedCopy(value, records) {
+function validatedCopy(value, records, isProxy) {
   if (scalar(value)) return value
   const parents = [], path = []
   function invalid(reason, depth) {
@@ -24,16 +24,26 @@ function validatedCopy(value, records) {
     const proto = Object.getPrototypeOf(current)
     const array = Array.isArray(current)
     if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid('a class instance', depth)
-    const names = Reflect.ownKeys(current)
+    // Looking up string keys separately is faster for ordinary records.
+    // Only split the symbol check out when the host can rule out a Proxy.
+    // Proxies must see exactly one ownKeys call, in the original order.
+    const ordinary = isProxy && !isProxy(current)
+    const names = ordinary && proto === Object.prototype && Object.getOwnPropertySymbols(current).length === 0
+      ? Object.getOwnPropertyNames(current) : Reflect.ownKeys(current)
     const count = array ? names.length - 1 : names.length
     if (array && Object.getOwnPropertyDescriptor(current,'length')?.value !== count)
       invalid('a sparse or extended array',depth)
+    // On a real array, indices precede length and every extra key follows
+    // it. With length last and the count checked, all indices are present.
+    const dense = array && ordinary && names[count] === 'length'
+    const end = dense ? count : names.length
     const result = array ? Object.setPrototypeOf(new Array(count), null) : new Snapshot()
     let index = 0
-    for (let i = 0; i < names.length; i++) {
+    for (let i = 0; i < end; i++) {
       let key = names[i]
-      if (typeof key !== 'string') invalid('a symbol key',depth)
-      if (array) {
+      if (dense) key = i
+      else if (typeof key !== 'string') invalid('a symbol key',depth)
+      else if (array) {
         if (key === 'length') continue
         // A proxy may reorder its own keys. Still require a complete
         // set of canonical indices, without asking it to enumerate twice.
@@ -66,11 +76,11 @@ export function serialize(value) {
 // For request-local HTML only, hand React the same validated values without
 // parsing the JSON again. Restore ordinary JSON.parse prototypes only AFTER
 // encoding. Shared loads and navigations retain just the immutable bytes.
-export function encodeLoader(value, renderHere) {
-  if (!renderHere) return { json: serialize(value), data: undefined }
-  const records = []
-  const data = validatedCopy(value, records)
+export function encodeLoader(value, renderHere, isProxy) {
+  const records = renderHere ? [] : undefined
+  const data = validatedCopy(value, records, isProxy)
   const json = JSON.stringify(data)
+  if (!records) return { json, data: undefined }
   for (let i = 0; i < records.length; i++) {
     const record = records[i]
     Object.setPrototypeOf(record, Array.isArray(record) ? Array.prototype : Object.prototype)

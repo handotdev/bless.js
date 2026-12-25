@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
 import { runAction } from './action.mjs'
@@ -392,7 +393,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
         // A coalesced read must give every observer its own object graph.
-        const encoded = encodeLoader(data, !shared && !wantsJSON)
+        const encoded = encodeLoader(data, !shared && !wantsJSON, isProxy)
         ownData = encoded.data
         return { json:encoded.json, headers }
       })
