@@ -25,7 +25,9 @@ test('large gzip jobs overlap within input and job limits, then return to the di
     assert.equal(gunzipSync(result.body).toString(), text)
     await nextTurn()
     assert.deepEqual(prepare(), first)
-    assert.ok(await prepare())
+    const resumed = prepare()
+    assert.ok(resumed instanceof Promise)
+    assert.deepEqual(await resumed, first)
   }
 })
 
@@ -46,6 +48,7 @@ test('small, non-gzip and already shared responses do not queue additional compr
   assert.equal(hit.decodedBytes, once.decodedBytes)
   assert.deepEqual(Buffer.from(hit.body), once.body)
 })
+
 const read = (cache, label, headers, outgoing) => cache.read(url, 1, new Request(url, { headers }),
   () => ({ json: JSON.stringify(label.repeat(2048)), headers: outgoing }))
 
