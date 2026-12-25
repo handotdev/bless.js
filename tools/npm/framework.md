@@ -195,6 +195,42 @@ The other targets are `linux-arm64` and `darwin-arm64`. Build for macOS on a Mac
 
 See [Vessel](https://vesseljs.com) for more.
 
+## Stream slower data with Suspense
+
+Set `export const stream = true` on a page to send the shell while independent reads finish. Await authentication, critical data, redirects and status decisions in `load()` first. Return a promise as a top-level field for each slower value. In this example a delay stands in for a database query.
+
+```tsx
+import { Suspense, use } from "react"
+import { setTimeout as wait } from "node:timers/promises"
+import type { LoadContext, PageProps } from "vessel-react"
+
+export const stream = true
+
+export function load({ request }: LoadContext) {
+  const book = wait(600, "Moonrise", { signal: request.signal })
+  return { title: "Reading list", book }
+}
+
+function Pick({ book }: { book: Promise<string> }) {
+  return <p>{use(book)}</p>
+}
+
+export default function Page({ data }: PageProps<typeof load>) {
+  return <main>
+    <h1>{data.title}</h1>
+    <Suspense fallback={<p>Finding a book…</p>}>
+      <Pick book={data.book} />
+    </Suspense>
+  </main>
+}
+```
+
+The first visit streams HTML. React uses inline scripts to reveal completed sections. The regular client hydrates when the document finishes. A link navigation waits for one complete JSON snapshot. Each resolved value must be public JSON data. Nested promises and deferred fields with a shared `cache` policy are unsupported. Avoid returning work that the page never uses.
+
+Pass `request.signal` to cancellable reads. Catch expected failures inside the deferred task to render a useful fallback. A failure before the first byte can use your error page. Later failures interrupt the response. Check `npm run explain -- /` for the request trace. If you set a Content Security Policy, the loader receives a fresh `nonce` for an uncached streamed document. Allow that nonce and your external modules in the script policy.
+
+Use the regular server for streaming. Static export and standalone builds reject streaming pages. Leave the option off on pages that need to work with JavaScript disabled. Some hosting providers buffer HTML, so check the first chunk on the deployed URL.
+
 ## Uploads and response deadlines
 
 `vessel dev` and `vessel start` read these environment variables at startup. Values are positive whole numbers. Blood supports the defaults or smaller values. Use the same build with `--engine node` to raise a limit.

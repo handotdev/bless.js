@@ -63,7 +63,9 @@ function analyzePage(original, file, dev, views) {
   const loader = split.exports.includes('load')
   const action = split.exports.includes('action')
   const multipart = split.exports.includes('multipart')
-  const policy = { loader, action, multipart, seconds: split.seconds, html:false }
+  const stream = split.exports.includes('stream')
+  const policy = { loader, action, multipart, stream, seconds: split.seconds, html:false }
+  if (stream) return { contents:split.code, policy }
   if (!dev) {
     // Only analyze what survives the server split. Never reintroduce a
     // loader import, its helpers, or an action in the second browser entry.
@@ -90,7 +92,7 @@ function analyzePage(original, file, dev, views) {
 export function preparePages(root, routes, runtime) {
   const pages = new Map(), entries = new Map(), sources = new Map()
   const deferred = new Map(), views = new Map()
-  let forms = false
+  let forms = false, streams = false
   for (const route of routes) {
     if (route.kind !== 'page') continue
     const file = route.file
@@ -99,7 +101,7 @@ export function preparePages(root, routes, runtime) {
     // esbuild starts. All other pages still go through the complete split
     // and graph checks in onLoad, in parallel with the server build. A
     // quoted or escaped export name must never drop action support.
-    if (!/action|\\/.test(original) && !possibleWidget(original)) {
+    if (!/action|stream|\\/.test(original) && !possibleWidget(original)) {
       deferred.set(file,original)
       continue
     }
@@ -112,6 +114,7 @@ export function preparePages(root, routes, runtime) {
     }
     pages.set(file,result)
     forms ||= result.policy.action
+    streams ||= result.policy.stream
     const widgets = result.policy.widgets
     if (!widgets || route.special) continue
     entries.set(route.id, {
@@ -119,7 +122,7 @@ export function preparePages(root, routes, runtime) {
       loader:'tsx', resolveDir:dirname(resolve(root,file))
     })
   }
-  return { pages, forms, entries, sources, deferred, views }
+  return { pages, forms, streams, entries, sources, deferred, views }
 }
 
 export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared, transformed) {

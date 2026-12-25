@@ -8,7 +8,8 @@ export function htmlDocument(markup, state, manifest, route) {
 // The caller appends the already validated loader JSON for each page.
 export function preparePage(manifest, route, options) {
   const info = { build: manifest.id, route: route.browser, index: manifest.index, ...options }
-  return { prefix: JSON.stringify(info).slice(0, -1) + ',"data":', document: prepareDocument(manifest, route) }
+  const prefix = JSON.stringify(info).slice(0, -1) + ',"data":'
+  return route.stream ? { prefix, start:documentStart(manifest, route) } : { prefix, document:prepareDocument(manifest, route) }
 }
 
 function assetURL(path) {
@@ -19,21 +20,34 @@ function assetURL(path) {
 
 // The embedded runtime can reuse the static asset tags for a warm route.
 // React metadata, body markup and the hydration snapshot remain per request.
-export function prepareDocument(manifest, route) {
+export const leadingMetadata = /^(?:(?:<title>[^<]*<\/title>|<meta [^>]*\/?>|<link [^>]*\/?>))+/i
+export function documentStart(manifest, route) {
   const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${assetURL(path)}">`).join('')
   const boot = route.browser.islands ? route.js[0] : manifest.boot
   const preload = route.js.filter(path => path !== boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
-  const scripts = route.js.length ? preload + `<script src="${assetURL(boot)}" type="module"></script>` : ''
+  const scripts = route.js.length ? preload + `<script src="${assetURL(boot)}" type="module"` : ''
+  return (head, nonce = '') => {
+    const tags = scripts ? scripts + nonce + '></script>' : ''
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${tags}</head><body><div id="bless">`
+  }
+}
+
+export function documentEnd(escaped, nonce = '') {
+  return `</div><script id="__bless" type="application/json"${nonce}>${escaped}</script></body></html>`
+}
+
+export function prepareDocument(manifest, route) {
+  const start = documentStart(manifest, route)
   return (markup, state) => {
     let head = ''
     // React 19 places hoistable metadata at the start of the SSR fragment.
-    markup = markup.replace(/^(?:(?:<title>[^<]*<\/title>|<meta [^>]*\/?>|<link [^>]*\/?>))+/i, tags => {
+    markup = markup.replace(leadingMetadata, tags => {
       head = tags
       return ''
     })
     if (!route.js.length)
-      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}</head><body><div id="bless">${markup}</div></body></html>`
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${scripts}</head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
+      return start(head) + markup + '</div></body></html>'
+    return start(head) + markup + documentEnd(escapeJSON(state))
   }
 }
 

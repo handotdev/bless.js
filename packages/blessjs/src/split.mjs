@@ -7,8 +7,8 @@ export function loadTraversal() {
   return visit ??= require('@babel/traverse').default
 }
 
-const reserved = new Set(['load', 'action', 'multipart', 'cache', 'generateStaticParams', 'prerender'])
-const flags = new Set(['multipart'])
+const reserved = new Set(['load', 'action', 'multipart', 'stream', 'cache', 'generateStaticParams', 'prerender'])
+const flags = new Set(['multipart', 'stream'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false

@@ -89,7 +89,8 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
       ...base, platform: 'browser', target: 'es2022', minify: !dev,
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
-      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms) },
+      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms),
+        __VESSEL_STREAMS__: String(dev || prepared.streams) },
       plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true)]
     },
     {
@@ -145,6 +146,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   if (!dev) for (const route of manifest.routes) {
     if (route.kind !== 'page' || !route.layouts.every(file=>plain.has(file))) continue
     const policy = policies.get(route.file)
+    if (policy?.stream) continue
     if (plain.has(route.file)) html.add(route.file)
     else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources)) {
       const entry = clientGraph.entries.get('vessel-widget:' + route.id)
@@ -183,7 +185,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => ['load','action','multipart','cache','generateStaticParams','prerender'].includes(name)))
+      if (browser.outputs[file].exports.some(name => ['load','action','multipart','stream','cache','generateStaticParams','prerender'].includes(name)))
         throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, action, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
@@ -191,6 +193,8 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     route.loader = policy.loader
     if (route.special && route.loader) throw new Error(`${route.file} receives error data directly. Remove its load function.`)
     if (route.special && policy.action) throw new Error(`${route.file} cannot handle form submissions. Move action() to a page.`)
+    if (route.special && policy.stream) throw new Error(`${route.file} cannot stream an error page. Move stream to a page.tsx file.`)
+    if (policy.stream) route.stream = true
     route.seconds = policy.seconds ?? null
     const island = islands.get(route.file)
     const all = html.has(route.file) ? [] : clientGraph.closure(island ? [island] : [boot, ...entries]).filter(js)

@@ -6,6 +6,8 @@ export const hash = input => createHash('sha256').update(input).digest('hex').sl
 
 // The experimental embedded runtime has a separate router baked into its host.
 export function checkStandaloneRoutes(manifest) {
+  const streamed = manifest.routes.find(route => route.stream)
+  if (streamed) throw Error(`Streaming HTML in ${streamed.file} needs a Node.js runtime. Use npm run build and npm start.`)
   const upload = manifest.routes.find(route => route.browser?.multipart)
   if (upload) throw Error(`Multipart actions in ${upload.file} need a Node.js runtime. Use npm run build and npm start.`)
   if (manifest.routing || manifest.routes.some(route => route.special || route.pattern.includes('[...')))

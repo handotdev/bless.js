@@ -26,6 +26,10 @@ export function traceLog(directory, id) {
   }
   return {
     flush,
+    complete(entry, reply) {
+      entry.reply = reply
+      if (!queue) queue = setTimeout(flush, 35).unref()
+    },
     interrupted(entry) {
       // Mutate the original record only. Another response for the same URL
       // may already be newer than the failed stream.

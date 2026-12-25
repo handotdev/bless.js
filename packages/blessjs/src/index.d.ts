@@ -17,6 +17,8 @@ export type LoadContext<Key extends string = never, Rest extends string = never>
   params: Readonly<Record<Key, string> & Record<Rest, string[]>>
   request: Request
   headers: Headers
+  /** Per-document script nonce on an uncached streaming page. */
+  nonce?: string
 }
 /** A same-origin POST from a standard HTML form. Repeated names are preserved. */
 export type ActionContext<Key extends string = never, Rest extends string = never> = LoadContext<Key, Rest> & {

@@ -27,6 +27,9 @@ function compilerIssue(text = '') {
   if (text.includes('Declare export async function action(context)'))
     return issue('INVALID_SERVER_EXPORT', 'Invalid form action', 'The action export must be a function.',
       'Declare export async function action(context) in your page.')
+  if (text.includes('export const stream ='))
+    return issue('INVALID_SERVER_EXPORT', 'Invalid streaming option', 'Streaming needs a literal setting on a page.',
+      'Declare export const stream = true in this page.')
   if (text.includes('export const multipart =') || text.includes('A multipart form needs an exported action'))
     return issue('INVALID_SERVER_EXPORT', 'Invalid multipart form', 'File uploads require a page action.',
       'Declare export const multipart = true and an action function in this page.')

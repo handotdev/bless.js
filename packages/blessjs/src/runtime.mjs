@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isProxy } from 'node:util/types'
@@ -17,6 +18,7 @@ import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { preparePage, problemDetails } from './document.mjs'
+import { deferredLoader, streamPage } from './stream-page.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 import { defaultBodyBytes, responseDeadline, serverLimits, uploadBudget } from './server-limits.mjs'
@@ -400,7 +402,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       request = result.request
     }
     const status = submission?.feedback ? 422 : 200
-    let dataJSON = 'null', ownData, entry
+    const nonce = route.stream && !route.seconds && !wantsJSON ? randomBytes(18).toString('base64') : undefined
+    let dataJSON = 'null', ownData, entry, deferred
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
@@ -408,8 +411,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
           route.seconds && !submission ? new Request(request.url, request) : request
-        const data = await page.load({ params, request: loaderRequest, headers })
+        const context = { params, request: loaderRequest, headers }
+        if (nonce) context.nonce = nonce
+        const data = await page.load(context)
         phase = 'data validation'
+        if (route.stream) {
+          deferred = deferredLoader(data, workSignal, route.seconds)
+          if (deferred) {
+            ownData = deferred.data
+            return { json:wantsJSON ? await deferred.ready : 'null', headers }
+          }
+        }
         // A coalesced read must give every observer its own object graph.
         const encoded = encodeLoader(data, !shared && !wantsJSON, isProxy)
         ownData = encoded.data
@@ -425,7 +437,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
-    const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
+    let dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
     const feedback = submission?.feedback
     // Only immutable build metadata and asset tags are reusable. In dev
     // the edit id can change independently of the current route.
@@ -434,14 +446,34 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       template = preparePage(manifest, route, { errorRoute: app.special.get('error')?.browser, edit: changes?.id })
       if (!changes) app.templates.set(route.id, template)
     }
-    const snapshot = (wantsJSON || (route.js.length && !route.browser.islands)) &&
-      template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
+    const suffix = (deferred ? ',"deferred":' + deferred.keys : '') + (feedback ? ',"actionData":' + feedback + '}' : '}')
+    const snapshot = deferred && !wantsJSON ? async () => {
+      const json = await deferred.ready
+      dataBytes = Buffer.byteLength(json)
+      return template.prefix + json + suffix
+    } : (wantsJSON || (route.js.length && !route.browser.islands)) && template.prefix + dataJSON + suffix
     let text = snapshot
     if (!wantsJSON) {
       phase = 'render'
       const before = phaseStart = performance.now()
       const data = ownData === undefined ? JSON.parse(dataJSON) : ownData
       const actionData = submission?.actionData
+      if (route.stream) {
+        const body = await streamPage(pageTree(components, data, actionData), template.start, snapshot, nonce, signal)
+        renderMs = performance.now() - before
+        if (signal.aborted || res.destroyed || res.writableEnded) return body.cancel().catch(() => {})
+        const vary = res.getHeader('Vary')
+        res.setHeader('Vary', vary ? 'Accept, ' + vary : 'Accept')
+        const response = new Response(body, { status, headers:{ 'Content-Type':'text/html; charset=utf-8' } })
+        let bodyBytes = 0
+        await webResponse(req, res, response, record, size => {
+          bodyBytes += size
+          observation.progress()
+        })
+        if (traced && !res.destroyed && !signal.aborted)
+          app.log.complete(traced, { bodyBytes, decodedBytes:bodyBytes, encoding:'identity', dataBytes, streamed:true })
+        return
+      }
       const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
       const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
       text = template.document(markup, view ? view.state : snapshot)
@@ -460,8 +492,12 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       traced.reply.reusedGzip = !!encoded.reused
     }
   } catch (error) {
-    if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
+    if (traced && res.headersSent) {
+      if (!traced.interrupted) app.log.interrupted(traced)
+      if (!res.destroyed) res.destroy()
+      return
+    }
     const status = error instanceof Response ? error.status : 500
     if (!req.complete) res.shouldKeepAlive = false
     if (error instanceof Response) {

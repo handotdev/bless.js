@@ -120,7 +120,7 @@ export async function webResponse(req, res, response, record, progress) {
       }
       if (!res.headersSent) commit()
       const ready = res.write(value)
-      progress?.()
+      progress?.(value.byteLength)
       if (!ready) {
         await new Promise(resolve=>{wake=resolve;res.once('drain',resolve)})
         res.off('drain',wake)

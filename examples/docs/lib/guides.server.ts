@@ -147,6 +147,11 @@ const pages: Record<string,Section[]> = {
       "A page can use hooks and event handlers directly. The starter at `/` uses this approach. An interactive layout, a shared provider or an import the compiler cannot verify can also keep the whole page hydrated.",
       "Vessel checks the page, each parent layout and their dependencies. A layout that only displays markup and renders `children` once can still qualify for HTML. To opt into full hydration explicitly, put `\"use client\"` at the top of the page. The compiler still removes server handlers and their private dependencies."
     ] },
+    { id:"streaming", title:"Stream a slower section", text:[
+      "On the regular server, add `export const stream = true` to a page. In `load()`, await access checks and anything that determines the status or headers. Return a slower read as a top-level promise alongside the ready data. Pass `request.signal` to the read so a disconnect can cancel it.",
+      "For example, return `{ title, book: getBook() }`. Show the title immediately and put the book component inside React `Suspense`. Read the promise with `use(data.book)` inside that component. Its fallback appears while the read is pending. The resolved value must be JSON data you can send to the browser.",
+      "Direct visits stream HTML. Link navigation waits for the completed data. Streaming uses JavaScript to reveal each section and hydrates the full page. For a strict script policy, use the `nonce` supplied to an uncached document loader. Skip shared loader caching for deferred reads. Use the regular server instead of static export or standalone."
+    ] },
     { id:"inspect", title:"Inspect the result", text:[
       "Run these commands from the app directory. Expect `HTML only` for `/plain` and `Vote` under Hydrate for `/about`. The starter at `/` keeps the full page interactive. With JSON output, look at `build.browser.mode`, `reason`, `widgets` and `wireBytesWithGzip`."
     ], examples:[shell("npm run build\nnpm run explain -- /plain\nnpm run explain -- /about\nnpm run --silent explain -- / --json")],
