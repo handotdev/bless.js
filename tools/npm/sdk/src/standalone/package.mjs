@@ -1,5 +1,6 @@
 import { basename, join } from 'node:path'
-import { assemble, checkDestination } from './executable.mjs'
+import { assemble, checkDestination, prepareHost } from './executable.mjs'
+import { Worker } from 'node:worker_threads'
 import { randomUUID } from 'node:crypto'
 import { runtime } from './runtime.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -55,6 +56,32 @@ function contents(dir, manifest, app, info, nativeLicenses) {
   return {data,count:items.length}
 }
 
+// Removing the template signature on macOS can overlap compilation. Wait
+// for exit even on a failed build so cleanup never races the writer. Errors
+// become values immediately and are reported only if the app itself builds.
+function startMacHost(template,tmp,descriptor) {
+  let worker
+  try {
+    worker = new Worker(new URL('./prepare-mac.mjs',import.meta.url),{
+      workerData:{template,tmp,descriptor},execArgv:[]
+    })
+  } catch (error) {
+    // A worker is an optimization. Restricted environments can still run
+    // the same checks synchronously before assembly.
+    if (['ERR_WORKER_INIT_FAILED','ERR_ACCESS_DENIED','EAGAIN'].includes(error.code)) return
+    throw error
+  }
+  return new Promise(resolve=>{
+    let ready, failure
+    worker.once('message',result=>{ready=result})
+    worker.once('error',error=>{failure=error})
+    worker.once('exit',code=>{
+      if (code || !ready) failure ??= Error('Standalone runtime preparation stopped before completion.')
+      resolve({ready,failure})
+    })
+  })
+}
+
 export async function buildStandalone(root, target = process.platform+'-'+process.arch, { offline } = {}) {
   const start = performance.now()
   const mac = target === 'darwin-arm64'
@@ -71,6 +98,7 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
   if (!existing) mkdirSync(out)
   checkDestination(dest,descriptor.locator)
   const tmp = join(out,'.vessel-'+randomUUID())
+  const preparation = mac ? startMacHost(template,tmp,descriptor) : undefined
   let result, packaging = false, dataHint
   try {
     await buildApp(root, async (dir,manifest,linked) => {
@@ -82,7 +110,10 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
         packages:app.notices.map(({name,version,license})=>({name,version,license})) }
       const payload = contents(dir,manifest,app,info,licenses)
       const report = join(dir,'standalone.json')
-      const file = assemble(template,tmp,payload,mac,descriptor)
+      const host = await preparation
+      if (host?.failure) throw host.failure
+      const ready = host?.ready ?? prepareHost(template,tmp,mac,descriptor)
+      const file = assemble(tmp,payload,mac,descriptor,ready)
       result = { ...info, ...file, output:'dist/'+name, hostSha256:descriptor.sha256,
         inputs:app.inputs.sort((a,b)=>b.bytes-a.bytes), totalMs:Math.round(performance.now()-start) }
       writeFileSync(report,JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'})
@@ -109,5 +140,8 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
     console.log(`✦ Vessel · ${count} · ${result.totalMs} ms\n  Blood ${result.blood} + ${result.js} · ${target} · ${result.bytes} bytes\n  Run ./dist/${name} --host 127.0.0.1 --port 3000\n  Report .vessel/build/standalone.json`)
     if (dataHint) console.log('  ' + dataHint)
     return result
-  } finally { rmSync(tmp,{force:true}) }
+  } finally {
+    await preparation
+    rmSync(tmp,{force:true})
+  }
 }

@@ -118,21 +118,33 @@ function copyHost(template,tmp) {
   } finally { closeSync(src) }
 }
 
-export function assemble(template,tmp,{data,count},mac,descriptor){
+// Carry the identity of the private copy across the build. A worker may
+// prepare it before linking completes, but another file must never be used.
+function identity(stat){
+  return [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':')
+}
+
+export function prepareHost(template,tmp,mac,descriptor){
   copyHost(template,tmp)
   chmodSync(tmp,0o755)
-  const sign=(...args)=>execFileSync('/usr/bin/codesign',[...args,tmp],{stdio:'pipe'})
-  let fd=openSync(tmp,constants.O_RDONLY|constants.O_NOFOLLOW)
+  const fd=openSync(tmp,constants.O_RDONLY|constants.O_NOFOLLOW)
   try{
     if(checksum(fd,fstatSync(fd).size)!==descriptor.sha256)
       throw Error('The native host checksum does not match its build metadata. Remove the damaged runtime cache entry and run vessel runtime again.')
   }finally{closeSync(fd)}
-  if(mac)sign('--remove-signature')
-  fd=openSync(tmp,constants.O_RDWR|constants.O_NOFOLLOW)
+  if(mac)execFileSync('/usr/bin/codesign',['--remove-signature',tmp],{stdio:'pipe'})
+  return identity(lstatSync(tmp,{bigint:true}))
+}
+
+export function assemble(tmp,{data,count},mac,descriptor,expected){
+  const sign=(...args)=>execFileSync('/usr/bin/codesign',[...args,tmp],{stdio:'pipe'})
+  let fd=openSync(tmp,constants.O_RDWR|constants.O_NOFOLLOW|constants.O_NONBLOCK)
   let hostBytes
   const payload=crc32(data)
   try{
-    hostBytes=fstatSync(fd).size
+    const stat=fstatSync(fd,{bigint:true})
+    if(!stat.isFile()||identity(stat)!==expected)throw Error('The prepared runtime changed during the build.')
+    hostBytes=Number(stat.size)
     const at=locate(fd,hostBytes,descriptor.locator)
     if(at<0||hostBytes>maxHost)throw Error('Incompatible Vessel native host. Reinstall the standalone distribution.')
     const slot=Buffer.alloc(28)

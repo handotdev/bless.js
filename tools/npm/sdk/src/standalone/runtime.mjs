@@ -95,7 +95,7 @@ export async function runtime(root, target = local, { offline = false, verifyBin
       rmSync(stage, { recursive: true, force: true })
     }
   }
-  // assemble() verifies its private copy of the binary before writing. A
+  // prepareHost() verifies the private copy before assembly. A
   // prefetch without an assembly must verify the cached binary here.
   return check(dir, target, pin, verifyBinary)
 }

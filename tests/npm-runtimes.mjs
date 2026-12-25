@@ -65,12 +65,35 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   await run([...build, '--offline'], offline)
   assert.equal(digest(dest), good)
   assert(!existsSync(offline.npm_config_cache))
+  if (local === 'darwin-arm64') {
+    // Simulate a worker that dies after creating a file, and a file that
+    // changes after the worker has verified it. Neither may replace a build.
+    const worker = join(installed,'src/standalone/prepare-mac.mjs')
+    const original = text(worker)
+    const graph = digest(join(app,'.vessel/build/standalone.json'))
+    try {
+      const write = 'import {writeFileSync} from "node:fs"\n'
+      const stopped = 'import {workerData} from "node:worker_threads"\n' +
+        'writeFileSync(workerData.tmp,"stopped")\nprocess.exit(7)\n'
+      for (const [code,reason] of [
+        [write + stopped, /preparation stopped/],
+        [write + original + '\nwriteFileSync(tmp,"changed")\n', /changed during the build/]
+      ]) {
+        writeFileSync(worker,code)
+        await assert.rejects(run([...build,'--offline'],offline),reason)
+        assert.equal(digest(dest),good)
+        assert.equal(digest(join(app,'.vessel/build/standalone.json')),graph)
+        assert.deepEqual(readdirSync(join(app,'dist')),['my-app'])
+      }
+    } finally { writeFileSync(worker,original) }
+  }
   // The file isn't imported. Failing it requires a full, strict project check.
   const invalid = join(app, 'app/unused.ts')
   const ts = join(app, 'node_modules/typescript')
   const checkFailure = async () => {
     writeFileSync(invalid, 'export const value: string = null\n')
     await assert.rejects(run([...build, '--offline'], offline), /unused\.ts.*TS2322/)
+    assert.deepEqual(readdirSync(join(app,'dist')),['my-app'])
     assert.equal(digest(dest), good)
     unlinkSync(invalid)
   }
