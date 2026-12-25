@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
 import { pageTree } from './tree.mjs'
-import { pathname, parameters, router } from './match.mjs'
+import { pathname, parameters, serverRouter } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
 import { encodeLoader } from './serialize.mjs'
@@ -52,7 +52,7 @@ function apiMethods(module) {
 }
 
 function appState(directory, manifest, engine, metadata) {
-  const match = router(manifest.routes)
+  const match = serverRouter(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)

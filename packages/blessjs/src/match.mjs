@@ -13,8 +13,10 @@ export function pathname(target) {
 export function parameters(pattern, path) {
   if (pattern === path && !pattern.includes('[')) return {}
   if (!pattern.includes('[') || path === '/') return null
-  const segments = path.split('/')
-  const rule = pattern.split('/')
+  return matchSegments(pattern.split('/'), path.split('/'))
+}
+
+function matchSegments(rule, segments) {
   if (segments.length < rule.length || (segments.length > rule.length && !rule.at(-1).startsWith('[...'))) return null
   const params = Object.create(null)
   for (let i = 1; i < rule.length; i++) {
@@ -28,20 +30,69 @@ export function parameters(pattern, path) {
   return params
 }
 
-export function router(routes) {
+export function router(routes, makeIndex) {
   const literals = new Map(), dynamic = []
   for (const route of routes) {
     if (route.special) continue
     if (route.pattern.includes('[')) dynamic.push(route)
     else literals.set(route.pattern, route)
   }
+  const indexed = makeIndex?.(dynamic)
   return path => {
     if (path === '/_bless' || path.startsWith('/_bless/')) return null
-    if (literals.has(path)) return { route: literals.get(path), params: {} }
+    const literal = literals.get(path)
+    if (literal) return { route: literal, params: {} }
+    if (indexed) return indexed(path)
     for (const route of dynamic) {
       const params = parameters(route.pattern, path)
       if (params) return { route, params }
     }
     return null
+  }
+}
+
+// Keep the small router for ordinary apps. For large tables every dynamic
+// route goes into one bucket, keyed by a literal it must match. Prefer the
+// shortest bucket so even routes sharing a long prefix can be separated.
+export function serverRouter(routes) {
+  return router(routes, indexDynamic)
+}
+
+function indexDynamic(dynamic) {
+  if (dynamic.length < 16) return
+  const positions = new Map()
+  for (const [order, route] of dynamic.entries()) {
+    const parts = route.pattern.split('/')
+    // Position zero is the empty segment before the leading slash. It
+    // always matches, including for patterns composed only of parameters.
+    let position = 0, shortest = Infinity
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i].startsWith('[')) continue
+      const size = positions.get(i)?.get(parts[i])?.length ?? 0
+      if (size < shortest) { position = i; shortest = size }
+      if (!size) break
+    }
+    if (!positions.has(position)) positions.set(position, new Map())
+    const index = positions.get(position), key = parts[position]
+    if (!index.has(key)) index.set(key, [])
+    index.get(key).push({ route, order, parts })
+  }
+
+  return path => {
+    if (path === '/') return null
+    const parts = path.split('/')
+    // Buckets are individually in manifest order. Only an earlier match
+    // can displace the winner, regardless of bucket iteration order.
+    let best = Infinity, result = null
+    for (const [position, index] of positions) {
+      const candidates = index.get(parts[position])
+      if (!candidates) continue
+      for (const { route, order, parts: rule } of candidates) {
+        if (order >= best) break
+        const params = matchSegments(rule, parts)
+        if (params) { best = order; result = { route, params }; break }
+      }
+    }
+    return result
   }
 }
