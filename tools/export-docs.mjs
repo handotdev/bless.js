@@ -13,6 +13,18 @@ const pages = ['/', '/example', '/listen']
 const guides = chapters.map(chapter => chapter.path)
 const navigation = 'application/vnd.bless+json'
 
+// These snapshots stay out of the client route index and guide search.
+// Publish individual files only. The working studies also contain private logs.
+export const reportFiles = [
+  'index.html', 'archive.css', 'launch.html', 'history.html', 'shop.html',
+  'frameworks.html', 'drivers.html', 'runtime.html', 'engines.html',
+  'arrivals.html', 'builds.html', 'endurance.html',
+  'evidence/blocks.csv', 'evidence/browser.json', 'evidence/historical-pairs.json',
+  'evidence/input-receipt.json', 'evidence/linux.json', 'evidence/npm-comparison.json',
+  'evidence/paced.json', 'evidence/processes.csv', 'evidence/published.json',
+  'evidence/shop-summary.json'
+]
+
 // Reject unexpected inputs instead of copying a build directory containing SSR code,
 // traces, source paths and precompressed sidecars. Only these public formats are used here.
 const publicFiles = [
@@ -99,6 +111,13 @@ async function exportDocs() {
       copyFileSync(source, target)
     }
     await prerender(stage, manifest)
+    for (const file of reportFiles) {
+      const source = join(docs, 'reports', file)
+      assert.ok(lstatSync(source).isFile(), 'Invalid report: ' + file)
+      const target = join(stage, 'benchmark-reports', file)
+      mkdirSync(dirname(target), { recursive: true })
+      copyFileSync(source, target)
+    }
     // Replace the whole previous export so stale chunks and stray files cannot survive.
     const previous = lstatSync(dist, { throwIfNoEntry: false })
     if (previous) {

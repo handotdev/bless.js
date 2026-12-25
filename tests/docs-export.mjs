@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
 import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 import { mime } from '../packages/blessjs/src/assets.mjs'
-import { checkAsset } from '../tools/export-docs.mjs'
+import { checkAsset, reportFiles } from '../tools/export-docs.mjs'
 import { json, root } from './support.mjs'
 
 const config = json(join(root, 'vercel.json'))
@@ -86,7 +86,9 @@ const pages = paths.flatMap(path => {
   return [base + '.html', base + '.json']
 })
 for (const asset of manifest.assets) checkAsset(asset)
-assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path)]))
+const archiveRoot = '/benchmark-reports'
+const snapshots = reportFiles.map(file => archiveRoot + '/' + file)
+assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path), ...snapshots]))
 for (const [kind, path, file] of [
   ['asset', '/_bless/app-AK6NODTM.js', 'server/page.mjs'],
   ['asset', '/_bless/manifest.json', 'client/manifest.json'],
@@ -98,10 +100,13 @@ for (const [kind, path, file] of [
   ['public', '/blessjs.tgz', 'public/blessjs.tgz']
 ]) assert.throws(() => checkAsset({ kind, path, file }), assert.AssertionError)
 
-// Exercise the two source patterns and ordered Accept conditions used by vercel.json.
+// Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
 function matches(source, path) {
-  if (source === '/') return path === '/'
+  if (source === '/' || source === archiveRoot || source === archiveRoot + '/') return path === source
+  // Vercel matches the bare path and nonempty segments here, but skips a lone trailing slash.
+  if (source === archiveRoot + '/:path*') return path === archiveRoot ||
+    (path.startsWith(archiveRoot + '/') && path.length > archiveRoot.length + 1)
   assert.match(source, /^\/:page\([a-z|-]+\)$/)
   return new RegExp('^' + source.replace(':page', '') + '$').test(path)
 }
@@ -112,8 +117,8 @@ const server = createServer((req, res) => {
   for (const rule of config.headers) {
     if (matches(rule.source, path)) for (const { key, value } of rule.headers) res.setHeader(key, value)
   }
-  let target = path
-  if (!files.has(path)) {
+  let target = path.endsWith('/') && files.has(path + 'index.html') ? path + 'index.html' : path
+  if (!files.has(target)) {
     const rewrite = config.rewrites.find(rule => matches(rule.source, path) &&
       (!rule.has || rule.has.every(({ type, key, value }) =>
         type === 'header' && new RegExp('^' + value + '$').test(req.headers[key] ?? ''))))
@@ -132,6 +137,28 @@ try {
   const oldDocs = await fetch(origin + '/docs', { redirect: 'manual' })
   assert.equal(oldDocs.status, 308)
   assert.equal(oldDocs.headers.get('location'), '/start')
+  for (const path of [archiveRoot, archiveRoot + '/', ...snapshots]) {
+    const response = await get(path)
+    assert.equal(response.status, 200, path)
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', path)
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer', path)
+    const text = await response.text()
+    assert.doesNotMatch(text, /\/Users\/|\/private\/tmp\/|\.work\/|"argv"\s*:/, path)
+    if (path.endsWith('.json')) JSON.parse(text)
+    if (path === archiveRoot + '/') assert.equal(text, readFileSync(join(dist, path, 'index.html'), 'utf8'))
+    if (path !== archiveRoot && !path.endsWith('/') && !path.endsWith('.html')) continue
+    assert.match(text, /<meta name="robots" content="noindex,nofollow,noarchive">/, path)
+    for (const [, href] of text.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+      const url = new URL(href, origin + path)
+      assert.equal(url.origin, origin, path)
+      assert.ok(url.pathname === archiveRoot || snapshots.includes(url.pathname), path + ' links to ' + href)
+    }
+    if (path === archiveRoot) {
+      for (const file of snapshots.filter(file => file.endsWith('.html') && !file.endsWith('/index.html'))) {
+        assert.ok(text.includes('href="' + file + '"'), 'Missing report ' + file)
+      }
+    }
+  }
   for (const path of paths) {
     const html = await get(path, 'text/html')
     const data = await get(path, navigation)
@@ -143,6 +170,8 @@ try {
     assert.match(html.headers.get('content-type'), /^text\/html\b/)
     assert.match(data.headers.get('content-type'), /^application\/json\b/)
     const document = await html.text()
+    assert.equal(html.headers.has('x-robots-tag'), false, path)
+    assert.ok(!document.includes(archiveRoot), 'Listed report archive on ' + path)
     const state = await data.json()
     const embedded = document.match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)
     assert.ok(embedded, 'Missing embedded state on ' + path)
@@ -215,6 +244,7 @@ try {
     assert.equal(response.status, 200, asset.path)
     const body = Buffer.from(await response.arrayBuffer())
     assert.ok(body.equals(readFileSync(join(build, asset.file))), asset.path)
+    assert.ok(!body.includes(archiveRoot), 'Listed report archive in ' + asset.path)
     if (asset.path.endsWith('.css')) {
       for (const [, url] of body.toString().matchAll(/url\(["']?(\/[^)"']+)/g)) {
         assert.ok(files.has(url), 'Missing CSS resource: ' + url)
@@ -227,6 +257,7 @@ try {
   assert.equal(createHash('sha256').update(archive).digest('hex'), starter.sha256)
   assert.ok(archive.equals(readFileSync(join(root, 'artifacts', starter.file))))
   for (const path of ['/unknown', '/.bless/build/manifest.json', '/manifest.json', '/requests.json',
+    archiveRoot + '/README.md', archiveRoot + '/evidence/linux.ndjson', archiveRoot + '/verify-claims.mjs',
     '/' + manifest.routes[0].server[0], '/app/page.tsx', '/package.json']) {
     for (const accept of ['text/html', navigation]) assert.equal((await get(path, accept)).status, 404, path)
   }

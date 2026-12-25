@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How often did a fresh page miss its deadline? · Vessel</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/benchmark-reports/archive.css">
+</head>
+<body>
+<header><a class="brand" href="/benchmark-reports"><svg viewBox="0 0 288 288" aria-hidden="true"><g fill="#bb1640" transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</a>
+<a href="/benchmark-reports">← All reports</a></header>
+<main>
+
+<article>
+<div class="tag">0.2.0-alpha.1 · Fixed-rate traffic</div>
+<h1>How often did a fresh page miss its deadline?</h1>
+<p>At 1,000 evenly spaced requests per second, Vessel exceeded 5 ms on 27 of 160,000 requests. Next.js Pages exceeded that threshold 6 times and Next.js App 954 times. At the same rate in groups of 20, every Vessel response finished within 5 ms.</p>
+<p>This study tested standalone Vessel 0.2.0-alpha.1 and seven other configurations on an Apple M4 Pro. All 3,520,000 local requests returned the expected fresh HTML. The deadlines are examples for this machine. They exclude internet latency and browser rendering.</p>
+<h2>How to read the tables</h2>
+<p>Each row covers 16 rounds of 10,000 requests. The first table counts responses that finished strictly later than each deadline. A single response can miss several deadlines. The clock starts at the scheduled arrival, even if an earlier request is still waiting.</p>
+<p>The client used one busy core on the same Mac and kept up to 32 requests in flight. The two 1,000 requests/s schedules sent one request every millisecond or 20 requests every 20 ms. The faster schedules tested smaller groups chosen in advance. Each 20,000 requests/s round scheduled traffic for just half a second, so it cannot establish sustained capacity.</p>
+<p>The second table follows the 100 slowest requests in each round. Ties go to the earlier request. Selecting within rounds gives each round equal weight. Pooling the requests before selecting the slowest 1% could give a different result.</p>
+<p>The four phase means cover the same requests and add up to the mean total, allowing for rounding. The worst total is the single longest completion across all rounds.</p>
+<ul>
+<li><strong>Notice</strong> covers the driver’s delay in recognizing the scheduled arrival.</li>
+<li><strong>Dispatch</strong> covers local scheduling, including issuing earlier requests in a burst and waiting for one of the 32 slots.</li>
+<li><strong>First byte</strong> starts when the client calls the request function. It includes client, transport and server time.</li>
+<li><strong>Finish</strong> runs from the first socket data event until the client observes completion.</li>
+</ul>
+<h2>1,000 requests/s with even spacing</h2>
+<p>160,000 requests per row. The columns count misses.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>550</td><td>326</td><td>138</td><td>27</td><td>16</td><td>1</td></tr>
+<tr><td>Direct Node</td><td>811</td><td>516</td><td>241</td><td>41</td><td>9</td><td>0</td></tr>
+<tr><td>Next.js Pages</td><td>3,219</td><td>618</td><td>164</td><td>6</td><td>0</td><td>0</td></tr>
+<tr><td>Blood + Node</td><td>871</td><td>506</td><td>229</td><td>41</td><td>17</td><td>0</td></tr>
+<tr><td>TanStack Start</td><td>1,180</td><td>444</td><td>188</td><td>34</td><td>25</td><td>14</td></tr>
+<tr><td>React Router on Node</td><td>9,840</td><td>983</td><td>307</td><td>17</td><td>0</td><td>0</td></tr>
+<tr><td>React Router Serve</td><td>16,402</td><td>1,399</td><td>376</td><td>34</td><td>5</td><td>0</td></tr>
+<tr><td>Next.js App</td><td>150,637</td><td>15,571</td><td>6,910</td><td>954</td><td>249</td><td>77</td></tr>
+</tbody></table></div>
+<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>0.233</td><td>0.004</td><td>0.586</td><td>0.017</td><td>0.840</td><td>20.801</td></tr>
+<tr><td>Direct Node</td><td>0.042</td><td>0.002</td><td>1.046</td><td>0.016</td><td>1.106</td><td>15.817</td></tr>
+<tr><td>Next.js Pages</td><td>0.036</td><td>0.004</td><td>1.047</td><td>0.023</td><td>1.110</td><td>7.025</td></tr>
+<tr><td>Blood + Node</td><td>0.215</td><td>0.004</td><td>0.906</td><td>0.017</td><td>1.142</td><td>17.921</td></tr>
+<tr><td>TanStack Start</td><td>0.361</td><td>0.006</td><td>0.871</td><td>0.018</td><td>1.256</td><td>31.953</td></tr>
+<tr><td>React Router on Node</td><td>0.041</td><td>0.003</td><td>1.344</td><td>0.027</td><td>1.415</td><td>9.018</td></tr>
+<tr><td>React Router Serve</td><td>0.042</td><td>0.003</td><td>1.590</td><td>0.027</td><td>1.663</td><td>11.031</td></tr>
+<tr><td>Next.js App</td><td>0.041</td><td>0.008</td><td>6.609</td><td>0.026</td><td>6.684</td><td>37.436</td></tr>
+</tbody></table></div>
+<h2>1,000 requests/s in groups of 20</h2>
+<p>160,000 requests per row. The columns count misses.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>107,094</td><td>2,594</td><td>306</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Blood + Node</td><td>135,436</td><td>37,199</td><td>729</td><td>20</td><td>0</td><td>0</td></tr>
+<tr><td>Direct Node</td><td>127,063</td><td>30,187</td><td>624</td><td>113</td><td>20</td><td>0</td></tr>
+<tr><td>Next.js Pages</td><td>157,306</td><td>139,160</td><td>87,664</td><td>633</td><td>0</td><td>0</td></tr>
+<tr><td>TanStack Start</td><td>153,331</td><td>120,977</td><td>43,157</td><td>323</td><td>102</td><td>36</td></tr>
+<tr><td>React Router Serve</td><td>160,000</td><td>158,414</td><td>134,073</td><td>49,538</td><td>158</td><td>2</td></tr>
+<tr><td>React Router on Node</td><td>159,357</td><td>150,236</td><td>125,491</td><td>50,900</td><td>470</td><td>111</td></tr>
+<tr><td>Next.js App</td><td>160,000</td><td>160,000</td><td>160,000</td><td>160,000</td><td>48,204</td><td>0</td></tr>
+</tbody></table></div>
+<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>0.009</td><td>0.089</td><td>1.432</td><td>0.006</td><td>1.536</td><td>3.696</td></tr>
+<tr><td>Blood + Node</td><td>0.010</td><td>0.109</td><td>2.069</td><td>0.009</td><td>2.197</td><td>5.625</td></tr>
+<tr><td>Direct Node</td><td>0.233</td><td>0.113</td><td>2.114</td><td>0.009</td><td>2.469</td><td>14.698</td></tr>
+<tr><td>Next.js Pages</td><td>0.008</td><td>0.109</td><td>4.922</td><td>0.009</td><td>5.047</td><td>8.958</td></tr>
+<tr><td>TanStack Start</td><td>0.174</td><td>0.141</td><td>4.782</td><td>0.010</td><td>5.107</td><td>29.180</td></tr>
+<tr><td>React Router Serve</td><td>0.021</td><td>0.117</td><td>8.586</td><td>0.014</td><td>8.738</td><td>23.228</td></tr>
+<tr><td>React Router on Node</td><td>0.262</td><td>0.322</td><td>10.509</td><td>0.015</td><td>11.108</td><td>52.499</td></tr>
+<tr><td>Next.js App</td><td>0.023</td><td>0.095</td><td>13.869</td><td>0.014</td><td>14.002</td><td>18.879</td></tr>
+</tbody></table></div>
+<h2>8,000 requests/s with even spacing</h2>
+<p>160,000 requests per row. The columns count misses.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
+<tbody>
+<tr><td>Direct Node</td><td>2,285</td><td>1,396</td><td>600</td><td>128</td><td>15</td><td>0</td></tr>
+<tr><td>Vessel</td><td>1,079</td><td>655</td><td>426</td><td>318</td><td>227</td><td>119</td></tr>
+<tr><td>TanStack Start</td><td>19,332</td><td>7,467</td><td>3,406</td><td>1,425</td><td>598</td><td>4</td></tr>
+<tr><td>Blood + Node</td><td>3,298</td><td>2,089</td><td>1,111</td><td>501</td><td>248</td><td>4</td></tr>
+</tbody></table></div>
+<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
+<tbody>
+<tr><td>Direct Node</td><td>0.346</td><td>0.135</td><td>1.707</td><td>0.008</td><td>2.196</td><td>11.338</td></tr>
+<tr><td>Vessel</td><td>1.916</td><td>0.113</td><td>0.493</td><td>0.008</td><td>2.529</td><td>31.678</td></tr>
+<tr><td>TanStack Start</td><td>0.830</td><td>0.300</td><td>2.391</td><td>0.007</td><td>3.528</td><td>21.523</td></tr>
+<tr><td>Blood + Node</td><td>2.045</td><td>0.385</td><td>1.746</td><td>0.008</td><td>4.184</td><td>20.073</td></tr>
+</tbody></table></div>
+<h2>20,000 requests/s with even spacing</h2>
+<p>160,000 requests per row. The columns count misses.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>4,567</td><td>2,798</td><td>2,130</td><td>1,494</td><td>747</td><td>0</td></tr>
+<tr><td>Direct Node</td><td>26,014</td><td>18,706</td><td>15,163</td><td>7,918</td><td>4,595</td><td>2,085</td></tr>
+</tbody></table></div>
+<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
+<tbody>
+<tr><td>Vessel</td><td>3.137</td><td>0.327</td><td>0.814</td><td>0.006</td><td>4.283</td><td>19.479</td></tr>
+<tr><td>Direct Node</td><td>1.873</td><td>2.682</td><td>2.206</td><td>0.006</td><td>6.767</td><td>27.128</td></tr>
+</tbody></table></div>
+</article>
+<footer>
+<a href="frameworks.html#arrival-even/end95/node">Explore fixed-rate results</a>
+<a href="/benchmark-reports">All reports</a></footer>
+</main>
+</body>
+</html>
