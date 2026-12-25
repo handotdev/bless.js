@@ -61,7 +61,8 @@ export async function runAction(action, request, params, cache, enhanced = false
   }
   if (result !== undefined && !(result instanceof Response)) {
     const feedback = serialize(result)
-    if (!result || typeof result.error !== 'string' || !result.error)
+    const data = JSON.parse(feedback)
+    if (!data || !Object.hasOwn(data,'error') || typeof data.error !== 'string' || !data.error)
       throw new TypeError('Return { error: "..." } for invalid fields or nothing on success.')
     request.signal.throwIfAborted()
     return { headers, feedback, request:loaderRequest(request) }

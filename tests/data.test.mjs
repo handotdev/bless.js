@@ -25,6 +25,59 @@ test('unsupported, lossy, cyclic and computed values fail before hydration', () 
   }
 })
 
+test('snapshots read one set of data descriptors, including reordered array indices', () => {
+  const inspected = []
+  function inspect(value) {
+    return new Proxy(value, {
+      get() { assert.fail('Do not read the application object for length, toJSON or data') },
+      ownKeys(target) {
+        inspected.push('keys')
+        return Reflect.ownKeys(target).reverse()
+      },
+      getOwnPropertyDescriptor(target, key) {
+        inspected.push(key)
+        return Object.getOwnPropertyDescriptor(target,key)
+      }
+    })
+  }
+  const row = JSON.parse('{"__proto__":"label","constructor":"name","toJSON":"ok"}')
+  const value = inspect([inspect(row), 1])
+  assert.deepEqual(JSON.parse(serialize(value)),[row,1])
+  assert.deepEqual(inspected,['keys','length','1','0','keys','toJSON','constructor','__proto__'])
+  const child = Object.assign(Object.create(null),{ id:42 })
+  assert.equal(serialize([child,{child}]),'[{"id":42},{"child":{"id":42}}]')
+})
+
+test('sparse, extended or computed arrays cannot stand in for lists of JSON values', () => {
+  for (const key of ['01','-0','+1','1.0','4294967295',' 1','toJSON',Symbol('secret')]) {
+    const rows = [0,,2]
+    rows[key] = 'extra'
+    assert.throws(()=>serialize(rows),/array|symbol key/)
+  }
+  const computed = Object.defineProperty([1],0,{ get(){assert.fail('getter ran')} })
+  assert.throws(()=>serialize(computed),/computed property/)
+  const lying = new Proxy([0,1,2], {
+    ownKeys:()=>['1','2','length'],
+    getOwnPropertyDescriptor(target,key) {
+      const item = Object.getOwnPropertyDescriptor(target,key)
+      if (key === 'length') item.value = 2
+      return item
+    }
+  })
+  assert.throws(()=>serialize(lying),/extended array/)
+})
+
+test('JSON validation reports the full error path only for invalid values', () => {
+  let value = true
+  for (let i=0; i<96; i++) value = [value]
+  assert.equal(serialize(value),JSON.stringify(value))
+  assert.throws(()=>serialize({value}),/deeply nested data at data\.value(\[0\]){96}\./)
+  assert.throws(()=>serialize({rows:[{items:[1,undefined]}]}),/undefined at data\.rows\[0\]\.items\[1\]\./)
+  const cycle = { rows:[] }
+  cycle.rows.push(cycle)
+  assert.throws(()=>serialize(cycle),/cycle at data\.rows\[0\]\./)
+})
+
 test('public cache coalesces 32 observers, respects full keys, bypasses identity and expires', async () => {
   let now = 0, count = 0
   const cache = new DataCache({ now:()=>now })

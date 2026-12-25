@@ -48,7 +48,7 @@ function filter(headers, incoming = false) {
 // Reuse only the last canonical origin. Every other byte of the request
 // still belongs to this request. The general parser handles dot segments,
 // unusual characters, backslashes, escapes needing normalization and Unicode.
-let previousOrigin, normalizedOrigin
+let previousOrigin, normalizedOrigin, validatedHost
 function requestHref(origin, target) {
   if (!target.startsWith('/') || /[^A-Za-z0-9_~%!?&$()*+,=:@\/;-]|%2e/i.test(target))
     return new URL(origin + target).href
@@ -64,9 +64,16 @@ function requestHref(origin, target) {
 function incoming(call, target, pairs, body, origin) {
   const headers = new Headers(filter(pairs, true))
   const host = headers.get('host') ?? 'localhost'
-  if (!validAuthority(host)) throw new TypeError('Invalid host.')
+  // Reuse only the grammar check for an identical Host. Never retain an
+  // incoming request, credentials or an invalid authority between calls.
+  if (host !== validatedHost) {
+    if (!validAuthority(host)) throw new TypeError('Invalid host.')
+    validatedHost = host
+  }
   if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
-  call.private = hasCredentials(headers)
+  // Every page is already private. Only API response policy needs a
+  // credential check here. The loader cache has its own eligibility check.
+  if (call.api) call.private = hasCredentials(headers)
   call.navigation = ['application/vnd.vessel+json','application/vnd.bless+json'].includes(headers.get('accept'))
   return new Request(requestHref(origin ?? 'http://' + host, target), {
     [transportHeaders]:true, headers, method:call.method, signal:call.controller.signal,

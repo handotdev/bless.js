@@ -90,6 +90,16 @@ test('redirects keep cookies, clear stale loader values and never replay the wri
   await assert.rejects(submit(()=>({error:'bad',field:undefined})),/undefined/)
 })
 
+test('validation checks the same snapshot sent to the browser', async () => {
+  const submit = result => runAction(()=>result,form(),{})
+  const snapshot = {error:'Required',fields:{title:'Missing'}}
+  const checked = await submit(new Proxy(snapshot,{
+    get(_,key) { if (key === 'error') assert.fail('Re-read validation message') }
+  }))
+  assert.deepEqual(JSON.parse(checked.feedback),snapshot)
+  await assert.rejects(submit(new Proxy({error:''},{ get:()=>'Changed' })),/Return/)
+})
+
 test('enhanced saves refresh in one response only when no browser state or destination changes',async()=>{
   const header={origin,cookie:'session=origin',authorization:'Bearer demo'}
   let cleared=0
