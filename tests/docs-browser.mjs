@@ -180,7 +180,7 @@ export async function checkBrowser(origin, paths) {
     for (const id of starters) {
       assert.deepEqual(await page.locator(id + ' [role="tab"]').allTextContents(), ['Agent', 'Terminal'])
       assert.equal(await page.locator(id + '-Agent').getAttribute('aria-selected'), 'true')
-      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app using https://vesseljs.com/start')
+      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app via https://vesseljs.com/start.md')
     }
     await page.locator('#heroStart-Terminal').click()
     for (const id of starters) assert.equal(await page.locator(id + ' code').innerText(), command)
@@ -197,7 +197,7 @@ export async function checkBrowser(origin, paths) {
       ['a.next', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
       ['a.next', '/data', 'Data & privacy'],
-      ['#topbar .brand', '/', /The fastest/]
+      ['#topbar .brand', '/', /Full-stack React\. Built for speed\./]
     ]) {
       const [response] = await Promise.all([
         page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.bless+json'),

@@ -29,7 +29,7 @@ export const reportFiles = [
 // Reject unexpected inputs instead of copying a build directory containing SSR code,
 // traces, source paths and precompressed sidecars. Only these public formats are used here.
 const publicFiles = [
-  /^\/migration\.md$/,
+  /^\/(?:migration\.md|start\.md|llms\.txt)$/,
   /^\/(apple-touch-icon\.png|benchmarks\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,

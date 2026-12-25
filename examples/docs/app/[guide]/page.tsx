@@ -41,6 +41,7 @@ function prose(line:string) {
     const href = part.slice(end+2,-1)
     const label = part.slice(1,end)
     if (href.endsWith(".zip")) return <a key={i} href={href} download>{label}</a>
+    if (href.endsWith(".md")) return <a key={i} href={href}>{label}</a>
     if (href.startsWith("/")) return <Link key={i} href={href}>{label}</Link>
     return <a key={i} href={href}>{label}</a>
   })
@@ -52,7 +53,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
   return <Page><main className="wrap manual">
     <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
-    {data.path==="/migration" && <link rel="alternate" type="text/markdown" href="/migration.md"/>}
+    {(data.path==="/start" || data.path==="/migration") && <link rel="alternate" type="text/markdown" href={data.path + ".md"}/>}
     {data.path==="/start" && <script>{bookmarks}</script>}
     <aside>
       <nav aria-label="Guide">

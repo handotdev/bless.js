@@ -13,7 +13,7 @@ const pages: Record<string,Section[]> = {
     { title:"Make a local app", showEngineHint:true, text:[
       "Use Node.js 22.18+ and npm 10+. Run [create-vessel-app](https://www.npmjs.com/package/create-vessel-app) to create `my-app` with React, TypeScript and [vessel-react](https://www.npmjs.com/package/vessel-react)."
     ], examples:[{...shell(quickStart), engine:true}],
-      after:"Already have a React app? [Migrate with your agent](/migration). See [installation options](#installation) to use the current folder or install offline." },
+      after:"[Quick start for coding agents](/start.md) · [Migrate an existing app](/migration) · [Installation options](#installation)" },
     { title:"Make the first change", text:[
       "Open the URL printed in the terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
       "If port 3000 is busy, use `npm run dev -- --port 3001`. For the Node.js server, use `npm run dev -- --engine node --port 3001`."
@@ -205,7 +205,8 @@ const pages: Record<string,Section[]> = {
       "CPU time and resident memory (RSS) cover the server process tree. Summing RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
     ] },
     { title:"Browser and development", text:[
-      "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",
+      "For the browser timings, Chrome 159 opened the same record and clicked a counter across 12 fresh process launches per configuration. Navigation measures the next client-side page change.",
+      "For the initial JavaScript chart, we tested Vessel 0.2.0-alpha.6 in 12 fresh Chrome sessions per build after warming the server. We compressed each external script separately at gzip level 6 and added the sizes. The totals include React and app code but exclude inline scripts and HTTP headers.",
       "Build times cover eight runs with dependencies installed. The Vessel production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
     ] }
   ]

@@ -120,31 +120,32 @@
       "group": "Browser",
       "key": "js",
       "label": "Initial JavaScript",
-      "detail": "External scripts · gzip",
-      "unit": "KiB",
+      "detail": "Gzip · 47.6% less than Next.js App Router",
+      "unit": "kB",
       "precision": 1,
-      "source": "vessel-production-01",
+      "source": "launch-browser",
       "count": 12,
       "values": [
         {
           "id": "vessel",
-          "value": 71.845703125
-        },
-        {
-          "id": "start",
-          "value": 115.8037109375
+          "version": "0.2.0-alpha.6",
+          "value": 73.84
         },
         {
           "id": "router-node",
-          "value": 110.146484375
+          "value": 112.79
         },
         {
-          "id": "router",
-          "value": 110.146484375
+          "id": "start",
+          "value": 118.583
+        },
+        {
+          "id": "pages",
+          "value": 125.526
         },
         {
           "id": "next",
-          "value": 137.5634765625
+          "value": 140.865
         }
       ]
     },
@@ -1467,6 +1468,13 @@
     }
   ],
   "sources": [
+    {
+      "id": "launch-browser",
+      "started": "2026-12-25T02:36:54.919Z",
+      "ended": "2026-12-25T02:38:32.571Z",
+      "sha256": "83cd81bb80e90250bd8ede98e30040aa40371007adc4a3c53dcac32634db137d",
+      "method": "12 fresh Chrome sessions per production build after server warmup. Sum of external JavaScript on the first visit to /records/blue-hour, compressed per file at gzip level 6. Excludes HTML, inline scripts and headers. 1 kB = 1,000 bytes."
+    },
     {
       "id": "vessel-production-01",
       "started": "2026-12-24T10:52:58.766Z",

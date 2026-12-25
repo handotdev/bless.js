@@ -35,8 +35,8 @@ function Links() {
   return (
     <>
       <Link href="/start">Documentation</Link>
-      <a href="/#benchmarks">Benchmarks</a>
       <a href="/#example">Example</a>
+      <a href="/#benchmarks">Benchmarks</a>
       <a href={github} target="_blank" rel="noreferrer">
         GitHub
       </a>
@@ -142,7 +142,7 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 const modes = ["Agent", "Terminal"]
-const prompts = [`Start a ${siteName} app using https://vesseljs.com/start`, command]
+const prompts = [`Start a ${siteName} app via https://vesseljs.com/start.md`, command]
 export function Starter({ id, mode, select }: { id: string; mode: number; select: (i: number) => void }) {
   return (
     <div className="starter" id={id}>

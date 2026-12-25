@@ -44,9 +44,17 @@ for (const study of report.studies) {
 assert.equal(new Set(report.metrics.map(m => m.key)).size, 13)
 assert.deepEqual([...new Set(report.metrics.map(m => m.group))], ['lead', 'Browser', 'Server', 'Development'])
 for (const chart of report.metrics) {
-  assert.ok(['ms', 'µs', 's', 'KiB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
+  assert.ok(['ms', 'µs', 's', 'kB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
   for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
 }
+// All 12 visits in the launch browser study gave the same gzip byte counts.
+const js = report.metrics.find(m => m.key === 'js')
+assert.deepEqual([js.source, js.count, js.unit, js.values[0].version], ['launch-browser', 12, 'kB', '0.2.0-alpha.6'])
+assert.ok(report.sources.some(source => source.id === js.source))
+const bytes = Object.fromEntries(js.values.map(({ id, value }) => [id, Math.round(value * 1000)]))
+assert.deepEqual(bytes, { vessel: 73840, 'router-node': 112790, start: 118583, pages: 125526, next: 140865 })
+const jsReduction = (100 * (1 - bytes.vessel / bytes.next)).toFixed(1)
+assert.ok(js.detail.includes(jsReduction + '% less than ' + report.frameworks.next.name))
 const at32 = key => report.studies.find(s => s.key === key && s.clients === 32)
 const linux = at32('linux').series
 const next = linux.find(s => s.id === 'next')
@@ -107,7 +115,7 @@ for (const [kind, path, file] of [
 // Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
 function matches(source, path) {
-  if (source === '/' || source === '/migration.md' || source === archiveRoot || source === archiveRoot + '/') return path === source
+  if (source === '/' || source === '/migration.md' || source === '/start.md' || source === archiveRoot || source === archiveRoot + '/') return path === source
   // Vercel matches the bare path and nonempty segments here, but skips a lone trailing slash.
   if (source === archiveRoot + '/:path*') return path === archiveRoot ||
     (path.startsWith(archiveRoot + '/') && path.length > archiveRoot.length + 1)
@@ -143,6 +151,27 @@ try {
     assert.equal(old.status, 308, source)
     assert.equal(old.headers.get('location'), destination, source)
     assert.ok(!config.rewrites.some(rule => matches(rule.source, source)), source)
+  }
+  const index = await get('/llms.txt', 'text/plain')
+  assert.equal(index.status, 200)
+  assert.match(index.headers.get('content-type'), /^text\/plain\b/)
+  const guideIndex = await index.text()
+  assert.match(guideIndex, /^# Vessel\n/)
+  for (const file of ['/start.md', '/migration.md']) {
+    assert.ok(guideIndex.includes('https://vesseljs.com' + file))
+    assert.ok(config.headers.some(rule => rule.source === file &&
+      rule.headers.some(h => h.key.toLowerCase() === 'content-type' && h.value.startsWith('text/markdown'))))
+  }
+  const agentGuide = await get('/start.md', 'text/markdown')
+  assert.equal(agentGuide.status, 200)
+  assert.match(agentGuide.headers.get('content-type'), /^text\/markdown\b/)
+  const startText = await agentGuide.text()
+  assert.match(startText, /^# Start a Vessel app/)
+  assert.ok(startText.includes(command.replace('npx ', 'npx --yes ')))
+  assert.ok(startText.includes('npm run dev -- --no-open --port 0'))
+  assert.doesNotMatch(startText, /<!doctype html|<script id="__bless"/i)
+  for (const [, target] of (guideIndex + '\n' + startText).matchAll(/\]\(https:\/\/vesseljs\.com(\/[^)#]+)\)/g)) {
+    assert.ok(paths.includes(target) || files.has(target), 'Broken agent guide link ' + target)
   }
   const markdownPath = '/migration.md'
   assert.ok(manifest.assets.some(a => a.kind === 'public' && a.path === markdownPath))
@@ -224,8 +253,8 @@ try {
       assert.equal(metrics.length, report.metrics.length)
       for (const [index, source] of report.metrics.entries()) {
         const adapter = source.values.find(row => row.id === 'router-node')
-        const values = source.values.filter(row => row.id !== 'router-node')
-          .map(row => row.id === 'router' && adapter ? { ...row, value: adapter.value } : row)
+        const values = source.values.filter(row => !adapter || row.id !== 'router')
+          .map(row => row.id === 'router-node' ? { ...row, id: 'router' } : row)
         assert.deepEqual(metrics[index], { ...source, values }, source.key)
       }
       assert.deepEqual(state.data.benchmarks.headline, headline)
@@ -239,10 +268,15 @@ try {
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
       for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
       assert.match(charts, /lower median response time/i)
+      assert.doesNotMatch(charts, /Median of \d+ rounds/i)
+      assert.ok(charts.includes(js.detail))
+      assert.ok(charts.includes('v' + js.values[0].version))
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
-      assert.match(document, /<title>Vessel - [^<]+<\/title>/)
+      assert.ok(document.includes('<title>Vessel - Full-stack React. Built for speed.</title>'))
+      assert.match(document, /Full-stack React\.<br\s*\/?>Built for speed\./)
+      assert.ok(document.includes('href="/llms.txt"'))
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))
-      assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/start</code>').length - 1, 2)
+      assert.equal(document.split('<code>Start a Vessel app via https://vesseljs.com/start.md</code>').length - 1, 2)
     } else {
       assert.match(document, /<title>[^<]+ [—·] Vessel<\/title>/, path)
     }
@@ -253,6 +287,8 @@ try {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
     }
     if (path === '/start') {
+      assert.match(document, /rel="alternate" type="text\/markdown" href="\/start\.md"/)
+      assert.ok(document.includes('<a href="/start.md">Quick start for coding agents</a>'))
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
     }
