@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -55,7 +55,7 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies, allRoutes, history) {
+function options(root, directory, routes, dev, policies, allRoutes, history, forms) {
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   // A component may import from another page, even one that hasn't been
@@ -84,7 +84,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history) {
       ...base, platform: 'browser', target: 'es2022', minify: !dev,
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
-      define: { ...base.define, __BLESS_DEV__: String(dev) },
+      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(forms) },
       plugins: [clientBoundary(root, pages, dev, policies, history, layouts), styles(root, true)]
     },
     {
@@ -263,10 +263,15 @@ export function compiler(root, dir, dev = false, prior) {
         for (const route of manifest.routes.slice(1)) if (!route.special && !active.has(route.file)) pending.add(route.file)
       }
       const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
-      const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
+      // Exclude the form client from applications without actions. Escaped
+      // identifiers opt in conservatively. The AST decides which handlers
+      // exist and the route flag gates the listener on mixed sites.
+      const forms = dev || selected.some(route => route.kind === 'page' &&
+        /\baction\b|\\u/.test(readFileSync(join(root,route.file),'utf8')))
+      const next = JSON.stringify([selected,manifest.routes.map(r=>r.file),forms])
       if (key !== next || !contexts) {
         await dispose()
-        const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
+        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, forms)
         if (dev) {
           runtime ??= await esbuild.build({
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },

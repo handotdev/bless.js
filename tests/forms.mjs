@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, command, json, root, serve, text } from './support.mjs'
+import { interactiveForms, checkBoundary, checkPosts, checkInteractive } from './form-interactive.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 
 const packed = process.argv.includes('--packed')
@@ -162,6 +163,17 @@ async function run() {
         assert.match(body,/Café/)
         if (chrome) await browserShelf(server,chrome)
         console.log(engine, 'verified form validation, session isolation, duplicate saves, restart'+(chrome?' and zero script requests in both browser modes':''))
+      } finally { await server.stop() }
+    }
+    interactiveForms(app,packed?'vessel-react':'blessjs')
+    checkBoundary(work,compile())
+    for (const [engine,mode] of [['node','start'],['blood','start'],['standalone','start'],['node','dev'],['blood','dev']]) {
+      const db = join(dir,engine+'-'+mode+'.sqlite')
+      const server = await start(engine,db,mode)
+      try {
+        await checkPosts(server,packed,mode==='start')
+        if (chrome) await checkInteractive(server,chrome)
+        console.log(engine,mode,'verified actions on dynamic pages, private handlers and fresh data'+(chrome?' with React state, pending, redirects and history':''))
       } finally { await server.stop() }
     }
   } finally { await chrome?.close() }

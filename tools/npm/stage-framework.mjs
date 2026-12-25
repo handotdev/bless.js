@@ -5,7 +5,7 @@ import { join } from 'node:path'
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
-  'action.mjs', 'tree.mjs', 'standalone/renderer.mjs',
+  'action.mjs', 'form-page.mjs', 'tree.mjs', 'standalone/renderer.mjs',
   'build.mjs', 'client.mjs', 'compile-plugins.mjs', 'dev.mjs', 'document.mjs',
   'explain.mjs', 'export.mjs', 'index.d.ts', 'static-view.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'

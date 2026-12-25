@@ -1,6 +1,7 @@
 import { Component, createElement as h, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { Link } from './index.mjs'
+import { FormPage } from './form-page.mjs'
 import { pathname } from './match.mjs'
 import { navigationIndex } from './nav-index.mjs'
 
@@ -58,7 +59,7 @@ class Boundary extends Component {
   }
 }
 
-function Screen({ parts, data, error, errorRoute, sequence, reset, move, css }) {
+function Screen({ parts, data, form, error, errorRoute, sequence, reset, move, css }) {
   useLayoutEffect(() => {
     document.documentElement.dataset.blessReady = 'true'
     for (const link of document.querySelectorAll('link[data-bless-css]')) {
@@ -83,7 +84,9 @@ function Screen({ parts, data, error, errorRoute, sequence, reset, move, css }) 
     if (target) target.scrollIntoView()
     else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
   }, [sequence])
-  let content = error ? h(Failure, error) : h(parts.at(-1).default, { data, key: reset })
+  let content = error ? h(Failure, error) :
+    __VESSEL_FORMS__ && form ? h(FormPage, { Page:parts.at(-1).default, data, actionData:form.actionData, navigate, key:reset }) :
+      h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
   return h(Boundary, { sequence, errorRoute }, content)
 }
@@ -125,7 +128,8 @@ async function styles(css) {
 let shown = initial
 let parts = await loadModules(initial.route)
 const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute
+  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute,
+  form: __VESSEL_FORMS__ && initial.route.action && initial
 }))
 if (!initial.static) readIndex(initial.index)
 
@@ -156,7 +160,7 @@ function enter(url, mode) {
   return [0,0]
 }
 
-async function navigate(url, mode = 'push') {
+async function navigate(url, mode = 'push', body) {
   active?.abort()
   active = new AbortController()
   const { signal } = active
@@ -165,11 +169,11 @@ async function navigate(url, mode = 'push') {
   main.setAttribute('aria-busy', 'true')
   let error, nextParts, snapshot, dest = url
   try {
-    const match = await readIndex(shown.index)
+    const match = __VESSEL_FORMS__ && body ? null : await readIndex(shown.index)
     if (signal.aborted) return
     const path = pathname(url.pathname)
     const result = path ? await match?.(path) : undefined
-    const route = result?.route
+    const route = __VESSEL_FORMS__ && body ? shown.route : result?.route
     if (signal.aborted) return
     if ((result === undefined && mode !== 'refresh') || (route && !route.modules)) {
       // A public file or API route can shadow a dynamic page. Hand it to
@@ -178,11 +182,14 @@ async function navigate(url, mode = 'push') {
       else location.replace(url)
       return
     }
-    const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
+    const init = { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' }
+    if (__VESSEL_FORMS__ && body) Object.assign(init, { method:'POST', body })
+    const data = fetch(url, init)
     const prediction = route ? loadModules(route).then(parts => ({ route, parts })).catch(() => null) : null
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)
+      if (__VESSEL_FORMS__ && body && (dest.pathname !== url.pathname || dest.search !== url.search)) mode = 'push'
       if (dest.origin !== location.origin) { if (!signal.aborted) location.assign(dest); return }
     }
     if (!response.headers.get('content-type')?.includes('application/json')) {
@@ -210,7 +217,9 @@ async function navigate(url, mode = 'push') {
       ;[nextParts] = await Promise.all([same ? predicted.parts : loadModules(snapshot.route), css])
     }
   } catch {
-    error = { status: 'Offline', title: 'Could not open this page', detail: 'Check your connection and try again.' }
+    error = __VESSEL_FORMS__ && body
+      ? { status:'Offline', title:'Could not confirm your submission', detail:'Check the page before submitting again.' }
+      : { status:'Offline', title:'Could not open this page', detail:'Check your connection and try again.' }
   } finally {
     if (!signal.aborted) main.removeAttribute('aria-busy')
   }
@@ -224,7 +233,8 @@ async function navigate(url, mode = 'push') {
   // chunk. Reconcile registered families before mounting the new page too.
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
-  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css, errorRoute: shown.errorRoute })
+  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css,
+    errorRoute: shown.errorRoute, form: __VESSEL_FORMS__ && shown.route.action && shown })
   if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform(() => root.render(screen))
   else root.render(screen)
 }

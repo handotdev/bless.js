@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { root, text } from './support.mjs'
+
+const marker = 'VESSEL_WRITE_PRIVATE_42'
+const route = '/studio/blue?from=shelf'
+
+export function interactiveForms(app, sdk) {
+  function put(file,body) {
+    const path = join(app,file)
+    mkdirSync(dirname(path),{recursive:true})
+    writeFileSync(path,body.replaceAll("'blessjs'", "'"+sdk+"'"))
+  }
+  mkdirSync(join(app,'public'),{recursive:true})
+  copyFileSync(join(root,'examples/docs/public/favicon.ico'),join(app,'public/favicon.ico'))
+  put('lib/notes.server.ts',`
+    import { DatabaseSync } from 'node:sqlite'
+    function open() {
+      const db = new DatabaseSync(process.env.SHELF_DB!, {timeout:1500})
+      db.exec("CREATE TABLE IF NOT EXISTS changes (slug TEXT, title TEXT, author TEXT)")
+      return db
+    }
+    export function write(slug:string,title:string) {
+      const db=open()
+      try { db.prepare("INSERT INTO changes VALUES (?,?,?)").run(slug,title,'${marker}') }
+      finally { db.close() }
+    }
+    export function titles(slug:string) {
+      const db=open()
+      try { return db.prepare("SELECT title FROM changes WHERE slug=? ORDER BY rowid").all(slug).map(r=>String(r.title)) }
+      finally { db.close() }
+    }
+  `)
+  put('app/studio/layout.tsx',`
+    import {useState,type ReactNode} from 'react'
+    export default function Frame({children}: {children:ReactNode}) {
+      const [view, change] = useState('Grid')
+      return <div><button id="view" onClick={()=>change('List')}>{view}</button>{children}</div>
+    }`)
+  put('app/studio/[slug]/page.tsx',`
+    import { useState } from 'react'
+    import { Link, type ActionContext, type LoadContext, type PageProps } from 'blessjs'
+    import { titles, write } from '../../../lib/notes.server'
+    export function load({params, request}:LoadContext<'slug'>) {
+      return {slug: params.slug, method: request.method, notes: titles(params.slug),
+        member: request.headers.get('cookie')?.includes('demo=member') ?? false}
+    }
+    export async function action({params,formData,request,headers}:ActionContext<'slug'>) {
+      if (request.method !== 'POST') throw Error('wrong method')
+      if (formData.get('intent')==='go') return new Response(null, {status:303,headers:{location:'/studio/end?ok=1'}})
+      if (formData.get('intent')==='private') throw new Response('${marker}',{status:401})
+      if (formData.get('intent')==='fail') throw Error('${marker}')
+      const title = formData.get('title')?.trim()
+      if(!title) return {error:'Please enter a title', hint:formData.get('hint') ?? ''}
+      if (formData.get('intent')!=='write') return {error:'Wrong submitter',hint:''}
+      const tags = formData.getAll('tag')
+      if (tags.join('/')!=='a/b') return {error:'Expected repeated fields',hint:''}
+      await new Promise(resolve=>setTimeout(resolve,120))
+      write(params.slug,title)
+      headers.append('Set-Cookie','demo=member; Path=/; HttpOnly')
+      headers.append('Set-Cookie','view=grid; Path=/; HttpOnly')
+    }
+    export default function Studio({data,actionData,pending}: PageProps<typeof load, typeof action>) {
+      const [count, set] = useState(0)
+      return <main>
+        <h1>{data.slug}</h1><span id="method">{data.method}</span>
+        <b id="member">{data.member?'yes':'no'}</b>
+        <button id="counter" onClick={()=>set(count+1)}>Stars {count}</button>
+        <form method="post">
+          <input aria-label="title" name="title"/>
+          <input type="hidden" name="tag" value="a"/>
+          <input type="hidden" name="tag" value="b"/>
+          <input type="hidden" name="hint" value={'<script>should stay text</script>'}/>
+          <button id="add" name="intent" value="write">{pending?'Adding':'Add'}</button>
+          <button id="go" name="intent" value="go">Finish</button>
+          <button id="native" formMethod="get" name="read" value="true">Read</button>
+          {actionData && <p role="alert">{actionData.error} {actionData.hint}</p>}
+        </form>
+        <ol>{data.notes.map((title,i)=><li key={i}>{title}</li>)}</ol>
+        <Link href="/">Shelf</Link>
+      </main>
+    }`)
+  put('app/total/page.tsx',`
+    import {titles} from '../../lib/notes.server'
+    import type {PageProps} from 'blessjs'
+    export const cache = { seconds:60 } as const
+    export function load() { return titles('blue').length }
+    export default function Total({data}:PageProps<typeof load>){return <h1>{data}</h1>}`)
+  put('app/start/page.tsx',`
+    import {Link} from 'blessjs'
+    export default function Start(){return <Link href="${route}">Studio</Link>}`)
+}
+
+export function checkBoundary(work, manifest) {
+  const page = manifest.routes.find(r=>r.pattern==='/studio/[slug]')
+  assert(page.loader && page.browser.action && page.js.length)
+  assert.deepEqual(manifest.routes.find(r=>r.pattern==='/').js,[])
+  for (const entry of manifest.assets.filter(a=>a.path.endsWith('.js')))
+    assert.doesNotMatch(text(join(work,entry.file)),new RegExp(marker+'|notes\\.server|INSERT INTO changes|node:sqlite|Wrong submitter'))
+}
+
+export async function checkPosts(server, packed, cache=true) {
+  const accept = packed ? 'application/vnd.vessel+json' : 'application/vnd.bless+json'
+  const post=(intent,title,path=route,extra={})=>server.get(path,{method:'POST',redirect:'manual',
+    headers:{origin:server.url,...extra},body:new URLSearchParams([['intent',intent],['title',title],['tag','a'],['tag','b']])})
+  const denied = await post('write','wrong','/total')
+  assert.equal(denied.status,405)
+  assert(!denied.headers.get('allow').includes('POST'))
+  const invalid = await post('write','','/studio/blue',{accept})
+  assert.equal(invalid.status,422)
+  assert.match(invalid.headers.get('cache-control'),/no-store/)
+  const state = await invalid.json()
+  assert.equal(state.actionData.error,'Please enter a title')
+  assert.equal(state.data.method,'GET')
+  assert.equal(state.data.slug,'blue')
+  assert.deepEqual(state.data.notes,[])
+  for (const [intent,status] of [['private',401],['fail',500]]) {
+    const response=await post(intent,'test')
+    assert.equal(response.status,status)
+    assert(!(await response.text()).includes(marker))
+  }
+  const total = async (count,hit) => {
+    const response = await server.get('/total')
+    assert.match(await response.text(),new RegExp('<h1>'+count+'</h1>'))
+    if (cache) assert.equal(response.headers.get('x-bless-cache'),hit)
+  }
+  await total(0,'miss')
+  await total(0,'hit')
+  const saved = await post('write','A+B & C')
+  assert.equal(saved.status,303)
+  assert.equal(saved.headers.get('location'),route)
+  assert.equal(saved.headers.getSetCookie().length,2)
+  await total(1,'miss')
+  const fresh=await server.get(route,{headers:{accept}})
+  assert.deepEqual((await fresh.json()).data.notes,['A+B & C'])
+}
+
+export async function checkInteractive(server,chrome) {
+  const tab=await chrome.newPage()
+  const errors=[],posts=[]
+  tab.setDefaultTimeout(7000)
+  tab.on('pageerror',e=>errors.push(e.message))
+  tab.on('console',e=>{if (e.type()==='error' && !e.text().includes('422')) errors.push(e.text()+' '+e.location().url)})
+  tab.on('request',q=>{if (q.method()==='POST') posts.push(q.url())})
+  try {
+    await tab.goto(server.url+'/start')
+    await tab.locator('html[data-bless-ready="true"]').waitFor()
+    await tab.evaluate(()=>window.testDoc='first')
+    await tab.getByText('Studio').click()
+    await tab.waitForURL(server.url+route)
+    await tab.locator('#view').click()
+    await tab.locator('#counter').click()
+    await tab.locator('#add').click()
+    await tab.getByRole('alert').waitFor()
+    assert.equal(await tab.getByRole('alert').innerText(),'Please enter a title <script>should stay text</script>')
+    assert.equal(await tab.locator('#method').innerText(),'GET')
+    assert.equal(await tab.locator('#counter').innerText(),'Stars 1')
+    assert.equal(await tab.evaluate(()=>window.testDoc),'first')
+    await tab.getByLabel('title').fill('Second record')
+    await tab.locator('#add').evaluate(button=>{ button.click(); button.click() })
+    await tab.locator('form[aria-busy="true"] #add').waitFor()
+    assert.equal(await tab.locator('#add').innerText(),'Adding')
+    await tab.getByText('Second record',{exact:true}).waitFor()
+    assert.equal(await tab.locator('li').count(),2)
+    assert.equal(await tab.getByRole('alert').count(),0)
+    assert.equal(await tab.locator('#member').textContent(),'yes')
+    assert.equal(await tab.locator('form').getAttribute('aria-busy'),null)
+    assert.equal(await tab.locator('#counter').innerText(),'Stars 1')
+    assert.equal(await tab.locator('#view').innerText(),'List')
+    assert.equal(await tab.evaluate(()=>window.testDoc),'first')
+    assert.equal(posts.length,2)
+    await tab.locator('#go').click()
+    await tab.waitForURL(server.url+'/studio/end?ok=1')
+    assert.equal(await tab.locator('h1').innerText(),'end')
+    assert.equal(await tab.locator('#counter').innerText(),'Stars 0')
+    assert.equal(await tab.locator('#view').innerText(),'List')
+    assert.equal(await tab.evaluate(()=>window.testDoc),'first')
+    assert.equal(posts.length,3)
+    await tab.goBack()
+    await tab.getByText('Second record',{exact:true}).waitFor()
+    assert.equal(posts.length,3)
+    await tab.locator('#native').click()
+    await tab.waitForURL(/read=true/)
+    assert.equal(await tab.evaluate(()=>window.testDoc),undefined)
+    assert.equal(posts.length,3)
+    assert.deepEqual(errors,[])
+  } finally { await tab.close() }
+}
