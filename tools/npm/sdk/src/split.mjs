@@ -54,7 +54,7 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   traverse ??= createRequire(import.meta.url)('@babel/traverse').default
   const fail = (node, reason) => {
     const { line, column } = node.loc.start
-    const error = new Error(`${filename}:${line}:${column + 1} — ${reason}`)
+    const error = new Error(`${filename}:${line}:${column + 1} - ${reason}`)
     error.location = { line, column }
     throw error
   }

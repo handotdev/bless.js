@@ -8,7 +8,7 @@ import { inspectTrace } from './trace.mjs'
 import { packaged, lastObservation } from './standalone/inspect.mjs'
 
 const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B'
-const ms = n => n == null ? '—' : n.toFixed(3) + ' ms'
+const ms = n => n == null ? '-' : n.toFixed(3) + ' ms'
 const sum = (entries, key) => entries.reduce((total, e) => total + e[key], 0)
 
 function selectedDirectory(root) {
@@ -150,9 +150,9 @@ export function formatExplanation({ build: b, observed: t }) {
       `  Route    ${ms(m.routing)}   Ingress  ${ms(m.ingress)}   Handler  ${ms(m.handler)}`,
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
       '  Handler includes setup, load or cache wait, and render. Do not add the rows.',
-      t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. — means unavailable.' :
-      t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. — means unavailable.' :
-        '  Routing is inside the Node handler. No private hop. — means unavailable.')
+      t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. - means unavailable.' :
+      t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. - means unavailable.' :
+        '  Routing is inside the Node handler. No private hop. - means unavailable.')
   }
   return lines.join('\n')
 }

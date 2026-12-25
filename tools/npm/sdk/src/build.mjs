@@ -21,7 +21,7 @@ const unique = values => [...new Set(values)]
 export function diagnostic(error) {
   if (!error.errors) return error.message
   return error.errors.slice(0, 4).map(({ location, text }) => {
-    const at = location ? `${location.file}:${location.line}:${location.column + 1} — ` : ''
+    const at = location ? `${location.file}:${location.line}:${location.column + 1} - ` : ''
     const fix = text.startsWith('Could not resolve') ? '. Check the path or install the dependency in this project.' : ''
     return at + text + fix
   }).join('\n')

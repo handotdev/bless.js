@@ -102,7 +102,7 @@ function routeSummary({ routes, assets }) {
   const sizes = new Map(assets.map(asset => [asset.path, asset.gzip]))
   const pages = routes.slice(0, 8).map(route => {
     const bytes = route.js?.reduce((total, path) => total + sizes.get(path), 0)
-    const size = route.kind === 'api' ? 'API' : Number.isFinite(bytes) ? (bytes / 1024).toFixed(1) + ' KiB' : '—'
+    const size = route.kind === 'api' ? 'API' : Number.isFinite(bytes) ? (bytes / 1024).toFixed(1) + ' KiB' : '-'
     return [clean(route.pattern), size]
   })
   const pad = Math.min(48, out.width() - 18, Math.max(16, ...pages.map(([path]) => path.length + 4)))

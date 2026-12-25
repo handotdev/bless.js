@@ -121,7 +121,7 @@ function diagnostic(root, parents, message) {
     at = parents.get(at)
   }
   const line = location.line ? `:${location.line}:${location.column+1}` : ''
-  return chain.length ? `${chain.join(' → ')}${line} — ${text}` : text
+  return chain.length ? `${chain.join(' → ')}${line} - ${text}` : text
 }
 
 export async function bundle(root,manifest) {
