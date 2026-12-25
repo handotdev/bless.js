@@ -179,6 +179,8 @@ test('explain and browser index select public files and API routes before a para
   put('public/mark.svg','<svg/>')
   put('app/[slug]/page.tsx','export const load = () => 42; export default () => <h1>Page</h1>')
   put('app/check/route.ts','export const GET = () => new Response("ok")')
+  // Keep a browser index while the dynamic page qualifies for HTML.
+  put('app/counter/page.tsx','export default () => <button onClick={()=>alert(1)}>Open</button>')
   const folder = join(dir,'.bless/build')
   const c = compiler(dir,folder)
   t.after(()=>c.dispose())

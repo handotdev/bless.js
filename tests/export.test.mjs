@@ -29,7 +29,8 @@ test('static files share the server tree, data and assets but no private modules
     trailingSlash: 'always', redirects: [{ source: '/previous', destination: '/' }]
   }))
   put('public/icon.svg', '<svg/>')
-  put('app/layout.tsx', 'export default ({ children }: { children: React.ReactNode }) => <main>{children}</main>')
+  // This case checks the hydration payload, including escaping and error metadata.
+  put('app/layout.tsx', '"use client"; export default ({ children }: { children: React.ReactNode }) => <main>{children}</main>')
   put('app/page.tsx', `
     import type { PageProps } from 'blessjs'
     export const prerender = true
@@ -92,6 +93,21 @@ test('static files share the server tree, data and assets but no private modules
   }
   assert.ok(!existsSync(join(dist, 'server')))
   assert.ok(!existsSync(join(dist, 'manifest.json')))
+})
+
+test('pure data renders export the visible markup without a snapshot or script assets', async t => {
+  const { dir, put, dist } = site(t)
+  put('app/page.tsx', `
+    export const prerender = true
+    export function load() { return { name:'Record <3', unused:'omitted-data' } }
+    export default ({data}: {data: ReturnType<typeof load>}) => <h1>{data.name}</h1>`)
+  const {manifest} = await exportSite(dir)
+  const html = text(join(dist, 'index.html'))
+  assert.match(html, /<h1>Record &lt;3<\/h1>/)
+  assert.doesNotMatch(html, /omitted-data|<script|modulepreload/)
+  assert.equal(manifest.boot, null)
+  assert.equal(manifest.index, null)
+  assert(!manifest.assets.some(a=>a.path.endsWith('.js')))
 })
 
 test('runtime-only loaders and unsafe responses fail before replacing the previous export', async t => {

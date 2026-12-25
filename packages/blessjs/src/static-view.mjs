@@ -14,28 +14,71 @@ const elements = new Set((
 
 const literal = value => ['StringLiteral', 'NumericLiteral', 'BooleanLiteral', 'NullLiteral'].includes(value?.type)
 
-function plainAttribute(attribute) {
-  if (attribute.type !== 'JSXAttribute' || attribute.name.type !== 'JSXIdentifier') return false
-  const name = attribute.name.name
-  if (/^(?:on|data-bless)|^(?:ref|is|autoFocus|dangerouslySetInnerHTML|children|suppressHydrationWarning|contentEditable|httpEquiv)$/i.test(name)) return false
-  const value = attribute.value
-  return !value || literal(value) || (value.type === 'JSXExpressionContainer' && literal(value.expression))
+const controls = new Set('button input label textarea select option optgroup output datalist fieldset legend'.split(' '))
+const binary = new Set(['===','!==','==','!=','>','>=','<','<=','+','-','*','/','%','&&','||','??'])
+const inert = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type)
+const safeKey = node => node.type === 'Identifier' && !['constructor','prototype','__proto__'].includes(node.name)
+
+// A loader has already been serialized as plain JSON before either renderer
+// calls the view. Track the names bound to those values, never arbitrary
+// functions, computed keys, spreads, default parameters or impure expressions.
+function bind(pattern, names, keys) {
+  if (pattern?.type === 'Identifier' && !keys) {
+    names.add(pattern.name)
+    return true
+  }
+  return pattern?.type === 'ObjectPattern' && pattern.properties.every(field =>
+    field.type === 'ObjectProperty' && !field.computed && safeKey(field.key) &&
+    (!keys || keys.has(field.key.name)) && bind(field.value, names))
 }
 
-function bodyOf(fn) {
+function expression(node, names) {
+  if (literal(node)) return true
+  switch (node?.type) {
+    case 'Identifier': return names.has(node.name)
+    case 'MemberExpression': case 'OptionalMemberExpression':
+      return (node.computed ? node.property.type === 'NumericLiteral' : safeKey(node.property)) && expression(node.object,names)
+    case 'TSAsExpression': case 'TSSatisfiesExpression': case 'TSNonNullExpression':
+      return expression(node.expression, names)
+    case 'TemplateLiteral': return node.expressions.every(part => expression(part, names))
+    case 'UnaryExpression': return ['!','-','+','typeof'].includes(node.operator) && expression(node.argument,names)
+    case 'BinaryExpression': case 'LogicalExpression': return binary.has(node.operator) &&
+      expression(node.left,names) && expression(node.right,names)
+    case 'ConditionalExpression':
+      return expression(node.test,names) && expression(node.consequent,names) && expression(node.alternate,names)
+    default: return false
+  }
+}
+
+function plainAttribute(attribute, names) {
+  if (attribute.type !== 'JSXAttribute' || attribute.name.type !== 'JSXIdentifier') return false
+  const name = attribute.name.name
+  if (/^(?:on|data-bless|data-vessel)|^(?:ref|is|autoFocus|dangerouslySetInnerHTML|children|suppressHydrationWarning|contentEditable|httpEquiv)$/i.test(name)) return false
+  const value = attribute.value
+  return !value || literal(value) || (value.type === 'JSXExpressionContainer' && expression(value.expression,names))
+}
+
+function returnValue(fn, names) {
   if (!['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(fn.type) ||
       fn.async || fn.generator || fn.decorators?.length) return
   if (fn.body.type !== 'BlockStatement') return fn.body
-  if (fn.body.directives.length || fn.body.body.length !== 1) return
-  const [statement] = fn.body.body
-  if (statement.type === 'ReturnStatement') return statement.argument
+  if (fn.body.directives.length) return
+  const body = fn.body.body
+  for (const node of body.slice(0,-1)) {
+    if (inert(node)) continue
+    if (node.type !== 'VariableDeclaration' || node.kind !== 'const') return
+    for (const item of node.declarations) {
+      if (!expression(item.init,names) || !bind(item.id,names)) return
+    }
+  }
+  if (body.at(-1)?.type === 'ReturnStatement') return body.at(-1).argument
 }
 
-export function staticView(ast, layout = false) {
+export function staticView(ast, layout = false, {loader=false, action=false} = {}) {
   if (ast.program.directives.length || ast.comments?.some(comment => /@jsx/i.test(comment.value))) return false
   let fn
   for (const node of ast.program.body) {
-    if (node.type === 'EmptyStatement' || node.type === 'TSTypeAliasDeclaration' || node.type === 'TSInterfaceDeclaration') continue
+    if (inert(node)) continue
     if (node.type === 'ImportDeclaration') {
       if (node.importKind === 'type') continue
       if (!node.specifiers.length && /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')) continue
@@ -43,33 +86,57 @@ export function staticView(ast, layout = false) {
     if (node.type !== 'ExportDefaultDeclaration' || fn) return false
     fn = node.declaration
   }
-  if (!fn) return false
-  const root = bodyOf(fn)
-  if (!root || !['JSXElement', 'JSXFragment'].includes(root.type) || fn.params.length !== (layout ? 1 : 0)) return false
+  if (!fn?.params || fn.params.length > 1) return false
+  const names = new Set()
   if (layout) {
-    const [param] = fn.params
-    if (param.type !== 'ObjectPattern' || param.properties.length !== 1) return false
+    const param = fn.params[0]
+    if (param?.type !== 'ObjectPattern' || param.properties.length !== 1) return false
     const [prop] = param.properties
     if (prop.type !== 'ObjectProperty' || prop.computed || !prop.shorthand ||
         prop.value.type !== 'Identifier' || prop.value.name !== 'children') return false
+  } else if (fn.params.length) {
+    const props = new Set()
+    if (loader) props.add('data')
+    if (action) props.add('actionData')
+    if (!props.size || !bind(fn.params[0],names,props)) return false
   }
+  const root = returnValue(fn, names)
+  if (!root || !['JSXElement', 'JSXFragment'].includes(root.type)) return false
   let slots = 0
-  function visit(node) {
+  function visit(node, scope, form) {
     if (node.type === 'JSXText') return true
     if (node.type === 'JSXExpressionContainer') {
-      const expr = node.expression
-      if (layout && expr.type === 'Identifier' && expr.name === 'children') return ++slots === 1
-      return expr.type === 'JSXEmptyExpression' || literal(expr)
+      if (layout && node.expression.type === 'Identifier' && node.expression.name === 'children') return ++slots === 1
+      return node.expression.type === 'JSXEmptyExpression' || child(node.expression,scope,form)
     }
     if (node.type === 'JSXElement') {
       const { name, attributes } = node.openingElement
-      if (name.type !== 'JSXIdentifier' || !elements.has(name.name) || !attributes.every(plainAttribute)) return false
+      if (name.type !== 'JSXIdentifier' || !attributes.every(attr=>plainAttribute(attr,scope))) return false
+      if (name.name === 'form') {
+        if (form || layout) return false
+        form = true
+      } else if (!elements.has(name.name) && !(form && controls.has(name.name))) return false
     } else if (node.type !== 'JSXFragment') return false
-    return node.children.every(visit)
+    return node.children.every(item=>visit(item,scope,form))
   }
-  return visit(root) && slots === (layout ? 1 : 0)
+  function child(node, scope, form) {
+    if (expression(node,scope)) return true
+    if (node.type === 'ConditionalExpression') return expression(node.test,scope) &&
+      child(node.consequent,scope,form) && child(node.alternate,scope,form)
+    if (node.type === 'LogicalExpression') return expression(node.left,scope) && child(node.right,scope,form)
+    if (node.type === 'CallExpression') {
+      const {callee,arguments:args} = node
+      if (callee.type !== 'MemberExpression' || callee.computed || callee.property.name !== 'map' ||
+          !expression(callee.object,scope) || args.length !== 1 || args[0].type !== 'ArrowFunctionExpression') return false
+      const nested = new Set(scope)
+      if (args[0].params.length > 2 || !args[0].params.every(p=>bind(p,nested))) return false
+      const item = returnValue(args[0],nested)
+      return !!item && child(item,nested,form)
+    }
+    return visit(node,scope,form)
+  }
+  return visit(root, names, false) && slots === (layout ? 1 : 0)
 }
-
 // Choose a document template once per route in the standalone renderer.
 // Keep the same source for metadata handling on both branches. Projects
 // with no HTML-only pages get the original interactive function, so their

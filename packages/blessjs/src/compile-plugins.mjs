@@ -92,8 +92,9 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
           const loader = split.exports.includes('load')
           // Static path enumeration runs only on the server. Prove the JSX
           // that would actually reach the browser, retaining all side effects.
-          const html = !dev && !loader && staticView(contents === original ? ast : parsePage(contents, file))
-          policies.set(file, { loader, action: split.exports.includes('action'), seconds: split.seconds, html })
+          const action = split.exports.includes('action')
+          const html = !dev && staticView(contents === original ? ast : parsePage(contents, file), false, {loader,action})
+          policies.set(file, { loader, action, seconds: split.seconds, html })
         } else if (!dev) {
           policies.set(file, { html: staticView(parsePage(original, file), true) })
         }

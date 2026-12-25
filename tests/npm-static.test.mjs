@@ -51,6 +51,32 @@ test('any unproven syntax preserves hydration and server splitting', () => {
   assert.throws(() => splitPage('export const cache = {seconds:2}'), /needs an exported load/)
 })
 
+test('loader JSON, validation and standard forms are safe only with a closed view', () => {
+  const opts = { loader:true, action:true }
+  function proof(jsx, params = 'data, actionData', before = '') {
+    return staticView(parsePage(`export default function Page({${params}}) {${before}; return ${jsx}}`),false,opts)
+  }
+  for (const jsx of [
+    '<main>{data.user.name} {actionData?.error}</main>',
+    '<main>{data.tracks.map(({name}, i) => <p key={i}>{name}</p>)}</main>',
+    '<form method="post"><input name="title"/><button>{data.saved ? "Remove" : "Save"}</button></form>',
+    '<form method="post">{actionData && <p role="alert">{actionData.error}</p>}</form>',
+    '<ul>{data.map(item => item.show ? <li>{item.title}</li> : null)}</ul>'
+  ]) assert(proof(jsx),jsx)
+  assert(proof('<div>{name}</div>', 'data', 'const {name} = data.user'))
+  for (const jsx of [
+    '<div>{window.name}</div>', '<div>{data.click()}</div>', '<div>{data[window.name]}</div>',
+    '<form onSubmit={data.submit}/>', '<form><input onInput={fn}/></form>',
+    '<main>{data.map(item=><button onClick={item.click}/>)}</main>',
+    '<p>{data.map(useItem)}</p>', '<p>{data.map(({title = effect()}) => title)}</p>',
+    '<div>{data.name && <Custom/>}</div>', '<form><button {...attrs}/></form>',
+    '<main>{data.constructor.name}</main>', '<div>{data.length++}</div>'
+  ]) assert(!proof(jsx),jsx)
+  assert(!proof('<p>{data}</p>','data = useLoader()'))
+  assert(!proof('<p>{data}</p>','data','const x = read()'))
+  assert(!proof('<button>{pending}</button>','pending'))
+})
+
 test('a fully hydrated standalone app keeps the original document renderer', () => {
   const source = readFileSync(new URL('../packages/blessjs/src/document.mjs', import.meta.url), 'utf8')
   const page = {kind:'page',js:['/app.js']}

@@ -1,0 +1,171 @@
+// Exercise the source compiler or the packed SDK without installing anything
+// globally. Each server gets its own database and the same real browser forms.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cli, command, json, root, serve, text } from './support.mjs'
+import { launch } from '../standalone/tests/service.mjs'
+
+const packed = process.argv.includes('--packed')
+const browser = process.argv.includes('--browser')
+const project = join(root,'examples/shelf')
+const home = join(root,'.work')
+mkdirSync(home, { recursive:true })
+const dir = mkdtempSync(join(home,'forms-'))
+const app = join(dir,'record-shelf')
+const work = join(app,packed ? '.vessel' : '.bless','build')
+const bin = packed ? join(app,'node_modules/vessel-react/bin/vessel.mjs') : cli
+const env = { ...process.env, VESSEL_RUNTIME_CACHE:join(dir,'cache'), npm_config_offline:'true' }
+
+function prepare() {
+  mkdirSync(app)
+  for (const file of ['app','tsconfig.json']) cpSync(join(project,file),join(app,file),{recursive:true})
+  if (!packed) return
+  const stage = join(home,'npm-release')
+  const manifest = json(join(stage,'manifest.json'))
+  const checked = item => {
+    const bytes = readFileSync(join(stage,item.filename))
+    assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),item.integrity)
+    return bytes
+  }
+  const dest = join(app,'node_modules/vessel-react')
+  mkdirSync(dest,{recursive:true})
+  execFileSync('tar',['-xzf','-','--strip-components','1','-C',dest],{input:checked(manifest.framework)})
+  const item = manifest.runtimes[process.platform+'-'+process.arch]
+  mkdirSync(join(app,'vendor'))
+  writeFileSync(join(app,'vendor',item.filename),checked(item))
+  for (const name of ['react','react-dom','scheduler'])
+    cpSync(join(root,'node_modules',name),join(app,'node_modules',name),{recursive:true})
+  const page = join(app,'app/page.tsx')
+  writeFileSync(page,text(page).replaceAll('"blessjs"','"vessel-react"'))
+  writeFileSync(join(app,'package.json'),JSON.stringify({name:'record-shelf',private:true,type:'module'}))
+}
+
+function compile() {
+  command(app,['build','--standalone',...packed ? ['--offline'] : []],env,bin)
+  const report = json(join(work,'standalone.json'))
+  const build = json(join(work,'manifest.json'))
+  assert.equal(report.output,'dist/record-shelf')
+  console.log('Built',report.target,report.js,'with',build.routes.length,'route(s)')
+  return build
+}
+
+async function start(engine, db, mode='start') {
+  return engine==='standalone'
+    ? launch(join(app,'dist/record-shelf'),{cwd:dir,env:{SHELF_DB:db}})
+    : serve(app,{engine,mode,bin,env:{...env,SHELF_DB:db}})
+}
+
+const noScripts = page => assert.doesNotMatch(page,/<script|modulepreload|__bless|\.js["?]/i)
+async function checkShelf(server) {
+  const { url } = server
+  const path = '/?order=recent'
+  const post = (body, headers = {origin:url}) => server.get(path, {method:'POST',body,headers,redirect:'manual'})
+  const intent = (title,value='save') => new URLSearchParams({intent:value,title})
+  const shelf = async cookie => {
+    const response = await server.get(path,{headers:cookie ? {cookie} : {}})
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('cache-control'),/no-store/)
+    const body = await response.text()
+    noScripts(body)
+    assert.match(body,/<form method="post">/)
+    return body
+  }
+  assert.match(await shelf(), /Listening shelf/)
+  for (const [body,headers,status] of [
+    [intent('Blue Hour'),{},403],
+    [intent('Blue Hour'),{origin:'https://elsewhere.example'},403],
+    [JSON.stringify({title:'Blue Hour'}),{origin:url},415],
+    [intent(''),{origin:url},422],
+    [new URLSearchParams('intent=save&title=A&title=B'),{origin:url},422]
+  ]) {
+    const response = await post(body,headers)
+    assert.equal(response.status,status)
+    assert.equal(response.headers.get('set-cookie'),null)
+    const html = await response.text()
+    noScripts(html)
+    if (status===422) assert.match(html,/role="alert"/)
+  }
+  const denied = await server.get(path,{method:'PUT'})
+  assert.equal(denied.status,405)
+  assert.match(denied.headers.get('allow'),/POST/)
+  const saved = await post(intent('Café & <Blue>'))
+  assert.equal(saved.status,303)
+  assert.equal(saved.headers.get('location'),path)
+  assert.equal(saved.headers.getSetCookie().length,1)
+  const cookie = saved.headers.get('set-cookie').split(';')[0]
+  assert.match(cookie,/^shelf=[0-9a-f]{48}$/)
+  assert.match(saved.headers.get('cache-control'),/no-store/)
+  const savedPage = await shelf(cookie)
+  assert.match(savedPage,/Café &amp; &lt;Blue&gt;/)
+  assert(!savedPage.includes(cookie.slice(6)))
+  assert(!(await shelf()).includes('Café'))
+  assert.equal((await post(intent('Café & <Blue>'),{origin:url,cookie})).status,303)
+  return cookie
+}
+
+async function browserShelf(server, chrome) {
+  for (const javaScriptEnabled of [false,true]) {
+    const context = await chrome.newContext({ javaScriptEnabled })
+    try {
+      const page = await context.newPage()
+      const errors = [], scripts = []
+      page.on('pageerror',e=>errors.push(e.message))
+      page.on('request',q=>{ if (q.resourceType()==='script') scripts.push(q.url()) })
+      page.setDefaultTimeout(6000)
+      await page.goto(server.url+'/?from=shop')
+      await page.getByRole('button',{name:'Save'}).click()
+      await page.getByRole('alert').waitFor()
+      await page.getByLabel('Record title').fill('Blue Hour')
+      const [post] = await Promise.all([
+        page.waitForResponse(r=>r.request().method()==='POST'),
+        page.getByRole('button',{name:'Save'}).click()
+      ])
+      assert.equal(post.status(),303)
+      await page.locator('li').waitFor()
+      assert.equal(page.url(),server.url+'/?from=shop')
+      await page.reload()
+      assert.equal(await page.locator('li').count(),1)
+      assert.equal(await page.locator('li span').textContent(),'Blue Hour')
+      await page.getByRole('button',{name:'Remove'}).click()
+      await page.locator('li').waitFor({state:'detached'})
+      assert.deepEqual(scripts,[])
+      assert.deepEqual(errors,[])
+    } finally { await context.close() }
+  }
+}
+
+async function run() {
+  prepare()
+  const manifest = compile()
+  assert.equal(manifest.boot,null)
+  assert.equal(manifest.index,null)
+  assert(manifest.routes[0].browser.action)
+  assert(!manifest.assets.some(a=>a.path.endsWith('.js')))
+  const explanation = JSON.parse(command(app,['explain','/','--json'],env,bin)).build
+  assert.equal(explanation.action,true)
+  assert.equal(explanation.browser.wireBytesWithGzip,0)
+  const chrome = browser ? await (await import('playwright')).chromium.launch({channel:'chrome'}) : null
+  try {
+    for (const engine of ['node','blood','standalone']) {
+      const db = join(dir, engine+'.sqlite')
+      let server = await start(engine,db)
+      let cookie
+      try { cookie = await checkShelf(server) }
+      finally { await server.stop() }
+      server = await start(engine,db)
+      try {
+        const body = await (await server.get('/',{headers:{cookie}})).text()
+        assert.equal((body.match(/<li>/g) ?? []).length,1)
+        assert.match(body,/Café/)
+        if (chrome) await browserShelf(server,chrome)
+        console.log(engine, 'verified form validation, session isolation, duplicate saves, restart'+(chrome?' and zero script requests in both browser modes':''))
+      } finally { await server.stop() }
+    }
+  } finally { await chrome?.close() }
+}
+
+try { await run() }
+finally { rmSync(dir,{recursive:true,force:true}) }
