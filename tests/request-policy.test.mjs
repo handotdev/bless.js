@@ -121,6 +121,29 @@ test('the direct and embedded renderers agree on hostnames and proxy metadata', 
   for (const name of ['cookie', 'authorization', 'accept', 'origin']) assert.ok(!transportOnly(name))
 })
 
+test('direct Node delivers a complete 413 while a multipart client is still writing', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'vessel-reject-'))
+  const manifest = { id:'test', routes:[], assets:[] }
+  const runtime = startRuntime({ directory, manifest, engine:'node' })
+  try {
+    runtime.server.listen(0, '127.0.0.1')
+    await once(runtime.server, 'listening')
+    const url = 'http://127.0.0.1:' + runtime.server.address().port
+    const file = new File([new Uint8Array(1024*1024)],'photo.bin')
+    async function upload() {
+      const body = new FormData()
+      body.append('photo',file)
+      const response = await fetch(url, {method:'POST',body,signal:AbortSignal.timeout(5000)})
+      assert.equal(response.status,413)
+      assert.match(await response.text(), /<\/html>/)
+    }
+    for (let i=0; i<3; i++) await Promise.all([upload(),upload(),upload(),upload()])
+  } finally {
+    await runtime.close()
+    rmSync(directory, {recursive:true,force:true})
+  }
+})
+
 test('upload reservations are bounded per server and released on close', () => {
   const admit = requestBudget('node', 1024 * 1024)
   const incoming = (headers = {}, method = 'POST') => ({

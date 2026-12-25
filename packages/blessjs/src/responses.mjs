@@ -56,6 +56,32 @@ export function prepareBody(req, text, { cache, entry, compress } = {}) {
   return { body, decodedBytes, encoding: 'gzip' }
 }
 
+// An upload can still be writing when the server rejects its length. Closing
+// a socket with unread bytes can turn a complete 413 into a client-side reset.
+// Send the response immediately, then discard a bounded amount of in-flight
+// data without buffering it or routing the request to application code.
+function refuseUpload(req, res, body) {
+  res.shouldKeepAlive = false
+  res.write(body)
+  let remaining = 2 * 1024 * 1024
+  const timer = setTimeout(finish, 150).unref()
+  function discard(chunk) {
+    remaining -= chunk.length
+    if (remaining <= 0) finish()
+  }
+  function finish() {
+    clearTimeout(timer)
+    req.off('data', discard)
+    req.off('end', finish)
+    res.off('close', finish)
+    if (!res.destroyed && !res.writableEnded) res.end()
+  }
+  req.once('end', finish)
+  res.once('close', finish)
+  req.on('data', discard)
+  req.resume()
+}
+
 export function sendBody(req, res, status, { body, decodedBytes, encoding }, asJSON = false) {
   if (res.destroyed || res.writableEnded) return
   const vary = res.getHeader('Vary')
@@ -66,7 +92,8 @@ export function sendBody(req, res, status, { body, decodedBytes, encoding }, asJ
   if (encoding === 'gzip') res.setHeader('Content-Encoding', encoding)
   res.statusCode = status
   res.setHeader('Content-Length', body.length)
-  res.end(req.method === 'HEAD' ? undefined : body)
+  if (status === 413 && !req.complete && req.method !== 'HEAD') refuseUpload(req, res, body)
+  else res.end(req.method === 'HEAD' ? undefined : body)
   return { decodedBytes, encoding, bodyBytes:req.method==='HEAD' ? 0 : body.length }
 }
 
