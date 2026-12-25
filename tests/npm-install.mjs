@@ -114,10 +114,19 @@ try {
   assert.ok(!existsSync(join(app, 'vendor')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
-  const vercel = json(join(app, 'vercel.json'))
-  assert.equal(vercel.installCommand, 'npm ci --ignore-scripts --include=dev --include=optional')
-  assert.equal(vercel.buildCommand, 'npm run export')
-  assert.equal(vercel.outputDirectory, 'dist')
+  // Static export remains available but must not override Vercel's Container preset.
+  assert.ok(!existsSync(join(app, 'vercel.json')))
+  for (const file of ['Dockerfile.vercel', '.dockerignore', '.vercelignore']) {
+    assert.equal(digest(join(app, file)), digest(join(root, 'tools/npm/template', file)), file)
+  }
+  const dockerfile = text(join(app, 'Dockerfile.vercel'))
+  const buildImage = text(join(root, 'Dockerfile')).match(/^FROM (node:\S+@sha256:[a-f0-9]{64}) AS base$/m)[1]
+  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS build'))
+  assert.match(dockerfile, /^RUN npm ci .*--ignore-scripts(?: |$)/m)
+  assert.match(dockerfile, /^USER 65532:65532$/m)
+  assert.ok(dockerfile.includes('npm run build -- --standalone'))
+  assert.ok(dockerfile.includes("require('./.vessel/build/standalone.json').output"))
+  assert.ok(dockerfile.includes('ENTRYPOINT ["/app/server", "--host", "0.0.0.0"]'))
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
   async function checkGreeting(server) {
@@ -315,8 +324,9 @@ try {
   const report = json(join(app, '.vessel/build/standalone.json'))
   assert.equal(report.version, version)
   assert.equal(report.target, process.platform + '-' + process.arch)
-  assert.equal(report.output, 'dist/my-app')
-  const executable = join(dist, 'my-app')
+  assert.equal(report.output, 'dist/' + pkg.name)
+  const executable = join(app, report.output)
+  assert.ok(existsSync(executable))
   assert.equal(digest(executable), report.sha256)
   const standalone = await launch(executable, { cwd: home })
   try {

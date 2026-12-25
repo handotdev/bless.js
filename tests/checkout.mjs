@@ -64,7 +64,9 @@ try{
       const template=legacy?join(temp,'package/template'):join(root,'tools/npm/template')
       if(!legacy){
         assert.equal(json(join(app,'package.json')).scripts.export,'vessel export')
-        assert.equal(digest(join(app,'vercel.json')),digest(join(template,'vercel.json')))
+        assert(!existsSync(join(app,'vercel.json')))
+        for(const file of ['Dockerfile.vercel','.dockerignore','.vercelignore'])
+          assert.equal(digest(join(app,file)),digest(join(template,file)),file)
         assert(!existsSync(join(app,'scripts/export.mjs')))
       }
       for(const group of ['app','lib','public']){

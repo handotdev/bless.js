@@ -12,7 +12,7 @@ export function afterglow(template, sdkExport=true){
   const source=join(root,'tools/npm/template')
   for(const dir of ['app','lib','public'])rmSync(join(template,dir),{recursive:true})
   const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg',
-    'vercel.json']
+    'Dockerfile.vercel','.dockerignore','.vercelignore']
   if(!sdkExport)files.push('scripts/export.mjs')
   const pkg=join(template,'package.json')
   const app=json(pkg)
