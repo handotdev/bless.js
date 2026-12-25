@@ -1,5 +1,17 @@
 # Vessel launch film
 
+[River Flight](river/README.md) is the 30-second social cut with a new opening, benchmark comparisons, React demo, executable reveal and agent prompt. It includes music and sound effects, with separate landscape and portrait framing.
+
+```sh
+# Apple silicon Mac with Xcode command line tools and Python 3 with NumPy
+bash tools/launch-video/river/render.sh wide
+bash tools/launch-video/river/render.sh tall
+```
+
+See the [River Flight edit map](river/README.md#edit-map) for individual shots and still previews. Both renderers write generated files under the ignored `out/` folder.
+
+## Original silent film
+
 The [timeline](TIMELINE.md) maps each shot to its source, copy and edit points. The silent master runs for 30 seconds at 1920 × 1080 and 60 fps.
 
 ## Render from a fresh checkout

@@ -1,5 +1,7 @@
 # Vessel launch film · edit brief
 
+For the social cut with music and effects, see the [River Flight edit map](river/README.md#edit-map). The timeline below covers the original silent film.
+
 **30 seconds · 1920 × 1080 · 60 fps · 1,800 frames · silent**
 
 The film starts with a name inside a living eye. The blink opens onto the landscape from Vessel’s homepage. The river takes us from the product promise to the numbers. Then we move from what the developer writes to what they ship. The eye returns for the signature, followed by a clean URL.
