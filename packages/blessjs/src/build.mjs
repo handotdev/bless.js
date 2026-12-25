@@ -8,7 +8,7 @@ import { readRouting } from './routing-config.mjs'
 import { discover, hash } from './routes.mjs'
 import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
-import { compareBuilds, contributors } from './footprint.mjs'
+import { compareBuilds, contributorIndex } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, serverOnly, styles } from './compile-plugins.mjs'
@@ -116,6 +116,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   const routing = readRouting(root)
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
+  const contributors = contributorIndex(browser)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
   const url = file => clientPrefix + basename(file)
   const fromOutput = file => relative(dir, resolve(root, file))
@@ -147,7 +148,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
     route.browser = { id: route.id, pattern: route.pattern, modules: entries.map(url), css }
     route.js = all.map(url)
-    route.contributors = contributors(browser,all,files)
+    route.contributors = contributors(all, files)
     return route
   })
   const users = new Map()

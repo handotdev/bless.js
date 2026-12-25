@@ -7,7 +7,7 @@ import { sourceFile } from '../../standalone/vessel/product.mjs'
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
-  'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
+  'dev.mjs', 'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs', 'trace.mjs'
 ]
@@ -26,7 +26,7 @@ export function stageFramework(sdk) {
       code = code.slice(0, code.indexOf(marker)) + release.slice(release.indexOf(marker))
       code = code.replaceAll('.bless-gzip', '.vessel-gzip')
     }
-    if (file === 'compile-plugins.mjs') code = code.replaceAll("'blessjs/", "'" + name + "/")
+    if (file === 'compile-plugins.mjs' || file === 'footprint.mjs') code = code.replaceAll("'blessjs/", "'" + name + "/")
       .replaceAll("'blessjs'", "'" + name + "'")
     // Keep the same public names, navigation types and embedded renderer
     // optimizations as the archived SDK when replacing its source modules.
