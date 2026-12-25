@@ -37,6 +37,8 @@ Choose unused labels for repeat runs. Each label creates a new file in `.work/np
 
 For a low-space run on a filesystem supporting copy-on-write, `VESSEL_BENCH_HOSTS` can point to the unpacked `bin/standalone` directory of the archived alpha.2 SDK. The 100-page study records this option as `clonedHosts`. After installation and prefetch, each temporary project receives a private copy-on-write clone of each installed host. SHA-256 checks before and after the operation require the same release bytes. This saves physical storage across the two isolated installations. It does not share build outputs or change the timing boundaries. The fresh-install study always uses unmodified installations.
 
+The same optional variable applies to `npm run test:checkout`. After validating the distribution and every unpacked SDK member, the standalone CLI test can use private clones for the three large host files. All signing, cross-build, fault and rollback tests still run. Omit the variable on machines without a matching archive or clone support.
+
 ### Restart an interrupted browser phase
 
 If a study ends while collecting browser edits, keep its checkpoint. Use a new output label and the same packages, environment and clone setting. For a checkpoint named `matched.json`, run the following command.
