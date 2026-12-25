@@ -2,8 +2,9 @@
 // Both registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { stageCli, stageInstaller } from './stage-cli.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
 import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
 
@@ -64,6 +65,7 @@ try {
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
+  stageCli(sdk)
   const framework = pack(sdk)
 
   const template = join(cli, 'template')
@@ -94,8 +96,7 @@ try {
   rmSync(embedded)
   rmSync(join(cli, 'bin/create-vessel.mjs'))
   const entry = join(cli, 'bin', cliName + '.mjs')
-  copyFileSync(join(import.meta.dirname, 'create.mjs'), entry)
-  chmodSync(entry, 0o755)
+  stageInstaller(entry)
   const tool = {
     name: cliName, version, type: 'module', description: 'Create a Vessel app with React and TypeScript.',
     homepage: pkg.homepage, repository: pkg.repository,

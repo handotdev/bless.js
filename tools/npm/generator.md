@@ -8,7 +8,7 @@ cd my-app
 npm run dev
 ```
 
-Open the address in your terminal. Click **Add a star** twice, then change `"Hello"` to `"Welcome"` in `app/page.tsx`. The page updates and keeps both stars.
+If the app doesn’t open automatically, use the address printed in your terminal. Click **Add a star** twice, then change `"Hello"` to `"Welcome"` in `app/page.tsx`. The page updates and keeps both stars.
 
 Omit the directory for a prompt or use `.` inside an empty folder. Use `--yes` for the default name, `--no-install` to write the project without downloading dependencies, or `--offline` to install from a populated npm cache. For a fully offline run, the generator must also be cached.
 

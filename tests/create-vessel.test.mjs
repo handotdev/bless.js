@@ -13,6 +13,7 @@ function fixture(t) {
   for (const dir of ['work', 'package/bin', 'package/template/app', 'package/runtime'])
     mkdirSync(join(root, dir), { recursive: true })
   copyFileSync(new URL('../tools/npm/create.mjs', import.meta.url), cli)
+  copyFileSync(new URL('../tools/npm/terminal.mjs', import.meta.url), join(root, 'package/bin/terminal.mjs'))
   const pkg = { name: 'starter', version: '1.0.0', dependencies: { vesseljs: '1.0.0' } }
   const lock = { lockfileVersion: 3, packages: {
     '': pkg, 'node_modules/vesseljs': { version: '1.0.0', resolved: 'https://registry.invalid/vesseljs.tgz' }

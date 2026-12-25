@@ -12,6 +12,8 @@ cd my-app
 npm run dev
 ```
 
+The dev server opens your app once it is listening. Use `npm run dev -- --no-open` to skip the browser or `npm run dev -- --port 0` to use a free port. Run `npx vessel --help` inside the app to see the available commands. For plain terminal output set `NO_COLOR=1`.
+
 ## Add a page
 
 Save this as `app/hello/[name]/page.tsx`, then visit `/hello/Emi`.

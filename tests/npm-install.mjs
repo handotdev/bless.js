@@ -1,14 +1,15 @@
 // Exercise the real npm entry point before publishing, without a registry
 // account or a pre-existing npx cache. Only the two release tarballs are new.
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { json, root, serve, text } from './support.mjs'
+import { eventually, json, root, serve, text } from './support.mjs'
 
 const release = join(root, '.work/npm-release')
 const { version, generator, framework } = json(join(release, 'manifest.json'))
@@ -82,11 +83,66 @@ try {
   mkdirSync(route, { recursive: true })
   writeFileSync(join(route, 'page.tsx'), snippet)
   await run('npm', ['run', 'check'], app)
-  for (const mode of ['dev', 'start']) {
-    if (mode === 'start') await run('npm', ['run', 'build'], app)
-    assert.equal(pkg.scripts[mode], 'vessel ' + mode)
-    const server = await serve(app, { bin, env, mode })
+  // Simulate an interactive terminal while capturing the real CLI's output.
+  // Intercept desktop commands so this test never opens a browser window.
+  const tty = join(home, 'terminal.mjs')
+  writeFileSync(tty, "Object.defineProperty(process.stdout, 'isTTY', { value: true })\n")
+  const visits = join(home, 'visits')
+  writeFileSync(visits, '')
+  for (const name of ['open', 'xdg-open']) {
+    writeFileSync(join(home, name), '#!/bin/sh\necho "$@" >> "$HOME/visits"\nexit "${OPEN_EXIT:-0}"\n', { mode: 0o755 })
+  }
+  const terminal = { ...env, PATH: home + ':' + env.PATH, DISPLAY: ':0', NODE_OPTIONS: '--import=' + pathToFileURL(tty) }
+  // The registry already owns this port. A failed startup must not open it.
+  await assert.rejects(promisify(execFile)(bin, ['dev', '--engine', 'node', '--port', String(registry.address().port)],
+    { cwd: app, env: terminal, timeout: 15000 }), /Port \d+ is busy/)
+  // Interactive output and flags differ from the plain benchmark protocol
+  // used by tests/support.mjs. Exercise both against the installed package.
+  async function session({ mode = 'dev', engine = 'blood', env = terminal, args = [] } = {}) {
+    const child = spawn(bin, [mode, '--engine', engine, '--port', '0', ...args], { cwd: app, env })
+    let log = ''
+    const record = data => { log += data }
+    child.stdout.on('data', record)
+    child.stderr.on('data', record)
+    const closed = once(child, 'close')
+    const timer = setTimeout(() => child.kill('SIGKILL'), 60000).unref()
+    const stop = async () => {
+      child.kill()
+      const [code] = await closed
+      clearTimeout(timer)
+      assert.equal(code, 0, log)
+    }
     try {
+      const url = await eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 15000)
+      if (env === terminal) assert.match(log, engine === 'blood' ? /Blood/ : /Node\.js/)
+      return { url, logs: () => log, stop, get: path => fetch(url + path, { signal: AbortSignal.timeout(10000) }) }
+    } catch (error) {
+      await stop()
+      throw error
+    }
+  }
+  const invoke = (...args) => promisify(execFile)(bin, args, { cwd: app, env: terminal, timeout: 90000 })
+  assert.equal((await invoke('--version')).stdout, version + '\n')
+  const help = (await invoke('--help')).stdout
+  assert.match(help, /Vessel/)
+  assert.match(help, /--no-open/)
+  assert.match(help, /\x1b\[/)
+  let expected = ''
+  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood']]) {
+    if (mode === 'start') {
+      const build = await invoke('build')
+      assert.match(build.stdout, /Built 2 routes/)
+      assert.match(build.stdout, /JS \(gzip\)/)
+      assert.match(build.stdout, /\/hello\/\[name\]/)
+      assert.doesNotMatch(build.stdout, /NaN/)
+    }
+    assert.equal(pkg.scripts[mode], 'vessel ' + mode)
+    const server = await session({ mode, engine })
+    try {
+      if (mode === 'dev') {
+        expected += server.url + '\n'
+        await eventually(() => text(visits) === expected)
+      }
       const response = await server.get('/')
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
@@ -97,9 +153,40 @@ try {
       const hello = await server.get('/hello/Emi')
       assert.equal(hello.status, 200)
       assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
+      const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+      assert.equal(report.build.route, '/hello/[name]')
+      assert.match((await invoke('explain', '/hello/Emi')).stdout, /LAST REQUEST/)
+      if (mode === 'dev') {
+        assert.match(server.logs(), /Ready/)
+        assert.match(server.logs(), /Ctrl\+C to stop/)
+        writeFileSync(join(route, 'page.tsx'), 'const broken = ;')
+        await eventually(() => server.logs().includes('app/hello/[name]/page.tsx:1:16'))
+        const label = 'Updated ' + engine
+        writeFileSync(join(route, 'page.tsx'), snippet.replace('Hello,', label + ','))
+        await eventually(async () => (await (await server.get('/hello/Emi')).text()).includes(label))
+        await eventually(() => server.logs().includes('Rebuilt'))
+        writeFileSync(join(route, 'page.tsx'), snippet)
+      }
     } finally { await server.stop() }
+    assert.equal(text(visits), expected)
   }
-  console.log('Verified npx, locked install, type check, development and production with ' + framework.name + '@' + version)
+  for (const options of [{ args: ['--no-open'] }, { env: { ...terminal, NODE_OPTIONS: '' } }, { env: { ...terminal, CI: '1' } },
+    { env: { ...terminal, SSH_CONNECTION: 'remote' } }, { env: { ...terminal, BROWSER: 'none' } }]) {
+    const server = await session(options)
+    await server.stop()
+  }
+  const plain = await serve(app, { bin, mode: 'dev', env })
+  try {
+    assert.match(plain.logs(), /✦ Vessel · dev · blood/)
+    assert.doesNotMatch(plain.logs(), /\x1b/)
+  } finally { await plain.stop() }
+  const failed = await session({ env: { ...terminal, OPEN_EXIT: '1' } })
+  try {
+    await eventually(() => failed.logs().includes('Could not open your browser'))
+    assert.equal((await failed.get('/')).status, 200)
+    assert.equal(text(visits), expected + failed.url + '\n')
+  } finally { await failed.stop() }
+  console.log('Verified npx, locked install, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()
   registry.closeAllConnections()

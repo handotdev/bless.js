@@ -1,6 +1,6 @@
 # Your Vessel app
 
-Run `npm run dev` and open the URL in your terminal. Click **Add a star** twice. In `app/page.tsx`, change `"Hello"` to `"Welcome"` and save. The greeting should change with both stars still visible.
+Run `npm run dev`. Vessel prints the local URL and opens it in your browser when the server is ready. Click **Add a star** twice. In `app/page.tsx`, change `"Hello"` to `"Welcome"` and save. The greeting should change with both stars still visible.
 
 ## Add your first route
 
@@ -24,6 +24,7 @@ export default function Page({ data }: PageProps<typeof load>) {
 
 | Goal | Command |
 | --- | --- |
+| Develop without opening the browser | `npm run dev -- --no-open` |
 | Develop on another port | `npm run dev -- --port 3001` |
 | Check TypeScript | `npm run check` |
 | Inspect a route | `npm run explain -- /hello/Emi` |
