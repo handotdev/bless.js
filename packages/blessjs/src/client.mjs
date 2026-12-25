@@ -50,8 +50,9 @@ class Boundary extends Component {
   render() {
     if (this.state.fallback) {
       return h(Screen, {
-        parts: this.state.fallback, css: this.props.errorRoute.css, sequence: this.props.sequence,
-        data: { status: 500, title: 'Something went wrong', detail: 'This page could not be loaded. Try again or go home.' }
+        parts: this.state.fallback, sequence: this.props.sequence,
+        state: { route: this.props.errorRoute,
+          data: { status: 500, title: 'Something went wrong', detail: 'This page could not be loaded. Try again or go home.' } }
       })
     }
     if (this.state.failed) return h(Failure, { status: 500, title: 'This page could not be displayed', detail: 'Try again or return home.' })
@@ -59,11 +60,12 @@ class Boundary extends Component {
   }
 }
 
-function Screen({ parts, data, form, error, errorRoute, sequence, reset, move, css }) {
+function Screen({ parts, state, error, sequence, reset, move }) {
+  const { data, route, errorRoute } = state
   useLayoutEffect(() => {
     document.documentElement.dataset.blessReady = 'true'
     for (const link of document.querySelectorAll('link[data-bless-css]')) {
-      if (css.includes(link.getAttribute('href'))) link.media = 'all'
+      if (route.css.includes(link.getAttribute('href'))) link.media = 'all'
       else link.remove()
     }
     document.querySelector('title[data-bless-fallback]')?.remove()
@@ -85,7 +87,7 @@ function Screen({ parts, data, form, error, errorRoute, sequence, reset, move, c
     else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
   }, [sequence])
   let content = error ? h(Failure, error) :
-    __VESSEL_FORMS__ && form ? h(FormPage, { Page:parts.at(-1).default, data, actionData:form.actionData, navigate, key:reset }) :
+    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData, navigate, key:reset }) :
       h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
   return h(Boundary, { sequence, errorRoute }, content)
@@ -128,8 +130,7 @@ async function styles(css) {
 let shown = initial
 let parts = await loadModules(initial.route)
 const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute,
-  form: __VESSEL_FORMS__ && initial.route.action && initial
+  parts, state: initial, sequence: 0, reset: 0
 }))
 if (!initial.static) readIndex(initial.index)
 
@@ -233,8 +234,7 @@ async function navigate(url, mode = 'push', body) {
   // chunk. Reconcile registered families before mounting the new page too.
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
-  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css,
-    errorRoute: shown.errorRoute, form: __VESSEL_FORMS__ && shown.route.action && shown })
+  const screen = h(Screen, { parts, state:shown, error, sequence, reset:pageKey, move })
   if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform(() => root.render(screen))
   else root.render(screen)
 }

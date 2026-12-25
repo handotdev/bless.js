@@ -19,7 +19,7 @@ export function addWidgets(app, sdk) {
   put('star.tsx',`import {useId, useState} from 'react'
     export function Star({title}:{title:string}) {
       const [saved,set] = useState(false)
-      return <button id={useId()} title={title} onClick={()=>set(!saved)}>{saved?'Saved':'Save'}</button>
+      return <button id={useId()} data-vessel-root="user" title={title} onClick={()=>set(!saved)}>{saved?'Saved':'Save'}</button>
     }`)
   put('page.tsx',`import {useId, useState} from 'react'
     import type {PageProps, ActionContext} from '${sdk}'

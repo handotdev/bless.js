@@ -52,7 +52,7 @@ export function refreshSource(code, file, epoch = 0, ast = parsePage(code, file)
   return code
 }
 
-function analyzePage(original, file, dev) {
+function analyzePage(original, file, dev, views) {
   const ast = parsePage(original, file)
   const split = splitPage(original, file, ast)
   const loader = split.exports.includes('load')
@@ -61,11 +61,17 @@ function analyzePage(original, file, dev) {
   if (!dev) {
     // Only analyze what survives the server split. Never reintroduce a
     // loader import, its helpers, or an action in the second browser entry.
+    // Routes often have different loaders and the same remaining view.
+    // Share only syntactic proofs. Resolve the actual imports for every file.
+    const prior = views?.get(split.code)
+    if (prior && prior.loader === loader && prior.action === action)
+      return { contents:split.code, policy:{ ...prior, seconds:split.seconds } }
     const client = split.code === original ? ast : parsePage(split.code, file)
     policy.html = staticView(client, false, policy)
     if (!policy.html && /<[A-Z]/.test(split.code))
       policy.widgets = widgetPlan(client,split.code,policy)
     if (!policy.html && !policy.widgets) policy.reason = viewReason(client)
+    views?.set(split.code,policy)
   }
   return { contents:split.code, policy, ast:dev && original === split.code ? ast : undefined }
 }
@@ -74,13 +80,22 @@ function analyzePage(original, file, dev) {
 // onLoad so this costs one read and one analysis per production page.
 export function preparePages(root, routes, runtime) {
   const pages = new Map(), entries = new Map(), sources = new Map()
+  const deferred = new Map(), views = new Map()
   let forms = false
   for (const route of routes) {
     if (route.kind !== 'page') continue
     const file = route.file
     const original = readFileSync(resolve(root,file), 'utf8')
+    // Only forms and possible extra entry points need decisions before
+    // esbuild starts. All other pages still go through the complete split
+    // and graph checks in onLoad, in parallel with the server build. A
+    // quoted or escaped export name must never drop action support.
+    if (!/action|\\/.test(original) && !(/<[a-z]/.test(original) && /<[A-Z]/.test(original))) {
+      deferred.set(file,original)
+      continue
+    }
     let result
-    try { result = analyzePage(original,file,false) }
+    try { result = analyzePage(original,file,false,views) }
     catch (error) {
       if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
       const { line, column } = error.loc
@@ -95,7 +110,7 @@ export function preparePages(root, routes, runtime) {
       loader:'tsx', resolveDir:dirname(resolve(root,file))
     })
   }
-  return { pages, forms, entries, sources }
+  return { pages, forms, entries, sources, deferred, views }
 }
 
 export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared) {
@@ -139,7 +154,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
       if (!application(path) || !codeFile.test(path)) return
       const planned = prepared?.pages.get(file)
-      const original = planned?.contents ?? readFileSync(path, 'utf8')
+      const original = planned?.contents ?? prepared?.deferred.get(file) ?? readFileSync(path, 'utf8')
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
@@ -147,7 +162,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       let contents = original, ast
       try {
         if (pageFiles.has(file)) {
-          const page = planned ?? analyzePage(original,file,dev)
+          const page = planned ?? analyzePage(original,file,dev,prepared?.views)
           contents = page.contents
           ast = page.ast
           policies.set(file, page.policy)

@@ -49,6 +49,7 @@ test('extract only independent, unconditional React children with a natural host
   for (const body of ['useEffect(() => {},[])','const Like=data.count','const theme=readTheme()'])
     assert(!plan(page(host,counter,body)),body)
   assert(!plan(page(host,counter.replace('Like {n}', '<Page/>'))))
+  assert(!plan(page(host).replace('Page({data})','Page({data:{map:data}})').replace('data.count','data')))
   assert.deepEqual(plan(page(host.replace('Like','LikePage'),'import {Like as LikePage} from "./buttons"')).order,['LikePage'])
 })
 

@@ -22,14 +22,15 @@ const safeKey = node => node.type === 'Identifier' && !['constructor','prototype
 // A loader has already been serialized as plain JSON before either renderer
 // calls the view. Track the names bound to those values, never arbitrary
 // functions, computed keys, spreads, default parameters or impure expressions.
-function bind(pattern, names, keys) {
+function bind(pattern, names, keys, forWidget = false) {
   if (pattern?.type === 'Identifier' && !keys) {
     names.add(pattern.name)
     return true
   }
   return pattern?.type === 'ObjectPattern' && pattern.properties.every(field =>
     field.type === 'ObjectProperty' && !field.computed && safeKey(field.key) &&
-    (!keys || keys.has(field.key.name)) && bind(field.value, names))
+    (!keys || keys.has(field.key.name)) && (!forWidget || inputField(field.key)) &&
+    bind(field.value, names, undefined, forWidget))
 }
 
 function expression(node, names) {
@@ -81,17 +82,21 @@ const hosts = new Set('article aside div figure footer header li main nav sectio
 const ignored = node => node.type === 'JSXText' && /^[\t \r\n]*[\n\r][\t \r\n]*$/.test(node.value) ||
   node.type === 'JSXExpressionContainer' && node.expression.type === 'JSXEmptyExpression'
 
+// A field can resolve to an inherited function on a JSON primitive or
+// array. Use the same restriction for direct reads and destructuring.
+function inputField(field) {
+  return safeKey(field) && !(field.name in Object.prototype) &&
+    ![String,Number,Boolean,Array].some(type =>
+      typeof Object.getOwnPropertyDescriptor(type.prototype,field.name)?.value === 'function')
+}
+
 function propValue(node, names) {
   if (literal(node)) return node.type !== 'NumericLiteral' || Number.isFinite(node.value)
   if (node.type === 'Identifier') return names.has(node.name)
   if (['TSAsExpression','TSSatisfiesExpression','TSNonNullExpression'].includes(node.type))
     return propValue(node.expression,names)
   if (['MemberExpression','OptionalMemberExpression'].includes(node.type)) {
-    // Reading an inherited method would turn a JSON input into a function.
-    if (node.computed ? node.property.type !== 'NumericLiteral' :
-        !safeKey(node.property) || node.property.name in Object.prototype ||
-        [String,Number,Boolean,Array].some(type => typeof Object.getOwnPropertyDescriptor(type.prototype,node.property.name)?.value === 'function'))
-      return false
+    if (node.computed ? node.property.type !== 'NumericLiteral' : !inputField(node.property)) return false
     return propValue(node.object,names)
   }
   return false
@@ -121,7 +126,7 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     const props = new Set()
     if (loader) props.add('data')
     if (action) props.add('actionData')
-    if (!props.size || !bind(fn.params[0],names,props)) return false
+    if (!props.size || !bind(fn.params[0],names,props,!!widgets)) return false
   }
   const inputs = widgets && new Set(names)
   const root = returnValue(fn, names)

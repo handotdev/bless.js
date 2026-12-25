@@ -69,7 +69,7 @@ export function interactiveForms(app, sdk) {
         <h1>{data.slug}</h1><span id="method">{data.method}</span>
         <b id="member">{data.member?'yes':'no'}</b>
         <button id="counter" onClick={()=>set(count+1)}>Stars {count}</button>
-        <form method="post">
+        <form method="post" id="notes">
           <input aria-label="title" name="title"/>
           <input type="hidden" name="tag" value="a"/>
           <input type="hidden" name="tag" value="b"/>
@@ -79,6 +79,8 @@ export function interactiveForms(app, sdk) {
           <button id="native" formMethod="get" name="read" value="true">Read</button>
           {actionData && <p role="alert">{actionData.error} {actionData.hint}</p>}
         </form>
+        <input type="hidden" form="notes" name="setAttribute" value="named"/>
+        <input type="hidden" form="notes" name="removeAttribute" value="named"/>
         <ol>{data.notes.map((title,i)=><li key={i}>{title}</li>)}</ol>
         <Link href="/">Shelf</Link>
       </main>
@@ -158,6 +160,7 @@ export async function checkInteractive(server,chrome) {
     await tab.waitForURL(server.url+route)
     await tab.locator('#view').click()
     await tab.locator('#counter').click()
+    assert(await tab.locator('form').evaluate(f=>f.setAttribute instanceof HTMLInputElement))
     await tab.locator('#add').click()
     await tab.getByRole('alert').waitFor()
     assert.equal(await tab.getByRole('alert').innerText(),'Please enter a title <script>should stay text</script>')
@@ -165,14 +168,28 @@ export async function checkInteractive(server,chrome) {
     assert.equal(await tab.locator('#counter').innerText(),'Stars 1')
     assert.equal(await tab.evaluate(()=>window.testDoc),'first')
     await tab.getByLabel('title').fill('Second record')
-    await tab.locator('#add').evaluate(button=>{ button.click(); button.click() })
+    await tab.locator('#add').evaluate(button=>{
+      // A form-associated control shadows the method even when it lives
+      // outside the React tree. Scope it to submission because the browser
+      // driver's own visibility checks call element.getAttribute().
+      const field=document.createElement('input')
+      field.type='hidden'
+      field.name='getAttribute'
+      field.setAttribute('form','notes')
+      document.body.append(field)
+      try {
+        if (button.form.getAttribute!==field) throw Error('Expected a named control')
+        button.click()
+        button.click()
+      } finally {field.remove()}
+    })
     await tab.locator('form[aria-busy="true"] #add').waitFor()
     assert.equal(await tab.locator('#add').innerText(),'Adding')
     await tab.getByText('Second record',{exact:true}).waitFor()
     assert.equal(await tab.locator('li').count(),2)
     assert.equal(await tab.getByRole('alert').count(),0)
     assert.equal(await tab.locator('#member').textContent(),'yes')
-    assert.equal(await tab.locator('form').getAttribute('aria-busy'),null)
+    assert.equal(await tab.locator('form').evaluate(f=>Element.prototype.getAttribute.call(f,'aria-busy')),null)
     assert.equal(await tab.locator('#counter').innerText(),'Stars 1')
     assert.equal(await tab.locator('#view').innerText(),'List')
     assert.equal(await tab.evaluate(()=>window.testDoc),'first')

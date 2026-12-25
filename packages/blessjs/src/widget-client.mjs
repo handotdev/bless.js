@@ -5,7 +5,11 @@ import { hydrateRoot } from 'react-dom/client'
 // import. Ordinary links and forms elsewhere in the document stay native.
 export function hydrate(components) {
   const { islands } = JSON.parse(document.getElementById('__bless').textContent)
-  const roots = document.getElementById('bless').querySelectorAll('[data-vessel-root]')
+  // A component may render arbitrary descendants. Only the outer markers
+  // belong to the compiler, even if a widget reuses the attribute name.
+  const marker = '[data-vessel-root]'
+  const roots = [...document.getElementById('bless').querySelectorAll(marker)]
+    .filter(node=>!node.parentElement.closest(marker))
   let remaining = roots.length
   function Widget({index}) {
     useEffect(() => {
