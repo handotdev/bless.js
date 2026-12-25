@@ -105,12 +105,40 @@ for (const [kind, path, file] of [
   ['asset', '/_bless/manifest.json', 'client/manifest.json'],
   ['asset', '/_bless/../manifest.json', 'client/../manifest.json'],
   ['public', '/private.md', 'public/private.md'],
+  ['public', '/og/private.png', 'public/og/private.png'],
   ['public', '/private.server.ts', 'public/private.server.ts'],
   ['public', '/type/inter-LICENSE.txt', 'public/../requests.json'],
   ['public', '/river/demo.js', 'public/river/demo.js'],
   ['public', '/art/old.webp', 'public/art/old.webp'],
   ['public', '/blessjs.tgz', 'public/blessjs.tgz']
 ]) assert.throws(() => checkAsset({ kind, path, file }), assert.AssertionError)
+
+// Link previews must work from the initial HTML, before any client script runs.
+function checkMetadata(document, path) {
+  const head = document.split('</head>')[0]
+  const title = head.match(/<title>([^<]+)<\/title>/)?.[1]
+  const tags = [...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)]
+  const meta = Object.fromEntries(tags.map(([, key, value]) => [key, value]))
+  assert.equal(Object.keys(meta).length, tags.length, 'Duplicate metadata on ' + path)
+  assert.ok(title && meta.description, path)
+  assert.equal(meta['og:url'], 'https://vesseljs.com' + path)
+  assert.equal(meta['twitter:card'], 'summary_large_image')
+  const file = path === '/' ? '/og.png' : '/og' + path + '.png'
+  const png = readFileSync(join(dist, file))
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', file)
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], file)
+  const version = createHash('sha256').update(png).digest('hex').slice(0, 12)
+  for (const prefix of ['og:', 'twitter:']) {
+    assert.equal(meta[prefix + 'title'], title, path)
+    assert.equal(meta[prefix + 'description'], meta.description, path)
+    assert.equal(meta[prefix + 'image'], 'https://vesseljs.com' + file + '?v=' + version, path)
+    assert.equal(meta[prefix + 'image:alt'], title, path)
+  }
+  if (path === '/') {
+    assert.equal(meta.description, 'Everything you love about React, powered by a native server written in Blood.')
+    assert.ok(document.includes('<p>' + meta.description + '</p>'))
+  }
+}
 
 // Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
@@ -229,6 +257,7 @@ try {
     assert.match(html.headers.get('content-type'), /^text\/html\b/)
     assert.match(data.headers.get('content-type'), /^application\/json\b/)
     const document = await html.text()
+    checkMetadata(document, path)
     assert.doesNotMatch(document, /\/from-next\b/, path)
     assert.equal(html.headers.has('x-robots-tag'), false, path)
     assert.ok(!document.includes(archiveRoot), 'Listed report archive on ' + path)

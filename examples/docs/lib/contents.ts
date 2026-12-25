@@ -1,3 +1,7 @@
+export const headline = ["Full-stack React.", "Built for speed."]
+export const pickerTitle = "Record picker"
+export const selectorTitle = "Record selector"
+
 export const chapters = [
   { path: "/start", title: "Quick start", hint: "Create a local app and make the first edit." },
   { path: "/migration", title: "Migration", hint: "Move an existing React app to Vessel one route at a time. Keep the original running until you’ve verified the result." },

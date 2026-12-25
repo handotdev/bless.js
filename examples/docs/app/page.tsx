@@ -2,16 +2,16 @@ import { useState, useEffect } from "react"
 import { Link, type PageProps } from "blessjs"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
-import { Site, Header, Starter, FooterLinks, siteName } from "./site"
+import { Site, Header, Starter, FooterLinks } from "./site"
+import { Metadata } from "./metadata"
+import { headline } from "../lib/contents"
 import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
 import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 
-const shareTitle = `${siteName} - Full-stack React. Built for speed.`
 const shareDescription = "Everything you love about React, powered by a native server written in Blood."
-const shareImage = "https://vesseljs.com/og.png"
 
 export async function load() {
   const { records } = await example()
@@ -46,33 +46,17 @@ export default function Home({ data }: PageProps<typeof load>) {
   return (
     <Site>
       <main className={"river" + (paused ? " still" : "")}>
-        <title>{shareTitle}</title>
-        <meta name="description" content={shareDescription} />
+        <Metadata path="/" title={headline.join(" ")} description={shareDescription} />
         <link rel="describedby" type="text/plain" href="/llms.txt" />
         <link rel="alternate" type="text/markdown" href="/start.md" />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content={siteName} />
-        <meta property="og:url" content="https://vesseljs.com/" />
-        <meta property="og:title" content={shareTitle} />
-        <meta property="og:description" content={shareDescription} />
-        <meta property="og:image" content={shareImage} />
-        <meta property="og:image:type" content="image/png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={shareTitle} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={shareTitle} />
-        <meta name="twitter:description" content={shareDescription} />
-        <meta name="twitter:image" content={shareImage} />
-        <meta name="twitter:image:alt" content={shareTitle} />
         <section id="home">
           <Artwork kind="hero" paused={paused} />
           <Header />
           <div className="wrap">
             <h1 id="content" tabIndex={-1}>
-              Full-stack React.
+              {headline[0]}
               <br />
-              Built for speed.
+              {headline[1]}
             </h1>
             <p>{shareDescription}</p>
             <Starter id="heroStart" mode={mode} select={select} />
