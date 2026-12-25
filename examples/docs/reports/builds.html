@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What the build clock includes · Vessel</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/benchmark-reports/archive.css">
+</head>
+<body>
+<header><a class="brand" href="/benchmark-reports"><svg viewBox="0 0 288 288" aria-hidden="true"><g fill="#bb1640" transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</a>
+<a href="/benchmark-reports">← All reports</a></header>
+<main>
+
+<article>
+<div class="tag">0.2.0-alpha.1 · Development</div>
+<h1>What the build clock includes</h1>
+<p>The median clean build for standalone Vessel 0.2.0-alpha.1 took 1,335 ms from command start to finish. The CLI reported a median of 808 ms. Its timer starts after the CLI loads and stops once Vessel assembles the executable, before it saves the report and publishes the output.</p>
+<h2>Whole command and reported time</h2>
+<p>The comparison measured 32 builds on an Apple M4 Pro. Each cell shows the median and full range in milliseconds. Wall time covers the entire command. Outside time is wall time minus reported time for each individual build. The medians can come from different builds, so the columns need not add up.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Step</th><th>Wall ms</th><th>Reported ms</th><th>Outside ms</th></tr></thead>
+<tbody>
+<tr><td>Clean</td><td>1,335 (835-2,146)</td><td>808 (629-996)</td><td>522 (206-1,150)</td></tr>
+<tr><td>Unchanged</td><td>810 (759-1,668)</td><td>582 (538-898)</td><td>241 (217-788)</td></tr>
+<tr><td>After an edit</td><td>912 (873-1,688)</td><td>679 (653-946)</td><td>241 (220-761)</td></tr>
+<tr><td>Edit reverted</td><td>898 (844-1,084)</td><td>651 (626-831)</td><td>232 (218-263)</td></tr>
+</tbody></table></div>
+<h2>Changing only the invocation</h2>
+<p>The follow-up measured 96 more builds in 12 paired rounds across four steps. Each pair compared running the build through npm with starting the Vessel CLI directly through Node. The two approaches alternated which ran first. Both used the same installed SDK and Node version, with dependencies already installed.</p>
+<p>Direct invocation bypasses npm lifecycle hooks. The test project had none. Each executable had to match the original hash for that exact step, including the edited version.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Step</th><th>Command</th><th>Wall ms</th><th>Reported ms</th><th>Outside ms</th><th>Residual to print</th><th>After print</th></tr></thead>
+<tbody>
+<tr><td>Clean</td><td>npm</td><td>1,098 (1,058-3,329)</td><td>868</td><td>219 (210-1,046)</td><td>211</td><td>7.8</td></tr>
+<tr><td>Clean</td><td>direct</td><td>926 (890-4,130)</td><td>824</td><td>104 (99-111)</td><td>99</td><td>4.5</td></tr>
+<tr><td>Unchanged</td><td>npm</td><td>983 (905-1,273)</td><td>757</td><td>229 (221-399)</td><td>220</td><td>8.2</td></tr>
+<tr><td>Unchanged</td><td>direct</td><td>876 (807-955)</td><td>759</td><td>118 (110-155)</td><td>113</td><td>4.9</td></tr>
+<tr><td>After an edit</td><td>npm</td><td>1,105 (1,039-2,134)</td><td>867</td><td>234 (225-248)</td><td>225</td><td>7.9</td></tr>
+<tr><td>After an edit</td><td>direct</td><td>982 (897-1,465)</td><td>856</td><td>119 (109-234)</td><td>114</td><td>4.9</td></tr>
+<tr><td>Edit reverted</td><td>npm</td><td>1,064 (1,037-1,228)</td><td>826</td><td>237 (225-359)</td><td>227</td><td>8.0</td></tr>
+<tr><td>Edit reverted</td><td>direct</td><td>976 (923-1,953)</td><td>859</td><td>120 (114-163)</td><td>115</td><td>4.9</td></tr>
+</tbody></table></div>
+<p><strong>Residual to print</strong> is time to the CLI summary minus reported build time. It includes process startup, module loading, any edit, publishing the output and delivering the summary. <strong>After print</strong> measures the time from that summary until the command closes. These measurements cannot isolate the specific operation behind an outlier.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Step</th><th>Saved ms</th><th>Direct faster</th><th>npm first</th><th>Direct first</th><th>Omit one</th></tr></thead>
+<tbody>
+<tr><td>Clean</td><td>167</td><td>11/12</td><td>167</td><td>169</td><td>160 to 173</td></tr>
+<tr><td>Unchanged</td><td>95</td><td>12/12</td><td>99</td><td>95</td><td>93 to 98</td></tr>
+<tr><td>After an edit</td><td>138</td><td>10/12</td><td>149</td><td>127</td><td>135 to 141</td></tr>
+<tr><td>Edit reverted</td><td>86</td><td>10/12</td><td>104</td><td>40</td><td>77 to 95</td></tr>
+</tbody></table></div>
+<p><strong>Saved ms</strong> is the median paired difference, npm minus direct. Positive values favor direct invocation. <strong>Direct faster</strong> counts the rounds where direct invocation finished first. The next two columns split the paired differences by invocation order. <strong>Omit one</strong> gives the range of medians after leaving out each round in turn.</p>
+<h2>Changing only server module resolution</h2>
+<p>At 1,000 pages, the release linker was 17.13× faster than the earlier resolver. The complete rebuild was 3.59× faster. Type checking and other build steps can overlap, so the two speedups measure different parts of the process.</p>
+<p>The test compared the earlier resolver with the release planner in separate installations at each project size. It timed the warmed linker and the full repeat build, including type checking. Each pair had to produce the same server bundle, inputs, notices and executable.</p>
+<p>Speedup is the median of the earlier time divided by the release time within each round. The final column counts the rounds in which the release was faster.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Pages</th><th>Scope</th><th>Earlier ms</th><th>Release ms</th><th>Speedup</th><th>Release faster</th></tr></thead>
+<tbody>
+<tr><td>100</td><td>Link only</td><td>388 (364-541)</td><td>83 (73-95)</td><td>4.80×</td><td>10/10</td></tr>
+<tr><td>100</td><td>Complete rebuild</td><td>1,174 (1,136-1,297)</td><td>1,048 (1,015-1,143)</td><td>1.12×</td><td>5/5</td></tr>
+<tr><td>1,000</td><td>Link only</td><td>5,019 (4,802-5,210)</td><td>296 (285-365)</td><td>17.13×</td><td>10/10</td></tr>
+<tr><td>1,000</td><td>Complete rebuild</td><td>7,717 (7,480-7,975)</td><td>2,135 (2,015-3,141)</td><td>3.59×</td><td>5/5</td></tr>
+</tbody></table></div>
+</article>
+<footer>
+<a href="frameworks.html#build-production/clean/next">Explore build results</a>
+<a href="/benchmark-reports">All reports</a></footer>
+</main>
+</body>
+</html>

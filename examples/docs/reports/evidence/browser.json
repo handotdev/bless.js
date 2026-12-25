@@ -1,0 +1,6694 @@
+{
+  "started": "2026-12-25T02:36:54.919Z",
+  "complete": true,
+  "pilot": false,
+  "route": "/records/blue-hour",
+  "arms": [
+    "vessel",
+    "blood",
+    "next",
+    "pages",
+    "start",
+    "router-node"
+  ],
+  "order": [
+    [
+      "vessel",
+      "blood",
+      "router-node",
+      "next",
+      "start",
+      "pages"
+    ],
+    [
+      "blood",
+      "next",
+      "vessel",
+      "pages",
+      "router-node",
+      "start"
+    ],
+    [
+      "next",
+      "pages",
+      "blood",
+      "start",
+      "vessel",
+      "router-node"
+    ],
+    [
+      "pages",
+      "start",
+      "next",
+      "router-node",
+      "blood",
+      "vessel"
+    ],
+    [
+      "start",
+      "router-node",
+      "pages",
+      "vessel",
+      "next",
+      "blood"
+    ],
+    [
+      "router-node",
+      "vessel",
+      "start",
+      "blood",
+      "pages",
+      "next"
+    ],
+    [
+      "router-node",
+      "vessel",
+      "start",
+      "blood",
+      "pages",
+      "next"
+    ],
+    [
+      "start",
+      "router-node",
+      "pages",
+      "vessel",
+      "next",
+      "blood"
+    ],
+    [
+      "pages",
+      "start",
+      "next",
+      "router-node",
+      "blood",
+      "vessel"
+    ],
+    [
+      "next",
+      "pages",
+      "blood",
+      "start",
+      "vessel",
+      "router-node"
+    ],
+    [
+      "blood",
+      "next",
+      "vessel",
+      "pages",
+      "router-node",
+      "start"
+    ],
+    [
+      "vessel",
+      "blood",
+      "router-node",
+      "next",
+      "start",
+      "pages"
+    ]
+  ],
+  "method": {
+    "launch": "One fresh production process per cell, six arms serially. Every arm occupies every slot twice in 12 rounds and every directed adjacent pair occurs twice within rounds. The one-round pilot is excluded.",
+    "controls": "100-page Listening Room production builds. Reuse archived Next App Router, Next Pages Router, TanStack Start and React Router Node. Rebuild Vessel with the launch npm package. Both Vessel configurations serve the same fixture.",
+    "serverWarmup": "Eight verified dynamic GET requests followed by one unmeasured fresh Chrome context loading all page assets and completing an interaction. Time starts after warmup in a second new context on the same server.",
+    "browser": "Single headless installed Chrome, isolated incognito context per load, 1024x900, no throttling, IPv4 loopback HTTP, identity encoding. No connection or asset reuse between contexts.",
+    "firstClickMs": "Navigation start to DOM observation of the first Picks counter increment. Native button.click() is retried once per animation frame after SSR has all 12 rows. This synthetic application-ready probe excludes launch, is frame-sensitive, and measures neither user input latency nor physical paint.",
+    "jsBytes": "External JavaScript response body bytes over identity encoding. Excludes headers, HTML, inline scripts and framing. Per-file gzip level 6 is an offline estimate only. Total initial body bytes include HTML, styles, scripts and any other tracked initial resources. Capture before search, after network idle.",
+    "correctness": "Check fresh UUIDs, all ordered tracks, unchanged UUID after hydration, clickable counter, styles, correct search result and no page or hydration errors.",
+    "summaries": "Medians across paired rounds. wins counts lower values, ties separate. Exact paired sign p-values exclude ties. Descriptive, without multiplicity adjustment."
+  },
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "kernel": "25.6.0",
+    "cpu": "Apple M4 Pro",
+    "threads": 14,
+    "memoryBytes": 51539607552,
+    "driver": "v22.18.0",
+    "serverNode": "26.15.1",
+    "nodeSha256": "7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470",
+    "chrome": "159.0.8154.113"
+  },
+  "sources": {
+    "scriptHash": "e99b97c068a6ce3c42e50b7104800684588bfdf45219e2bca99b6652c4f1133c",
+    "browserHarness": "f1f51c93d25ce6bb3548658a409c3e7ab057f65ff08b3f57b345733f05ec0f1d",
+    "serverHarness": "77605fee83dd11d19661717e8711cd04648fc6a59615c808cb7effa1a17c6749",
+    "oracle": "24b6ca30a3b7f661d5fcc23f79a700bf32b8fdacc69455f5749bdcd46012b21a"
+  },
+  "builds": {
+    "vessel": {
+      "pin": {
+        "id": "vessel-react",
+        "version": "0.2.0-alpha.6",
+        "integrity": "sha512-fR0BmOukohNEDTE7wbkqXzwks569g0EVV7ka4TXv0nI7ivf7tctOH+D68apfc0DiJiXPOCj1/DBPWlbdUT+u0A==",
+        "url": "https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.6.tgz"
+      },
+      "hostVersion": "0.2.0-alpha.2",
+      "hostSha256": "4ac312f5d7cc83b1d5fa3f66a2016cd29a09c51ce018ca26a94f66d0f29c4d9a",
+      "executable": "4aaf952cdbcb083b1c642c44cb6c4f0df923da1df7e5ed49e4cd1fb7c3be79ca",
+      "blood": "0.0.19",
+      "js": "V8 15.8.62.23-rusty",
+      "routes": 101,
+      "lock": "7b96e65ce774b00f9ce972fa0256ef1bfdcfc1d8d1c26375536447df72dcc4aa",
+      "versions": {
+        "node_modules/@babel/code-frame": "7.29.20",
+        "node_modules/@babel/generator": "7.29.21",
+        "node_modules/@babel/generator/node_modules/@babel/parser": "7.29.21",
+        "node_modules/@babel/helper-globals": "7.29.17",
+        "node_modules/@babel/helper-string-parser": "7.29.20",
+        "node_modules/@babel/helper-validator-identifier": "7.29.20",
+        "node_modules/@babel/parser": "7.28.5",
+        "node_modules/@babel/template": "7.29.17",
+        "node_modules/@babel/template/node_modules/@babel/parser": "7.29.21",
+        "node_modules/@babel/traverse": "7.28.5",
+        "node_modules/@babel/types": "7.29.20",
+        "node_modules/@esbuild/darwin-arm64": "0.28.2",
+        "node_modules/@jridgewell/gen-mapping": "0.3.13",
+        "node_modules/@jridgewell/resolve-uri": "3.1.3",
+        "node_modules/@jridgewell/sourcemap-codec": "1.6.0",
+        "node_modules/@jridgewell/trace-mapping": "0.3.31",
+        "node_modules/@types/node": "22.18.0",
+        "node_modules/@types/react": "19.3.4",
+        "node_modules/@types/react-dom": "19.3.0",
+        "node_modules/assert": "2.1.0",
+        "node_modules/available-typed-arrays": "1.0.7",
+        "node_modules/base64-js": "1.5.1",
+        "node_modules/buffer": "6.0.3",
+        "node_modules/call-bind": "1.0.9",
+        "node_modules/call-bind-apply-helpers": "1.0.2",
+        "node_modules/call-bound": "1.0.4",
+        "node_modules/csstype": "3.2.4",
+        "node_modules/debug": "4.4.3",
+        "node_modules/define-data-property": "1.1.4",
+        "node_modules/define-properties": "1.2.1",
+        "node_modules/detect-libc": "2.1.2",
+        "node_modules/dunder-proto": "1.0.1",
+        "node_modules/es-define-property": "1.0.1",
+        "node_modules/es-errors": "1.3.0",
+        "node_modules/es-object-atoms": "1.1.2",
+        "node_modules/esbuild": "0.28.2",
+        "node_modules/events": "3.3.0",
+        "node_modules/for-each": "0.3.5",
+        "node_modules/function-bind": "1.1.2",
+        "node_modules/generator-function": "2.0.1",
+        "node_modules/get-intrinsic": "1.3.0",
+        "node_modules/get-proto": "1.0.1",
+        "node_modules/gopd": "1.2.0",
+        "node_modules/has-property-descriptors": "1.0.2",
+        "node_modules/has-symbols": "1.1.0",
+        "node_modules/has-tostringtag": "1.0.2",
+        "node_modules/hasown": "2.0.4",
+        "node_modules/ieee754": "1.2.1",
+        "node_modules/inherits": "2.0.4",
+        "node_modules/is-arguments": "1.2.0",
+        "node_modules/is-callable": "1.2.7",
+        "node_modules/is-generator-function": "1.1.2",
+        "node_modules/is-nan": "1.3.2",
+        "node_modules/is-regex": "1.2.1",
+        "node_modules/is-typed-array": "1.1.15",
+        "node_modules/js-tokens": "4.0.0",
+        "node_modules/jsesc": "3.1.0",
+        "node_modules/lightningcss": "1.33.0",
+        "node_modules/lightningcss-darwin-arm64": "1.33.0",
+        "node_modules/math-intrinsics": "1.1.0",
+        "node_modules/ms": "2.1.3",
+        "node_modules/object-is": "1.1.6",
+        "node_modules/object-keys": "1.1.1",
+        "node_modules/object.assign": "4.1.7",
+        "node_modules/path-browserify": "1.0.1",
+        "node_modules/picocolors": "1.1.1",
+        "node_modules/possible-typed-array-names": "1.1.0",
+        "node_modules/react": "19.3.1",
+        "node_modules/react-dom": "19.3.1",
+        "node_modules/react-refresh": "0.19.0",
+        "node_modules/safe-buffer": "5.2.1",
+        "node_modules/safe-regex-test": "1.1.0",
+        "node_modules/scheduler": "0.28.0",
+        "node_modules/set-function-length": "1.2.2",
+        "node_modules/string_decoder": "1.3.0",
+        "node_modules/typescript": "6.0.3",
+        "node_modules/undici-types": "6.21.0",
+        "node_modules/util": "0.12.5",
+        "node_modules/which-typed-array": "1.1.24"
+      }
+    },
+    "next": {
+      "name": "next",
+      "version": "16.5.3",
+      "react": "19.3.1",
+      "compiledReact": "19.3.0-canary-89d7b2b4-20261123",
+      "inventory": {
+        "bytes": 10092312,
+        "files": 1648,
+        "sha256": "9827c6fb7aff90bf96e41aaea51b017ae90f327dc7f2daad4172b0969937b6a7"
+      }
+    },
+    "pages": {
+      "name": "next",
+      "version": "16.5.3",
+      "react": "19.3.1",
+      "inventory": {
+        "bytes": 10159073,
+        "files": 1366,
+        "sha256": "f8681818416bfcfc537e62d72ff5d03250ab9e4fd5be5fac4ba0345f793c59c3"
+      }
+    },
+    "start": {
+      "name": "@tanstack/react-start",
+      "version": "1.170.3",
+      "react": "19.3.1",
+      "inventory": {
+        "bytes": 1674388,
+        "files": 223,
+        "sha256": "429bcf2115aaef9b0255c0133b6941a5a849bbb5c0f0a3d4fa48c5cf387e60f9"
+      }
+    },
+    "router-node": {
+      "name": "react-router",
+      "version": "8.5.5",
+      "react": "19.3.1",
+      "inventory": {
+        "bytes": 538288,
+        "files": 111,
+        "sha256": "e9560fce2d8163057aad26a07069353b0fb34def091cd79a566112ff9f27bf83"
+      }
+    }
+  },
+  "trials": [
+    {
+      "arm": "vessel",
+      "index": 0,
+      "slot": 0,
+      "started": "2026-12-25T02:37:01.476Z",
+      "finished": "2026-12-25T02:37:02.894Z",
+      "serverReadyMs": 441.0592910000005,
+      "firstClickMs": 34.09999990463257,
+      "attempts": [
+        6,
+        18.200000047683716,
+        32.89999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1,
+      "htmlEndMs": 1.0999999046325684,
+      "domContentLoadedMs": 28,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 0,
+      "slot": 1,
+      "started": "2026-12-25T02:37:03.009Z",
+      "finished": "2026-12-25T02:37:04.272Z",
+      "serverReadyMs": 381.86925000000156,
+      "firstClickMs": 42.09999990463257,
+      "attempts": [
+        7.3999998569488525,
+        18.5,
+        29.59999990463257,
+        40.89999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.3999998569488525,
+      "htmlEndMs": 1.5,
+      "domContentLoadedMs": 28.799999952316284,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 0,
+      "slot": 2,
+      "started": "2026-12-25T02:37:04.430Z",
+      "finished": "2026-12-25T02:37:05.515Z",
+      "serverReadyMs": 120.08829200000037,
+      "firstClickMs": 41.90000009536743,
+      "attempts": [
+        9.799999952316284,
+        30.40000009536743,
+        40.60000014305115
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3,
+      "htmlEndMs": 3.200000047683716,
+      "domContentLoadedMs": 21.799999952316284,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 0,
+      "slot": 3,
+      "started": "2026-12-25T02:37:05.520Z",
+      "finished": "2026-12-25T02:37:06.759Z",
+      "serverReadyMs": 166.2179589999996,
+      "firstClickMs": 46.40000009536743,
+      "attempts": [
+        11.100000143051147,
+        39.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.8000001907348633,
+      "htmlEndMs": 3.9000000953674316,
+      "domContentLoadedMs": 23.5,
+      "fcpMs": 28,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 0,
+      "slot": 4,
+      "started": "2026-12-25T02:37:06.766Z",
+      "finished": "2026-12-25T02:37:07.953Z",
+      "serverReadyMs": 57.25712500000009,
+      "firstClickMs": 43.59999990463257,
+      "attempts": [
+        8,
+        19.299999952316284,
+        31.200000047683716,
+        42.799999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2,
+      "htmlEndMs": 2.200000047683716,
+      "domContentLoadedMs": 19.59999990463257,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 0,
+      "slot": 5,
+      "started": "2026-12-25T02:37:07.956Z",
+      "finished": "2026-12-25T02:37:09.025Z",
+      "serverReadyMs": 134.67670800000087,
+      "firstClickMs": 38,
+      "attempts": [
+        7.800000190734863,
+        32.80000019073486
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.200000047683716,
+      "htmlEndMs": 2.200000047683716,
+      "domContentLoadedMs": 32.10000014305115,
+      "fcpMs": 32,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 1,
+      "slot": 0,
+      "started": "2026-12-25T02:37:09.124Z",
+      "finished": "2026-12-25T02:37:10.336Z",
+      "serverReadyMs": 289.32700000000114,
+      "firstClickMs": 39.30000019073486,
+      "attempts": [
+        8.200000047683716,
+        29.90000009536743,
+        38
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.4000000953674316,
+      "htmlEndMs": 1.6000001430511475,
+      "domContentLoadedMs": 29.100000143051147,
+      "fcpMs": 24,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 1,
+      "slot": 1,
+      "started": "2026-12-25T02:37:10.470Z",
+      "finished": "2026-12-25T02:37:11.575Z",
+      "serverReadyMs": 174.5857500000002,
+      "firstClickMs": 44.59999990463257,
+      "attempts": [
+        10.599999904632568,
+        38.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.299999952316284,
+      "htmlEndMs": 4.3999998569488525,
+      "domContentLoadedMs": 22.59999990463257,
+      "fcpMs": 28,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 1,
+      "slot": 2,
+      "started": "2026-12-25T02:37:11.581Z",
+      "finished": "2026-12-25T02:37:12.485Z",
+      "serverReadyMs": 41.87945799999943,
+      "firstClickMs": 42.59999990463257,
+      "attempts": [
+        6.8999998569488525,
+        18.200000047683716,
+        29.09999990463257,
+        41.39999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1,
+      "htmlEndMs": 1.0999999046325684,
+      "domContentLoadedMs": 28.200000047683716,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 1,
+      "slot": 3,
+      "started": "2026-12-25T02:37:12.599Z",
+      "finished": "2026-12-25T02:37:13.935Z",
+      "serverReadyMs": 375.43133300000045,
+      "firstClickMs": 40.40000009536743,
+      "attempts": [
+        9.900000095367432,
+        35.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.5,
+      "htmlEndMs": 2.5999999046325684,
+      "domContentLoadedMs": 34.299999952316284,
+      "fcpMs": 24,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 1,
+      "slot": 4,
+      "started": "2026-12-25T02:37:13.940Z",
+      "finished": "2026-12-25T02:37:14.913Z",
+      "serverReadyMs": 89.80658399999811,
+      "firstClickMs": 38.5,
+      "attempts": [
+        9.400000095367432,
+        20.600000143051147,
+        31
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.1000001430511475,
+      "htmlEndMs": 3.4000000953674316,
+      "domContentLoadedMs": 20.90000009536743,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1453
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 1,
+      "slot": 5,
+      "started": "2026-12-25T02:37:14.916Z",
+      "finished": "2026-12-25T02:37:15.871Z",
+      "serverReadyMs": 61.33620900000096,
+      "firstClickMs": 52.59999990463257,
+      "attempts": [
+        9.099999904632568,
+        21,
+        35.799999952316284,
+        51.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.0999999046325684,
+      "htmlEndMs": 2.200000047683716,
+      "domContentLoadedMs": 16.40000009536743,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 2,
+      "slot": 0,
+      "started": "2026-12-25T02:37:15.874Z",
+      "finished": "2026-12-25T02:37:17.043Z",
+      "serverReadyMs": 151.1875,
+      "firstClickMs": 45.799999952316284,
+      "attempts": [
+        11,
+        23.200000047683716,
+        39.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.9000000953674316,
+      "htmlEndMs": 4,
+      "domContentLoadedMs": 23.40000009536743,
+      "fcpMs": 32,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 2,
+      "slot": 1,
+      "started": "2026-12-25T02:37:17.050Z",
+      "finished": "2026-12-25T02:37:18.160Z",
+      "serverReadyMs": 133.19379200000185,
+      "firstClickMs": 40.799999952316284,
+      "attempts": [
+        10.400000095367432,
+        35.60000014305115
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.299999952316284,
+      "htmlEndMs": 2.5,
+      "domContentLoadedMs": 34.799999952316284,
+      "fcpMs": 28,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1095
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 2,
+      "slot": 2,
+      "started": "2026-12-25T02:37:18.166Z",
+      "finished": "2026-12-25T02:37:19.272Z",
+      "serverReadyMs": 231.19374999999854,
+      "firstClickMs": 41.90000009536743,
+      "attempts": [
+        28.200000047683716,
+        33.10000014305115,
+        40.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.6000001430511475,
+      "htmlEndMs": 1.7000000476837158,
+      "domContentLoadedMs": 20.600000143051147,
+      "fcpMs": 44,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 2,
+      "slot": 3,
+      "started": "2026-12-25T02:37:19.438Z",
+      "finished": "2026-12-25T02:37:20.453Z",
+      "serverReadyMs": 88.8850420000017,
+      "firstClickMs": 56.90000009536743,
+      "attempts": [
+        20,
+        25.299999952316284,
+        40.40000009536743,
+        55.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.9000000953674316,
+      "htmlEndMs": 3.1000001430511475,
+      "domContentLoadedMs": 11.700000047683716,
+      "fcpMs": 44,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 2,
+      "slot": 4,
+      "started": "2026-12-25T02:37:20.457Z",
+      "finished": "2026-12-25T02:37:21.427Z",
+      "serverReadyMs": 32.66204199999993,
+      "firstClickMs": 44.59999990463257,
+      "attempts": [
+        8.099999904632568,
+        19.799999952316284,
+        30.299999952316284,
+        43.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.0999999046325684,
+      "htmlEndMs": 1.2999999523162842,
+      "domContentLoadedMs": 29.399999856948853,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 2,
+      "slot": 5,
+      "started": "2026-12-25T02:37:21.542Z",
+      "finished": "2026-12-25T02:37:22.610Z",
+      "serverReadyMs": 99.65066699999807,
+      "firstClickMs": 40.5,
+      "attempts": [
+        17.59999990463257,
+        22.90000009536743,
+        33.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.0999999046325684,
+      "htmlEndMs": 3.4000000953674316,
+      "domContentLoadedMs": 9.900000095367432,
+      "fcpMs": 36,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 3,
+      "slot": 0,
+      "started": "2026-12-25T02:37:22.614Z",
+      "finished": "2026-12-25T02:37:23.725Z",
+      "serverReadyMs": 173.08862500000032,
+      "firstClickMs": 40.19999980926514,
+      "attempts": [
+        9.399999856948853,
+        35
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.5999999046325684,
+      "htmlEndMs": 2.6999998092651367,
+      "domContentLoadedMs": 34.39999985694885,
+      "fcpMs": 32,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1096
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 3,
+      "slot": 1,
+      "started": "2026-12-25T02:37:23.731Z",
+      "finished": "2026-12-25T02:37:24.640Z",
+      "serverReadyMs": 61.08875000000262,
+      "firstClickMs": 48.90000009536743,
+      "attempts": [
+        18.90000009536743,
+        33.799999952316284,
+        48
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.1000001430511475,
+      "htmlEndMs": 2.299999952316284,
+      "domContentLoadedMs": 11,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 3,
+      "slot": 2,
+      "started": "2026-12-25T02:37:24.643Z",
+      "finished": "2026-12-25T02:37:25.774Z",
+      "serverReadyMs": 151.22062500000175,
+      "firstClickMs": 46.299999952316284,
+      "attempts": [
+        19.799999952316284,
+        24.90000009536743,
+        40.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.200000047683716,
+      "htmlEndMs": 4.400000095367432,
+      "domContentLoadedMs": 11.5,
+      "fcpMs": 36,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 3,
+      "slot": 3,
+      "started": "2026-12-25T02:37:25.782Z",
+      "finished": "2026-12-25T02:37:26.727Z",
+      "serverReadyMs": 91.27325000000201,
+      "firstClickMs": 38.89999985694885,
+      "attempts": [
+        9.5,
+        21.09999990463257,
+        36.799999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3,
+      "htmlEndMs": 3.200000047683716,
+      "domContentLoadedMs": 21.299999952316284,
+      "fcpMs": 36,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1452
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 3,
+      "slot": 4,
+      "started": "2026-12-25T02:37:26.731Z",
+      "finished": "2026-12-25T02:37:27.804Z",
+      "serverReadyMs": 259.1460420000003,
+      "firstClickMs": 45.80000019073486,
+      "attempts": [
+        8.400000095367432,
+        20,
+        31,
+        44.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.5,
+      "htmlEndMs": 1.6000001430511475,
+      "domContentLoadedMs": 30.100000143051147,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 3,
+      "slot": 5,
+      "started": "2026-12-25T02:37:27.936Z",
+      "finished": "2026-12-25T02:37:28.828Z",
+      "serverReadyMs": 12.570125000005646,
+      "firstClickMs": 48.09999990463257,
+      "attempts": [
+        12.099999904632568,
+        24.09999990463257,
+        35.09999990463257,
+        46.799999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.0999999046325684,
+      "htmlEndMs": 1.2000000476837158,
+      "domContentLoadedMs": 34.09999990463257,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 4,
+      "slot": 0,
+      "started": "2026-12-25T02:37:28.948Z",
+      "finished": "2026-12-25T02:37:29.867Z",
+      "serverReadyMs": 51.36083399999916,
+      "firstClickMs": 43.90000009536743,
+      "attempts": [
+        9.400000095367432,
+        21.09999990463257,
+        32.5,
+        43.09999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.299999952316284,
+      "htmlEndMs": 2.4000000953674316,
+      "domContentLoadedMs": 21.40000009536743,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1147
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 4,
+      "slot": 1,
+      "started": "2026-12-25T02:37:29.870Z",
+      "finished": "2026-12-25T02:37:30.905Z",
+      "serverReadyMs": 110.03970800000388,
+      "firstClickMs": 42.700000047683716,
+      "attempts": [
+        9.399999856948853,
+        29,
+        41.39999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.700000047683716,
+      "htmlEndMs": 2.8999998569488525,
+      "domContentLoadedMs": 20.399999856948853,
+      "fcpMs": 28,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 4,
+      "slot": 2,
+      "started": "2026-12-25T02:37:30.909Z",
+      "finished": "2026-12-25T02:37:32.021Z",
+      "serverReadyMs": 153.22316699999647,
+      "firstClickMs": 38.40000009536743,
+      "attempts": [
+        32.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.299999952316284,
+      "htmlEndMs": 2.299999952316284,
+      "domContentLoadedMs": 25.5,
+      "fcpMs": 48,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 4,
+      "slot": 3,
+      "started": "2026-12-25T02:37:32.027Z",
+      "finished": "2026-12-25T02:37:32.914Z",
+      "serverReadyMs": 11.05079200000182,
+      "firstClickMs": 35.09999990463257,
+      "attempts": [
+        8.099999904632568,
+        19.700000047683716,
+        33.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.0999999046325684,
+      "htmlEndMs": 1.2000000476837158,
+      "domContentLoadedMs": 29.40000009536743,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 4,
+      "slot": 4,
+      "started": "2026-12-25T02:37:33.028Z",
+      "finished": "2026-12-25T02:37:34.170Z",
+      "serverReadyMs": 136.3764999999985,
+      "firstClickMs": 45,
+      "attempts": [
+        10.800000190734863,
+        22.800000190734863,
+        38.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.1000001430511475,
+      "htmlEndMs": 4.200000047683716,
+      "domContentLoadedMs": 23.100000143051147,
+      "fcpMs": 36,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 4,
+      "slot": 5,
+      "started": "2026-12-25T02:37:34.176Z",
+      "finished": "2026-12-25T02:37:35.242Z",
+      "serverReadyMs": 209.2141249999986,
+      "firstClickMs": 51.60000014305115,
+      "attempts": [
+        30.40000009536743,
+        35.40000009536743,
+        50.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.8000001907348633,
+      "htmlEndMs": 1.9000000953674316,
+      "domContentLoadedMs": 23.200000047683716,
+      "fcpMs": 52,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 5,
+      "slot": 0,
+      "started": "2026-12-25T02:37:35.372Z",
+      "finished": "2026-12-25T02:37:36.315Z",
+      "serverReadyMs": 94.92941599999904,
+      "firstClickMs": 48.5,
+      "attempts": [
+        11.100000143051147,
+        22.700000047683716,
+        32.10000014305115,
+        47.10000014305115
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3,
+      "htmlEndMs": 3.200000047683716,
+      "domContentLoadedMs": 22.90000009536743,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 5,
+      "slot": 1,
+      "started": "2026-12-25T02:37:36.319Z",
+      "finished": "2026-12-25T02:37:37.151Z",
+      "serverReadyMs": 11.804457999998704,
+      "firstClickMs": 41.89999985694885,
+      "attempts": [
+        8.799999952316284,
+        31.399999856948853,
+        40.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1,
+      "htmlEndMs": 1.0999999046325684,
+      "domContentLoadedMs": 30.5,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 5,
+      "slot": 2,
+      "started": "2026-12-25T02:37:37.405Z",
+      "finished": "2026-12-25T02:37:38.347Z",
+      "serverReadyMs": 80.5245419999992,
+      "firstClickMs": 40.700000047683716,
+      "attempts": [
+        7.700000047683716,
+        31,
+        40
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.200000047683716,
+      "htmlEndMs": 2.4000000953674316,
+      "domContentLoadedMs": 19.100000143051147,
+      "fcpMs": 24,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1145
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 5,
+      "slot": 3,
+      "started": "2026-12-25T02:37:38.351Z",
+      "finished": "2026-12-25T02:37:39.433Z",
+      "serverReadyMs": 234.7737500000003,
+      "firstClickMs": 39.700000047683716,
+      "attempts": [
+        32.59999990463257,
+        33.799999952316284,
+        38.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.5999999046325684,
+      "htmlEndMs": 1.5999999046325684,
+      "domContentLoadedMs": 27.799999952316284,
+      "fcpMs": 40,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 5,
+      "slot": 4,
+      "started": "2026-12-25T02:37:39.574Z",
+      "finished": "2026-12-25T02:37:40.683Z",
+      "serverReadyMs": 152.2606670000023,
+      "firstClickMs": 42,
+      "attempts": [
+        11.100000143051147,
+        36.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.6000001430511475,
+      "htmlEndMs": 2.799999952316284,
+      "domContentLoadedMs": 35.5,
+      "fcpMs": 28,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1095
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 5,
+      "slot": 5,
+      "started": "2026-12-25T02:37:40.689Z",
+      "finished": "2026-12-25T02:37:41.921Z",
+      "serverReadyMs": 164.6364160000012,
+      "firstClickMs": 53.40000009536743,
+      "attempts": [
+        14.5,
+        46.30000019073486
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 7.400000095367432,
+      "htmlEndMs": 7.5,
+      "domContentLoadedMs": 45.200000047683716,
+      "fcpMs": 32,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2279
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 6,
+      "slot": 0,
+      "started": "2026-12-25T02:37:41.933Z",
+      "finished": "2026-12-25T02:37:42.932Z",
+      "serverReadyMs": 107.8582080000051,
+      "firstClickMs": 43.30000019073486,
+      "attempts": [
+        30.200000047683716,
+        42
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.9000000953674316,
+      "htmlEndMs": 3.1000001430511475,
+      "domContentLoadedMs": 9.200000047683716,
+      "fcpMs": 60,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 6,
+      "slot": 1,
+      "started": "2026-12-25T02:37:42.936Z",
+      "finished": "2026-12-25T02:37:44.395Z",
+      "serverReadyMs": 263.20474999999715,
+      "firstClickMs": 42.90000009536743,
+      "attempts": [
+        6.200000047683716,
+        18.09999990463257,
+        28.799999952316284,
+        41.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1,
+      "htmlEndMs": 1.0999999046325684,
+      "domContentLoadedMs": 27.90000009536743,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 6,
+      "slot": 2,
+      "started": "2026-12-25T02:37:44.512Z",
+      "finished": "2026-12-25T02:37:45.521Z",
+      "serverReadyMs": 75.58695800000714,
+      "firstClickMs": 48.5,
+      "attempts": [
+        8,
+        20.100000143051147,
+        35,
+        47.60000014305115
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2,
+      "htmlEndMs": 2.1000001430511475,
+      "domContentLoadedMs": 20.40000009536743,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 6,
+      "slot": 3,
+      "started": "2026-12-25T02:37:45.525Z",
+      "finished": "2026-12-25T02:37:46.584Z",
+      "serverReadyMs": 223.29979099999764,
+      "firstClickMs": 42.80000019073486,
+      "attempts": [
+        6.800000190734863,
+        18.600000143051147,
+        29.300000190734863,
+        41.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.8000001907348633,
+      "htmlEndMs": 1.9000000953674316,
+      "domContentLoadedMs": 28.40000009536743,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 6,
+      "slot": 4,
+      "started": "2026-12-25T02:37:46.709Z",
+      "finished": "2026-12-25T02:37:47.933Z",
+      "serverReadyMs": 207.22612500000105,
+      "firstClickMs": 42.09999990463257,
+      "attempts": [
+        10.200000047683716,
+        36.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.5,
+      "htmlEndMs": 2.5,
+      "domContentLoadedMs": 32.39999985694885,
+      "fcpMs": 32,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1095
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 6,
+      "slot": 5,
+      "started": "2026-12-25T02:37:47.940Z",
+      "finished": "2026-12-25T02:37:49.275Z",
+      "serverReadyMs": 230.57187500000146,
+      "firstClickMs": 44.40000009536743,
+      "attempts": [
+        10.800000190734863,
+        37.80000019073486
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.200000047683716,
+      "htmlEndMs": 4.400000095367432,
+      "domContentLoadedMs": 22.200000047683716,
+      "fcpMs": 24,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 7,
+      "slot": 0,
+      "started": "2026-12-25T02:37:49.286Z",
+      "finished": "2026-12-25T02:37:50.187Z",
+      "serverReadyMs": 64.37970800000039,
+      "firstClickMs": 50.09999990463257,
+      "attempts": [
+        11.200000047683716,
+        22.5,
+        34.700000047683716,
+        49.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.599999904632568,
+      "htmlEndMs": 4.700000047683716,
+      "domContentLoadedMs": 22.799999952316284,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 7,
+      "slot": 1,
+      "started": "2026-12-25T02:37:50.254Z",
+      "finished": "2026-12-25T02:37:51.249Z",
+      "serverReadyMs": 100.98962500000198,
+      "firstClickMs": 46.59999990463257,
+      "attempts": [
+        12.5,
+        27,
+        44.39999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.3999998569488525,
+      "htmlEndMs": 3.5999999046325684,
+      "domContentLoadedMs": 27.200000047683716,
+      "fcpMs": 40,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1455
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 7,
+      "slot": 2,
+      "started": "2026-12-25T02:37:51.254Z",
+      "finished": "2026-12-25T02:37:52.333Z",
+      "serverReadyMs": 164.080750000001,
+      "firstClickMs": 40.90000009536743,
+      "attempts": [
+        11.200000047683716,
+        35.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.6000001430511475,
+      "htmlEndMs": 3.8000001907348633,
+      "domContentLoadedMs": 35.30000019073486,
+      "fcpMs": 36,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1096
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 7,
+      "slot": 3,
+      "started": "2026-12-25T02:37:52.723Z",
+      "finished": "2026-12-25T02:37:53.761Z",
+      "serverReadyMs": 29.914083000003302,
+      "firstClickMs": 40.200000047683716,
+      "attempts": [
+        9.200000047683716,
+        32.5,
+        38.799999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.1000001430511475,
+      "htmlEndMs": 1.2999999523162842,
+      "domContentLoadedMs": 31.700000047683716,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 7,
+      "slot": 4,
+      "started": "2026-12-25T02:37:53.964Z",
+      "finished": "2026-12-25T02:37:55.264Z",
+      "serverReadyMs": 227.69541599999502,
+      "firstClickMs": 43.5,
+      "attempts": [
+        37.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.099999904632568,
+      "htmlEndMs": 4.299999952316284,
+      "domContentLoadedMs": 10.899999856948853,
+      "fcpMs": 64,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2276
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 7,
+      "slot": 5,
+      "started": "2026-12-25T02:37:55.300Z",
+      "finished": "2026-12-25T02:37:56.904Z",
+      "serverReadyMs": 573.9333329999936,
+      "firstClickMs": 34.5,
+      "attempts": [
+        7.400000095367432,
+        19.299999952316284,
+        33.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.6000001430511475,
+      "htmlEndMs": 1.6000001430511475,
+      "domContentLoadedMs": 28.90000009536743,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 8,
+      "slot": 0,
+      "started": "2026-12-25T02:37:57.079Z",
+      "finished": "2026-12-25T02:37:58.308Z",
+      "serverReadyMs": 179.60795900000085,
+      "firstClickMs": 40.5,
+      "attempts": [
+        35.10000014305115
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.3000001907348633,
+      "htmlEndMs": 2.5,
+      "domContentLoadedMs": 28.300000190734863,
+      "fcpMs": 64,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 8,
+      "slot": 1,
+      "started": "2026-12-25T02:37:58.368Z",
+      "finished": "2026-12-25T02:37:59.459Z",
+      "serverReadyMs": 50.820583000000624,
+      "firstClickMs": 50.700000047683716,
+      "attempts": [
+        8.5,
+        20.5,
+        35.40000009536743,
+        49.90000009536743
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.200000047683716,
+      "htmlEndMs": 2.4000000953674316,
+      "domContentLoadedMs": 20,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1147
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 8,
+      "slot": 2,
+      "started": "2026-12-25T02:37:59.463Z",
+      "finished": "2026-12-25T02:38:00.870Z",
+      "serverReadyMs": 145.8954589999994,
+      "firstClickMs": 47,
+      "attempts": [
+        11.599999904632568,
+        40.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4,
+      "htmlEndMs": 4.199999809265137,
+      "domContentLoadedMs": 24.09999990463257,
+      "fcpMs": 28,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 8,
+      "slot": 3,
+      "started": "2026-12-25T02:38:00.877Z",
+      "finished": "2026-12-25T02:38:01.914Z",
+      "serverReadyMs": 128.81220899999607,
+      "firstClickMs": 44.200000047683716,
+      "attempts": [
+        12.599999904632568,
+        24.799999952316284,
+        36.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.5,
+      "htmlEndMs": 4.700000047683716,
+      "domContentLoadedMs": 25.09999990463257,
+      "fcpMs": 40,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1453
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 8,
+      "slot": 4,
+      "started": "2026-12-25T02:38:01.929Z",
+      "finished": "2026-12-25T02:38:03.118Z",
+      "serverReadyMs": 257.61750000000757,
+      "firstClickMs": 36.89999985694885,
+      "attempts": [
+        7.599999904632568,
+        19.399999856948853,
+        35.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.6999998092651367,
+      "htmlEndMs": 1.7999999523162842,
+      "domContentLoadedMs": 29,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 8,
+      "slot": 5,
+      "started": "2026-12-25T02:38:03.268Z",
+      "finished": "2026-12-25T02:38:04.818Z",
+      "serverReadyMs": 10.344375000000582,
+      "firstClickMs": 37.60000014305115,
+      "attempts": [
+        5.900000095367432,
+        27.799999952316284,
+        36.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.1000001430511475,
+      "htmlEndMs": 1.1000001430511475,
+      "domContentLoadedMs": 27,
+      "fcpMs": 24,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 9,
+      "slot": 0,
+      "started": "2026-12-25T02:38:08.507Z",
+      "finished": "2026-12-25T02:38:10.145Z",
+      "serverReadyMs": 214.20608399999037,
+      "firstClickMs": 46.299999952316284,
+      "attempts": [
+        11.099999904632568,
+        24.200000047683716,
+        44.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.599999904632568,
+      "htmlEndMs": 4.799999952316284,
+      "domContentLoadedMs": 23.200000047683716,
+      "fcpMs": 28,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2278
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 9,
+      "slot": 1,
+      "started": "2026-12-25T02:38:10.169Z",
+      "finished": "2026-12-25T02:38:11.294Z",
+      "serverReadyMs": 149.29850000000442,
+      "firstClickMs": 40.59999990463257,
+      "attempts": [
+        8.699999809265137,
+        34.89999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.299999952316284,
+      "htmlEndMs": 2.3999998569488525,
+      "domContentLoadedMs": 34.299999952316284,
+      "fcpMs": 32,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 9,
+      "slot": 2,
+      "started": "2026-12-25T02:38:11.451Z",
+      "finished": "2026-12-25T02:38:12.475Z",
+      "serverReadyMs": 209.43258399999468,
+      "firstClickMs": 42.89999985694885,
+      "attempts": [
+        7.5,
+        19.399999856948853,
+        29.899999856948853,
+        41.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.5999999046325684,
+      "htmlEndMs": 1.7000000476837158,
+      "domContentLoadedMs": 29,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 9,
+      "slot": 3,
+      "started": "2026-12-25T02:38:12.647Z",
+      "finished": "2026-12-25T02:38:13.513Z",
+      "serverReadyMs": 60.93237500000396,
+      "firstClickMs": 43.69999980926514,
+      "attempts": [
+        29.299999952316284,
+        42.69999980926514
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.299999952316284,
+      "htmlEndMs": 2.3999998569488525,
+      "domContentLoadedMs": 8,
+      "fcpMs": 44,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1147
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 9,
+      "slot": 4,
+      "started": "2026-12-25T02:38:13.517Z",
+      "finished": "2026-12-25T02:38:14.579Z",
+      "serverReadyMs": 261.57012499999837,
+      "firstClickMs": 35.799999952316284,
+      "attempts": [
+        6.400000095367432,
+        17.799999952316284,
+        34.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1,
+      "htmlEndMs": 1.2000000476837158,
+      "domContentLoadedMs": 27.299999952316284,
+      "fcpMs": 36,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 9,
+      "slot": 5,
+      "started": "2026-12-25T02:38:14.691Z",
+      "finished": "2026-12-25T02:38:16.818Z",
+      "serverReadyMs": 83.94150000000081,
+      "firstClickMs": 45.700000047683716,
+      "attempts": [
+        9,
+        21.300000190734863,
+        30.600000143051147,
+        44.30000019073486
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.8000001907348633,
+      "htmlEndMs": 3,
+      "domContentLoadedMs": 22,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 10,
+      "slot": 0,
+      "started": "2026-12-25T02:38:16.822Z",
+      "finished": "2026-12-25T02:38:19.227Z",
+      "serverReadyMs": 933.3112499999988,
+      "firstClickMs": 34.700000047683716,
+      "attempts": [
+        6.799999952316284,
+        18.700000047683716,
+        33.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.7000000476837158,
+      "htmlEndMs": 1.7999999523162842,
+      "domContentLoadedMs": 28.5,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 898
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 10,
+      "slot": 1,
+      "started": "2026-12-25T02:38:19.364Z",
+      "finished": "2026-12-25T02:38:20.873Z",
+      "serverReadyMs": 190.9513750000042,
+      "firstClickMs": 48.40000009536743,
+      "attempts": [
+        12.099999904632568,
+        26.40000009536743,
+        42.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 4.5,
+      "htmlEndMs": 4.700000047683716,
+      "domContentLoadedMs": 25.200000047683716,
+      "fcpMs": 44,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2277
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 10,
+      "slot": 2,
+      "started": "2026-12-25T02:38:20.882Z",
+      "finished": "2026-12-25T02:38:21.742Z",
+      "serverReadyMs": 9.076333000004524,
+      "firstClickMs": 43.59999990463257,
+      "attempts": [
+        7.099999904632568,
+        19,
+        30.299999952316284,
+        42.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.4000000953674316,
+      "htmlEndMs": 1.5999999046325684,
+      "domContentLoadedMs": 29.40000009536743,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 899
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 10,
+      "slot": 3,
+      "started": "2026-12-25T02:38:21.859Z",
+      "finished": "2026-12-25T02:38:23.150Z",
+      "serverReadyMs": 310.17245799998636,
+      "firstClickMs": 39,
+      "attempts": [
+        8.800000190734863,
+        34.200000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.4000000953674316,
+      "htmlEndMs": 2.5,
+      "domContentLoadedMs": 33.700000047683716,
+      "fcpMs": 32,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1095
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 10,
+      "slot": 4,
+      "started": "2026-12-25T02:38:23.167Z",
+      "finished": "2026-12-25T02:38:24.299Z",
+      "serverReadyMs": 116.20037500000035,
+      "firstClickMs": 48,
+      "attempts": [
+        11,
+        23.5,
+        33,
+        46.700000047683716
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.0999999046325684,
+      "htmlEndMs": 3.4000000953674316,
+      "domContentLoadedMs": 23.90000009536743,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1451
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 10,
+      "slot": 5,
+      "started": "2026-12-25T02:38:24.304Z",
+      "finished": "2026-12-25T02:38:25.611Z",
+      "serverReadyMs": 160.74575000000186,
+      "firstClickMs": 52.700000047683716,
+      "attempts": [
+        9.900000095367432,
+        21.90000009536743,
+        37,
+        51.799999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.5,
+      "htmlEndMs": 2.5999999046325684,
+      "domContentLoadedMs": 21.40000009536743,
+      "fcpMs": 40,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1146
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "vessel",
+      "index": 11,
+      "slot": 0,
+      "started": "2026-12-25T02:38:25.619Z",
+      "finished": "2026-12-25T02:38:26.715Z",
+      "serverReadyMs": 23.589749999999185,
+      "firstClickMs": 45.89999985694885,
+      "attempts": [
+        7.8999998569488525,
+        20.799999952316284,
+        31.899999856948853,
+        44.59999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2,
+      "htmlEndMs": 2.200000047683716,
+      "domContentLoadedMs": 31,
+      "fcpMs": 32,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "blood",
+      "index": 11,
+      "slot": 1,
+      "started": "2026-12-25T02:38:26.832Z",
+      "finished": "2026-12-25T02:38:27.980Z",
+      "serverReadyMs": 215.68608400000085,
+      "firstClickMs": 36.5,
+      "attempts": [
+        7.799999952316284,
+        19.700000047683716,
+        35.299999952316284
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 1.7000000476837158,
+      "htmlEndMs": 1.7999999523162842,
+      "domContentLoadedMs": 29.700000047683716,
+      "fcpMs": 24,
+      "inlineBytes": 0,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "totalBytes": 234846,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2108,
+          "gzip": 900
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-DHSCOFJ4.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 351
+        },
+        {
+          "path": "/_bless/leca96d2c09f31517-XDEBUTC5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 224,
+          "gzip": 186
+        },
+        {
+          "path": "/_bless/r9698c3fad4ada143-RN2ZZKSM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 218,
+          "gzip": 176
+        },
+        {
+          "path": "/_bless/c-427Z5ASM.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 577,
+          "gzip": 361
+        },
+        {
+          "path": "/_bless/c-F6B4OWF5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8031,
+          "gzip": 3081
+        },
+        {
+          "path": "/_bless/c-QZ74OAXH.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 448,
+          "gzip": 312
+        },
+        {
+          "path": "/_bless/c-56GIVG7E.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 903,
+          "gzip": 509
+        },
+        {
+          "path": "/_bless/app-QATRFCUT.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 221236,
+          "gzip": 69215
+        },
+        {
+          "path": "/_bless/routes-9e075d5df751ccb5.json",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 518,
+          "gzip": 267
+        }
+      ]
+    },
+    {
+      "arm": "router-node",
+      "index": 11,
+      "slot": 2,
+      "started": "2026-12-25T02:38:28.115Z",
+      "finished": "2026-12-25T02:38:29.031Z",
+      "serverReadyMs": 84.66616600000998,
+      "firstClickMs": 45.799999952316284,
+      "attempts": [
+        9.399999856948853,
+        20.899999856948853,
+        30.299999952316284,
+        44.39999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.8999998569488525,
+      "htmlEndMs": 3,
+      "domContentLoadedMs": 21.399999856948853,
+      "fcpMs": 32,
+      "inlineBytes": 3337,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "totalBytes": 360798,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 4499,
+          "gzip": 1454
+        },
+        {
+          "path": "/assets/root-CVRVmO4G.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 305,
+          "gzip": 215
+        },
+        {
+          "path": "/assets/root-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/record-CpD3xsvX.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 174,
+          "gzip": 158
+        },
+        {
+          "path": "/assets/view-DPkydqL-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8081,
+          "gzip": 3348
+        },
+        {
+          "path": "/assets/jsx-runtime-B-Q180pL.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 124425,
+          "gzip": 40240
+        },
+        {
+          "path": "/assets/entry.client-DPuucbWt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 222073,
+          "gzip": 68829
+        },
+        {
+          "path": "/__manifest",
+          "kind": "fetch",
+          "js": false,
+          "bytes": 658,
+          "gzip": 271
+        }
+      ]
+    },
+    {
+      "arm": "next",
+      "index": 11,
+      "slot": 3,
+      "started": "2026-12-25T02:38:29.101Z",
+      "finished": "2026-12-25T02:38:30.416Z",
+      "serverReadyMs": 182.426833000005,
+      "firstClickMs": 49,
+      "attempts": [
+        42.09999990463257
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 5.099999904632568,
+      "htmlEndMs": 5.299999952316284,
+      "domContentLoadedMs": 12.799999952316284,
+      "fcpMs": 68,
+      "inlineBytes": 5835,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "totalBytes": 475584,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 7453,
+          "gzip": 2276
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/3b2e2hlmp0878.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 5361,
+          "gzip": 1980
+        },
+        {
+          "path": "/_next/static/chunks/35szkv6epet49.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 28724,
+          "gzip": 7687
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/0gdfv8w2fcaal.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 8714,
+          "gzip": 3735
+        },
+        {
+          "path": "/_next/static/chunks/12zzghlqdi8c5.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 13756,
+          "gzip": 3515
+        },
+        {
+          "path": "/_next/static/chunks/15h2nu_15gpbh.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170912,
+          "gzip": 47526
+        },
+        {
+          "path": "/_next/static/chunks/2prqmwk9azqeg.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 229533,
+          "gzip": 72257
+        }
+      ]
+    },
+    {
+      "arm": "start",
+      "index": 11,
+      "slot": 4,
+      "started": "2026-12-25T02:38:30.430Z",
+      "finished": "2026-12-25T02:38:31.357Z",
+      "serverReadyMs": 78.41904200000863,
+      "firstClickMs": 44.39999985694885,
+      "attempts": [
+        7.8999998569488525,
+        20.299999952316284,
+        32.200000047683716,
+        43.5
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 2.200000047683716,
+      "htmlEndMs": 2.299999952316284,
+      "domContentLoadedMs": 20.59999990463257,
+      "fcpMs": 28,
+      "inlineBytes": 0,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "totalBytes": 379655,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2507,
+          "gzip": 1147
+        },
+        {
+          "path": "/assets/style-DKDSgzE-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/assets/records._slug-Bz5puWH-.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 170,
+          "gzip": 160
+        },
+        {
+          "path": "/assets/view-BwR4m37A.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 825,
+          "gzip": 485
+        },
+        {
+          "path": "/assets/index-2rl43HGk.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 375570,
+          "gzip": 117938
+        }
+      ]
+    },
+    {
+      "arm": "pages",
+      "index": 11,
+      "slot": 5,
+      "started": "2026-12-25T02:38:31.369Z",
+      "finished": "2026-12-25T02:38:32.552Z",
+      "serverReadyMs": 178.65629199999967,
+      "firstClickMs": 44,
+      "attempts": [
+        11,
+        38.39999985694885
+      ],
+      "label": "Picks 1",
+      "ttfbMs": 3.5999999046325684,
+      "htmlEndMs": 3.700000047683716,
+      "domContentLoadedMs": 37.700000047683716,
+      "fcpMs": 36,
+      "inlineBytes": 467,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "totalBytes": 411469,
+      "resources": [
+        {
+          "path": "/records/blue-hour",
+          "kind": "document",
+          "js": false,
+          "bytes": 2917,
+          "gzip": 1094
+        },
+        {
+          "path": "/_next/static/chunks/1ea1k3pov-ou-.css",
+          "kind": "stylesheet",
+          "js": false,
+          "bytes": 583,
+          "gzip": 355
+        },
+        {
+          "path": "/_next/static/chunks/2qqxhxukv4x8c.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 14063,
+          "gzip": 5400
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-2lihmh2pdnr2x.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 10548,
+          "gzip": 4165
+        },
+        {
+          "path": "/_next/static/chunks/1pg74e5hdb2fs.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 44718,
+          "gzip": 13686
+        },
+        {
+          "path": "/_next/static/chunks/2ptcnnvk4_mkt.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 20504,
+          "gzip": 7621
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_ssgManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 80,
+          "gzip": 64
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_buildManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 25120,
+          "gzip": 3952
+        },
+        {
+          "path": "/_next/static/FN10A7D4_jgSEsvCj4sT7/_clientMiddlewareManifest.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 96,
+          "gzip": 66
+        },
+        {
+          "path": "/_next/static/chunks/17k7jrlkl61sc.js",
+          "kind": "script",
+          "js": true,
+          "bytes": 292840,
+          "gzip": 90572
+        }
+      ]
+    }
+  ],
+  "measuredFrom": "2026-12-25T02:37:01.428Z",
+  "appearance": {
+    "text": "Listening room\n\nOn air blue-hour\n\nPicks <count>\nWater Music\nPaper Planes\nFirst Light\nSoft Focus\nNight Drive\nNear Field\nMain Street\nMidnight Sun\nAfter Rain\nBlue Hour\nSilver Line\nRed Planet\nBrowse all\n<uuid>",
+    "header": "FREQUENCY FM",
+    "font": "700 36px / 45px Georgia, serif",
+    "paper": "rgb(250, 246, 236)",
+    "button": "rgb(172, 34, 21)"
+  },
+  "medians": {
+    "vessel": {
+      "firstClickMs": 42.24999988079071,
+      "ttfbMs": 1.0999999046325684,
+      "htmlEndMs": 1.2000000476837158,
+      "fcpMs": 28,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "inlineBytes": 0,
+      "totalBytes": 234846,
+      "serverReadyMs": 26.751916500001244
+    },
+    "blood": {
+      "firstClickMs": 40.800000071525574,
+      "ttfbMs": 1.6000001430511475,
+      "htmlEndMs": 1.7000000476837158,
+      "fcpMs": 32,
+      "jsBytes": 231637,
+      "jsGzipBytes": 73840,
+      "htmlBytes": 2108,
+      "inlineBytes": 0,
+      "totalBytes": 234846,
+      "serverReadyMs": 246.19562500000393
+    },
+    "next": {
+      "firstClickMs": 46.299999952316284,
+      "ttfbMs": 4.200000047683716,
+      "htmlEndMs": 4.399999976158142,
+      "fcpMs": 32,
+      "jsBytes": 467548,
+      "jsGzipBytes": 140865,
+      "htmlBytes": 7453,
+      "inlineBytes": 5835,
+      "totalBytes": 475584,
+      "serverReadyMs": 170.4018544999999
+    },
+    "pages": {
+      "firstClickMs": 40.549999952316284,
+      "ttfbMs": 2.450000047683716,
+      "htmlEndMs": 2.5,
+      "fcpMs": 32,
+      "jsBytes": 407969,
+      "jsGzipBytes": 125526,
+      "htmlBytes": 2917,
+      "inlineBytes": 467,
+      "totalBytes": 411469,
+      "serverReadyMs": 168.58468750000065
+    },
+    "start": {
+      "firstClickMs": 48.700000047683716,
+      "ttfbMs": 2.200000047683716,
+      "htmlEndMs": 2.399999976158142,
+      "fcpMs": 34,
+      "jsBytes": 376565,
+      "jsGzipBytes": 118583,
+      "htmlBytes": 2507,
+      "inlineBytes": 0,
+      "totalBytes": 379655,
+      "serverReadyMs": 62.85795850000068
+    },
+    "router-node": {
+      "firstClickMs": 43.75000011920929,
+      "ttfbMs": 3,
+      "htmlEndMs": 3.200000047683716,
+      "fcpMs": 32,
+      "jsBytes": 355058,
+      "jsGzipBytes": 112790,
+      "htmlBytes": 4499,
+      "inlineBytes": 3337,
+      "totalBytes": 360798,
+      "serverReadyMs": 100.32014600000002
+    }
+  },
+  "paired": [
+    {
+      "arm": "vessel",
+      "peer": "blood",
+      "wins": 3,
+      "ties": 0,
+      "losses": 9,
+      "medianDifferenceMs": 2.249999761581421,
+      "signP": 0.14599609375
+    },
+    {
+      "arm": "vessel",
+      "peer": "next",
+      "wins": 11,
+      "ties": 0,
+      "losses": 1,
+      "medianDifferenceMs": -4.050000071525574,
+      "signP": 0.00634765625
+    },
+    {
+      "arm": "vessel",
+      "peer": "pages",
+      "wins": 6,
+      "ties": 0,
+      "losses": 6,
+      "medianDifferenceMs": 0.3500000238418579,
+      "signP": 1
+    },
+    {
+      "arm": "vessel",
+      "peer": "start",
+      "wins": 10,
+      "ties": 0,
+      "losses": 2,
+      "medianDifferenceMs": -8.950000166893005,
+      "signP": 0.03857421875
+    },
+    {
+      "arm": "vessel",
+      "peer": "router-node",
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "medianDifferenceMs": -5.399999976158142,
+      "signP": 0.3876953125
+    },
+    {
+      "arm": "blood",
+      "peer": "vessel",
+      "wins": 9,
+      "ties": 0,
+      "losses": 3,
+      "medianDifferenceMs": -2.249999761581421,
+      "signP": 0.14599609375
+    },
+    {
+      "arm": "blood",
+      "peer": "next",
+      "wins": 11,
+      "ties": 0,
+      "losses": 1,
+      "medianDifferenceMs": -4.799999952316284,
+      "signP": 0.00634765625
+    },
+    {
+      "arm": "blood",
+      "peer": "pages",
+      "wins": 6,
+      "ties": 0,
+      "losses": 6,
+      "medianDifferenceMs": -0.19999980926513672,
+      "signP": 1
+    },
+    {
+      "arm": "blood",
+      "peer": "start",
+      "wins": 11,
+      "ties": 0,
+      "losses": 1,
+      "medianDifferenceMs": -6.799999833106995,
+      "signP": 0.00634765625
+    },
+    {
+      "arm": "blood",
+      "peer": "router-node",
+      "wins": 7,
+      "ties": 0,
+      "losses": 5,
+      "medianDifferenceMs": -1.6500000953674316,
+      "signP": 0.7744140625
+    }
+  ],
+  "finished": "2026-12-25T02:38:32.571Z"
+}

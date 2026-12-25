@@ -9,6 +9,13 @@
   ],
   "headers": [
     {
+      "source": "/benchmark-reports/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
       "source": "/",
       "headers": [
         { "key": "Vary", "value": "Accept" },
@@ -24,6 +31,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/benchmark-reports", "destination": "/benchmark-reports/index.html" },
     {
       "source": "/",
       "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.bless\\+json" }],
