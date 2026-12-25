@@ -5,7 +5,7 @@
   color: var(--rv-text);
 }
 .changelog h1 {
-  margin-bottom: 48px;
+  margin-bottom: 36px;
 }
 .changelog article {
   display: grid;
@@ -17,28 +17,29 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 7px;
-  padding-top: 3px;
+  padding-top: 6px;
   color: var(--muted);
   font-size: 0.8125rem;
+  line-height: 1.25rem;
 }
 .release-info a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--rv-text);
-  font: 500 0.8125rem/1.5 PlexMono, monospace;
-  letter-spacing: -0.03em;
+  font: var(--doc-code);
+  letter-spacing: -0.005em;
 }
 .release-info svg {
   color: var(--muted);
 }
 .release-info span {
   margin-top: 7px;
-  padding: 4px 10px;
+  padding: 2px 9px;
   border-radius: 30px;
   color: var(--rv-accent);
   background: var(--focus);
-  font: 550 12px/1.25 Inter, sans-serif;
+  font: var(--doc-label);
 }
 .release-body {
   position: relative;
@@ -53,7 +54,7 @@
   content: "";
   position: absolute;
   left: -5px;
-  top: 10px;
+  top: 11px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -63,13 +64,6 @@
 .changelog article:is(:first-of-type, :target) .release-body::before {
   background: var(--rv-accent);
   box-shadow: 0 0 0 6px var(--focus);
-}
-.release-body h2 {
-  margin: 0;
-  font: 535 clamp(1.25rem, 5.5vw, 1.5rem)/1.25 Sora, sans-serif;
-  letter-spacing: -0.043em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
 }
 .release-body h2 a {
   color: inherit;
@@ -90,16 +84,13 @@
 .release-body code {
   display: inline-block;
   max-width: 100%;
-  color: var(--ink);
-  font: 500 0.88em PlexMono, monospace;
   padding: 2px 5px;
-  background: var(--code);
   border-radius: 4px;
 }
 .release-body > a {
   display: inline-block;
   margin-top: 14px;
-  font: 510 0.875rem/1.6 Inter, sans-serif;
+  font: var(--doc-action);
 }
 .release-body > a span {
   margin-left: 2px;
@@ -107,9 +98,6 @@
 @media (max-width: 760px) {
   .changelog {
     margin: 40px auto 52px;
-  }
-  .changelog h1 {
-    margin-bottom: 36px;
   }
   .changelog article {
     display: block;
@@ -124,12 +112,12 @@
     align-items: center;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 6px 13px;
+    gap: 6px 10px;
     padding: 0 0 14px;
   }
   .release-info span {
     margin: 0;
-    padding: 3px 8px;
+    padding: 1px 7px;
   }
   .release-body {
     position: static;
@@ -140,17 +128,12 @@
     top: 6px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 370px) {
   .release-info {
-    column-gap: 8px;
-    font-size: 12px;
+    row-gap: 4px;
   }
-  .release-info a {
-    gap: 2px;
-    font-size: inherit;
-  }
-  .release-info span {
-    padding-inline: 6px;
-    font-size: 11px;
+  .release-info time {
+    order: 1;
+    flex-basis: 100%;
   }
 }
