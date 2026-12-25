@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react"
 import { Page } from "../site"
+import { Metadata } from "../metadata"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
@@ -51,8 +52,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
   const [node, setNode] = useState(false)
   const next = chapters[data.index+1]
   return <Page><main className="wrap manual">
-    <title>{data.title+" · Vessel"}</title>
-    <meta name="description" content={data.hint}/>
+    <Metadata path={data.path} title={data.title} description={data.hint}/>
     {(data.path==="/start" || data.path==="/migration") && <link rel="alternate" type="text/markdown" href={data.path + ".md"}/>}
     {data.path==="/start" && <script>{bookmarks}</script>}
     <aside>

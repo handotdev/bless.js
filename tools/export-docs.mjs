@@ -28,6 +28,7 @@ export const reportFiles = [
 
 // Reject unexpected inputs instead of copying a build directory containing SSR code,
 // traces, source paths and precompressed sidecars. Only these public formats are used here.
+const socialCards = new Set([...pages.slice(1), ...guides].map(path => '/og' + path + '.png'))
 const publicFiles = [
   /^\/(?:migration\.md|start\.md|llms\.txt)$/,
   /^\/(apple-touch-icon\.png|benchmarks\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
@@ -45,7 +46,7 @@ export function checkAsset({ path, file, kind }) {
     assert.equal(file, 'client/' + path.slice('/_bless/'.length))
   } else {
     assert.equal(kind, 'public')
-    assert.ok(publicFiles.some(pattern => pattern.test(path)), 'Unexpected public file: ' + path)
+    assert.ok(socialCards.has(path) || publicFiles.some(pattern => pattern.test(path)), 'Unexpected public file: ' + path)
     assert.equal(file, 'public' + path)
   }
 }

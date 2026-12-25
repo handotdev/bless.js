@@ -1,6 +1,8 @@
 import type { PageProps } from "blessjs"
 import { catalog } from "../../lib/catalog.server"
 import { Page } from "../site"
+import { Metadata } from "../metadata"
+import { pickerTitle } from "../../lib/contents"
 import { Picker } from "../picker"
 
 export async function load() {
@@ -11,7 +13,11 @@ export default function Example({ data }: PageProps<typeof load>) {
   return (
     <Page>
       <main className="landing">
-        <title>Record picker — Vessel</title>
+        <Metadata
+          path="/example"
+          title={pickerTitle}
+          description="Pick a record and inspect the React code. One Vessel loader fetches all four records in a single request."
+        />
         <Picker records={data.records} standalone />
       </main>
     </Page>
