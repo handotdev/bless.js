@@ -139,9 +139,9 @@ async function exportDocs() {
       const target = join(stage, 'benchmark-reports', file)
       mkdirSync(dirname(target), { recursive: true })
       if (file === 'report.css') {
-        // Reuse the site's embedded font subsets in the shared, render-blocking stylesheet.
-        const fonts = readFileSync(join(docs, 'app/fonts.css'), 'utf8')
-        writeFileSync(target, fonts + '\n' + readFileSync(source, 'utf8'))
+        // Share the site's typography and controls with the static reports.
+        const shared = ['fonts.css', 'controls.css'].map(name => readFileSync(join(docs, 'app', name), 'utf8'))
+        writeFileSync(target, [...shared, readFileSync(source, 'utf8')].join('\n'))
       } else {
         copyFileSync(source, target)
       }

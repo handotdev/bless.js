@@ -1,4 +1,4 @@
-/* The docs export prepends app/fonts.css. Colors follow app/river.css. */
+/* The docs export prepends the shared fonts and control styles. Colors follow app/river.css. */
 :root {
   --display: Sora, system-ui, sans-serif;
   --mono: Paper Mono, monospace;
@@ -65,36 +65,14 @@ code { font: 500 .9em/1.5 var(--mono); letter-spacing: -.02em; overflow-wrap: an
 button, select { font: inherit; letter-spacing: inherit; cursor: pointer }
 
 main label {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
   max-width: 100%;
-  gap: 6px;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: -.012em;
   color: var(--body);
 }
-main label::after {
-  position: absolute;
-  content: "";
-  bottom: 20px;
-  right: 15px;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
-}
 main select {
-  appearance: none;
-  min-width: 0;
-  width: 100%;
-  padding: 9px 32px 9px 12px;
-  min-height: 44px;
-  text-overflow: ellipsis;
+  padding-block: 9px;
   border: 1px solid color-mix(in srgb, var(--muted) 55%, var(--surface));
   border-radius: 0;
   background: var(--panel);
@@ -105,10 +83,6 @@ main select {
 }
 main select:enabled:hover { border-color: var(--accent) }
 main select:disabled { color: var(--body); cursor: default }
-@media (forced-colors: active) {
-  main select { appearance: auto }
-  main label::after { display: none }
-}
 
 .report-topbar {
   width: var(--measure);

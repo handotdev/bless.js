@@ -126,6 +126,10 @@ async function checkHero(browser, origin, width, theme, deviceScaleFactor = 1) {
     }, frame)
     assert.ok(unchanged, 'Hero changed during hydration in ' + theme + ' mode')
     assert.deepEqual(await frame.evaluate(first => first.resets), [], 'Still frame was redrawn during hydration')
+    const routing = await page.locator('.signals .route-card').boundingBox()
+    const shipping = await page.locator('.signals .ship-card').boundingBox()
+    if (width <= 800) assert.ok(shipping.y >= routing.y + routing.height, 'Shipping should follow routing on mobile')
+    else assert.ok(shipping.x < routing.x && shipping.y === routing.y, 'Shipping should sit left of routing on desktop')
     await page.keyboard.press('t')
     await page.waitForFunction(first => first.canvas.toDataURL() !== first.url, frame, { timeout: 5000 })
     await page.setViewportSize({ width: width - 40, height: 900 })
@@ -148,6 +152,43 @@ async function checkEmbeddedFonts(page) {
   assert.deepEqual(fonts, { loaded: ['Inter', 'Paper Mono', 'Sora'], requests: [] }, page.url())
 }
 
+async function checkDisclosure(summary) {
+  const state = () => summary.evaluate(button => {
+    const arrow = getComputedStyle(button, '::after')
+    return {
+      open: button.parentElement.open,
+      height: button.getBoundingClientRect().height,
+      marker: getComputedStyle(button).listStyleType,
+      icon: arrow.maskImage,
+      direction: arrow.transform,
+      duration: arrow.transitionDuration
+    }
+  })
+  const before = await state()
+  assert.ok(before.height >= 44)
+  assert.equal(before.marker, 'none')
+  assert.notEqual(before.icon, 'none')
+  assert.equal(before.duration, '0s', 'Reduced motion should disable the chevron animation')
+  await summary.press('Enter')
+  const after = await state()
+  assert.equal(after.open, !before.open)
+  assert.notEqual(after.direction, before.direction)
+  await summary.press('Space')
+  assert.equal((await state()).open, before.open)
+}
+
+async function checkSelectArrows(page) {
+  const issues = await page.locator('main select:visible').evaluateAll(fields => fields.filter(field => {
+    const style = getComputedStyle(field)
+    const arrow = getComputedStyle(field.parentElement, '::after')
+    const inset = parseFloat(arrow.marginInlineEnd)
+    return style.appearance !== 'none' || arrow.maskImage === 'none' || arrow.pointerEvents !== 'none' ||
+      arrow.gridArea !== style.gridArea || inset < 10 ||
+      parseFloat(style.paddingInlineEnd) < inset + parseFloat(arrow.width) + 6
+  }).map(field => field.id || field.value))
+  assert.deepEqual(issues, [], 'Dropdown chevrons need a clear inset and space for the selected value on ' + page.url())
+}
+
 async function checkBenchmarks(page, origin) {
   await page.goto(origin + '/')
   await page.locator('html[data-bless-ready=true]').waitFor()
@@ -160,6 +201,9 @@ async function checkBenchmarks(page, origin) {
   assert.equal(await page.locator('main nav, main [role="tablist"]').count(), 0)
   assert.equal(await page.locator('main .trial:visible').count(), 15)
   assert.equal(await page.locator('#topbar [aria-current]').innerText(), 'Benchmarks')
+  await checkSelectArrows(page)
+  await checkDisclosure(page.locator('#methodology details > summary').first())
+  await checkDisclosure(page.locator('#part-2 > details > summary'))
   for (const { path, topic, download } of studies) {
     await page.locator('#history a[href="' + path + '"]').click()
     await page.waitForURL(origin + path)
@@ -167,6 +211,7 @@ async function checkBenchmarks(page, origin) {
     assert.equal(await page.locator('main a[download]').first().getAttribute('href'), download)
     assert.equal(await page.evaluate(() => window.benchmarkSession), token)
     if (path === '/benchmarks/alpha-15') {
+      await checkDisclosure(page.locator('#cloud details > summary').first())
       const cloud = page.getByRole('combobox', { name: 'Server group' })
       assert.equal(await page.locator('#cloud td').nth(1).innerText(), '2.58')
       await cloud.selectOption('A-arm64')
@@ -176,6 +221,7 @@ async function checkBenchmarks(page, origin) {
       assert.equal(await page.locator('#server .workload td').nth(1).innerText(), '2.35')
       await page.getByRole('combobox', { name: 'Results' }).selectOption('16')
       await page.locator('#server details > summary').first().click()
+      await checkSelectArrows(page)
       assert.equal(await page.getByRole('button', { name: 'Round 16' }).getAttribute('aria-pressed'), 'true')
     }
     await page.locator('.studyBack').click()
@@ -234,12 +280,15 @@ async function checkReports(page, origin) {
     await page.evaluate(() => document.fonts.ready)
     if (url === archive) await checkEmbeddedFonts(page)
     assert.equal(await page.locator('html.light .report-brand').innerText(), 'Vessel', url)
+    const summary = page.locator('main details > summary:visible').first()
+    if (await summary.count()) await checkDisclosure(summary)
     await page.waitForFunction(() => {
       const art = document.querySelector('.report-art')
       return art.width === Math.round(art.getBoundingClientRect().width * Math.min(devicePixelRatio, 3))
     })
     for (const width of [390, 1220]) {
       await page.setViewportSize({ width, height: 840 })
+      await checkSelectArrows(page)
       assert.ok(await page.evaluate(() => {
         const left = selector => document.querySelector(selector).getBoundingClientRect().left
         return document.documentElement.scrollWidth <= innerWidth && left('main') === left('.report-topbar')
