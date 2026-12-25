@@ -10,7 +10,7 @@ export const frameworkFiles = [
   'action.mjs', 'form-page.mjs', 'tree.mjs', 'explain.mjs', 'static-view.mjs',
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
   'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
-  'serialize.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
+  'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
 ]
 
@@ -20,6 +20,16 @@ export function stageFramework(sdk) {
   for (const file of frameworkFiles) {
     const dest = join(sdk, 'src', file)
     let code = readFileSync(join(import.meta.dirname, '../../packages/blessjs/src', file), 'utf8')
+    if (file === 'standalone/bundle.mjs') {
+      // The registry and the local installer use different optimized
+      // resolvers. Keep each one's exact linker, sharing only the entry
+      // that imports the renderer features the app actually uses.
+      const entry = /^function bootstrap\(root, manifest\) \{[\s\S]*?^\}/m
+      const release = readFileSync(dest, 'utf8')
+      if (!entry.test(code) || !entry.test(release)) throw Error('Review the standalone entry point.')
+      const bootstrap = code.match(entry)[0]
+      code = release.replace(entry, () => bootstrap)
+    }
     if (file === 'build.mjs') {
       // Retain the release SDK's parallel standalone linker and publish step.
       const marker = 'export async function buildApp('

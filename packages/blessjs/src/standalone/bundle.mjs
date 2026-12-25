@@ -23,10 +23,16 @@ function bootstrap(root, manifest) {
     const imports = [...route.layouts,route.file].map(file => `import(${JSON.stringify(join(root,file))})`)
     return `${JSON.stringify(route.id)}: () => Promise.all([${imports.join(',')}])`
   })
+  // Keep unused form and widget code entirely out of the linked program,
+  // including the React imports of the optional widget renderer.
+  const features = []
+  if (routes.some(route=>route.browser?.action)) features.push(['runAction','action.mjs'])
+  if (routes.some(route=>route.browser?.islands)) features.push(['renderWidgets','widget-server.mjs'])
   return [
     `import ${JSON.stringify(join(here,'globals.mjs'))}`,
     `import { install } from ${JSON.stringify(join(here,'renderer.mjs'))}`,
-    `install(${JSON.stringify({id,index,boot,routes})}, {${modules.join(',')}})`
+    ...features.map(([name,file])=>`import { ${name} } from ${JSON.stringify(join(here,'..',file))}`),
+    `install(${JSON.stringify({id,index,boot,routes})}, {${modules.join(',')}}, {${features.map(([name])=>name).join(',')}})`
   ].join('\n')
 }
 

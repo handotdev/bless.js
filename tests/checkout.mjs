@@ -43,6 +43,10 @@ try{
       execFileSync('tar',['-xzf',file,'-C',app])
       const staged=frameworkFiles.map(file=>'src/'+file)
       assert.deepEqual(files(sdk),[...new Set([...Object.keys(runtime.members),'bin/terminal.mjs',...staged])].sort())
+      const bootstrap=path=>readFileSync(join(path,'src/standalone/bundle.mjs'),'utf8')
+        .match(/^function bootstrap\(root, manifest\) \{[\s\S]*?^\}/m)?.[0]
+      assert.match(bootstrap(sdk),/runAction/)
+      assert.equal(bootstrap(sdk),bootstrap(join(root,'packages/blessjs')))
       const hooks=new Set(['src/serve.mjs','src/compile-plugins.mjs','src/standalone/package.mjs',...staged])
       for (const file of ['export.mjs','routing-config.mjs','routes.mjs','match.mjs','split.mjs'])
         assert.equal(digest(join(sdk,'src',file)),digest(join(root,'packages/blessjs/src',file)),file)

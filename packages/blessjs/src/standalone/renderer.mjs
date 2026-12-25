@@ -4,13 +4,11 @@ import './globals.mjs'
 import { renderToString } from 'react-dom/server.edge'
 import { SharedDataCache } from './shared-cache.mjs'
 import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
-import { runAction } from '../action.mjs'
 import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
 import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
 import { serialize } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
-import { renderWidgets } from '../widget-server.mjs'
 import { native } from './web-base.mjs'
 import { databaseFailure } from './db-errors.mjs'
 import { responsePayload, transportHeaders } from './web-http.mjs'
@@ -218,7 +216,7 @@ class Call {
   }
 }
 
-export function install(manifest, modules) {
+export function install(manifest, modules, {runAction,renderWidgets} = {}) {
   let origin
   try { origin = publicOrigin(native.env('VESSEL_ORIGIN') ?? native.env('BLESS_ORIGIN')) }
   catch (error) { native.log(error.message); throw error }
@@ -227,7 +225,7 @@ export function install(manifest, modules) {
   const templates = new Map()
   const active = new Map()
   const cache = native.workers > 1 ? new SharedDataCache(native) : new DataCache()
-  const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
+  const actionCache = runAction && manifest.routes.some(route=>route.seconds) ? cache : null
   globalThis[Symbol.for('bless.invalidate')] = () => cache.clear()
 
   function release(call) {
