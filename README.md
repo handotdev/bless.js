@@ -6,23 +6,23 @@ Write a server query and an interactive React component in the same TypeScript f
 
 [Try the executable](standalone/START-HERE.md) · [Installation](#create-an-app) · [Performance](standalone/frameworks/README.md) · [Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Website](https://vesseljs.com)
 
-**Local alpha 0.2.0-alpha.2** · [Production checks and limits](standalone/production/README.md) · Standalone remains opt-in. Packages using arbitrary Node APIs, native add-ons or dynamic module loading need the ordinary renderer. The local archives are separate from anything currently offered on the website or npm.
-
-The [public starter and its walkthrough](PUBLIC-ALPHA.md) use the earlier `blessjs` package. Use `npm run create:legacy -- my-app` to try the exact Afterglow archive served by [vesseljs.com](https://vesseljs.com).
-
 ## Create an app
 
-Use Node 22.18+ and npm 10 or later. From the full repository checkout, create an Afterglow app with the Vessel SDK.
+Use Node.js 22.18+ and npm 10+. The [installer](https://www.npmjs.com/package/create-vessel-app) creates a TypeScript project and installs React and [Vessel](https://www.npmjs.com/package/vessel-react). Blood is included.
 
 ```sh
-npm run create -- my-app
+npx create-vessel-app@latest my-app
 cd my-app
 npm run dev
 ```
 
 Open the URL in the terminal. Click **Add a star** twice. In `app/page.tsx` replace `"Hello"` with `"Welcome"` and save. The greeting changes and both stars should remain.
 
-Use `npm run create:vessel -- my-app` to use the packaged Afterglow starter directly. To work outside this checkout, copy [create-vessel-0.2.0-alpha.2.tgz](standalone/production/packages/create-vessel-0.2.0-alpha.2.tgz) and run `npx --yes ./create-vessel-0.2.0-alpha.2.tgz my-app`. The generator carries the [matching SDK](standalone/production/packages/manifest.json) with all three native targets. Keep `vendor/` in the app. The first dependency install needs the npm registry or a populated cache.
+Use `.` in an empty folder or omit the name for a prompt. Add `--no-install` to write the files only. Run `npm ci` in the app when you're ready to install. Commit the lockfile so teammates get the same versions.
+
+This alpha includes Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. To use the direct Node renderer, run `npm run dev -- --engine node`. Standalone builds are experimental. Keep the ordinary renderer for apps that need unsupported Node APIs, native add-ons or dynamic module loading.
+
+For framework development, see the [checkout and offline instructions](START-HERE.md#use-the-local-sdk). The [standalone checks and limits](standalone/production/README.md) cover the local 0.2.0-alpha.2 build. Native Linux x64 verification is still open.
 
 ## Put a query next to a hook
 
@@ -30,7 +30,7 @@ Save this as `app/hello/[name]/page.tsx`. Visit [/hello/Han](http://127.0.0.1:30
 
 ```tsx
 import { useState } from "react"
-import { Link, type LoadContext, type PageProps } from "vesseljs"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
 
 export function load({ params }: LoadContext<"name">) {
   return { name: params.name, visit: crypto.randomUUID() }
@@ -49,7 +49,7 @@ export default function Hello({ data }: PageProps<typeof load>) {
 }
 ```
 
-`load` stays on the server. Its return value reaches the browser, so keep credentials and private fields out of it. `PageProps<typeof load>` infers the component's props. For a working SQLite query and a searchable list, see [the crate example](standalone/vessel/starter/crate.tsx).
+`load` stays on the server. Its return value reaches the browser, so keep credentials and private fields out of it. `PageProps<typeof load>` infers the component's props. For a working SQLite query and a searchable list, see [the crate example](START-HERE.md#change-a-query-without-losing-your-search).
 
 ### Ask Vessel what happened
 
@@ -82,7 +82,7 @@ Try a change to `app/page.tsx` or open [the shop guide](standalone/vessel/Shop.m
 
 For a smaller app with typed SQLite queries, use `npm run create:library -- reading-list`. The [Drizzle example](standalone/examples/drizzle/README.md) imports Drizzle’s SQLite table builder directly and uses Valibot request checks in an interactive React reading list.
 
-For the original Node-backed example in the upstream repository, use the following checkout. It runs the version available on the remote. The local preview artifacts above have not been published.
+For the original Node-backed example in the upstream repository, use the following checkout.
 
 ```sh
 git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.js.git vessel
@@ -106,6 +106,8 @@ The [alpha.2 shop comparison](standalone/production/STORE.md) measures signed-in
 The earlier [interactive comparison](standalone/frameworks/results.html), [scorecard](standalone/frameworks/SCORECARD.md) and [engine experiments](standalone/lab/hosts/README.md) also cover browser work and packaging time. The [compact engine report](standalone/BENCHMARKS.md) uses QuickJS. Check the build and workload before comparing figures.
 
 ### Verify the local results
+
+After installing workspace dependencies, run `npm run test:npm` to build both npm packages and try a clean install against a temporary local registry. This runs TypeScript, development and production checks without publishing. See the [packaging notes](tools/npm/README.md).
 
 After [workspace setup](START-HERE.md#starting-from-a-fresh-checkout), run `npm run test:checkout`. It checks the source, five scaffold commands, the packaged Vessel CLI, the production evidence, the public download and the exported site. A local [QuickJS host](standalone/COMPACT.md) enables two additional compiler checks. Use `npm run check:production` for just the current release and its saved results. See [the operator guide](standalone/production/OPERATIONS.md) for request IDs, database contention and resource limits.
 

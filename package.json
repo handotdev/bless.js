@@ -16,6 +16,8 @@
     "soak": "node tools/soak.mjs",
     "docker:smoke": "node tools/docker.mjs",
     "pack:local": "node tools/pack.mjs",
+    "pack:npm": "node tools/npm/pack.mjs",
+    "test:npm": "npm run pack:npm && node tests/npm-install.mjs",
     "pack:standalone": "node tools/pack.mjs --standalone",
     "create:standalone": "node tools/create.mjs --standalone",
     "test:standalone": "node --test --test-concurrency=1 standalone/tests/*.test.mjs standalone/tests/web.mjs",

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "blessjs"
 import { Listing } from "../ui"
 import { Page, Search, github } from "../site"
+import { command } from "../../lib/contents"
 
 const topics = [
   ["start", "Quick start"],
@@ -14,7 +15,7 @@ const topics = [
 ]
 const starter = "create-bless-0.1.0-alpha.1.tgz"
 const demo = `import { useState } from "react"
-import type { PageProps } from "blessjs"
+import type { PageProps } from "vessel-react"
 
 export function load() {
   return { greeting: "Hello from Vessel" }
@@ -95,18 +96,8 @@ export default function Docs() {
             <h1>Get started.</h1>
             <p className="lead">
               Build your first Vessel page with React and TypeScript. You’ll need Node.js 22.18 or later and
-              npm 10.
+              npm 10 or later.
             </p>
-            <p>
-              Save the starter in an empty folder outside any npm project. It includes Vessel and the prebuilt
-              Blood binaries.
-            </p>
-            <div className="download">
-              <a download href={"/" + starter}>
-                Download starter
-              </a>
-              <code>{starter} · 582 KiB</code>
-            </div>
             <h3>Choose a local server</h3>
             <div className="engines" role="group" aria-label="Local server">
               {["Blood", "Node.js"].map((name, i) => (
@@ -118,20 +109,23 @@ export default function Docs() {
             <p aria-live="polite">
               {node
                 ? "Choose Node.js on machines without a supported Blood binary. The same React pages and loaders work on either server."
-                : "The experimental Blood listener runs on Apple silicon Macs and Linux arm64 with glibc. For other platforms, choose Node.js."}
+                : "Vessel bundles Blood for Apple silicon Macs and Linux arm64 and x64 with glibc. For other platforms, choose Node.js."}
             </p>
             <p>
-              In the folder where you saved the starter, run these commands to create the app and install its
-              dependencies.
+              Run these commands in the folder where you keep your projects. The installer creates{" "}
+              <code>my-app</code> and installs Vessel, React and TypeScript.
             </p>
             <Listing
               file="Terminal"
               terminal
-              source={`npx --yes ./${starter} my-app\ncd my-app\nnpm run dev${flags}`}
+              source={`${command}\ncd my-app\nnpm run dev${flags}`}
             />
             <p>
               Open <code>http://127.0.0.1:3000</code> and click <b>Add a star</b>. Edit the greeting in{" "}
               <code>app/page.tsx</code> and save. You should see the new greeting with your star count intact.
+            </p>
+            <p>
+              Working with the earlier alpha? <a download href={"/" + starter}>Download the legacy starter</a>.
             </p>
           </section>
           <section id="routes">
@@ -186,9 +180,8 @@ export default function Docs() {
               and hands the page to the JavaScript engine.
             </p>
             <p>
-              In the alpha starter, a separate Node.js process runs loaders and renders React. An experimental{" "}
-              <a href="#standalone">standalone build</a> embeds QuickJS-NG in the server process and keeps it
-              warm between requests.
+              By default, a separate Node.js process runs loaders and renders React. The experimental{" "}
+              <a href="#standalone">standalone build</a> embeds V8 in the Blood server process.
             </p>
           </section>
           <section id="debugging">
@@ -215,17 +208,13 @@ export default function Docs() {
           <section id="standalone">
             <h2>Standalone builds</h2>
             <p>
-              <b>Experimental.</b> The downloadable starter supports the{" "}
-              <a href="#production">production build</a> above. Standalone builds are still in development.
+              <b>Experimental.</b> Node.js and npm build your app. Vessel packages Blood, V8, routes, browser
+              code and public assets into one executable. Stop the server, then run these commands in <code>my-app</code>.
             </p>
+            <Listing file="Terminal" terminal source={"npm run build -- --standalone\n./dist/my-app"} />
             <p>
-              Node.js and npm build the app on your machine. Vessel packages the server, JavaScript engine,
-              routes, browser code and public assets into one executable for the target platform.
-            </p>
-            <p>
-              For a record shop, you could copy that file to a compatible server and run{" "}
-              <code>./record-shop</code> without installing Node.js. Keep secrets and writable files like the
-              shop’s SQLite database outside the executable.
+              The executable runs on a compatible machine without Node.js. Keep secrets and writable files
+              like SQLite databases outside the executable.
             </p>
             <p>Use the Node.js renderer if your app depends on native addons or unsupported Node.js APIs.</p>
             <Link href="/start">Explore the repository guides</Link>

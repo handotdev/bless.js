@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite"
 import { useState } from "react"
-import { Link, type LoadContext, type PageProps } from "blessjs"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
 import "../style.css"
 
 export function load({ request }: LoadContext) {

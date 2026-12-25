@@ -1,4 +1,4 @@
-import { Link, type LoadContext, type PageProps } from "blessjs"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
 import { listRecords } from "../../../lib/catalog.server"
 
 export const cache = { seconds: 60 } as const

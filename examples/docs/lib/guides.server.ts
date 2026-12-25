@@ -10,12 +10,12 @@ const code = (source:string, file:string):Example => ({file,source})
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", text:[
-      "Start in the Vessel repository with Node 22.18+ and npm 10. The generator creates a new folder, unpacks the local framework and installs the starter’s locked dependencies.",
-      "Choose an empty directory if `my-app` already exists. The first run may download public dependencies. After the setup in `START-HERE.md`, add `--offline` to the first command to use the project cache."
+      "Use Node.js 22.18+ and npm 10+. Run these commands in the folder where you keep your projects. The installer creates `my-app` and installs Vessel, React and TypeScript.",
+      "To use the current directory, run the first command with `.` instead of `my-app` in an empty folder and skip `cd my-app`."
     ], examples:[shell([command,"cd my-app","npm run dev"].join("\n"))] },
     { title:"Make the first change", text:[
       "Open `http://127.0.0.1:3000`. Add two stars, then open `app/page.tsx`. Change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update together, and both stars stay. Changing the order of hooks can reset state.",
-      "If the shop is using port 3000, run `npm run dev -- --port 3001` in your new app. The terminal prints the active engine and address."
+      "If port 3000 is busy, run `npm run dev -- --port 3001` in your new app. The terminal prints the active engine and address."
     ] },
     { title:"Add your first route", text:[
       "Keep the server running. Add the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Save the city, then follow Home. This example reads your URL and makes no external weather request."
@@ -38,7 +38,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Keep a layout", text:[
       "Export a default component accepting `children` in `app/layout.tsx`. A nested `layout.tsx` wraps only its subtree. Shared layouts remain mounted on client navigation. Vessel supplies the HTML document. Put a `title` element in the page.",
-      "Use `Link` from `blessjs` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
+      "Use `Link` from `vessel-react` for pages. It renders an ordinary anchor. Modified clicks open normally. After matching, the browser can fetch route code and data together. On a large site, focus or hover may first fetch a small route map. It does not run a loader. Browser history restores scroll. Keep important page state in the URL."
     ] },
     { title:"Handle a request", text:[
       "Save the file below. Open `/api/records?q=Blue`. A handler takes a Web Request plus a second argument with `params`. It returns a Web Response. Export GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS. GET also supplies HEAD unless overridden. Other methods get 405 with Allow."
@@ -81,7 +81,7 @@ const pages: Record<string,Section[]> = {
       "A shared loader gets a headerless Request. Cookie, Authorization, Range and any header outside a small set of ordinary browser headers bypass reuse. Explicit no-cache, no-store or max-age=0 also bypass reuse. Setting response headers prevents storage. Never opt in when data depends on identity, language, location or mutable globals. TypeScript cannot infer that contract."
     ] },
     { title:"Refresh the catalog", text:[
-      "Import `invalidate` from `blessjs/server` and call `invalidate()` in the API handler after a successful write. This clears all public entries in that renderer. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
+      "Import `invalidate` from `vessel-react/server` and call `invalidate()` in the API handler after a successful write. This clears all public entries in that renderer. An older in-flight result cannot repopulate a cleared entry. Callers waiting on the same eligible miss share one load.",
       "The store holds up to 512 entries and 16 MiB of serialized results. Expiry, eviction, a rebuild in development or a process restart also end reuse. Multiple replicas need their own coordination. Browser history and saved picks have separate lifetimes."
     ] }
   ],
@@ -109,12 +109,12 @@ const pages: Record<string,Section[]> = {
       "Stop development and run these commands inside your generated app. The build bundles both sides and checks strict TypeScript in parallel. Start launches a long-running server at `127.0.0.1:3000`."
     ], examples:[shell("npm run build\nnpm start")] },
     { title:"Choose an engine", text:[
-      "The default listener is Blood 0.0.19, tested on macOS arm64 and Linux arm64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "Vessel bundles the Blood listener for Apple silicon Macs and Linux arm64 and x64 with glibc. A supervisor maintains a warm Node renderer over a private Unix socket. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ] },
     { title:"Keep deployment explicit", text:[
-      "Ship `.bless/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.bless` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
-      "At an HTTPS proxy, set `BLESS_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
+      "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. Keep the shop’s `.data` directory on persistent storage. A disposable container loses its picks when removed.",
+      "At an HTTPS proxy, set `VESSEL_ORIGIN` to the exact external origin, for example `https://records.example`. Terminate TLS at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
     { title:"Check the Docker image", text:[
       "In the checkout, `npm run docker:smoke` builds a fresh Linux arm64 image with pinned Node and the local packages. It verifies a private session, deep link and static file through a loopback port, then stops its container. This requires a local Docker daemon, public dependency access and installed Chrome.",
@@ -141,7 +141,7 @@ const pages: Record<string,Section[]> = {
   "/from-next":[
     { title:"Keep the folder map", text:[
       "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Vessel writes the document.",
-      "Use `Link` from `blessjs` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
+      "Use `Link` from `vessel-react` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
     ] },
     { title:"Move one query", text:[
       "Move asynchronous reads from the component into a named `load` export. Type the context with `LoadContext<\"slug\">`. Read a query through the Request URL. The default component receives `PageProps<typeof load>` and can call hooks directly. No file directive is needed.",
