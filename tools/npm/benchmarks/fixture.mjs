@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { constants, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, constants, copyFileSync, openSync, readSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { bench, generate, root } from '../../../bench/fixture.mjs'
 import { round } from '../../../bench/http.mjs'
@@ -106,6 +106,28 @@ export function prepare(dir, arm, old, pages = 100) {
   return { app, run, bin, env, details, view:join(app,'app/view.tsx'), exe:join(app,'dist/listening-room') }
 }
 
+// The standalone payload starts with a length-prefixed route table and
+// server program. Inspect them directly after timing. Version metadata and
+// the macOS code signature legitimately differ between releases.
+function program(exe, start) {
+  const fd = openSync(exe, 'r')
+  const word = Buffer.alloc(4)
+  function item() {
+    assert.equal(readSync(fd,word,0,4,start),4)
+    const size = word.readUInt32LE(0)
+    assert(size > 0 && size < 64 * 1024 * 1024)
+    const bytes = Buffer.alloc(size+1)
+    assert.equal(readSync(fd,bytes,0,size+1,start+4),size+1)
+    assert.equal(bytes[size],0)
+    start += size+5
+    return createHash('sha256').update(bytes.subarray(0,size)).digest('hex')
+  }
+  try {
+    assert(Number.isSafeInteger(start) && start > 0)
+    return {table:item(),server:item()}
+  } finally { closeSync(fd) }
+}
+
 export function build(fixture, clean = true) {
   const { app, exe, run } = fixture
   if (clean) for (const file of ['.vessel','dist','tsconfig.tsbuildinfo'])
@@ -122,5 +144,5 @@ export function build(fixture, clean = true) {
     return {path, bytes:meta.bytes, digest:digest(join(app,'.vessel/build',meta.file))}
   })
   return { ms, compilerMs:report.totalMs, sha256:report.sha256, host:report.hostSha256,
-    bytes:report.bytes, js, pages:manifest.routes.filter(r=>r.kind==='page').length }
+    bytes:report.bytes, program:program(exe,report.hostBytes), js, pages:manifest.routes.filter(r=>r.kind==='page').length }
 }

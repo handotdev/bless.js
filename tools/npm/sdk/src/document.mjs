@@ -9,7 +9,6 @@ export function htmlDocument(markup, state, manifest, route) {
 export function prepareDocument(manifest, route) {
   const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${path}">`).join('')
   const preload = route.js.filter(path => path !== manifest.boot).map(path => `<link rel="modulepreload" href="${path}">`).join('')
-  const boot = route.js.length ? `${preload}<script src="${manifest.boot}" type="module"></script>` : ''
   return (markup, state) => {
     let head = ''
     // React 19 places hoistable metadata at the start of the SSR fragment.
@@ -17,8 +16,11 @@ export function prepareDocument(manifest, route) {
       head = tags
       return ''
     })
-    const snapshot = boot ? `<script id="__bless" type="application/json">${escapeJSON(state)}</script>` : ''
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${boot}</head><body><div id="bless">${markup}</div>${snapshot}</body></html>`
+    // Standalone linking can erase this branch entirely for interactive apps.
+    // In the regular server import.meta has no such flag and can serve either.
+    if (!import.meta.vesselInteractiveOnly && !route.js.length)
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}</head><body><div id="bless">${markup}</div></body></html>`
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${manifest.boot}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
   }
 }
 

@@ -44,7 +44,7 @@ function compile(arm, i, sequence) {
   assert.equal(clean.pages,options.pages)
   assert.equal(clean.host,report.inputs[arm].host ?? clean.host)
   const input = report.inputs[arm]
-  if (!input.host) Object.assign(input,{host:clean.host,js:clean.js,exe:clean.sha256,exeBytes:clean.bytes})
+  if (!input.host) Object.assign(input,{host:clean.host,program:clean.program,js:clean.js,exe:clean.sha256,exeBytes:clean.bytes})
   assert.equal(input.exe,clean.sha256)
   function times(b) { return {ms:b.ms, compilerMs:b.compilerMs} }
   row.clean = times(clean)
@@ -101,6 +101,7 @@ try {
     for (let i=0;i<(run('build') ? rounds : 1);i++)
       for (const arm of order(i)) compile(arm,i,run('build'))
     assert.equal(baseline.host,candidate.host)
+    assert.deepEqual(baseline.program,candidate.program,'Embedded routes or server changed')
     assert.deepEqual(baseline.js,candidate.js,'Interactive route bundle changed')
   }
   if (run('http')) for (let i=0;i<rounds;i++)
