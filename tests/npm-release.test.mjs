@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { needsPublish, plan, requireRuntimes, runtimeInputs } from '../tools/npm/release.mjs'
+import { needsPublish, plan, requireRuntimes, runtimeInputs, waitForRegistry } from '../tools/npm/release.mjs'
 
 const v = n => '0.2.0-alpha.' + n
 const registry = (n, integrity) => ({ latest: v(n), versions: { [v(n)]: { dist: { integrity } } } })
@@ -69,4 +69,15 @@ test('require exact target versions and archive identities before publishing the
   assert.throws(()=>runtimeInputs(bad))
   delete bad.runtimes['linux-x64']
   assert.throws(()=>runtimeInputs(bad),/Incomplete runtime inventory/)
+})
+
+test('wait for npm processing and fail closed on conflicting package contents', async () => {
+  const release = pack(v(5))
+  let reads = 0
+  const slow = () => ++reads < 41 ? registry(2, 'old') : registry(5, 'sdk')
+  const sleep = () => {}
+  await waitForRegistry(release.framework, v(5), slow, sleep)
+  assert.equal(reads, 41)
+  await assert.rejects(waitForRegistry(release.framework, v(5), () => registry(5, 'wrong'), sleep), /different bytes/)
+  await assert.rejects(waitForRegistry(release.framework, v(5), () => registry(2, 'old'), sleep), /Timed out/)
 })

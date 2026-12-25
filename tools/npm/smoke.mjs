@@ -22,8 +22,8 @@ async function checkLatest({ name, integrity }) {
       assert.equal(pkg.dist.integrity, integrity, name + ' integrity')
       return
     } catch (error) {
-      if (attempt === 20) throw error
-      await wait(3000)
+      if (attempt === 60) throw error
+      await wait(5000)
     }
   }
 }

@@ -132,6 +132,22 @@ async function prepare() {
   }
 }
 
+// npm can acknowledge a publish several minutes before the version and
+// latest tag reach the registry. Poll the read side only. Never retry a PUT.
+export async function waitForRegistry(item, version, read = lookup, sleep = wait) {
+  for (let attempt = 0; attempt <= 72; attempt++) {
+    const state = await read(item.name)
+    if (state.latest === version) {
+      assert.equal(needsPublish(state, item, version), false)
+      return
+    }
+    assert.ok(highest(state) <= number(version), 'A newer version reached npm')
+    if (attempt === 72) throw Error('Timed out verifying ' + item.name + '@' + version)
+    if (attempt % 6 === 0) console.log('Waiting for npm to process ' + item.name + '@' + version)
+    await sleep(10000)
+  }
+}
+
 async function publish() {
   const { GITHUB_REPOSITORY, GITHUB_REF, GITHUB_ACTIONS, RELEASE_DIGEST } = process.env
   assert.equal(GITHUB_ACTIONS, 'true')
@@ -148,12 +164,7 @@ async function publish() {
   for (const item of [framework, generator]) {
     if (needsPublish(await lookup(item.name), item, version)) {
       execFileSync('npm', npmArgs(item), { stdio: 'inherit' })
-      for (let attempt = 0; ; attempt++) {
-        const state = await lookup(item.name)
-        if (state.latest === version && !needsPublish(state, item, version)) break
-        assert.ok(attempt < 24, 'Timed out verifying ' + item.name)
-        await wait(3000)
-      }
+      await waitForRegistry(item, version)
     }
     console.log('Verified ' + item.name + '@' + version + ' on npm')
   }
