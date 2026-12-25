@@ -90,6 +90,10 @@ try {
       const response = await server.get('/')
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
+      if (process.argv.includes('--browser')) {
+        const { checkStarter } = await import('./starter-browser.mjs')
+        await checkStarter(server.url)
+      }
       const hello = await server.get('/hello/Emi')
       assert.equal(hello.status, 200)
       assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)

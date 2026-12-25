@@ -1,14 +1,32 @@
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { drawLandscape } from "./landscape"
+import "./fonts.css"
 
 type Theme = "dark" | "light"
 
+function savedTheme(): Theme {
+  try {
+    if (localStorage.getItem("vessel-theme") === "light") return "light"
+  } catch { /* Storage is optional. */ }
+  return "dark"
+}
+
+// Run before the heading is parsed, even if the client bundle is still loading.
+function firstPaint(theme: Theme, draw: typeof drawLandscape) {
+  const canvas = document.currentScript!.previousElementSibling as HTMLCanvasElement
+  canvas.closest<HTMLElement>(".starter")!.dataset.theme = theme
+  if (canvas.getContext("2d")) draw(canvas, theme === "light")(0)
+}
+
+// Keep the server's exact script text during hydration, including in minified builds.
+const initialFrame = typeof document === "undefined"
+  ? `(${firstPaint})((${savedTheme})(), ${drawLandscape})`
+  : document.getElementById("afterglow-frame")?.textContent ?? ""
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>("dark")
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("vessel-theme") === "light") setTheme("light")
-    } catch { /* Storage is optional. */ }
+  useLayoutEffect(() => {
+    setTheme(savedTheme())
   }, [])
 
   function toggle() {
@@ -36,9 +54,11 @@ export function Header({ theme, toggle }: { theme: Theme; toggle: () => void }) 
         <button onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            {dark ? <><circle cx="12" cy="12" r="4.25" />
+            <g className="sun">
+              <circle cx="12" cy="12" r="4.25" />
               <path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2L6 6M18 18l1.8 1.8M4.2 19.8L6 18M18 6l1.8-1.8" />
-            </> : <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />}
+            </g>
+            <path className="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
           </svg>
         </button>
       </nav>
@@ -48,18 +68,26 @@ export function Header({ theme, toggle }: { theme: Theme; toggle: () => void }) 
 
 export function Afterglow({ theme, stars }: { theme: Theme; stars: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
+  const elapsed = useRef(0)
+  useLayoutEffect(() => {
     const element = canvas.current!
+    if (!element.getContext("2d")) return
     const motion = matchMedia("(prefers-reduced-motion: reduce)")
     let frame = 0
     function resize() {
       cancelAnimationFrame(frame)
+      if (document.hidden || !element.clientWidth || !element.clientHeight) return
       const paint = drawLandscape(element, theme === "light")
+      // Continue from the frame on screen, independent of bundle download time.
+      let previous = performance.now()
       function tick(time: number) {
-        paint(time / 1000)
-        if (!motion.matches && !document.hidden) frame = requestAnimationFrame(tick)
+        elapsed.current += Math.max(0, time - previous)
+        previous = time
+        paint(elapsed.current / 1000)
+        frame = requestAnimationFrame(tick)
       }
-      tick(motion.matches ? 0 : performance.now())
+      paint(elapsed.current / 1000)
+      if (!motion.matches) frame = requestAnimationFrame(tick)
     }
     const observer = new ResizeObserver(resize)
     observer.observe(element)
@@ -75,7 +103,8 @@ export function Afterglow({ theme, stars }: { theme: Theme; stars: number }) {
 
   return (
     <div className="afterglow" aria-hidden="true">
-      <canvas ref={canvas} />
+      <canvas ref={canvas} suppressHydrationWarning />
+      <script id="afterglow-frame">{initialFrame}</script>
       {Array.from({ length: Math.min(64, stars) }, (_, i) => {
         const n = Math.max(0, stars - 64) + i
         const x = (n * 37 + 31) % 97

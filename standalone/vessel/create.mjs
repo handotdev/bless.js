@@ -10,9 +10,9 @@ import {artifacts,root,json,digest,version} from './shared.mjs'
 export function afterglow(template){
   const source=join(root,'packages/create-bless/template')
   for(const dir of ['app','public'])rmSync(join(template,dir),{recursive:true})
-  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/landscape.ts','public/star.svg']
+  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg']
   for(const face of ['ibm-plex-mono','inter','sora']){
-    files.push('public/type/'+face+'.woff2','public/type/'+face+'-LICENSE.txt')
+    files.push('public/type/'+face+'-LICENSE.txt')
   }
   for(const file of files){
     mkdirSync(dirname(join(template,file)),{recursive:true})

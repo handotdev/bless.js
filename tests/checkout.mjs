@@ -10,7 +10,6 @@ import {artifacts,digest,files,json,root} from '../standalone/vessel/shared.mjs'
 const temp=mkdtempSync(join(tmpdir(),'vessel-checkout-'))
 const {framework,generator}=json(join(artifacts,'packages/manifest.json'))
 const publicRelease=json(join(root,'artifacts/manifest.json'))
-const template=join(root,'packages/create-bless/template')
 const run=(script,folder)=>execFileSync('npm',['run',script,'--',join(temp,folder),'--no-install'],
   {cwd:root,env:{...process.env,npm_config_offline:'true'},encoding:'utf8',timeout:60000})
 try{
@@ -33,6 +32,9 @@ try{
     if(!legacy)assert.equal(lock.integrity,runtime.integrity)
     assert(!existsSync(join(app,'node_modules')))
     if(script==='create'||legacy){
+      // Compare the legacy install with its own checksum-verified template.
+      if(legacy)execFileSync('tar',['-xzf',join(root,'artifacts',publicRelease.generator.file),'-C',temp,'package/template'])
+      const template=legacy?join(temp,'package/template'):join(root,'packages/create-bless/template')
       for(const group of ['app','lib','public']){
         const source=join(template,group),out=join(app,group)
         assert.deepEqual(files(out),files(source))

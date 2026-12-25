@@ -8,9 +8,10 @@ export default function Page() {
   const [theme, toggleTheme] = useTheme()
 
   return (
-    <main className="starter" data-theme={theme}>
+    <main className="starter" data-theme={theme} suppressHydrationWarning>
       <link rel="icon" href="/star.svg" />
       <title>{`${greeting}, world. · Vessel`}</title>
+      <Afterglow theme={theme} stars={stars} />
       <Header theme={theme} toggle={toggleTheme} />
       <section>
         <h1>{greeting}, <em>world.</em></h1>
@@ -19,7 +20,6 @@ export default function Page() {
           Add a star <span aria-live="polite">✦ {stars}</span>
         </button>
       </section>
-      <Afterglow theme={theme} stars={stars} />
     </main>
   )
 }
