@@ -2,9 +2,15 @@
 
 Run `npm run dev`. Vessel prints the local URL and opens it in your browser when the server is ready. Click **Add a star** twice. In `app/page.tsx`, change `"Hello"` to `"Welcome"` and save. The greeting should change with both stars still visible.
 
-## Publish a static site
+## Deploy to Vercel
 
-Push the app to GitHub, including `vercel.json` and the lockfile. Import the repository in Vercel. Set **Root Directory** to the folder containing this `package.json` (for example, `my-app` if you committed the entire folder). Leave the build and output overrides off. Vercel runs `npm run export` and publishes `dist/` on each deployment.
+Commit your app with `Dockerfile.vercel`, `.dockerignore`, `.vercelignore` and `package-lock.json`. Import the repository in [Vercel](https://vercel.com/new). Set **Root Directory** to the folder containing `package.json`. Use the **Container** preset, leave the build and output overrides off, and select **Deploy**.
+
+Vercel builds a standalone executable with `npm run build -- --standalone`. Blood serves HTTP and embedded V8 runs React, loaders and API routes on each request. The container serves on port 80 by default. Use Vercel environment variables for secrets and external storage for persistent data.
+
+The [Vercel Container runtime](https://vercel.com/docs/functions/runtimes/container) is in beta. Vessel standalone is experimental. For native Node addons, unsupported Node APIs, catch-all routes, custom error pages or routing configuration, [run a Node server](https://vesseljs.com/deployment#render).
+
+## Export a static site
 
 Run `npm run export` locally to inspect `dist/index.html` or upload `dist/` to a static host. Keep `dist/` and `.vessel/` out of Git. The files in `public/` are assets such as icons.
 

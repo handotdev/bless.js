@@ -1,7 +1,7 @@
 // Post-publish check. Use the public entry point without the publisher's
 // credentials, npm cache, global config or checkout-local executables.
 import assert from 'node:assert/strict'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -38,6 +38,10 @@ const env = {
 
 try {
   execute('npx', ['--yes', generator.name + '@latest', 'my-app'], home, env)
+  for (const file of ['Dockerfile.vercel', '.dockerignore', '.vercelignore']) {
+    assert.ok(existsSync(join(app, file)), 'Missing Vercel starter file: ' + file)
+  }
+  assert.ok(!existsSync(join(app, 'vercel.json')), 'Unexpected static hosting override')
   const key = 'node_modules/' + framework.name
   const pin = json(join(app, 'package-lock.json')).packages[key]
   assert.equal(pin.version, version)

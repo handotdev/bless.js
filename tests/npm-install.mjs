@@ -112,10 +112,15 @@ try {
   assert.ok(!existsSync(join(app, 'vendor')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
-  const vercel = json(join(app, 'vercel.json'))
-  assert.equal(vercel.installCommand, 'npm ci --include=dev')
-  assert.equal(vercel.buildCommand, 'npm run export')
-  assert.equal(vercel.outputDirectory, 'dist')
+  // Static export remains available but must not override Vercel's Container preset.
+  assert.ok(!existsSync(join(app, 'vercel.json')))
+  for (const file of ['Dockerfile.vercel', '.dockerignore', '.vercelignore']) {
+    assert.equal(digest(join(app, file)), digest(join(root, 'tools/npm/template', file)), file)
+  }
+  const dockerfile = text(join(app, 'Dockerfile.vercel'))
+  assert.ok(dockerfile.includes('npm run build -- --standalone'))
+  assert.ok(dockerfile.includes("require('./.vessel/build/standalone.json').output"))
+  assert.ok(dockerfile.includes('ENTRYPOINT ["/app/server", "--host", "0.0.0.0"]'))
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
   const page = join(app, 'app/page.tsx')
@@ -297,7 +302,10 @@ try {
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
   await invoke('build', '--standalone')
-  assert.equal(json(join(app, '.vessel/build/standalone.json')).version, version)
+  const standalone = json(join(app, '.vessel/build/standalone.json'))
+  assert.equal(standalone.version, version)
+  assert.equal(standalone.output, 'dist/' + pkg.name)
+  assert.ok(existsSync(join(app, standalone.output)))
   console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()
