@@ -8,7 +8,8 @@ import assert from 'node:assert/strict'
 import { generate } from '../bench/fixture.mjs'
 import { listing } from './docs-fixture.mjs'
 import { responseChart } from './response-chart.mjs'
-import { migrationSections } from '../examples/docs/lib/migration.ts'
+import { chapters } from '../examples/docs/lib/contents.ts'
+import { benchmarkMarkdown, guideIndex, guideMarkdown } from './docs-markdown.mjs'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
 const root = 'examples/docs/lib/'
@@ -114,6 +115,8 @@ const snippets = {
   hello,page:published('tests/fixture/app/page.tsx'),
   catchAll:listing(guide,'app/docs/[...slug]/page.tsx'),
   routing,crate,
+  weatherIndex:read('examples/docs/samples/weather.tsx').trimEnd(),
+  weatherLayout:read('examples/docs/samples/weather-layout.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()
 }
@@ -121,24 +124,17 @@ for (const [name,data] of Object.entries({'numbers.json':metrics,'trials.json':t
   if (write) writeFileSync(root+name,JSON.stringify(data,null,2)+'\n')
   assert.deepEqual(get(root+name),data,'Documentation drift in '+name+'. Run node tools/docs-sync.mjs --write after verifying the source.')
 }
-// The Markdown handoff must work outside the site, without a browser or JavaScript.
-const blocks = ['# Migrate a React app to Vessel', '[Interactive guide](https://vesseljs.com/migration)']
-const absoluteLinks = line => line.replaceAll('](/', '](https://vesseljs.com/').replaceAll('](#', '](https://vesseljs.com/migration#')
-for (const section of migrationSections(snippets)) {
-  if (section.id === 'agent') {
-    blocks.push('## Migration prompt', '```text\n' + section.prompt + '\n```')
-    continue
-  }
-  blocks.push('## ' + section.title, ...section.text.map(absoluteLinks))
-  for (const topic of section.topics ?? []) blocks.push('### ' + topic.title, ...topic.text.map(absoluteLinks))
-  if (section.prompt) blocks.push('```text\n' + section.prompt + '\n```')
-  for (const example of section.examples ?? []) {
-    if (!example.terminal) blocks.push('### ' + example.file)
-    blocks.push('```' + (example.terminal ? 'sh' : 'tsx') + '\n' + example.source + '\n```')
-  }
+// Import after updating the source listings so --write reads the new snippets.
+const { guide: chapterFor } = await import('../examples/docs/lib/guides.server.ts')
+function syncGuide(file, content) {
+  const path = 'examples/docs/public/' + file
+  if (write || process.argv.includes('--write-guides')) writeFileSync(path, content)
+  assert.equal(read(path), content, 'Regenerate ' + file + ' with node tools/docs-sync.mjs --write-guides')
 }
-const migration = 'examples/docs/public/migration.md'
-const markdown = blocks.join('\n\n') + '\n'
-if (write) writeFileSync(migration, markdown)
-assert.equal(read(migration), markdown, 'Regenerate migration.md with node tools/docs-sync.mjs --write')
-console.log('  ✓ Source listings, migration guide, setup examples and measured numbers match '+label)
+syncGuide('llms.txt', guideIndex())
+const { benchmarkReport } = await import('../examples/docs/lib/benchmarks.server.ts')
+syncGuide('benchmarks.md', benchmarkMarkdown(benchmarkReport()))
+for (const chapter of chapters) {
+  if (chapter.path !== '/start') syncGuide(chapter.path.slice(1) + '.md', guideMarkdown(chapterFor(chapter.path)))
+}
+console.log('  ✓ Source listings, Markdown guides, setup examples and measured numbers match '+label)

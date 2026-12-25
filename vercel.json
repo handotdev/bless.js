@@ -10,11 +10,7 @@
   ],
   "headers": [
     {
-      "source": "/start.md",
-      "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
-    },
-    {
-      "source": "/migration.md",
+      "source": "/:page(start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks).md",
       "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
     },
     {
@@ -44,6 +40,13 @@
         { "key": "Vary", "value": "Accept" },
         { "key": "Cache-Control", "value": "no-store" }
       ]
+    },
+    {
+      "source": "/benchmarks/:study(alpha-15|alpha-13|alpha-6)",
+      "headers": [
+        { "key": "Vary", "value": "Accept" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
     }
   ],
   "rewrites": [
@@ -62,6 +65,15 @@
     {
       "source": "/:page(example|listen|changelog|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
       "destination": "/_pages/:page.html"
+    },
+    {
+      "source": "/benchmarks/:study(alpha-15|alpha-13|alpha-6)",
+      "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.(?:vessel|bless)\\+json" }],
+      "destination": "/_pages/benchmarks/:study.json"
+    },
+    {
+      "source": "/benchmarks/:study(alpha-15|alpha-13|alpha-6)",
+      "destination": "/_pages/benchmarks/:study.html"
     }
   ]
 }

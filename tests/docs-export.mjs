@@ -5,7 +5,9 @@ import { once } from 'node:events'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
-import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
+import { studies } from '../examples/docs/lib/studies.ts'
+import { benchmarkPage, chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
+import { benchmarkMarkdown, guideMarkdown, guideIndex as expectedGuideIndex } from '../tools/docs-markdown.mjs'
 import { releases } from '../examples/docs/lib/releases.server.ts'
 import { mime } from '../packages/blessjs/src/assets.mjs'
 import { checkAsset, reportFiles } from '../tools/export-docs.mjs'
@@ -16,7 +18,7 @@ assert.equal(config.outputDirectory, 'examples/docs/dist')
 const dist = join(root, config.outputDirectory)
 const build = join(root, 'examples/docs/.vessel/build')
 const manifest = json(join(build, 'manifest.json'))
-const paths = ['/', '/example', '/listen', '/changelog', ...chapters.map(c => c.path)]
+const paths = ['/', '/example', '/listen', '/changelog', '/benchmarks', ...chapters.map(c => c.path), ...studies.map(s => s.path)]
 const navigation = 'application/vnd.vessel+json'
 const site = join(root, 'examples/docs')
 const sdk = json(join(site, 'node_modules/vessel-react/package.json'))
@@ -107,6 +109,21 @@ for (const [key, study, measure] of [
   })))
 }
 
+// Both views use one React Router series. Only the full browser report includes Pages Router.
+function checkCatalogCharts(charts, highlights) {
+  for (const chart of charts) {
+    const source = report.metrics.find(m => m.key === chart.key)
+    assert.ok(source, chart.key)
+    const adapter = source.values.some(row => row.id === 'router-node')
+    const values = source.values.filter(row => (!adapter || row.id !== 'router') && (!highlights || row.id !== 'pages'))
+      .map(row => row.id === 'router-node' ? { ...row, id: 'router' } : row)
+      .sort((a, b) => a.value - b.value)
+    assert.deepEqual(chart.values, values, chart.key)
+    assert.equal(chart.unit, source.unit)
+    assert.equal(chart.precision, source.precision)
+  }
+}
+
 // Check the entire output, including unreferenced files. A successful request for
 // the homepage alone would miss accidental publication of the server bundle.
 const files = new Set()
@@ -171,12 +188,16 @@ function checkMetadata(document, path) {
 // Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
 function matches(source, path) {
-  if (source === '/' || source === '/migration.md' || source === '/start.md' || source === archiveRoot || source === archiveRoot + '/') return path === source
+  if (source === '/' || source === archiveRoot || source === archiveRoot + '/') return path === source
   // Vercel matches the bare path and nonempty segments here, but skips a lone trailing slash.
   if (source === archiveRoot + '/:path*') return path === archiveRoot ||
     (path.startsWith(archiveRoot + '/') && path.length > archiveRoot.length + 1)
-  assert.match(source, /^\/:page\([a-z|-]+\)$/)
-  return new RegExp('^' + source.replace(':page', '') + '$').test(path)
+  if (source.startsWith('/benchmarks/:study(')) {
+    assert.match(source, /^\/benchmarks\/:study\([a-z0-9|-]+\)$/)
+    return new RegExp('^' + source.replace(':study', '') + '$').test(path)
+  }
+  assert.match(source, /^\/:page\([a-z|-]+\)(?:\.md)?$/)
+  return new RegExp('^' + source.replace(':page', '').replace('.md', '\\.md') + '$').test(path)
 }
 const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
@@ -190,7 +211,7 @@ const server = createServer((req, res) => {
     const rewrite = config.rewrites.find(rule => matches(rule.source, path) &&
       (!rule.has || rule.has.every(({ type, key, value }) =>
         type === 'header' && new RegExp('^' + value + '$').test(req.headers[key] ?? ''))))
-    if (rewrite) target = rewrite.destination.replace(':page', path.slice(1))
+    if (rewrite) target = rewrite.destination.replace(':page', path.slice(1)).replace(':study', path.split('/').at(-1))
   }
   if (!files.has(target)) return res.writeHead(404).end()
   if (!res.hasHeader('Content-Type')) res.setHeader('Content-Type', mime(target))
@@ -225,11 +246,25 @@ try {
   assert.match(index.headers.get('content-type'), /^text\/plain\b/)
   const guideIndex = await index.text()
   assert.match(guideIndex, /^# Vessel\n/)
-  for (const file of ['/start.md', '/migration.md']) {
+  assert.equal(guideIndex, expectedGuideIndex())
+  const markdownPages = new Map()
+  for (const { path } of [...chapters, benchmarkPage]) {
+    const file = path + '.md'
     assert.ok(guideIndex.includes('https://vesseljs.com' + file))
-    assert.ok(config.headers.some(rule => rule.source === file &&
+    assert.ok(config.headers.some(rule => matches(rule.source, file) &&
       rule.headers.some(h => h.key.toLowerCase() === 'content-type' && h.value.startsWith('text/markdown'))))
+    const response = await get(file, 'text/markdown')
+    assert.equal(response.status, 200, file)
+    assert.match(response.headers.get('content-type'), /^text\/markdown\b/, file)
+    const body = await response.text()
+    assert.match(body, /^# .+/, file)
+    assert.doesNotMatch(body, /\]\((?:\/|#)|<!doctype html|<script id="__bless"/i, file)
+    markdownPages.set(path, body)
   }
+  const results = markdownPages.get('/benchmarks')
+  assert.ok(results.includes('| 42,130 | 0.69 | 1.19 |'), 'The Markdown guide includes the Linux catalog medians')
+  assert.ok(results.includes('| 2 | 16 | Blood + V8 | 21,164 |'), 'The repeat run is readable without scripts')
+  assert.doesNotMatch(results, /\b(?:NaN|undefined)\b/)
   const agentGuide = await get('/start.md', 'text/markdown')
   assert.equal(agentGuide.status, 200)
   assert.match(agentGuide.headers.get('content-type'), /^text\/markdown\b/)
@@ -238,8 +273,23 @@ try {
   assert.ok(startText.includes(command.replace('npx ', 'npx --yes ')))
   assert.ok(startText.includes('npm run dev -- --no-open --port 0'))
   assert.doesNotMatch(startText, /<!doctype html|<script id="__bless"/i)
-  for (const [, target] of (guideIndex + '\n' + startText).matchAll(/\]\(https:\/\/vesseljs\.com(\/[^)#]+)\)/g)) {
-    assert.ok(paths.includes(target) || files.has(target), 'Broken agent guide link ' + target)
+  // Check section anchors as well as page paths, including links from the text-only guides.
+  const idsByPath = new Map()
+  function checkLink(source, href) {
+    const url = new URL(href, 'https://vesseljs.com' + source)
+    if (url.origin !== 'https://vesseljs.com') return
+    const { pathname, hash } = url
+    assert.ok(paths.includes(pathname) || files.has(pathname), source + ' links to ' + href)
+    if (hash && paths.includes(pathname)) {
+      if (!idsByPath.has(pathname)) {
+        const html = readFileSync(join(dist, '_pages', (pathname.slice(1) || 'home') + '.html'), 'utf8')
+        idsByPath.set(pathname, new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])))
+      }
+      assert.ok(idsByPath.get(pathname).has(decodeURIComponent(hash.slice(1))), source + ' links to ' + href)
+    }
+  }
+  for (const [path, text] of [['/llms.txt', guideIndex], ...markdownPages]) {
+    for (const [, href] of text.matchAll(/\]\((https:\/\/vesseljs\.com[^)]+)\)/g)) checkLink(path, href)
   }
   const markdownPath = '/migration.md'
   assert.ok(manifest.assets.some(a => a.kind === 'public' && a.path === markdownPath))
@@ -313,7 +363,77 @@ try {
     assert.deepEqual(Object.keys(state.route).sort(), ['css', 'id', 'modules', 'pattern'])
     assert.equal(state.build, manifest.id)
     const guide = chapters.find(chapter => chapter.path === path)
-    assert.equal(state.route.pattern, guide ? '/[guide]' : path)
+    const edition = studies.find(s => s.path === path)
+    assert.equal(state.route.pattern, guide ? '/[guide]' : edition ? '/benchmarks/[study]' : path)
+    if (edition) {
+      assert.equal(state.data.version, edition.version)
+      assert.ok(document.includes('<h1>' + edition.topic + '</h1>'))
+      assert.ok(document.includes('href="/benchmarks#history"'))
+      assert.ok(document.includes('href="' + edition.download + '" download'))
+      const snapshot = json(join(dist, edition.download))
+      const result = state.data.report
+      if (edition.cloudDownload) {
+        assert.ok(document.includes('href="' + edition.cloudDownload + '" download'))
+        const archive = json(join(dist, edition.cloudDownload))
+        const { registered } = archive.summary
+        const rows = archive.blocks.registered.map(values => Object.fromEntries(archive.columns.map((key, i) => [key, values[i]])))
+        assert.equal(rows.length, 30 * 12 * 6)
+        assert.equal(rows.reduce((sum, row) => sum + row.validated, 0), result.cloud.requests)
+        assert.ok(rows.every(row => row.invalid === 0 && row.errors === 0))
+        const pairs = archive.pairs.map(({ pair, cell }) => {
+          const blocks = rows.filter(row => row.pair === pair)
+          const standalone = blocks.filter(row => row.server === 'vessel')
+          assert.equal(standalone.length, 12)
+          const passed = ['next', 'pages', 'start', 'router-node'].every(server => {
+            const changes = standalone.map(row => {
+              const peer = blocks.find(other => other.round === row.round && other.server === server)
+              return 100 * (1 - row.p50_us / peer.p50_us)
+            })
+            return median(changes) > registered.margin
+          })
+          return { cell, blocks, passed, flagged: blocks.some(row => row.flags.length) }
+        })
+        assert.equal(pairs.length, result.cloud.pairs)
+        assert.equal(pairs.filter(p => p.passed).length, result.cloud.passed)
+        assert.equal(pairs.filter(p => p.flagged).length, result.cloud.flaggedPairs)
+        assert.equal(pairs.filter(p => p.passed && !p.flagged).length, result.cloud.cleanPasses)
+        for (const group of result.cloud.cells) {
+          const selected = pairs.filter(p => group.key === 'all' || p.cell === group.key)
+          assert.equal(group.pairs, selected.length)
+          for (const server of group.servers) {
+            for (const name of ['p50', 'p95', 'p99']) {
+              const times = selected.map(pair =>
+                median(pair.blocks.filter(row => row.server === server.id).map(row => row[name + '_us'])) / 1000)
+              assert.ok(Math.abs(server[name] - median(times)) < 0.000001, name + '/' + server.id)
+            }
+          }
+        }
+      }
+      if (result.kind === 'record') {
+        checkInitial(result.release.initial)
+        assert.equal(snapshot.runs[0].sdk.version, edition.version)
+      } else {
+        assert.equal(snapshot.frameworks.vessel.version, edition.version)
+        assert.deepEqual(result.trials.studies, snapshot.studies)
+        assert.deepEqual(result.trials.frameworks, snapshot.frameworks)
+        for (const trial of snapshot.studies) {
+          assert.equal(trial.vesselVersion, edition.version)
+          assert.equal(trial.series[0].id, 'vessel')
+          for (const row of trial.series) {
+            assert.ok(snapshot.frameworks[row.id])
+            for (const key of Object.keys(snapshot.units)) {
+              assert.equal(row[key].length, trial.rounds)
+              assert.ok(row[key].every(Number.isFinite))
+            }
+          }
+        }
+        for (const metric of [...result.browser, ...result.development]) {
+          const values = Object.entries(snapshot.observations[metric.key])
+            .map(([id, rounds]) => ({ id, value: median(rounds) })).sort((a, b) => a.value - b.value)
+          assert.deepEqual(metric.values, values, metric.key)
+        }
+      }
+    }
     if (guide) {
       assert.equal(state.data.path, path)
       assert.equal(state.data.title, guide.title)
@@ -350,36 +470,26 @@ try {
     }
     if (path === '/') {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
-      const { metrics, frameworks, initial } = state.data.benchmarks
-      checkInitial(initial)
-      const [lead, ...catalog] = metrics
-      assert.equal(lead.group, 'lead')
-      const shown = [lead, ...initial, ...catalog]
+      const { metrics, frameworks } = state.data.benchmarks
       assert.equal(frameworks.router.name, 'React Router')
-      assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node/)
-      assert.equal(metrics.length, report.metrics.length)
-      for (const [index, source] of report.metrics.entries()) {
-        const adapter = source.values.find(row => row.id === 'router-node')
-        const values = source.values.filter(row => !adapter || row.id !== 'router')
-          .map(row => row.id === 'router-node' ? { ...row, id: 'router' } : row)
-        assert.deepEqual(metrics[index], { ...source, values }, source.key)
-      }
-      assert.deepEqual(state.data.benchmarks.headline, headline)
+      assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node|Next.js Pages Router/)
+      assert.deepEqual(metrics.map(m => m.key), ['latency', 'memory', 'js', 'build', 'edit'])
+      assert.deepEqual(state.data.benchmarks.headline, { median: headline.median, reduction: headline.reduction })
+      assert.deepEqual(Object.keys(state.data.benchmarks).sort(), ['frameworks', 'headline', 'metrics'])
+      checkCatalogCharts(metrics, true)
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
-      assert.deepEqual(Array.from(charts.matchAll(/role="group" aria-label="([^"]+)"/g), m => m[1]),
-        ['Browser', 'Server', 'Development'])
-      assert.doesNotMatch(charts, /\bNode(?:\.js)?\b/)
-      assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
-      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), shown.map(m => m.key))
+      assert.doesNotMatch(charts, /\bNode(?:\.js)?\b|download|<button\b|role="(?:button|tab|tablist)"/)
+      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), metrics.map(m => m.key))
       assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),
-        shown.flatMap(m => m.values.map(row => row.id)))
+        metrics.flatMap(m => m.values.map(row => row.id)))
       assert.equal(charts.match(/>React Router\b/g)?.length, metrics.length)
+      assert.equal(charts.match(/href="\/benchmarks"/g)?.length, 1)
+      assert.ok(charts.includes('See all benchmarks'))
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
-      for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
+      assert.ok(charts.includes(headline.reduction.toFixed(1) + '%'))
       assert.match(charts, /lower median response time/i)
       assert.doesNotMatch(charts, /Median of \d+ rounds/i)
-      assert.ok(charts.includes(js.detail))
       assert.ok(charts.includes('v' + js.values[0].version))
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
       assert.ok(document.includes('<title>Vessel - The fastest React framework</title>'))
@@ -408,14 +518,34 @@ try {
         }
       }
       assert.ok(document.includes('href="/delivery.json" download'))
-      assert.deepEqual(state.data.trials.frameworks, report.frameworks)
+      assert.deepEqual(state.data.trials.frameworks, {
+        ...report.frameworks, 'router-node': { ...report.frameworks['router-node'], name: 'React Router' },
+      })
+      assert.deepEqual(state.data.groups.map(g => g.id), ['server', 'browser', 'development', 'methodology'])
+      const sections = state.data.groups.flatMap(g => g.sections)
+      const metrics = sections.flatMap(s => s.charts ?? [])
+      assert.deepEqual(metrics.map(m => m.key).sort(), [...initial, ...report.metrics].map(m => m.key).sort())
+      checkCatalogCharts(metrics.filter(m => !m.key.startsWith('initial-')), false)
+      assert.deepEqual(metrics.filter(m => m.key.startsWith('initial-')), initial)
+      assert.equal(state.data.reduction, headline.reduction)
+      assert.ok(document.includes(js.detail))
+      assert.ok(document.includes('<title>Benchmarks · Vessel</title>'))
+      assert.doesNotMatch(document, /class="manual"|class="guideMenus"|benchmarkNav|role="tablist"/)
+      assert.ok(document.indexOf('id="history"') > document.indexOf('id="methodology"'))
+      const history = document.match(/<section id="history"[^>]*>(.*?)<\/section>/s)[1]
+      assert.deepEqual([...history.matchAll(/href="([^"]+)"/g)].map(match => match[1]), studies.map(s => s.path))
+      assert.equal(results, benchmarkMarkdown(state.data))
+      for (const section of [...state.data.groups, ...sections])
+        assert.equal(document.split('id="' + section.id + '"').length - 1, 1, section.id)
       assert.deepEqual(state.data.trials.studies, report.studies)
       for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
     }
     if (path === '/start') {
       assert.match(document, /rel="alternate" type="text\/markdown" href="\/start\.md"/)
-      assert.ok(document.includes('<a href="/start.md">Quick start for coding agents</a>'))
+      assert.ok(document.includes('aria-label="Agent guide for Quick start"'))
+      assert.ok(document.includes('href="/data#load-and-action"'))
+      assert.ok(startText.includes('https://vesseljs.com/data#load-and-action'))
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       const upgrade = state.data.sections.find(s => s.id === 'upgrade')
       const install = 'npm install --save-exact vessel-react@' + sdk.version
@@ -457,6 +587,10 @@ try {
     }
     assert.ok(!document.includes('href="/docs'), 'Old docs link on ' + path)
     if (path === '/data') {
+      const intro = state.data.sections[0]
+      assert.equal(intro.id, 'load-and-action')
+      assert.deepEqual(intro.comparison.rows.map(row => row.slice(0, 2)), [['GET /todos', 'load()'], ['POST /todos', 'action()']])
+      assert.ok(document.includes('aria-label="Requests to /todos"'))
       assert.ok(document.includes('href="/record-picker.zip"'))
       assert.ok(document.includes('id="forms"'))
       const form = state.data.sections.find(section => section.id === 'forms')
@@ -469,9 +603,13 @@ try {
       assert.ok(document.includes('href="/benchmarks#delivery"'))
     }
     if (path === '/deployment') assert.ok(document.includes('href="/vessel-static-export.zip" download'))
-    if (guide) {
+    if (guide || path === '/benchmarks') {
+      assert.ok(document.includes('rel="alternate" type="text/markdown" href="' + path + '.md"'))
+      assert.ok(document.includes('href="' + path + '.md" type="text/markdown"'))
+      if (guide && path !== '/start') assert.equal(markdownPages.get(path), guideMarkdown(state.data), path)
+      for (const [, href] of document.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) checkLink(path, href)
       const ids = [...document.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
-      for (const { id } of state.data.sections) assert.equal(ids.filter(i => i === id).length, 1, path + '#' + id)
+      for (const { id } of state.data.sections ?? []) assert.equal(ids.filter(i => i === id).length, 1, path + '#' + id)
     }
     for (const url of [manifest.boot, state.index, ...state.route.modules, ...state.route.css]) {
       assert.ok(url.startsWith('/_bless/') && files.has(url), 'Missing client asset: ' + url)
@@ -499,6 +637,7 @@ try {
   assert.equal(createHash('sha256').update(archive).digest('hex'), starter.sha256)
   assert.ok(archive.equals(readFileSync(join(root, 'artifacts', starter.file))))
   for (const path of ['/unknown', '/.vessel/build/manifest.json', '/.bless/build/manifest.json', '/manifest.json', '/requests.json',
+    '/benchmarks/alpha-99', '/benchmarks/unknown', '/studies/private.json',
     archiveRoot + '/README.md', archiveRoot + '/evidence/linux.ndjson', archiveRoot + '/verify-claims.mjs',
     '/' + manifest.routes[0].server[0], '/app/page.tsx', '/package.json']) {
     for (const accept of ['text/html', navigation]) assert.equal((await get(path, accept)).status, 404, path)

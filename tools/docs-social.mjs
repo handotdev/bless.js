@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildSync } from 'esbuild'
 import { chromium } from 'playwright'
-import { changelog, chapters, headline, pickerTitle, selectorTitle } from '../examples/docs/lib/contents.ts'
+import { studies } from '../examples/docs/lib/studies.ts'
+import { benchmarkPage, changelog, chapters, headline, pickerTitle, selectorTitle } from '../examples/docs/lib/contents.ts'
 
 const docs = join(import.meta.dirname, '../examples/docs')
 const assets = join(docs, 'public')
@@ -53,10 +54,11 @@ const reliefs = {
 }
 const cards = [
   { path: '/', title: headline.join('\n') },
-  ...chapters.map(({ path, title }) => ({ path, title, guide: true })),
+  ...[...chapters, benchmarkPage].map(({ path, title }) => ({ path, title, guide: true })),
   { path: '/example', title: pickerTitle, section: 'Live example', label: 0 },
   { path: '/listen', title: selectorTitle, section: 'Live example', label: 1 },
-  { path: changelog.path, title: changelog.title, guide: true }
+  { path: changelog.path, title: changelog.title, guide: true },
+  ...studies.map(({ path, title }) => ({ path, title, guide: true }))
 ]
 const manifest = join(docs, 'lib/social-images.json')
 const output = path => path === '/' ? '/og.png' : '/og' + path + '.png'
@@ -90,10 +92,10 @@ async function launchOptions() {
 
 export async function renderSocialCards({ all = false } = {}) {
   for (const { path } of cards) {
-    if (!/^\/(?:[a-z0-9-]+)?$/.test(path)) throw new Error('Invalid social card path: ' + path)
+    if (!/^\/(?:[a-z0-9-]+|benchmarks\/alpha-\d+)?$/.test(path)) throw new Error('Invalid social card path: ' + path)
   }
   if (!all && process.env.VERCEL !== '1' && current()) return
-  mkdirSync(join(assets, 'og'), { recursive: true })
+  mkdirSync(join(assets, 'og/benchmarks'), { recursive: true })
   const browser = await chromium.launch(await launchOptions())
   try {
     const images = await render(browser, all)
@@ -212,7 +214,7 @@ async function render(browser, all) {
         ctx.setTransform(2, 0, 0, 2, 554, 336)
         art.drawSymbol(ctx, symbols[path], t, 0, 0, path === '/deployment' ? 0.5 : 0)
       }
-    }, { path, title, section, record, index, relief: reliefs[path] ?? '' })
+    }, { path, title, section, record, index, relief: reliefs[path.startsWith('/benchmarks/') ? '/benchmarks' : path] ?? '' })
     const png = await page.screenshot({ path: join(assets, file) })
     images[path] = file + '?v=' + digest(png)
   }

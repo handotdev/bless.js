@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link, type PageProps } from "vessel-react"
 import { load as example } from "./example/page"
-import trials from "../public/benchmarks.json"
-import { initial } from "../lib/delivery.server"
+import { highlights } from "../lib/benchmarks.server"
 import { Site, Header, Starter, FooterLinks } from "./site"
 import { Metadata } from "./metadata"
 import { landingAnalytics } from "../lib/analytics.server"
@@ -12,27 +11,16 @@ import { FieldGuide } from "./features"
 import { Artwork } from "./artwork"
 import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
-import { Benchmarks } from "./benchmarks"
+import { BenchmarkHighlights } from "./benchmark-charts"
 
 const shareDescription = "Everything you love about React, powered by a native server written in Blood."
 
 export async function load() {
   const { records } = await example()
-  // Show one React Router series. Development trials use the shared app build.
-  const { "router-node": adapter, ...frameworks } = trials.frameworks
-  frameworks.router = { ...adapter, name: "React Router" }
-  const metrics = trials.metrics.map(metric => {
-    const hasAdapter = metric.values.some(row => row.id === "router-node")
-    if (!hasAdapter) return metric
-    const values = metric.values
-      .filter(row => row.id !== "router")
-      .map(row => row.id === "router-node" ? { ...row, id: "router" } : row)
-    return { ...metric, values }
-  })
   return {
     analytics: landingAnalytics(),
     records,
-    benchmarks: { metrics, initial, headline: trials.headline, frameworks },
+    benchmarks: highlights(),
   }
 }
 export default function Home({ data }: PageProps<typeof load>) {
@@ -73,7 +61,7 @@ export default function Home({ data }: PageProps<typeof load>) {
         </section>
         <FieldGuide ms={Number(data.benchmarks.headline.median.toFixed(3))} paused={paused} />
         <Picker records={data.records} paused={paused} />
-        <Benchmarks {...data.benchmarks} paused={paused} />
+        <BenchmarkHighlights {...data.benchmarks} paused={paused} />
         <footer className="afterglow">
           <Artwork kind="sunset" paused={paused} />
           <Starter id="command" mode={mode} select={select} />

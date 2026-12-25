@@ -2,7 +2,9 @@
 // the documentation site itself with and without JavaScript on both engines.
 import { checkDocsSdk, docs as src, vessel as bin } from './docs-sdk.mjs'
 import './docs-sync.mjs'
+import { studies as history } from '../examples/docs/lib/studies.ts'
 import { chapters } from '../examples/docs/lib/contents.ts'
+import { guide } from '../examples/docs/lib/guides.server.ts'
 import { releases } from '../examples/docs/lib/releases.server.ts'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync, symlinkSync } from 'node:fs'
@@ -34,7 +36,9 @@ async function examples() {
     'app/page.tsx':files.page,
     'app/records/[slug]/page.tsx':files.record,
     'lib/catalog.server.ts':files.catalog,
+    'app/weather/page.tsx':files.weatherIndex,
     'app/weather/[city]/page.tsx':files.weather,
+    'app/weather/layout.tsx':files.weatherLayout,
     'app/hello/[name]/page.tsx':files.hello,
     'app/api/records/route.ts':files.api,
     'app/docs/[...slug]/page.tsx':files.catchAll,
@@ -67,11 +71,26 @@ async function examples() {
       await plain.reload()
       assert.equal(await plain.locator('h1').innerText(),'Current view: list')
     } finally { await plain.close() }
+    await tab.goto(server.url+'/preferences')
+    const request=guide('/data').sections.find(s=>s.id==='without-form').examples[0].source
+    const post=await tab.evaluate(request + `.then(response=>({
+      redirect:response.redirected,type:response.headers.get('content-type'),status:response.status
+    }))`)
+    assert.equal(post.status,200)
+    assert.equal(post.redirect,true)
+    assert.match(post.type,/^text\/html/)
+    assert.equal(await tab.locator('h1').innerText(),'Current view: grid')
+    await tab.reload()
+    assert.equal(await tab.locator('h1').innerText(),'Current view: list')
+    // The preferences cookie bypasses the public cache. Start the catalog example with a clean session.
+    const personalized=await tab.goto(server.url+'/records/blue-hour')
+    assert.equal(personalized.headers()['x-bless-cache'],'bypass')
+    await tab.context().clearCookies()
     await tab.goto(server.url+'/about')
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.getByRole('button',{name:'Votes 0'}).click()
     await tab.getByRole('button',{name:'Votes 1'}).waitFor()
-    check('Compiled the published HTML, action, island and budget examples. Saved a cookie without JS and updated an isolated counter.')
+    check('Compiled the published HTML, action, island and budget examples. Verified form and fetch submissions, cookie persistence without JS and an isolated counter.')
     await tab.goto(server.url)
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.getByLabel('Search records').fill('blue')
@@ -84,12 +103,20 @@ async function examples() {
     assert.equal((await server.get('/records/missing')).status,404)
     await tab.getByText('All records').click()
     await tab.getByRole('heading',{name:'Records'}).waitFor()
+    const weatherIndex=await server.get('/weather')
+    assert.equal(weatherIndex.status,200)
+    assert.match(await weatherIndex.text(),/<h1>Weather<\/h1>/)
     const weather=await tab.goto(server.url+'/weather/Oslo?units=F')
     assert.equal(weather.headers()['x-example'],'weather')
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.getByRole('heading',{name:'Oslo (F)'}).waitFor()
     await tab.getByRole('button',{name:'Save city'}).click()
     await tab.getByRole('button',{name:'Saved'}).waitFor()
+    const cities=await tab.getByRole('navigation',{name:'Cities'}).elementHandle()
+    await tab.getByRole('link',{name:'Tokyo'}).click()
+    await tab.getByRole('heading',{name:'Tokyo (F)'}).waitFor()
+    assert.ok(await cities.evaluate(node=>node.isConnected),'Keep the weather layout mounted')
+    await cities.dispose()
     await tab.getByRole('link',{name:'Home'}).click()
     await tab.getByRole('heading',{name:'Records'}).waitFor()
     const api=await server.get('/api/records?q=Blue')
@@ -113,30 +140,37 @@ function median(values) {
   const sorted=values.toSorted((a,b)=>a-b)
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2
 }
-async function checkCharts(tab,{metrics,frameworks,headline}) {
-  const section=tab.locator('#benchmarks')
-  assert.equal(await section.locator('a[download]').getAttribute('href'),'/benchmarks.json')
-  assert.equal(await section.locator('button,[role="button"],[role="tab"],[role="tablist"]').count(),0)
+async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
+  const section=tab.locator(full?'.benchmarkPage':'#benchmarks')
+  assert.equal(await section.locator('[role="tab"],[role="tablist"],.benchmarkNav').count(),0)
   assert.equal(await section.locator('.lead .trial').getAttribute('data-metric'),'latency')
-  for(const [selector,reduction] of [['.lead',headline.reduction],
-    ['[data-metric="cpu"]',headline.cpuReduction],['[data-metric="memory"]',headline.memoryReduction]]) {
-    assert.ok((await section.locator(selector).innerText()).includes(reduction.toFixed(1)+'%'),selector)
-  }
-  assert.equal(await section.getByRole('group',{name:'Initial JavaScript'}).count(),0)
-  const browserGroup=section.getByRole('group',{name:'Browser',exact:true})
-  assert.deepEqual(await browserGroup.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric)),
-    ['initial-form','initial-control',...metrics.filter(m=>m.group==='Browser').map(m=>m.key)])
-  const forms=browserGroup.locator('[data-metric^="initial-"]')
-  assert.deepEqual(await forms.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
-  for(const target of ['/benchmarks#delivery','/benchmarks#part-7','/rendering']) {
-    assert.equal(await browserGroup.locator('a[href="'+target+'"]').count(),1)
+  assert.ok((await section.locator('.lead').innerText()).includes(headline.reduction.toFixed(1)+'%'))
+  const keys=locator=>locator.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric))
+  if(full) {
+    assert.deepEqual(await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+      ['/benchmarks.json','/delivery.json'])
+    assert.deepEqual(await keys(section.locator('#server')),['latency','cpu','memory','median','rss'])
+    assert.deepEqual(await keys(section.locator('#browser')),['js','click','html','nav','initial-form','initial-control'])
+    assert.deepEqual(await keys(section.locator('#development')),['edit','startup','build','rebuild'])
+    for(const [key,reduction] of [['cpu',headline.cpuReduction],['memory',headline.memoryReduction]]) {
+      assert.ok((await section.locator('[data-metric="'+key+'"]').innerText()).includes(reduction.toFixed(1)+'%'))
+    }
+    const forms=section.locator('#browser [data-metric^="initial-"]')
+    assert.deepEqual(await forms.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
+    for(const target of ['/data#forms','/rendering#islands'])
+      assert.equal(await section.locator('#delivery a[href="'+target+'"]').count(),1)
+    assert.deepEqual(await section.locator('#history a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),history.map(s=>s.path))
+  } else {
+    assert.equal(await section.locator('a[download],button,[role="button"]').count(),0)
+    assert.equal(await section.getByRole('link',{name:'See all benchmarks'}).getAttribute('href'),'/benchmarks')
+    assert.deepEqual(await keys(section),['latency','memory','js','build','edit'])
   }
   const charts=section.locator('.trial:visible:not([data-metric^="initial-"])')
   assert.equal(metrics.length,13)
-  assert.deepEqual(await charts.evaluateAll(rows=>rows.map(row=>row.dataset.metric)),metrics.map(m=>m.key))
-  // The homepage shows one React Router series. Only the full report compares both adapters.
-  const rows=metrics.flatMap(m=>m.values
-    .filter(row=>row.id!=='router' || !m.values.some(r=>r.id==='router-node'))
+  const shown=(await keys(section)).filter(key=>!key.startsWith('initial-')).map(key=>metrics.find(m=>m.key===key))
+  const rows=shown.flatMap(m=>m.values
+    .filter(row=>(row.id!=='router'||!m.values.some(r=>r.id==='router-node'))&&(full||row.id!=='pages'))
+    .sort((a,b)=>a.value-b.value)
     .map(({id,value,version})=>({version:'v'+(version??frameworks[id].version), value:format(value,m.precision)+' '+m.unit})))
   const codes=await charts.locator('.result code:visible').allTextContents()
   assert.deepEqual(codes.map(s=>s.trim().replace(/\s+/g,' ')),rows.map(r=>r.value))
@@ -157,6 +191,8 @@ async function readEveryPair(tab,engine,studies) {
   for (const {key,clients:count,rounds,series} of studies) {
     await workload.selectOption(key)
     if(count!==32) await clients.selectOption(String(count))
+    assert.deepEqual(await tab.locator('#part-2 .facts tbody td:first-of-type').allTextContents(),
+      series.map(row=>format(median(row.rate),0)),key+' '+count)
     const vessel=series.find(row=>row.id==='vessel')
     const peers=series.filter(row=>row.id!=='vessel')
     assert.ok(vessel && peers.length && rounds>0,key)
@@ -172,7 +208,7 @@ async function readEveryPair(tab,engine,studies) {
         assert.equal(peer[name].length,rounds,label)
         const deltas=vessel[name].map((value,i)=>(value/peer[name][i]-1)*100)
         const wins=deltas.filter(n=>n<0).length
-        const cells=await tab.locator('details tbody td:last-child').allTextContents()
+        const cells=await tab.locator('#part-2 details tbody td:last-child').allTextContents()
         assert.deepEqual(cells,deltas.map(signed),label)
         assert.deepEqual(await tab.locator('[data-pairs] strong').allTextContents(),
           [wins+' of '+rounds,signed(median(deltas))],label)
@@ -253,7 +289,7 @@ async function site(engine) {
     await clean('/')
     assert.equal(await tab.locator('#home canvas.hero').count(),1)
     assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
-    assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','Changelog','GitHub','Back to top'])
+    assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','Benchmarks','Changelog','GitHub','Back to top'])
     await shot('guide')
     const token=await tab.evaluate(()=>window.guideSession=Math.random())
     await tab.locator('#heroStart-Terminal').click()
@@ -318,7 +354,7 @@ async function site(engine) {
     assert.equal(await tab.locator('.player h2').innerText(),'Melt Index')
     await tab.locator('#topbar a[href="/start"]').click()
     await tab.locator('aside a[href="/data"]').press('Enter')
-    await tab.getByRole('heading',{name:'Data & privacy',level:1}).waitFor()
+    await tab.getByRole('heading',{name:'Data & forms',level:1}).waitFor()
     assert.equal(await tab.evaluate(()=>document.activeElement.tagName),'H1')
     await tab.locator('aside a[href="/routing"]').press('Enter')
     await tab.getByRole('heading',{name:'Routing',level:1}).waitFor()
@@ -352,48 +388,75 @@ async function site(engine) {
         const catchAll=comparison.getByRole('row').filter({hasText:'[...slug]'})
         assert.deepEqual(await catchAll.getByRole('cell').allTextContents(),['Yes','Listed paths','No'])
       }
-      if(path==='benchmarks') {
-        assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
-        assert.equal(await tab.locator('#part-1 td').first().innerText(),'42,130')
-        assert.deepEqual(await tab.locator('#delivery tbody tr td:first-of-type').allTextContents(),['0','136,735','70,447','137,040'])
-        const rate=tab.locator('#requests td').first()
-        assert.equal(await rate.innerText(),'27,820')
-        await tab.getByRole('button',{name:'Repeat',exact:true}).click()
-        assert.equal(await rate.innerText(),'21,164')
-        await tab.getByRole('button',{name:'1 client',exact:true}).click()
-        assert.equal(await rate.innerText(),'7,125')
-        await tab.getByRole('button',{name:'First run',exact:true}).click()
-        assert.equal(await rate.innerText(),'8,297')
-        assert.equal(await tab.locator('#package a[download]').getAttribute('href'),'/delivery.json')
-        check(engine+' showed both browser payloads and switched between release trials')
-        const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
-        const view=tab.locator('[data-engine="vessel"] strong')
-        const heading=tab.getByRole('heading',{name:'Explore the trials'})
-        await heading.evaluate(h=>h.scrollIntoView())
-        const latency=study('linux',32).series.find(row=>row.id==='vessel').median
-        assert.equal(await view.innerText(),format(median(latency),3)+' ms')
-        assert.equal(await tab.getByRole('combobox',{name:'Compare with'}).inputValue(),'next')
-        await shot('trials')
-        const third=tab.getByRole('button',{name:'Round 3',exact:true})
-        await third.click()
-        assert.equal(await view.innerText(),format(latency[2],3)+' ms')
-        await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
-        await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
-        await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
-        await third.click()
-        const changed=study('static',1)
-        assert.equal(await view.innerText(),format(changed.series.find(row=>row.id==='vessel').end[2],3)+' ms')
-        assert.equal(await tab.locator('[data-engine]').count(),changed.series.length)
-        await tab.locator('summary').click()
-        assert.equal(await tab.locator('details tbody tr').count(),changed.rounds)
-        await clean('/benchmarks · expanded')
-        await readEveryPair(tab,engine,trials.studies)
-        check(engine+' reproduced the median and an individual trial from the published measurements')
-      }
-      await tab.locator('a.next').click()
+      if (path==='start') {
+        assert.equal(await tab.locator('a.next').getAttribute('href'),'/routing')
+        await tab.locator('#part-1 a[href="/migration"]').click()
+      } else await tab.locator('a.next').click()
     }
     await tab.waitForURL(server.url+'/')
     assert.equal(await tab.evaluate(()=>window.guideSession),guideToken)
+    await tab.locator('#benchmarks .method a').click()
+    await tab.waitForURL(server.url+'/benchmarks')
+    await tab.locator('#history').waitFor()
+    await clean('/benchmarks')
+    await checkCharts(tab,trials,true)
+    {
+      assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
+      await tab.locator('#part-1 > summary').click()
+      await tab.locator('#browser-bytes > summary').click()
+      assert.equal(await tab.locator('#part-1 td').first().innerText(),'42,130')
+      assert.deepEqual(await tab.locator('#browser-bytes tbody tr td:first-of-type').allTextContents(),['0','136,735','70,447','137,040'])
+      const rate=tab.locator('#requests td').first()
+      assert.equal(await rate.innerText(),'27,820')
+      await tab.getByRole('combobox',{name:'Run',exact:true}).selectOption('1')
+      assert.equal(await rate.innerText(),'21,164')
+      await tab.getByRole('combobox',{name:'Concurrent readers'}).selectOption('1')
+      assert.equal(await rate.innerText(),'7,125')
+      await tab.getByRole('combobox',{name:'Run',exact:true}).selectOption('0')
+      assert.equal(await rate.innerText(),'8,297')
+      assert.equal(await tab.locator('#package dl dd').count(),2)
+      check(engine+' showed both browser payloads and switched between release trials')
+      const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
+      await tab.locator('#part-2 > details > summary').click()
+      const view=tab.locator('[data-engine="vessel"] strong')
+      const heading=tab.getByRole('heading',{name:'Compare workloads'})
+      await heading.evaluate(h=>h.scrollIntoView())
+      const latency=study('linux',32).series.find(row=>row.id==='vessel').median
+      assert.equal(await view.innerText(),format(median(latency),3)+' ms')
+      assert.equal(await tab.getByRole('combobox',{name:'Compare with'}).inputValue(),'next')
+      await shot('trials')
+      const third=tab.getByRole('button',{name:'Round 3',exact:true})
+      await tab.getByRole('combobox',{name:'Results'}).selectOption('3')
+      assert.equal(await third.getAttribute('aria-pressed'),'true')
+      assert.equal(await tab.locator('#part-2 .facts td').first().innerText(),format(study('linux',32).series[0].rate[2],0))
+      assert.equal(await view.innerText(),format(latency[2],3)+' ms')
+      await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
+      await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
+      await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
+      await third.click()
+      const changed=study('static',1)
+      assert.equal(await view.innerText(),format(changed.series.find(row=>row.id==='vessel').end[2],3)+' ms')
+      assert.equal(await tab.locator('[data-engine]').count(),changed.series.length)
+      await tab.locator('#part-2 details details summary').click()
+      assert.equal(await tab.locator('#part-2 details tbody tr').count(),changed.rounds)
+      await clean('/benchmarks · expanded')
+      await readEveryPair(tab,engine,trials.studies)
+      check(engine+' reproduced the median and an individual trial from the published measurements')
+    }
+    for(const item of history) {
+      await tab.locator('#history a[href="'+item.path+'"]').click()
+      await tab.waitForURL(server.url+item.path)
+      await tab.getByRole('heading',{level:1,name:item.topic}).waitFor()
+      await clean(item.path)
+      assert.equal(await tab.locator('#topbar [aria-current]').innerText(),'Benchmarks')
+      assert.deepEqual(await tab.locator('main a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
+        [item.download,item.cloudDownload].filter(Boolean))
+      assert.equal(await tab.evaluate(()=>window.guideSession),guideToken)
+      await tab.locator('.studyBack').click()
+      await tab.waitForURL(server.url+'/benchmarks#history')
+      await tab.waitForFunction(()=>document.querySelector('#history').getBoundingClientRect().top<innerHeight)
+    }
+    check(engine+' opened every historical study and returned to the history row')
     await tab.locator('#topbar a[href="/changelog"]').click()
     await tab.waitForURL(server.url+'/changelog')
     await clean('/changelog')
@@ -418,13 +481,30 @@ async function site(engine) {
       await clean('/start · '+width)
       await tab.goto(server.url+'/benchmarks#part-2')
       await tab.waitForURL(server.url+'/benchmarks#part-2')
+      await tab.locator('html[data-bless-ready=true] #part-2 > details > summary').click()
       await tab.getByRole('button',{name:'Round 4'}).click()
+      await tab.locator('#browser-bytes > summary').click()
       await clean('/benchmarks · '+width)
-      const widths=await tab.locator('#delivery .table-scroll,#requests .table-scroll')
+      const widths=await tab.locator('#browser-bytes .table-scroll,#requests .table-scroll')
         .evaluateAll(rows=>rows.map(row=>row.scrollWidth<=row.clientWidth))
       assert.deepEqual(widths,[true,true,true],'Release tables should fit at '+width+'px')
-      await tab.getByRole('heading',{name:'Explore the trials'}).evaluate(h=>h.scrollIntoView())
+      const tablesFit=()=>tab.locator('.workload .table-scroll:visible').evaluateAll(tables=>
+        tables.length>0 && tables.every(table=>table.scrollWidth<=table.clientWidth))
+      assert.ok(await tablesFit(),'Workload table should fit at '+width+'px')
+      assert.ok(await tab.locator('#part-2').getByRole('rowheader').first().isVisible())
+      await tab.getByRole('heading',{name:'Compare workloads'}).evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
+      for(const item of history) {
+        await tab.locator('#history a[href="'+item.path+'"]').click()
+        await tab.waitForURL(server.url+item.path)
+        await clean(item.path+' · '+width)
+        if(item.cloudDownload) {
+          await tab.getByRole('combobox',{name:'Workload'}).selectOption('linux-static')
+          assert.ok(await tablesFit(),'Cloud and local study tables should fit at '+width+'px')
+        }
+        await tab.locator('.studyBack').click()
+        await tab.waitForURL(server.url+'/benchmarks#history')
+      }
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
       await tab.getByRole('link',{name:'Read the docs'}).click()
@@ -433,24 +513,32 @@ async function site(engine) {
       await clean('/start · '+width)
       await tab.evaluate(()=>window.scrollTo(0,0))
       if(width===390) await shot('start-mobile')
-      await tab.locator('aside a[href="/migration"]').click()
+      await tab.locator('.guidePicker summary').click()
+      await tab.locator('.guidePicker a[href="/migration"]').click()
       await tab.waitForURL(server.url+'/migration')
       await checkPrompts(prompts,true)
       await clean('/migration · manual copy · '+width)
-      await tab.locator('aside a[href="/cache"]').click()
+      await tab.locator('.guidePicker summary').click()
+      await tab.locator('.guidePicker a[href="/cache"]').click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
       await tab.waitForURL(server.url+'/')
     }
     assert.deepEqual(issues,[])
     const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:844}})
-    for (const path of ['','docs','example','changelog',...sections,'listen']) {
+    for (const path of ['','docs','example','changelog','benchmarks',...history.map(s=>s.path.slice(1)),...sections,'listen']) {
       const r=await plain.goto(server.url+'/'+path)
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
       if(path==='') {
         await checkCharts(plain,trials)
         assert.ok(await plain.locator('#resources a[href="/changelog"]').isVisible())
+      }
+      if(path==='benchmarks') await checkCharts(plain,trials,true)
+      if(path.startsWith('benchmarks/')) {
+        assert.ok(await plain.locator('.studyHighlights').isVisible())
+        assert.ok(await plain.locator('main a[download]').first().isVisible())
+        assert.equal(await plain.locator('select:visible').count(),0)
       }
       if(path==='changelog') {
         assert.equal(await plain.locator('main article').count(),releases.length)
@@ -462,9 +550,21 @@ async function site(engine) {
       }
       assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path)
     }
+    // The compact navigation must work before hydration and without scripts.
+    await plain.setViewportSize({width:320,height:700})
+    await plain.goto(server.url+'/start')
+    assert.ok(await plain.locator('#part-1 pre').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    const menus=plain.locator('.guideMenus')
+    await menus.locator('.guidePicker summary').click()
+    await menus.locator('a[href="/data"]').click()
+    await plain.waitForURL(server.url+'/data')
+    await menus.locator('details:last-child summary').click()
+    await menus.locator('a[href="#forms"]').click()
+    await plain.waitForURL(server.url+'/data#forms')
+    assert.ok(await plain.locator('#forms h2').evaluate(el=>el.getBoundingClientRect().top<innerHeight))
     assert.equal((await plain.goto(server.url+'/unknown')).status(),404)
     await plain.close()
-    check(engine+' served the live example, changelog and all '+sections.length+' guides with hydration, keyboard navigation, mobile layout and JS-off reads')
+    check(engine+' served the live example, changelog, benchmarks, historical studies and all '+sections.length+' guides with hydration, keyboard navigation, mobile layout and JS-off reads')
   } finally { await tab.close(); await server.stop() }
 }
 try {

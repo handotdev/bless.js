@@ -37,8 +37,7 @@ export function MigrationPrompt({ prompt, followUp }: Props) {
 
   return <div className="migrationPrompt">
     <div className="promptTools">
-      {followUp ? <span>Follow-up prompt</span> :
-        <a href="/migration.md" type="text/markdown">Read as Markdown</a>}
+      <span>{followUp ? "Follow-up prompt" : "Migration prompt"}</span>
       <button type="button" aria-label={label} onClick={copy}>
         {state === "copied"
           ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
