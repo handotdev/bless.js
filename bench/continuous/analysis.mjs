@@ -34,6 +34,7 @@ export function verify(evidence) {
     assert.deepEqual(checks[target.id],{ freshResponses:config.pages+3, staticFiles:1 })
     if (target.role === 'candidate') assert.equal(item.integrity,build.integrity)
     if (target.role === 'reference') {
+      if (build.reference) assert.equal(item.integrity,build.reference.integrity)
       assert.equal(item.sourceHash, build.builds[target.adapter].sourceHash)
       assert.equal(item.lockHash, build.builds[target.adapter].lockHash)
     }
@@ -63,7 +64,9 @@ export function verify(evidence) {
 // Do not mix CPU models, test settings, harnesses, fixture sources or dependency sets.
 // Only the candidate package and revision are allowed to change within a series.
 export function seriesFor(run,build) {
-  const { imageVersion, ...hardware } = run.host
+  const { imageVersion, memory, ...hardware } = run.host
+  // Small differences in reserved RAM on otherwise equivalent VMs are normal.
+  hardware.memoryGiB = Math.round(memory / 2**30)
   const { profiles,...config } = run.config
   const inputs = Object.values(build.builds).map(b=>[b.id,b.sourceHash,b.lockHash,
     b.role === 'candidate' ? 'checkout' : b.integrity])
@@ -71,7 +74,7 @@ export function seriesFor(run,build) {
     harness:run.harness,npm:build.npm,inputs })
 }
 
-export function summarizeTarget(group, policy) {
+export function summarizeTarget(group, policy, host={}) {
   const entries = group.map(b=>b.result)
   const first = group[0]
   const errors = sum(entries.map(e=>e.errors))
@@ -81,10 +84,20 @@ export function summarizeTarget(group, policy) {
   const times = entries.map(e=>e.p50_us)
   const center = median(times)
   const mad = center && median(times.map(t => Math.abs(t-center)))
+  const [limit, period] = (host.quota ?? '').split(' ').map(Number)
+  const cpus = limit>0 && period>0 ? Math.min(host.cpus,limit/period) : host.cpus
+  const peakDriverShare = cpus ? Math.max(...entries.map(e=>e.driver_cpu_pct_one_core))/cpus : null
+  const steal = group.flatMap(({ before, after }) => {
+    if (!before || !after || before.stealTicks==null || after.stealTicks==null || after.cpuTicks<=before.cpuTicks) return []
+    return [100*(after.stealTicks-before.stealTicks)/(after.cpuTicks-before.cpuTicks)]
+  })
+  const peakSteal = steal.length ? Math.max(...steal) : null
   const flags = []
   if (errors || invalid) flags.push('response failures')
   if (entries.some(e=>e.validated<policy.minimumResponses)) flags.push('few samples')
   if (peakCpu>policy.maxWorkerCpuPct) flags.push('driver CPU')
+  if (peakDriverShare>policy.maxDriverSharePct) flags.push('driver share')
+  if (peakSteal>policy.maxStealPct) flags.push('CPU steal')
   if (peakLag>policy.maxStartLagMs) flags.push('driver lag')
   if (center && times.length >= policy.minimumRounds && mad/center > policy.maxRelativeMad) flags.push('variable latency')
   const valid = !errors && !invalid
@@ -92,11 +105,12 @@ export function summarizeTarget(group, policy) {
   const count = sum(entries.map(e=>e.scheduled))
   return {
     id:first.id, workload:first.workload, role:first.role, adapter:first.adapter,
-    count, errors, invalid, flags, peakCpu, peakLag,
+    count, errors, invalid, flags, peakCpu, peakLag, peakDriverShare, peakSteal,
     p50:metric('p50_us'), p95:metric('p95_us'),
     p99:entries.every(e=>e.validated>=1000) ? metric('p99_us') : null,
     rate:metric('valid_per_second'), readyMs:median(group.map(b=>b.readyMs)),
-    mad, p50ByRound: valid ? times : [], bytes:valid ? sum(entries.map(e=>e.bytes))/count : null
+    mad, p50ByRound:valid ? times : [], p95ByRound:valid ? entries.map(e=>e.p95_us) : [],
+    bytes:valid ? sum(entries.map(e=>e.bytes))/count : null
   }
 }
 
@@ -112,10 +126,22 @@ export function compare(candidate, other, policy) {
   const absoluteUs = median(differences)
   const enough = ratios.length >= policy.minimumRounds
   const noisy = candidate.flags.length || other.flags.length
-  const alert = other.role === 'reference' && delta>=policy.slowdownPct && absoluteUs>=policy.slowdownUs &&
-    votes/ratios.length>=policy.roundAgreement
+  const reasons = []
+  if (delta>=policy.slowdownPct && absoluteUs>=policy.slowdownUs &&
+      votes/ratios.length>=policy.roundAgreement) reasons.push('p50')
+  let tailDelta = null
+  if (candidate.p95ByRound?.length && other.p95ByRound?.length) {
+    const difference = candidate.p95ByRound.map((v,i)=>v-other.p95ByRound[i])
+    const tail = difference.map((d,i)=>100*d/other.p95ByRound[i])
+    const count = tail.filter((v,i)=>v>=policy.tailSlowdownPct && difference[i]>=policy.tailSlowdownUs).length
+    tailDelta = median(tail)
+    if (tailDelta>=policy.tailSlowdownPct && median(difference)>=policy.tailSlowdownUs &&
+        count/tail.length>=policy.roundAgreement) reasons.push('p95')
+  }
+  const alert = other.role === 'reference' && reasons.length>0
   const status = !enough ? 'exploratory' : noisy ? 'noisy' : alert ? 'investigate' : 'measured'
-  return { ...note, delta, absoluteUs, votes, rounds:ratios.length, status }
+  return { ...note, delta, absoluteUs, tailDelta, votes, rounds:ratios.length, status,
+    reasons:status==='investigate' ? reasons : [] }
 }
 
 export function analyze({run,build,blocks,manifest}) {
@@ -127,7 +153,7 @@ export function analyze({run,build,blocks,manifest}) {
     const groups = targets(config).map(t=>{
       const group = blocks.filter(b=>b.workload===workload && b.id===t.id)
       assert.deepEqual(group.map(b=>b.round),Array.from({length:rounds},(_,i)=>i+1))
-      return summarizeTarget(group,config.policy)
+      return summarizeTarget(group,config.policy,run.host)
     })
     results.push(...groups)
     for (const candidate of groups.filter(g=>g.role==='candidate')) {
@@ -138,7 +164,8 @@ export function analyze({run,build,blocks,manifest}) {
   }
   const labels = {}
   for (const b of Object.values(build.builds)) {
-    const suffix = b.role === 'candidate' ? 'commit ' + build.sha.slice(0,8) : b.version
+    const suffix = b.role === 'candidate' ? 'commit ' + build.sha.slice(0,8)
+      : b.role === 'reference' && build.reference?.sha ? 'base ' + build.reference.sha.slice(0,8) : b.version
     labels[b.id] = adapters[b.adapter].label + ' ' + suffix
   }
   const failures = sum(results.map(r=>r.errors+r.invalid))
@@ -146,7 +173,7 @@ export function analyze({run,build,blocks,manifest}) {
   const status = failures ? 'invalid' : alerts.length ? 'investigate' :
     comparisons.some(c=>c.status==='noisy') ? 'noisy' : rounds<config.policy.minimumRounds ? 'exploratory' : 'measured'
   return {
-    schema:1, series:seriesFor(run,build), manifest, profile, sha:build.sha, started:run.started, host:run.host,
+    schema:1, series:seriesFor(run,build), manifest, profile, sha:build.sha, reference:build.reference, started:run.started, host:run.host,
     rounds, settings:settingsFor(config,profile), pages:config.pages, policy:config.policy,
     requests:sum(results.map(r=>r.count)), failures, status, labels, results, comparisons
   }

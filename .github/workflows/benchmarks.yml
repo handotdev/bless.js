@@ -42,23 +42,30 @@ concurrency:
 jobs:
   measure:
     # Explicit opt-in for a pre-merge pilot branch. Follow-up edits do not spend runner time.
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[benchmark]')
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[benchmark]') || contains(github.event.head_commit.message, '[benchmark-check]')
     name: ${{ matrix.arch }} performance
     strategy:
       fail-fast: false
       matrix:
         # Pull requests run a shorter x64 check. Integration runs use both native architectures.
-        arch: ${{ fromJSON((github.event_name == 'pull_request' || inputs.profile == 'check') && '["x64"]' || '["x64","arm64"]') }}
+        include: >-
+          ${{ fromJSON(
+            (github.event_name == 'pull_request' || inputs.profile == 'check' ||
+              (github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[benchmark-check]'))) &&
+            '[{"arch":"x64","profile":"check","timeout":12}]' ||
+            '[{"arch":"x64","profile":"monitor","timeout":23},{"arch":"arm64","profile":"monitor","timeout":23}]'
+          ) }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 23
+    timeout-minutes: ${{ matrix.timeout }}
     env:
-      PROFILE: ${{ github.event_name == 'pull_request' && 'check' || inputs.profile || 'monitor' }}
+      PROFILE: ${{ matrix.profile }}
       BENCH_ARCH: ${{ matrix.arch }}
       BENCH_SEED: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Read the runtime pin
         id: runtime
         run: echo "node=$(jq -er .node bench/continuous/suite.json)" >> "$GITHUB_OUTPUT"
@@ -76,7 +83,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B bench/continuous/history.py "$PROFILE" "$BENCH_ARCH" "$RUNNER_TEMP/history.json"
       - name: Build, validate, measure and replay
+        env:
+          BENCH_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$(git rev-parse HEAD^1)" = "$BENCH_BASE"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$PROFILE" = check ]; then
+            BENCH_BASE="$(git rev-parse HEAD^1)"
+            export BENCH_BASE
+          fi
           history="$RUNNER_TEMP/history.json"
           if [ ! -f "$history" ]; then printf '[]\n' > "$history"; fi
           node bench/continuous/run.mjs "$PROFILE" "$RUNNER_TEMP/bench" "$history"

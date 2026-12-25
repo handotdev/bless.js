@@ -27,9 +27,12 @@ export function checkLock(lock) {
 
 // Archive just the production inputs from Git so an edited workspace or a stale
 // .work/npm-release cannot be mistaken for the tested revision. No npm publish.
-export function pack(dir, version) {
+export function pack(dir, version, revision='HEAD') {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
-  const sha = git('rev-parse', '--verify', 'HEAD^{commit}')
+  if (revision !== 'HEAD') {
+    assert.match(revision,/^[0-9a-f]{40}$/, 'Expected a full local commit SHA')
+  }
+  const sha = git('rev-parse', '--verify', revision + '^{commit}')
   const tree = git('rev-parse', sha + '^{tree}')
   const source = join(dir, 'checkout')
   mkdirSync(source, { recursive: true })
@@ -92,7 +95,7 @@ export function project(family, lock) {
   return { ...template, dependencies: { ...dependencies }, devDependencies: { ...devDependencies } }
 }
 
-export function fixture(config, target, dir, candidate) {
+export function fixture(config, target, dir, archive) {
   const { family, entry } = adapters[target.adapter]
   const lock = lockFor(config, family)
   const pkg = project(family, lock)
@@ -125,11 +128,12 @@ export function fixture(config, target, dir, candidate) {
     inputs[path.slice(dir.length + 1)] = hash(readFileSync(path))
   }
   const sourceHash = fingerprint([Object.entries(inputs).sort(), pkg.scripts])
-  if (target.role === 'candidate') {
+  if (archive) {
+    assert.equal(family, 'vessel')
     const path = 'file:candidate.tgz'
-    copyFileSync(candidate.file, join(dir, 'candidate.tgz'))
+    copyFileSync(archive.file, join(dir, 'candidate.tgz'))
     pkg.dependencies[entry] = lock.packages[''].dependencies[entry] = pin.resolved = path
-    pin.integrity = candidate.integrity
+    pin.integrity = archive.integrity
   }
   writeFileSync(join(dir,'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   save(join(dir,'package-lock.json'), lock)

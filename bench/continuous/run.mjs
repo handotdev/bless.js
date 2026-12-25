@@ -2,7 +2,7 @@
 // node bench/continuous/run.mjs replay EVIDENCE_DIRECTORY REPORT_DIRECTORY [PREVIOUS_HISTORY.json]
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from './build.mjs'
@@ -19,7 +19,8 @@ function report(evidence,dir,previous) {
   if (result.failures) process.exitCode=1
 }
 if (profile === 'replay') {
-  assert(arg,'Provide a new report directory')
+  assert(arg && !existsSync(arg),'Provide a new report directory')
+  assert(!existsSync(join(run,'incomplete.json')),'Refusing to replay an incomplete run')
   report(run,resolve(arg),history)
 } else {
   validate(settings)

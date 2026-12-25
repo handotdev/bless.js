@@ -21,12 +21,13 @@ class TestHistory(unittest.TestCase):
         self.item = dict(name='vessel-report-monitor-arm64-111-1', expired=False, id=4,
                          workflow_run={'id':111, 'head_branch':'main'}, size_in_bytes=len(self.payload),
                          digest='sha256:' + hashlib.sha256(self.payload).hexdigest())
-        self.run = dict(path='.github/workflows/benchmarks.yml', head_branch='main',
+        self.run = dict(id=111,path='.github/workflows/benchmarks.yml', head_branch='main',
                         head_repository={'full_name': 'owner/repo'}, event='push',
                         conclusion='success', head_sha='a'*40)
 
     def download(self, **args):
-        responses = [json.dumps({'artifacts':[self.item]}), json.dumps(dict(self.run, **args)), self.payload]
+        responses = [json.dumps({'workflow_runs':[dict(self.run, **args)]}),
+                     json.dumps({'artifacts':[self.item]}), self.payload]
         with patch.object(history, 'api', side_effect=responses):
             return history.fetch('monitor','arm64','owner/repo')
 

@@ -1,5 +1,7 @@
 # Reproduce the comparison
 
+For the current GitHub Actions comparisons, local reproduction and framework pins, see the [Vessel performance monitor](continuous/README.md).
+
 Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a verified platform binary in `packages/blessjs/bin/`. On macOS the HTTP meter also needs Clang and the macOS SDK. The benchmark only binds to loopback. Keep one run active at a time. Quit other builds, load generators and media processing before collecting numbers.
 
 Install both locks once. The second command has its own dependency tree and npm cache. Network access is only required for uncached packages.

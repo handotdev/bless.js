@@ -49,6 +49,21 @@ export function changes(summary,history) {
     pair.historyCount = baseline.length
     pair.changePct = baseline.length>=3 && ['measured','investigate'].includes(pair.status)
       ? 100*((100+pair.delta)/median(baseline)-1) : null
+    if (pair.changePct!=null && pair.changePct>=summary.policy?.slowdownPct) {
+      const find = id => summary.results.find(r=>r.id===id && r.workload===pair.workload).p50ByRound
+      const reference = find(pair.against)
+      const times = find(pair.candidate)
+      const expected = median(baseline)/100
+      const worse = times.filter((time,i)=>{
+        const target = expected*reference[i]
+        return time-target>=summary.policy.slowdownUs && 100*(time/target-1)>=summary.policy.slowdownPct
+      })
+      if (worse.length/times.length>=summary.policy.roundAgreement) {
+        pair.historyWarning = true
+        pair.status = 'check trend'
+        if (summary.status !== 'invalid') summary.status = 'investigate'
+      }
+    }
   }
   return earlier.length
 }
@@ -70,16 +85,17 @@ export function markdown(s,matched) {
     for (const r of s.results.filter(r=>r.workload===workload)) {
       lines.push(`| ${s.labels[r.id]} | ${ms(r.p50)} | ${ms(r.p95)} | ${ms(r.p99)} | ${r.rate==null?'n/a':integer(r.rate)} | ${r.errors+r.invalid} | ${r.flags.join(', ')} |`)
     }
-    lines.push('','| Candidate | Compared with | Paired p50 | Difference ms | Ratio change vs history | Readout |',
-      '|:--|:--|--:|--:|--:|:--|')
+    lines.push('','| Candidate | Compared with | Paired p50 | Δ ms | Paired p95 | p50 ratio vs history | Readout |',
+      '|:--|:--|--:|--:|--:|--:|:--|')
     for (const c of s.comparisons.filter(c=>c.workload===workload)) {
-      lines.push(`| ${s.labels[c.candidate]} | ${s.labels[c.against]} | ${percent(c.delta)} | ${ms(c.absoluteUs)} | ${percent(c.changePct)} | ${c.status} |`)
+      lines.push(`| ${s.labels[c.candidate]} | ${s.labels[c.against]} | ${percent(c.delta)} | ${ms(c.absoluteUs)} | ${percent(c.tailDelta)} | ${percent(c.changePct)} | ${[c.status,...(c.reasons||[])].join(' ')} |`)
     }
     lines.push('')
   }
   lines.push('Lower latency is better. Negative paired changes favor the checkout. Rates and quantiles are medians of round summaries. p99 requires 1,000 valid responses per round.',
-    '',`The alert threshold is a ${p.slowdownPct}% and ${p.slowdownUs} µs median slowdown vs the pinned Vessel release in at least ${100*p.roundAgreement}% of rounds. Noisy comparisons are flagged for review.`,
+    '',`The alert threshold is a ${p.slowdownPct}% and ${p.slowdownUs} µs median slowdown vs the Vessel reference in at least ${100*p.roundAgreement}% of rounds. Noisy comparisons are flagged for review.`,
     '',`${matched} compatible earlier runs. History uses the median latency ratio from up to five prior comparable runs, with a minimum of three.`,
+    ...(p.tailSlowdownPct ? ['','Review p95 changes above '+p.tailSlowdownPct+'% and '+p.tailSlowdownUs+' µs with the same agreement rule.'] : []),
     '', 'Series \`'+s.series.slice(0,16)+'\` · Evidence \`'+s.manifest.slice(0,16)+'\`')
   return lines.join('\n')+'\n'
 }
@@ -97,9 +113,9 @@ export function render(evidence, output, previous) {
   const data = JSON.stringify({summary,history}).replaceAll('<','\\u003c')
   writeFileSync(join(output,'index.html'),html.replace('/*DATA*/null',()=>data),{flag:'wx'})
   for (const pair of summary.comparisons) {
-    if (pair.status==='investigate' || pair.changePct>=summary.policy.slowdownPct)
+    if (pair.status==='investigate' || pair.historyWarning)
       console.log('::warning::Review '+pair.workload+' '+pair.candidate+' vs '+pair.against+
-        ' paired '+percent(pair.delta)+', ratio change '+percent(pair.changePct))
+        ' p50 '+percent(pair.delta)+', p95 '+percent(pair.tailDelta)+', ratio change '+percent(pair.changePct))
   }
   if (summary.status==='noisy') console.log('::warning::Some comparisons were too noisy to evaluate. See the benchmark report.')
   console.log(`Replayed ${summary.requests} requests. ${summary.failures} failures. Status ${summary.status}.`)

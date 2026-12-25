@@ -57,6 +57,13 @@ export function validate(config) {
   for (const field of ['slowdownPct','slowdownUs','maxWorkerCpuPct','maxStartLagMs','minimumResponses','minimumRounds']) {
     count(policy[field], 1, 1000000)
   }
+  for (const item of ['maxStealPct','maxDriverSharePct']) {
+    if (item in policy) count(policy[item],1,100)
+  }
+  if ('tailSlowdownPct' in policy || 'tailSlowdownUs' in policy) {
+    count(policy.tailSlowdownPct,1,1000)
+    count(policy.tailSlowdownUs,1,1000000)
+  }
   assert(policy.maxWorkerCpuPct <= 100 && policy.minimumRounds >= 2)
   assert(Number.isFinite(policy.roundAgreement) && policy.roundAgreement > .5 && policy.roundAgreement <= 1)
   assert(Number.isFinite(policy.maxRelativeMad) && policy.maxRelativeMad > 0 && policy.maxRelativeMad < 1)

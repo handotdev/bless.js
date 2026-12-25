@@ -115,3 +115,52 @@ test('history separates sources, hardware and package revisions while tracking c
   changes(current,history.slice(1))
   assert.equal(current.comparisons[0].changePct,null)
 })
+
+test('only exact existing dependency pins can change without rewriting the app or original lock', async ()=>{
+  const { updateProject } = await import('./pins.mjs')
+  const pkg = {dependencies:{'@tanstack/react-start':'1.0.0',react:'19.0.0','react-dom':'19.0.0'},devDependencies:{vite:'8.0.0'}}
+  const next = updateProject(pkg,['@tanstack/react-start@1.1.0','vite@8.0.1'])
+  assert.equal(next.dependencies['@tanstack/react-start'],'1.1.0')
+  assert.equal(next.devDependencies.vite,'8.0.1')
+  assert.equal(pkg.devDependencies.vite,'8.0.0')
+  for (const spec of [['react@18.0.0'],['new@1.1.1'],['vite@latest'],['vite@file:other'],['vite@7.0.0','vite@8.0.0']])
+    assert.throws(()=>updateProject(pkg,spec))
+})
+
+test('a busy driver or host flags otherwise valid observations',()=>{
+  const row={result:{p50_us:300,p95_us:400,p99_us:600,errors:0,invalid:0,scheduled:5000,validated:5000,
+    bytes:450000,valid_per_second:5000,worker_cpu_pct_one_core:[40,40,40,40],driver_cpu_pct_one_core:160,
+    worker_start_lag_ms:[1,1,1,1]},before:{cpuTicks:50,stealTicks:0},after:{cpuTicks:150,stealTicks:8},readyMs:20}
+  const result=summarizeTarget([row],settings.policy,{cpus:8,quota:'200000 100000'})
+  assert.equal(result.peakDriverShare,80)
+  assert.equal(result.peakSteal,8)
+  assert.deepEqual(result.flags,['driver share','CPU steal'])
+})
+
+test('history alerts require persistent paired changes and an absolute effect',()=>{
+  const h=Array.from({length:3},(_,i)=>({series:'s',manifest:String(i),status:'measured',
+    pairs:[{against:'p',candidate:'c',workload:'json',delta:-50,status:'measured'}]}))
+  const make=(latency)=>({series:'s',manifest:'new',status:'measured',policy:settings.policy,
+    comparisons:[{against:'p',candidate:'c',workload:'json',delta:-40,status:'measured'}],
+    results:[{id:'c',workload:'json',p50ByRound:latency.map(x=>x*.6)},
+      {id:'p',workload:'json',p50ByRound:latency}]})
+  const summary=make([1000,1000,1000,1000])
+  changes(summary,h)
+  assert.equal(summary.status,'investigate')
+  assert.equal(summary.comparisons[0].status,'check trend')
+  const tiny=make([100,100,100,100])
+  changes(tiny,h)
+  assert.equal(tiny.status,'measured')
+})
+
+test('p95 can alert independently when p50 is flat, with agreement and absolute change required',()=>{
+  const c = {...samples([1000,1000,1000,1000]), p95ByRound:[2200,2200,2200,1500]}
+  const base = {...reference,p95ByRound:[1600,1600,1600,1600]}
+  const out = compare(c,base,settings.policy)
+  assert.deepEqual(out.reasons,['p95'])
+  assert.equal(out.status,'investigate')
+  assert.equal(out.tailDelta,37.5)
+  assert.equal(out.delta,0)
+  assert.equal(compare({...c,flags:['driver share']},base,settings.policy).status,'noisy')
+  assert.equal(compare({...c,p95ByRound:[2200,2200,1700,1700]},base,settings.policy).status,'measured')
+})

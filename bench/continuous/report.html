@@ -55,14 +55,14 @@ details{border-block:1px solid var(--edge);padding:16px 0;margin-top:30px}
 <div class="options"><label>Workload <select id="lane"></select></label><label>Metric <select id="metric"><option value="p50">Median latency</option><option value="p95">p95 latency</option><option value="p99">p99 latency</option><option value="rate">Valid requests per second</option></select></label></div>
 <div id="chart" aria-live="polite"></div><p class="muted" id="direction"></p>
 </section>
-<section><div class="line"><h2>Paired median latency</h2><label class="right">Compare <select id="candidate"></select></label></div>
+<section><div class="line"><h2>Paired latency</h2><label class="right">Compare <select id="candidate"></select></label></div>
 <p>Negative values favor the tested commit. Each comparison pairs the same round and workload on this machine.</p>
 <div id="paired" class="scroll"></div></section>
 <section><h2>Run quality</h2><div class="scroll" id="quality"></div></section>
 <section><h2>Recent runs</h2><p id="trendNote"></p><div class="scroll" id="history"></div></section>
 <details><summary>Method and provenance</summary><p id="method"></p>
 <p>Each fresh server uses a closed loop over HTTP/1.1. The client validates each full response and waits for completion before issuing another request. The API returns fresh JSON. The HTML includes a unique identifier, the requested record and the ordered catalog. Requests still outstanding at the cutoff are included.</p>
-<p>Each column reports the median of per-round measurements. p99 is withheld if a round has fewer than 1,000 valid responses. Failed configurations have no speed ranking. The app and driver share this host. These results describe one allocation and cannot establish statistical significance across machines.</p>
+<p>Each column reports the median of per-round measurements. p99 is withheld if a round has fewer than 1,000 valid responses. Failed configurations have no speed ranking. Worker CPU shows the busiest worker as a fraction of one core. Driver share shows the peak process fraction of the CPU allocation. CPU steal is the highest block-level fraction of CPU time taken by the hypervisor. The app and driver share this host. These results describe one allocation and cannot establish statistical significance across machines.</p>
 <p id="rule"></p><code id="ids"></code></details>
 </main>
 <script>
@@ -107,18 +107,18 @@ function draw(){
   }
   $('direction').textContent=(m==='rate'?'Higher is better.':'Lower is better.')+' Bars share a zero baseline. The brighter bars show the tested commit.'
   const pairs=s.comparisons.filter(p=>p.candidate===c && p.workload===lane)
-  table('paired',['Compared with','Time change','Difference','Ratio vs history','Readout'],pairs.map(p=>[label(p.against),pct(p.delta),ms(p.absoluteUs),pct(p.changePct),p.status]))
-  table('quality',['Configuration','Requests','Failures','Median absolute deviation','Peak worker CPU','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.flags.join(', ')||'None']))
+  table('paired',['Compared with','p50 change','p50 difference','p95 change','p50 ratio vs history','Readout'],pairs.map(p=>[label(p.against),pct(p.delta),ms(p.absoluteUs),pct(p.tailDelta),pct(p.changePct),[p.status,...(p.reasons||[])].join(' ')]))
+  table('quality',['Configuration','Requests','Failures','Median absolute deviation','Worker CPU','Driver share','CPU steal','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.peakDriverShare==null?'n/a':r.peakDriverShare.toFixed(1)+'%',r.peakSteal==null?'n/a':r.peakSteal.toFixed(1)+'%',r.flags.join(', ')||'None']))
   const compatible=runs.filter(x=>x.series===s.series)
   $('trendNote').textContent=compatible.length===1?'First run in this series. A ratio change needs three compatible earlier runs.':'Showing up to 20 runs in this series, newest first. Ratio changes use up to five compatible earlier runs.'
-  table('history',['Commit','UTC','p50','p95','Valid/s','vs release','Readout'],compatible.slice(-20).reverse().map(x=>{
+  table('history',['Commit','UTC','p50','p95','Valid/s','vs reference','Readout'],compatible.slice(-20).reverse().map(x=>{
     const r=x.metrics.find(y=>y.id===c&&y.workload===lane),p=x.pairs.find(y=>y.candidate===c&&y.against==='reference-'+c&&y.workload===lane)
     return [x.sha.slice(0,8),x.started.slice(0,16).replace('T',' '),ms(r?.p50),ms(r?.p95),r?.rate==null?'n/a':fmt(r.rate),pct(p?.delta),p?.status||'n/a']
   }))
 }
 const t=s.settings,p=s.policy
 $('method').textContent=[s.pages+' pages',t.clients+' clients',t.workers+' driver workers',t.warmupMs/1000+' s warmup',t.durationMs/1000+' s measured per block',t.timeoutMs/1000+' s deadline'].join(' · ')
-$('rule').textContent='Flag a candidate slowdown of at least '+p.slowdownPct+'% and '+p.slowdownUs+' µs against its pinned release in at least '+Math.round(p.roundAgreement*100)+'% of rounds. Require at least '+p.minimumRounds+' rounds and review noisy comparisons separately.'
+$('rule').textContent='Flag a candidate slowdown of at least '+p.slowdownPct+'% and '+p.slowdownUs+' µs against its Vessel reference in at least '+Math.round(p.roundAgreement*100)+'% of rounds. Require at least '+p.minimumRounds+' rounds and review noisy comparisons separately.'+(p.tailSlowdownPct?' Review p95 at '+p.tailSlowdownPct+'% and '+p.tailSlowdownUs+' µs with the same agreement rule.':'')
 $('ids').textContent='Commit '+s.sha+' · Series '+s.series+' · Evidence '+s.manifest
 for(const id of ['metric','lane','candidate'])$(id).addEventListener('change',draw)
 draw()

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { adapters, fingerprint, hash, read, save, targets, validate } from './suite.mjs'
+import { adapters, fingerprint, read, save, targets, validate } from './suite.mjs'
 import { fixture, lockFor, pack } from './fixture.mjs'
 
 export const appDirectory = (apps, target) =>
@@ -38,7 +38,15 @@ export function build(config, work, evidence) {
   assert(['arm64','x64'].includes(process.arch))
   const apps = join(work,'apps')
   const anchor = lockFor(config,'vessel').packages['node_modules/vessel-react']
-  const { sha, tree, integrity, file } = pack(work, anchor.version)
+  const revision = process.env.BENCH_COMMIT ?? 'HEAD'
+  if (process.env.GITHUB_ACTIONS) assert.equal(revision, 'HEAD', 'CI must use the triggering revision')
+  const candidate = pack(work, anchor.version, revision)
+  const { sha, tree, integrity } = candidate
+  const base = process.env.BENCH_BASE
+    ? pack(join(work,'base'), anchor.version, process.env.BENCH_BASE) : null
+  const reference = base ? { sha:base.sha, tree:base.tree, integrity:base.integrity }
+    : { version:anchor.version, integrity:anchor.integrity }
+  console.log('Compare', sha, 'with', reference.sha ?? reference.version)
   const builds = {}
   mkdirSync(join(evidence, 'logs'), { recursive: true })
   for (const target of targets(config)) {
@@ -46,7 +54,8 @@ export function build(config, work, evidence) {
     console.log('Build', id)
     const { entry } = adapters[adapter]
     const cwd = appDirectory(apps, target)
-    const receipt = fixture(config, target, cwd, { integrity, file })
+    const archive = role === 'candidate' ? candidate : role === 'reference' ? base : null
+    const receipt = fixture(config, target, cwd, archive)
     const module = join(cwd,'node_modules',entry)
     const lock = join(cwd, 'package-lock.json')
     const resolved = fileHash(lock)
@@ -61,7 +70,7 @@ export function build(config, work, evidence) {
       // Check actual installed bytes, even when the two npm version strings match.
       const verified = read(join(cwd, 'node_modules/.package-lock.json')).packages['node_modules/vessel-react']
       assert.equal(verified.integrity, receipt.integrity, 'Installed a different Vessel SDK')
-      assert.equal(verified.resolved, role === 'candidate' ? 'file:candidate.tgz' : anchor.resolved)
+      assert.equal(verified.resolved, archive ? 'file:candidate.tgz' : anchor.resolved)
       const source = {}
       for (const item of readdirSync(module, { recursive:true, withFileTypes:true })) {
         if (!item.isFile()) continue
@@ -88,7 +97,7 @@ export function build(config, work, evidence) {
     }
   }
   assert.equal(new Set(Object.values(builds).map(b=>b.react)).size, 1, 'Match React versions')
-  const result = { sha, tree, integrity, builds, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim() }
+  const result = { sha, tree, integrity, reference, builds, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim() }
   save(join(evidence, 'build.json'), result)
   return result
 }

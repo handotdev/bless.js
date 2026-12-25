@@ -38,23 +38,25 @@ def fetch(profile, arch, repo):
     if profile not in ('check','monitor') or arch not in ('x64','arm64'):
         raise ValueError('Unknown configuration')
     expected = 'vessel-report-' + profile + '-' + arch + '-'
-    sources = json.loads(api('/actions/artifacts?per_page=100'))['artifacts']
-    for item in sources:
-        run = item.get('workflow_run') or {}
-        if (item['expired'] or run.get('head_branch') != 'main'
-                or not re.fullmatch(expected + r'\d+-\d+', item['name'])
-                or item['size_in_bytes'] > LIMIT):
-            continue
-        record = json.loads(api('/actions/runs/' + str(int(run['id']))))
+    # Scan this workflow's completed main runs, not the account's newest artifacts.
+    # Unrelated PR and release uploads must not evict the last compatible history.
+    runs = json.loads(api('/actions/workflows/benchmarks.yml/runs?branch=main&status=success&per_page=30'))
+    for record in runs['workflow_runs']:
         if (record['path'] != '.github/workflows/benchmarks.yml'
                 or record['head_branch'] != 'main' or record['head_repository']['full_name'] != repo
-                or record['event'] not in ('push','workflow_dispatch','schedule')
+                or record['event'] not in ('push','workflow_dispatch')
                 or record['conclusion'] != 'success'):
             continue
-        data = history(item, api('/actions/artifacts/' + str(int(item['id'])) + '/zip'))
-        if data[-1]['sha'] != record['head_sha'] or data[-1]['arch'] != arch or data[-1]['profile'] != profile:
-            raise ValueError('History provenance mismatch')
-        return data
+        run_id = int(record['id'])
+        sources = json.loads(api('/actions/runs/' + str(run_id) + '/artifacts?per_page=100'))['artifacts']
+        for item in sorted(sources, key=lambda s: int(s['id']), reverse=True):
+            if (item['expired'] or item['size_in_bytes'] > LIMIT
+                    or not re.fullmatch(expected + str(run_id) + r'-\d+',item['name'])):
+                continue
+            data = history(item, api('/actions/artifacts/' + str(int(item['id'])) + '/zip'))
+            if data[-1]['sha'] != record['head_sha'] or data[-1]['arch'] != arch or data[-1]['profile'] != profile:
+                raise ValueError('History provenance mismatch')
+            return data
     return []
 
 
@@ -62,7 +64,7 @@ if __name__ == '__main__':
     profile, arch, destination = sys.argv[1:]
     try:
         records = fetch(profile, arch, os.environ['GITHUB_REPOSITORY'])
-    except (KeyError, ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         print('::warning::Benchmark history unavailable (' + type(exc).__name__ + '). Starting a fresh report.')
         records = []
     print('Loaded',len(records),'previous runs')
