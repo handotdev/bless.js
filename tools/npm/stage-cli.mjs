@@ -53,7 +53,7 @@ export function stageLocalCli(tmp) {
   const sdk = join(stage, 'package')
   stageCli(sdk)
   const [packed] = JSON.parse(execFileSync('npm', ['pack', '--offline', '--ignore-scripts', '--json',
-    '--pack-destination', stage], { cwd: sdk, encoding: 'utf8' }))
+    '--cache', join(stage, 'npm-cache'), '--pack-destination', stage], { cwd: sdk, encoding: 'utf8' }))
   renameSync(join(stage, packed.filename), archive)
   const file = join(runtime, 'starter-lock.json')
   const lock = json(file)

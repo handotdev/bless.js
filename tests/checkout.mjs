@@ -74,5 +74,7 @@ try{
       }
     }
     console.log(script+' · '+pkg+' and project inputs verified')
+    // Keep only one temporary install and expanded SDK on disk at a time.
+    rmSync(app,{recursive:true,force:true})
   }
 }finally{rmSync(temp,{recursive:true,force:true})}

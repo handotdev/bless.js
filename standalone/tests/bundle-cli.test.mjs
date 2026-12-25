@@ -27,6 +27,9 @@ before(()=>{
   const dir=distribution.work=mkdtempSync(join(workspace,'checkout-cli-'))
   const tool=unpack(join(current,generator.name),generator,make(join(dir,'installer')))
   const sdk=unpack(join(tool,'runtime/vesseljs.tgz'),framework,make(join(dir,'sdk')))
+  // Both archives and every member have been checked. The CLI only needs
+  // the unpacked SDK while signing and replacing the test executable.
+  rmSync(join(dir,'installer'),{recursive:true})
   symlinkSync(sdk,join(make(join(dir,'node_modules')),'vesseljs'))
   distribution.cli=join(sdk,'bin/vessel.mjs')
 })
