@@ -4,14 +4,14 @@ import { compiler, diagnostic } from './build.mjs'
 import { buildHint, buildIssues, recoverableBuild } from './dev-issues.mjs'
 import { json } from './responses.mjs'
 
-// macOS batches recursive directory events. Watch a bounded set of active
-// scripts directly too. The tree watcher still handles discovery, atomic
-// replacements and any file for which a direct watch isn't available.
-function scriptWatches(root, schedule) {
+// macOS batches directory events. Keep low-latency watches on a bounded
+// set of active inputs too. Directory watchers still handle discovery.
+function inputWatches(root, schedule) {
   const files = new Map()
+  const folders = new Map()
   const edited = new Set()
   function remove(file) {
-    files.get(file)?.watcher.close()
+    files.get(file)?.watcher?.close()
     files.delete(file)
     edited.delete(file)
   }
@@ -19,12 +19,47 @@ function scriptWatches(root, schedule) {
     try { return lstatSync(join(root, file), { bigint: true }) } catch {}
   }
   function version(info) { return [info.ino, info.ctimeNs, info.mtimeNs, info.size].join(':') }
-  function duplicate(file, entry, info) {
+  function duplicate(file) {
+    let entry = files.get(file)
+    if (!entry) return false
+    const info = stat(file)
+    if (!info?.isFile()) {
+      if (!entry.watcher) return true
+      remove(file)
+      // Keep the name while a missing input prevents a successful build.
+      // Recreating it must attach a watcher and record the version in the
+      // same event, before another folder notification can race a refresh.
+      files.set(file, {})
+      return false
+    }
+    if (info.ino !== entry.inode) {
+      // Atomic saves replace the inode. Reattach before rebuilding and
+      // coalesce the later directory event for the same version.
+      remove(file)
+      entry = install(file, info)
+      if (!entry) return false
+    }
     const next = version(info)
     if (entry.last === next) return true
     entry.last = next
     edited.add(file)
     return false
+  }
+  function install(file, info) {
+    if (!info?.isFile()) return
+    try {
+      const watcher = watch(join(root, file), event => {
+        if (files.get(file)?.watcher === watcher && !duplicate(file)) schedule(event !== 'change')
+      })
+      watcher.on('error', () => { if (files.get(file)?.watcher === watcher) remove(file) })
+      const entry = { watcher, inode:info.ino }
+      files.set(file, entry)
+      return entry
+    } catch { /* Directory watching remains active. */ }
+  }
+  function detach(folder) {
+    folders.get(folder)?.watcher.close()
+    folders.delete(folder)
   }
   return {
     ready(waitForWrite = true) {
@@ -41,36 +76,30 @@ function scriptWatches(root, schedule) {
       edited.clear()
       return true
     },
-    sync(scripts) {
-      for (const file of files.keys()) if (!scripts.has(file)) remove(file)
-      for (const file of scripts) {
-        if (files.has(file)) continue
-        const initial = stat(file)
-        if (!initial?.isFile()) continue
-        try {
-          const watcher = watch(join(root, file), event => {
-            const entry = files.get(file)
-            if (entry?.watcher !== watcher) return
-            const now = stat(file)
-            // A rename notification can follow a change to the same
-            // inode. Keep its version so the later tree event coalesces.
-            // Actual replacements still need a new direct watcher.
-            if (now?.ino !== initial.ino) return remove(file)
-            if (!duplicate(file, entry, now)) schedule(event !== 'change')
-          })
-          watcher.on('error', () => { if (files.get(file)?.watcher === watcher) remove(file) })
-          files.set(file, { watcher, inode: initial.ino })
-        } catch { /* Directory watching remains active. */ }
+    sync({direct, shared}) {
+      for (const file of files.keys()) if (!direct.has(file)) remove(file)
+      for (const file of direct) if (!files.get(file)?.watcher) install(file, stat(file))
+      for (const folder of folders.keys()) if (!shared.has(folder)) detach(folder)
+      for (const [folder, inputs] of shared) {
+        if (folders.has(folder)) { folders.get(folder).inputs = inputs; continue }
+        const watcher = watch(join(root,folder), (event, name) => {
+          const entry = folders.get(folder)
+          if (entry?.watcher !== watcher) return
+          if (!name) return schedule(false)
+          const file = join(folder,name)
+          if (entry.inputs.has(file) && !duplicate(file)) schedule(false)
+        })
+        watcher.on('error', () => {
+          if (folders.get(folder)?.watcher === watcher) { detach(folder); schedule(false) }
+        })
+        folders.set(folder,{watcher,inputs})
       }
     },
-    duplicate(file) {
-      const entry = files.get(file)
-      if (!entry) return false
-      const info = stat(file)
-      if (info?.ino !== entry.inode) { remove(file); return false }
-      return duplicate(file, entry, info)
-    },
-    close() { for (const file of files.keys()) remove(file) }
+    duplicate,
+    close() {
+      for (const file of files.keys()) remove(file)
+      for (const folder of folders.keys()) detach(folder)
+    }
   }
 }
 
@@ -120,13 +149,13 @@ export async function development(root, directory, onBuild) {
   const builder = compiler(root, directory, true)
   const changes = notifications()
   const watchers = new Map()
-  const scripts = scriptWatches(root, schedule)
+  const inputs = inputWatches(root, schedule)
   const active = new Set()
   const known = new Set()
   let rootInputs
   function remember(manifest) {
     rootInputs = manifest.memory.rootInputs
-    scripts.sync(manifest.memory.scripts)
+    inputs.sync(manifest.memory)
     known.clear()
     for (const route of manifest.routes) {
       known.add(route.file)
@@ -149,16 +178,16 @@ export async function development(root, directory, onBuild) {
     do {
       // Merge simultaneous cold visits. File saves use the watcher debounce.
       if (!dirty) await new Promise(resolve=>setImmediate(resolve))
-      if (!scripts.ready()) {
+      if (!inputs.ready()) {
         // A busy editor may pause between truncating and writing. Only
-        // defer while a changed script is empty. After 94 ms of scheduled
+        // defer while a changed input is empty. After 94 ms of scheduled
         // delays, treat a persistently empty file as a deliberate edit.
         for (const delay of [2, 4, 8, 16, 32, 32]) {
           await new Promise(resolve=>setTimeout(resolve, delay))
           if (closed) return
-          if (scripts.ready()) break
+          if (inputs.ready()) break
         }
-        scripts.ready(false)
+        inputs.ready(false)
       }
       if (closed) return
       const refresh = dirty || !!changes.error
@@ -213,7 +242,7 @@ export async function development(root, directory, onBuild) {
       if (watchers.has(name) || !existsSync(join(root, name))) continue
       watchers.set(name, watch(join(root, name), { recursive: true }, (event, file) => {
         if (file && (file.startsWith('.') || /\.tsbuildinfo$|\.sqlite(?:-.+)?$/.test(file))) return
-        if (file && scripts.duplicate(join(name, file))) return
+        if (file && inputs.duplicate(join(name, file))) return
         // Only a plain edit to an existing source file can reuse discovery.
         // Route creation, renames, removals, links, public assets, directory
         // events and unknown events recheck the entire tree.
@@ -229,7 +258,7 @@ export async function development(root, directory, onBuild) {
     closed = true
     unschedule()
     for (const watcher of watchers.values()) watcher.close()
-    scripts.close()
+    inputs.close()
     changes.close()
   }
   try {
@@ -248,7 +277,7 @@ export async function development(root, directory, onBuild) {
     watchers.set('', watch(root, { recursive: false }, (event, file) => {
       if (!file) { attach(); return schedule() }
       if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
-      if (scripts.duplicate(file)) return
+      if (inputs.duplicate(file)) return
       if (event === 'rename') attach()
       if (file === 'vessel.config.json' || rootInputs.has(file)) return schedule(false)
       if (file.startsWith('.')) return
