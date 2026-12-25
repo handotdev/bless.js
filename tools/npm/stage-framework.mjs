@@ -48,16 +48,18 @@ export function stageFramework(sdk) {
     let code = readFileSync(join(import.meta.dirname, '../../packages/blessjs/src', file), 'utf8')
     if (file === 'standalone/bundle.mjs') {
       // The registry and the local installer use different optimized
-      // resolvers. Keep each one's exact linker, sharing only the entry
-      // that imports the renderer features the app actually uses.
+      // resolvers. Share the entry and the guidance for incompatible packages.
       const entry = /^function bootstrap\(root, manifest\) \{[\s\S]*?^\}/m
+      const hint = /^const fallback = '[^'\n]+'$/m
       const release = readFileSync(dest, 'utf8')
       if (!entry.test(code) || !entry.test(release)) throw Error('Review the standalone entry point.')
+      if (!hint.test(code) || !hint.test(release)) throw Error('Review the standalone build hint.')
+      const fallback = code.match(hint)[0].replaceAll('bless ', 'vessel ')
       const bootstrap = code.match(entry)[0]
       const define = `'process.env.NODE_ENV':'"production"'`
       if (!release.includes(define)) throw Error('Review standalone build mode defines.')
       code = "import { buildModeDefines } from '../split.mjs'\n" +
-        release.replace(entry, () => bootstrap).replace(define,'...buildModeDefines(false)')
+        release.replace(hint, () => fallback).replace(entry, () => bootstrap).replace(define,'...buildModeDefines(false)')
     }
     if (file === 'build.mjs') {
       // Retain the release SDK's parallel standalone linker and publish step.

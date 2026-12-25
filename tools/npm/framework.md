@@ -137,7 +137,13 @@ By default, Vessel renders one path at a time. If independent loaders spend time
 
 Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. Set `redirects` and `trailingSlash` in `vessel.config.json` for server routing. Static hosts handle these HTTP rules and the status codes for `404.html` and `500.html`. Custom errors, catch-all routes and routing configuration require the regular server or a static export.
 
-Use `npm run build` and `npm start` for a production build. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. The standard server uses Node for React. Use `--engine node` with `vessel dev` or `vessel start` for direct Node serving.
+## Deploy a full-stack app
+
+Use `npm run build` and `npm start`. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. Node.js runs React, loaders, actions and API handlers. To listen directly with Node, run `npm start -- --engine node`. Both listeners use the same build and support the same Node packages.
+
+Ship `.vessel/build`, `package.json`, the installed production dependencies and any files your code opens at runtime. Make `.vessel` writable. Keep server packages in `dependencies`. Install native addons for the target OS, CPU and Node version. The starter Dockerfile disables package installation scripts, so add an explicit build step for any trusted driver that requires one.
+
+Keep sessions and writes in persistent storage. When one replica accepts a write and another serves a live view, a local event emitter can only notify the first replica. Publish changes through a shared channel or have each replica check a revision in the database. On reconnect, read the current state and release subscriptions on `request.signal` abort.
 
 ## Pages that need no browser JavaScript
 
@@ -186,6 +192,8 @@ Use an exact route pattern such as `/records/[slug]` or a single number for ever
 ## Standalone runtime
 
 This alpha can package a Blood server, V8 and your app into one executable. It supports a subset of Node APIs. Test with trusted apps before deploying. The standard build, development and static export need no standalone download.
+
+Browser npm packages work as usual. Server packages must link into the executable and use supported APIs. For a native Node addon or an unsupported import, use `npm run build` and `npm start`. You can keep the default listener.
 
 ```sh
 npm run build -- --standalone

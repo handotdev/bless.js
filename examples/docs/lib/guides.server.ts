@@ -335,9 +335,15 @@ const pages: Record<string,Section[]> = {
       "When you stop the server, Vessel gives active requests time to finish. It then runs cleanup callbacks together for up to two seconds. A static export also runs its callbacks after rendering or failure. A forced process kill can skip cleanup, so commit each write before reporting success to the client.",
       "In development, reuse the pool across module reloads. Shutdown callbacks run when the process stops. Editing a file does not close its pool."
     ] },
+    { id:"replicas", title:"Keep live views in sync", text:[
+      "A vote can reach one server while another holds a viewer’s open stream. Saving the vote to a shared database preserves it, but a local event emitter only wakes viewers on the server that received the vote.",
+      "Publish changes through a shared channel or have each server check a database revision while viewers are connected. Read the latest state on reconnect. Stop listening when `request.signal` aborts and release the shared subscription when the last viewer leaves.",
+      "Test by sending a write to one process and watching the other. Check that a retry has no extra effect and that reconnecting shows the most recent committed revision."
+    ] },
     { id:"part-4", title:"Build one executable", text:[
       "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](/data#uploads), [streaming pages](/rendering#streaming) and [shutdown hooks](#shutdown). If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
-      "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.",
+      "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation.",
+      "Browser npm packages work as usual. Server packages must link into the executable and use supported APIs. For native Node addons or unsupported imports, run `npm run build` and `npm start`. Both regular listeners run your app in Node.js.",
       "The first standalone build downloads and verifies the runtime for the selected target. Normal installs skip these downloads. To prepare for an offline Linux build, run `npx vessel runtime --target linux-x64` while connected, then build with `--standalone --target linux-x64 --offline` after installing dependencies.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
