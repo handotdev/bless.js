@@ -3,10 +3,16 @@ import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { parse } from '@babel/parser'
 import { transform as transformCSS } from 'lightningcss'
-import { splitPage } from './split.mjs'
+import { checkBrowserGlobals, splitPage } from './split.mjs'
 import { hash } from './routes.mjs'
 
-const serverOnly = /(?:^|[./])server(?:\.[a-z0-9]+)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
+// Apply the same convention to imports, their resolved targets and public
+// assets. An explicit .server directory is private. A /server URL is legal.
+export function serverOnly(path) {
+  const file = path.split(/[?#]/, 1)[0]
+  return /\.server(?:\/|$)|(?:^|[./])server(?:\.[^/]+)?$|(?:^|\/)route\.ts$/i.test(file) ||
+    /\.env(?:\.[^/]+)?$|\.(?:key|pem|p12|pfx)$|(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/i.test(file)
+}
 const application = path => !path.includes('/node_modules/')
 const local = (root, path) => path.startsWith(root + sep) && !path.includes('/node_modules/')
 const codeFile = /\.[cm]?[jt]sx?$/
@@ -53,7 +59,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path
-      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly.test(name)) && application(args.importer))
+      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly(name)) && application(args.importer))
         return importError(root, args, parents, name)
       if (!application(args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
       if (['react','react-dom','react/jsx-runtime','react/jsx-dev-runtime','blessjs'].includes(name)) return
@@ -68,17 +74,16 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
       const result = await build.resolve(name, { kind: args.kind, importer: args.importer, resolveDir: args.resolveDir,
         namespace: args.namespace, pluginData: { blessResolving: true } })
       if (result.errors.length) return { errors: [{ text: `Cannot resolve "${name}" from ${relative(root, args.importer)}. Check the path or install the dependency in this project.` }] }
-      if (serverOnly.test(result.path)) return importError(root, args, parents, relative(root, result.path))
+      if (serverOnly(relative(root, result.path))) return importError(root, args, parents, relative(root, result.path))
       if (!parents.has(result.path)) parents.set(result.path, args.importer)
       return { path: result.path, external: result.external, sideEffects: result.sideEffects, namespace: result.namespace, suffix: result.suffix }
     })
-    build.onLoad({ filter: /(?:\.[cm]?[jt]sx?$|[./]server\.)/, namespace:'file' }, ({ path }) => {
+    build.onLoad({ filter: /.*/, namespace:'file' }, ({ path }) => {
       // Check the final physical path, including symlinks, workspace packages
       // and imports reached through a shared module outside the app directory.
-      if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
-      if (!local(root, path) || !codeFile.test(path)) return
       const file = relative(root, path)
-      if (!pageFiles.has(file) && !dev) return
+      if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load() or a route.ts handler.`)
+      if (!application(path) || !codeFile.test(path)) return
       const original = readFileSync(path, 'utf8')
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
@@ -90,7 +95,8 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
         contents = split.code
         policies.set(file, { loader: split.exports.includes('load'), seconds: split.seconds })
       }
-      if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
+      checkBrowserGlobals(contents, file)
+      if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
       if (dev) transformed.set(path, { original, result, epoch:history.epoch })

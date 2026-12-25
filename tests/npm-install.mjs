@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { addProfile, addDatabaseCheck, checkProfile, checkDatabase } from './packed-privacy.mjs'
+import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
 
@@ -118,11 +120,20 @@ try {
     assert.equal(digest(join(app, file)), digest(join(root, 'tools/npm/template', file)), file)
   }
   const dockerfile = text(join(app, 'Dockerfile.vercel'))
+  const buildImage = text(join(root, 'Dockerfile')).match(/^FROM (node:\S+@sha256:[a-f0-9]{64}) AS base$/m)[1]
+  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS build'))
+  assert.match(dockerfile, /^RUN npm ci .*--ignore-scripts(?: |$)/m)
+  assert.match(dockerfile, /^USER 65532:65532$/m)
   assert.ok(dockerfile.includes('npm run build -- --standalone'))
   assert.ok(dockerfile.includes("require('./.vessel/build/standalone.json').output"))
   assert.ok(dockerfile.includes('ENTRYPOINT ["/app/server", "--host", "0.0.0.0"]'))
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
+  async function checkGreeting(server) {
+    const hello = await server.get('/hello/Emi')
+    assert.equal(hello.status, 200)
+    assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
+  }
   const page = join(app, 'app/page.tsx')
   const original = text(page)
   const exportSite = () => run('npm', ['run', 'export'], app)
@@ -246,10 +257,12 @@ try {
   assert.match(help, /--no-open/)
   assert.match(help, /\x1b\[/)
   let expected = ''
-  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood']]) {
-    if (mode === 'start') {
+  for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
+    // Both production engines must serve the same build.
+    if (mode === 'start' && engine === 'blood') {
+      addProfile(app, framework.name)
       const build = await invoke('build')
-      assert.match(build.stdout, /Built 2 routes/)
+      assert.match(build.stdout, /Built 3 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
       assert.match(build.stdout, /\/hello\/\[name\]/)
       assert.doesNotMatch(build.stdout, /NaN/)
@@ -265,11 +278,16 @@ try {
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
       if (checkStarter) await checkStarter(server.url)
-      const hello = await server.get('/hello/Emi')
-      assert.equal(hello.status, 200)
-      assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
-      const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+      await checkGreeting(server)
+      if (mode === 'start') await checkProfile(server.url)
+      // Traces are flushed asynchronously. Both production engines reuse the
+      // same build, so a trace from the previous engine cannot satisfy this check.
+      const report = await eventually(async () => {
+        const result = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+        return result.observed?.engine === engine && result
+      })
       assert.equal(report.build.route, '/hello/[name]')
+      assert.equal(report.observed.status, 200)
       assert.match((await invoke('explain', '/hello/Emi')).stdout, /LAST REQUEST/)
       if (mode === 'dev') {
         assert.match(server.logs(), /Ready/)
@@ -301,11 +319,23 @@ try {
     assert.equal((await failed.get('/')).status, 200)
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
+  addDatabaseCheck(app)
   await invoke('build', '--standalone')
-  const standalone = json(join(app, '.vessel/build/standalone.json'))
-  assert.equal(standalone.version, version)
-  assert.equal(standalone.output, 'dist/' + pkg.name)
-  assert.ok(existsSync(join(app, standalone.output)))
+  const report = json(join(app, '.vessel/build/standalone.json'))
+  assert.equal(report.version, version)
+  assert.equal(report.target, process.platform + '-' + process.arch)
+  assert.equal(report.output, 'dist/' + pkg.name)
+  const executable = join(app, report.output)
+  assert.ok(existsSync(executable))
+  assert.equal(digest(executable), report.sha256)
+  const standalone = await launch(executable, { cwd: home })
+  try {
+    await checkGreeting(standalone)
+    await checkProfile(standalone.url)
+    const baseline = json(join(root, 'standalone/production/packages/manifest.json'))
+    await checkDatabase(standalone, baseline.hosts[report.target])
+    if (checkStarter) await checkStarter(standalone.url)
+  } finally { await standalone.stop() }
   console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()

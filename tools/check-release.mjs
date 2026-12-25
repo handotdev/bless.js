@@ -1,6 +1,7 @@
 // Tie independent test groups to the same distributable, browser and native
 // binary. The Docker run is archived so this check stays offline.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { digest,evidence,json,text } from '../tests/support.mjs'
@@ -168,7 +169,14 @@ assert.equal(fresh('shop/blood').sourceSHA256,json('evidence/integration/browser
 const deploy=json('evidence/docker/shop.json')
 assert.equal(deploy.framework,framework.sha256)
 assert.equal(deploy.generator,generator.sha256)
-assert.equal(deploy.dockerfile,digest('Dockerfile'))
+// Replay the archived shop recipe with its recorded base. Only the pinned
+// image can differ. The live smoke test checks the image and running Node.
+const recipe=text('Dockerfile')
+const bases=[...recipe.matchAll(/^FROM (node:\d+\.\d+\.\d+-bookworm-slim@sha256:[0-9a-f]{64}) AS base$/gm)]
+assert.equal(bases.length,1)
+assert.ok(text('native/Dockerfile').split('\n').includes('FROM '+bases[0][1]+' AS compiler'))
+const recordedRecipe=recipe.replace(bases[0][0],'FROM '+deploy.base+' AS base')
+assert.equal(deploy.dockerfile,createHash('sha256').update(recordedRecipe).digest('hex'))
 assert.deepEqual(deploy.artifacts,native)
 assert.ok(deploy.passed && deploy.inside.absent && deploy.inside.uid!==0)
 assert.equal(deploy.image.platform,'linux-arm64')

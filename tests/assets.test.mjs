@@ -50,3 +50,17 @@ test('production public digests include the exact stored bytes of compressed tex
     assert.equal(!!meta.compressed,ext==='txt')
   }
 })
+
+test('a streamed production asset keeps the identity and size from its pinned build', async t => {
+  const root = fixture(t)
+  const file = 'public/file.txt'
+  const meta = inventory('/file.txt', 'public', file, root, false)
+  const entry = staticStore(root, [meta], false, true).get(meta.path)
+  assert.throws(() => staticStore(root, [{ ...meta, bytes:meta.bytes + 1 }], true), /differs/)
+  renameSync(join(root,file), join(root,'backup'))
+  writeFileSync(join(root,file),'Change')
+  const res = new Writable({write() { assert.fail('Unexpected file bytes') }})
+  res.writeHead = status => { res.statusCode = status; return res }
+  await serveStatic({method:'GET'},res,entry)
+  assert.equal(res.statusCode,404)
+})

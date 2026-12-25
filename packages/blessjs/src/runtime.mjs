@@ -9,34 +9,35 @@ import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
 import { serialize } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
-import { publicOrigin } from './origin.mjs'
+import { publicOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { problemDetails } from './document.mjs'
 import { routeRedirect } from './routing-config.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_BODY = 1024 * 1024
+const MAX_TARGET = 8192
 const MAX_MS = 9000
-const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer'])
+const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
 
 async function toRequest(req, signal, origin) {
-  const host = req.headers.host || 'localhost'
-  if (!/^(?:\[[0-9a-f:]+\]|[a-z0-9._-]+)(?::\d{1,5})?$/i.test(host)) throw new Response(null, { status: 400 })
+  const host = req.headers.host ?? 'localhost'
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers)) {
-    if (!skipped.has(key) && !key.startsWith('x-bless-')) headers.set(key, value)
+    if (!skipped.has(key) && !transportOnly(key)) headers.set(key, value)
   }
+  if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
   let body
-  if (Number(req.headers['content-length']) > MAX_BODY) throw new Response(null, { status: 413 })
   if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
     let size = 0
-    const parts = []
+    // Bound the retained buffer even when an upload arrives in many small chunks.
+    const bytes = Buffer.allocUnsafe(Number(req.headers['content-length'] ?? MAX_BODY))
     for await (const part of req) {
+      if (part.length > bytes.length - size) throw new Response(null, { status: 413 })
+      part.copy(bytes, size)
       size += part.length
-      if (size > MAX_BODY) throw new Response(null, { status: 413 })
-      parts.push(part)
     }
-    body = Buffer.concat(parts)
+    body = bytes.subarray(0, size)
   }
   try { return new Request((origin ?? 'http://' + host) + req.url, { method: req.method, headers, body, signal }) }
   catch { throw new Response(null, { status: 400 }) }
@@ -53,7 +54,7 @@ function appState(directory, manifest, engine, metadata) {
   const match = router(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
-  const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
+  const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
   if (manifest.memory) {
     manifest.memory.activate()
     for (const entry of assets.values()) {
@@ -107,16 +108,44 @@ async function pageFailure(app, req, res, status, changes, hint) {
   } finally { manifest.memory?.end() }
 }
 
+// Reserve a worst-case body for unknown-length uploads. Admission is per
+// server and released on response close, including errors and disconnects.
+export function requestBudget(engine, limit = 64 * 1024 * 1024) {
+  let reserved = 0
+  return (req, res) => {
+    if (req.url.length > MAX_TARGET) return 414
+    const host = req.headers.host
+    const legacy = req.httpVersion === '1.0' || (engine === 'blood' && req.headers['x-bless-legacy'] === '1')
+    if (host === undefined ? !legacy : !validAuthority(host)) return 400
+    if (req.headersDistinct.host?.length > 1) return 400
+    const size = Number(req.headers['content-length'] ?? 0)
+    if (!Number.isSafeInteger(size) || size < 0) return 400
+    if (size > MAX_BODY) return 413
+    const charge = req.headers['transfer-encoding'] ? MAX_BODY : size
+    if (!charge) return 0
+    if (req.method === 'GET' || req.method === 'HEAD') return 400
+    if (charge > limit - reserved) return 503
+    reserved += charge
+    res.once('close', () => { reserved -= charge })
+    return 0
+  }
+}
+
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory }) {
   let state = appState(directory, manifest, engine, metadata)
   const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
+  const admit = requestBudget(engine)
   let active = 0
   const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 10000,
     keepAliveTimeout: 5000, connectionsCheckingInterval: 1000 }, (req, res) => {
     res.setHeader('X-Bless-Engine', engine)
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    if (active >= 512) return problem(req, res, 503)
+    const refusal = active >= 512 ? 503 : admit(req, res)
+    if (refusal) {
+      res.shouldKeepAlive = false
+      return problem(req, res, refusal)
+    }
     active++
     const controller = new AbortController()
     const observation = {}
@@ -134,6 +163,8 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       if (!res.destroyed) problem(req, res, 500)
     })
   })
+  // Bound request headers by bytes and avoid silently dropping later fields.
+  server.maxHeadersCount = 0
   server.maxConnections = 1024
   server.setTimeout(10000, socket => socket.destroy())
   return {

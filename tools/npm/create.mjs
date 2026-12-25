@@ -10,6 +10,7 @@ import { clean, err, out } from './terminal.mjs'
 const home = dirname(dirname(fileURLToPath(import.meta.url)))
 const read = file => JSON.parse(readFileSync(join(home, file), 'utf8'))
 const { version } = read('package.json')
+const installArgs = ['ci', '--ignore-scripts', '--include=dev', '--include=optional']
 const example = 'npx create-vessel-app@latest my-app'
 let heading = false
 
@@ -66,7 +67,7 @@ function steps(path, install) {
   const quoted = /^[a-zA-Z0-9_./-]+$/.test(path) ? path : "'" + path.replaceAll("'", "'\\''") + "'"
   const lines = []
   if (resolve(path) !== process.cwd()) lines.push('cd ' + (path.startsWith('-') ? './' : '') + quoted)
-  if (install) lines.push('npm ci')
+  if (install) lines.push(['npm', ...installArgs].join(' '))
   lines.push('npm run dev')
   return lines.map(line => '  ' + line).join('\n')
 }
@@ -116,7 +117,7 @@ async function main() {
   if (install) {
     out.write('\n  ' + out.muted('Installing Vessel, React and TypeScript…'))
     const started = performance.now()
-    const result = runNpm(['ci', '--no-fund', '--no-audit', '--ignore-scripts', '--include=dev', '--include=optional',
+    const result = runNpm([...installArgs, '--no-fund', '--no-audit',
       '--loglevel=error', values.offline ? '--offline' : '--prefer-offline'], dest, out.interactive ? ['ignore', 'ignore', 'inherit'] : 'inherit')
     if (result.status !== 0) {
       const message = values.offline ? 'The offline install failed. Retry with network access.' : 'Installation failed.'

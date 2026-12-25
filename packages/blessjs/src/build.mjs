@@ -11,7 +11,7 @@ import { outputRoot, readBuild } from './manifest.mjs'
 import { compareBuilds, contributors } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
-import { clientBoundary, styles } from './compile-plugins.mjs'
+import { clientBoundary, serverOnly, styles } from './compile-plugins.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
 const clientPrefix = '/_bless/'
@@ -228,7 +228,13 @@ export function compiler(root, dir, dev = false, prior) {
   return {
     dispose,
     async run(active, rescan = true) {
-      if (!dev || rescan || !discovered) discovered = discover(root)
+      if (!dev || rescan || !discovered) {
+        const next = discover(root)
+        for (const { file } of next.publicFiles) {
+          if (serverOnly(file)) throw new Error(`${file} is server-only. Move private files outside public/ before building.`)
+        }
+        discovered = next
+      }
       const manifest = discovered
       // Keep small projects eager. On large trees, register every pattern
       // immediately and compile the home page plus routes used this session.

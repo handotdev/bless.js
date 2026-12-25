@@ -4,7 +4,7 @@ Vessel is a React framework built with Blood. Use one file-based router and writ
 
 ## Start a project
 
-Use Node.js 22.18+ and npm 10+.
+Use a patched Node.js release (22.24.0 or newer) and npm 10+.
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -49,3 +49,16 @@ Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. 
 Use `npm run build` and `npm start` for a production build. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. The standard server uses Node for React. Use `--engine node` with `vessel dev` or `vessel start` for direct Node serving.
 
 This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 and support a subset of Node APIs. Evaluate with trusted apps before deploying. See [Vessel](https://vesseljs.com) for more.
+
+## Before you deploy
+
+- Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
+- Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
+- For a server build, set `VESSEL_ORIGIN` to the exact public HTTPS origin. Terminate TLS at a trusted proxy, validate the hostname and replace incoming forwarding headers. Keep Blood and standalone listeners on a trusted network.
+- Set a referrer policy and test a content security policy for your app at the proxy. Check the [deployment guide](https://vesseljs.com/deployment) before exposing a service.
+
+## Server and browser code
+
+Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader or route handler. Read private environment variables there. The browser compiler allows the build mode in `process.env.NODE_ENV` and rejects direct access to private environment values in application modules. The compiler cannot identify arbitrary secrets written as plain text.
+
+Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. A loader's full return value is visible to its browser.

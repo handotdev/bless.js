@@ -39,6 +39,45 @@ function closure(roots, edges) {
   return reached
 }
 
+// Inspect the client side *after* removing loader bindings. The compiler
+// substitutes NODE_ENV only. Other values must be selected on the server.
+export function checkBrowserGlobals(source, filename) {
+  if (!/\bprocess\b|\benv\b|\\u/.test(source)) return
+  const plugins = ['typescript', 'importAttributes']
+  if (!/\.[cm]?ts$/.test(filename)) plugins.push('jsx')
+  const ast = parse(source, { sourceType: 'unambiguous', sourceFilename: filename,
+    plugins, attachComment: false })
+  function bound(path, name) {
+    const binding = path.scope.getBinding(name)
+    return binding && !binding.path.find(p => p.node.declare || p.node.importKind === 'type')
+  }
+  const field = node => {
+    if (node?.type !== 'MemberExpression' && node?.type !== 'OptionalMemberExpression') return
+    return node.computed ? node.property.value : node.property.name
+  }
+  function fail(path) {
+    if (erasedType(path)) return
+    const { line, column } = path.node.loc.start
+    throw new Error(`${filename}:${line}:${column + 1} - Server environment access in browser code. Read private settings in load() or a route.ts handler. Only process.env.NODE_ENV is available in the browser.`)
+  }
+  traverse(ast, {
+    ReferencedIdentifier(path) {
+      if (path.node.name !== 'process' || bound(path, 'process')) return
+      const parent = path.parentPath
+      if (parent.isUnaryExpression({ operator: 'typeof' })) return
+      if (parent.node.object === path.node && field(parent.node) === 'env' &&
+          parent.parentPath.node.object === parent.node && field(parent.parentPath.node) === 'NODE_ENV') return
+      fail(path)
+    },
+    'MemberExpression|OptionalMemberExpression'(path) {
+      const object = path.node.object
+      if (object.type === 'MetaProperty' && object.meta.name === 'import' && field(path.node) === 'env') fail(path)
+      if (object.type === 'Identifier' && object.name === 'globalThis' && field(path.node) === 'process' &&
+          !bound(path, 'globalThis')) fail(path)
+    }
+  })
+}
+
 // Split before esbuild resolves any page imports. Binding identity matters here:
 // a shadowed parameter called "load" must never pull a server import into a chunk.
 export function splitPage(source, filename = 'page.tsx') {

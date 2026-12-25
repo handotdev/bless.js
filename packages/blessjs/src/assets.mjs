@@ -1,5 +1,5 @@
 import { extname, join } from 'node:path'
-import { createReadStream, readFileSync, lstatSync, writeFileSync, readSync, openSync, closeSync, constants } from 'node:fs'
+import { readFileSync, lstatSync, writeFileSync, readSync, openSync, closeSync, constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
@@ -64,13 +64,23 @@ export function acceptsGzip(value = '') {
   })
 }
 
-export function staticStore(directory, entries, preload) {
+function fileIdentity(file, bytes) {
+  const stat = lstatSync(file, { bigint:true })
+  if (!stat.isFile() || Number(stat.size) !== bytes) throw new Error('Static file differs from the build manifest.')
+  return identity(stat)
+}
+
+export function staticStore(directory, entries, preload, production = preload) {
   let budget = 32 * 1024 * 1024
   const table = new Map()
   for (const entry of entries) {
     const file = join(directory, entry.file)
     const bytes = entry.bytes + (entry.compressed ? entry.gzip : 0)
     const slot = { ...entry, file, zipped: entry.compressed ? join(directory, entry.compressed) : undefined }
+    if (production) {
+      slot.identity = fileIdentity(file, entry.bytes)
+      if (slot.zipped) slot.gzipIdentity = fileIdentity(slot.zipped, entry.gzip)
+    }
     if (preload && entry.bytes <= 2 * 1024 * 1024 && budget >= bytes) {
       slot.raw = readFileSync(file)
       if (slot.zipped) slot.gz = readFileSync(slot.zipped)
@@ -82,35 +92,33 @@ export function staticStore(directory, entries, preload) {
 }
 
 export async function serveStatic(req, res, entry) {
-  // A dev server reads public files directly from a mutable source tree.
-  // Check the opened descriptor before using it, including after an editor
-  // replaces a parent directory. Never reopen an already verified pathname.
-  if (entry.identity) {
-    let handle
+  const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
+  const bytes = gzip ? entry.gzip : entry.bytes
+  const body = gzip ? entry.gz : entry.raw
+  // Check the opened descriptor before sending headers. Preloaded bytes are
+  // already tied to this build. Never reopen a verified pathname for streaming.
+  let handle
+  if (!body) {
     try {
-      handle = await open(entry.file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+      const file = gzip ? entry.zipped : entry.file
+      const expected = gzip ? entry.gzipIdentity : entry.identity
+      handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
       const stat = await handle.stat({ bigint:true })
-      if (!stat.isFile() || identity(stat) !== entry.identity) throw new Error()
+      if (!stat.isFile() || Number(stat.size) !== bytes || (expected && identity(stat) !== expected))
+        throw new Error('Static file changed.')
     } catch {
       await handle?.close()
       return res.writeHead(404, { 'Cache-Control':'no-store' }).end()
     }
-    try {
-      res.setHeader('Content-Type', entry.type)
-      res.setHeader('Cache-Control', entry.cache)
-      res.setHeader('Content-Length', entry.bytes)
-      if (req.method === 'HEAD' || !entry.bytes) return res.end()
-      return await pipeline(handle.createReadStream({end:entry.bytes-1}), res)
-    } finally { await handle.close() }
   }
-  const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
-  res.setHeader('Content-Type', entry.type)
-  res.setHeader('Cache-Control', entry.cache)
-  if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
-  if (gzip) res.setHeader('Content-Encoding', 'gzip')
-  res.setHeader('Content-Length', gzip ? entry.gzip : entry.bytes)
-  if (req.method === 'HEAD') return res.end()
-  const body = gzip ? entry.gz : entry.raw
-  if (body) return res.end(body)
-  await pipeline(createReadStream(gzip ? entry.zipped : entry.file), res)
+  try {
+    res.setHeader('Content-Type', entry.type)
+    res.setHeader('Cache-Control', entry.cache)
+    if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
+    if (gzip) res.setHeader('Content-Encoding', 'gzip')
+    res.setHeader('Content-Length', bytes)
+    if (req.method === 'HEAD' || !bytes) return res.end()
+    if (body) return res.end(body)
+    await pipeline(handle.createReadStream({ end: bytes - 1 }), res)
+  } finally { await handle?.close() }
 }
