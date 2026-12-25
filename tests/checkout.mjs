@@ -58,6 +58,10 @@ try{
       // Compare the legacy install with its own checksum-verified template.
       if(legacy)execFileSync('tar',['-xzf',join(root,'artifacts',publicRelease.generator.file),'-C',temp,'package/template'])
       const template=legacy?join(temp,'package/template'):join(root,'tools/npm/template')
+      if(!legacy){
+        assert.equal(json(join(app,'package.json')).scripts.export,'node scripts/export.mjs')
+        for(const file of ['vercel.json','scripts/export.mjs'])assert.equal(digest(join(app,file)),digest(join(template,file)))
+      }
       for(const group of ['app','lib','public']){
         const source=join(template,group),out=join(app,group)
         assert.deepEqual(files(out),files(source))

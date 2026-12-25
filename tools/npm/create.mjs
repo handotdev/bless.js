@@ -112,7 +112,7 @@ async function main() {
   const write = (file, content) => writeFileSync(join(dest, file), content + '\n', { flag: 'wx' })
   write('package.json', JSON.stringify(pkg, null, 2))
   write('package-lock.json', JSON.stringify(lock, null, 2))
-  write('.gitignore', 'node_modules/\n.vessel/\n.data/\ndist/\n*.tsbuildinfo\n.env*\n.DS_Store')
+  write('.gitignore', 'node_modules/\n.vessel/\n.vercel/\n.data/\ndist/\n*.tsbuildinfo\n.env*\n.DS_Store')
   if (install) {
     out.write('\n  ' + out.muted('Installing Vessel, React and TypeScript…'))
     const started = performance.now()

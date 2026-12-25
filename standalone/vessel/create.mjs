@@ -1,17 +1,24 @@
 #!/usr/bin/env node
 import {spawnSync,execFileSync} from 'node:child_process'
-import {copyFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
+import {copyFileSync,mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {stageInstaller,stageLocalCli} from '../../tools/npm/stage-cli.mjs'
-import {current,root,json,digest,sdkVersion as version} from './shared.mjs'
+import {current,root,json,digest,text,print,sdkVersion as version} from './shared.mjs'
 
 // Use the same current starter in the npm installer and both checkout commands.
 // Historical runs call create() directly and keep the measured template and SDK.
 export function afterglow(template){
   const source=join(root,'tools/npm/template')
   for(const dir of ['app','lib','public'])rmSync(join(template,dir),{recursive:true})
-  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg']
+  const files=['app/page.tsx','app/style.css','lib/afterglow.tsx','lib/fonts.css','lib/landscape.ts','public/star.svg',
+    'scripts/export.mjs','vercel.json']
+  const pkg=join(template,'package.json')
+  const app=json(pkg)
+  app.scripts.export='node scripts/export.mjs'
+  writeFileSync(pkg,print(app))
+  const readme=text(join(root,'tools/npm/app.md')).replaceAll('"vessel-react"','"vesseljs"')
+  writeFileSync(join(template,'README.md'),readme+'\nKeep `vendor/vesseljs.tgz` with this checkout app.\n')
   for(const face of ['ibm-plex-mono','inter','sora']){
     files.push('public/type/'+face+'-LICENSE.txt')
   }

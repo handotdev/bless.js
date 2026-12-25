@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, w
 import { join } from 'node:path'
 import { stageCli, stageInstaller } from './stage-cli.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
-import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
+import { artifacts, digest, files, json, print, replace, root, text } from '../../standalone/vessel/shared.mjs'
 
 const sdkName = 'vessel-react'
 const cliName = 'create-vessel-app'
@@ -14,7 +14,8 @@ const output = join(root, '.work/npm-release')
 const current = join(root, 'standalone/production/packages')
 const source = existsSync(current) ? current : join(artifacts, 'packages')
 const release = json(join(source, 'manifest.json'))
-const { version } = release
+const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.5'
+assert.match(version, /^0\.2\.0-alpha\.[1-9]\d*$/, 'Expected VESSEL_NPM_VERSION=0.2.0-alpha.N')
 const save = (file, value) => writeFileSync(file, print(value))
 mkdirSync(output, { recursive: true })
 const stage = mkdtempSync(join(output, 'stage-'))
@@ -59,13 +60,19 @@ try {
   const sdk = unpack(embedded, release.framework, 'framework')
   const pkg = json(join(sdk, 'package.json'))
   assert.equal(pkg.name, 'vesseljs')
-  assert.equal(pkg.version, version)
+  assert.equal(pkg.version, release.version)
   delete pkg.private
   pkg.name = sdkName
+  pkg.version = version
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
   stageCli(sdk)
+  // CLI releases reuse the verified native hosts. Check their original version
+  // without changing the descriptors or the npm version in build reports.
+  const standalone = join(sdk, 'src/standalone/package.mjs')
+  writeFileSync(standalone, replace(text(standalone), 'descriptor.version !== version',
+    'descriptor.version !== ' + JSON.stringify(release.version)))
   const framework = pack(sdk)
 
   const template = join(cli, 'template')
@@ -78,7 +85,8 @@ try {
   assert.deepEqual(app.dependencies, dependencies)
   const pin = lock.packages['node_modules/vesseljs']
   assert.equal(pin.integrity, release.framework.integrity)
-  assert.equal(pin.version, version)
+  assert.equal(pin.version, release.version)
+  pin.version = version
   assert.deepEqual(pin.dependencies, pkg.dependencies)
   delete dependencies.vesseljs
   delete lock.packages['node_modules/vesseljs']
