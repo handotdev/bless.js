@@ -47,6 +47,17 @@ async function checkHTTP(server, engine, limit) {
     assert.equal(response.status,413)
     assert.ok((await response.text()).length)
   }
+  if (engine === 'blood' && limit < 1048576) {
+    // The listener can accept a body that the renderer must decline.
+    const file = new File([new Uint8Array(1000000)], 'large.txt')
+    for (let i=0; i<3; i++) await Promise.all(Array.from({length:4},async () => {
+      const form = new FormData()
+      form.append('note',file)
+      const response = await post(form)
+      assert.equal(response.status,413)
+      assert.ok((await response.text()).length)
+    }))
+  }
   const bad = await post(new URLSearchParams('note=name'))
   assert.equal(bad.status,422)
   assert.match(await bad.text(),/Choose a nonempty text file/)

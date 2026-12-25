@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { Agent, get } from 'node:http'
+import { Agent, get, request } from 'node:http'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -108,6 +108,44 @@ test('trusted deployments canonicalize the public origin and host together', () 
     assert.doesNotMatch(error.message, /user:private/)
     return true
   })
+})
+
+test('lower app limits drain the forwarded body and preserve the paired Blood socket', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'vessel-limits-'))
+  const socketPath = join(directory, 'http.sock')
+  const manifest = { id:'test', routes:[], assets:[] }
+  const previous = process.env.VESSEL_MAX_BODY_BYTES
+  const agent = new Agent({ keepAlive:true, maxSockets:1 })
+  let runtime
+  try {
+    process.env.VESSEL_MAX_BODY_BYTES = '131072'
+    runtime = startRuntime({ directory, manifest, engine:'blood' })
+    const { server } = runtime
+    server.listen(socketPath)
+    await once(server, 'listening')
+    for (const size of [131073, 1048576, 0]) {
+      const done = new Promise(resolve => server.once('request', (req, res) => {
+        res.once('close', () => resolve({ consumed:req.readableEnded, idle:req.socket.timeout }))
+      }))
+      const call = request({socketPath, agent, path:'/missing', method:size ? 'POST' : 'GET',
+        headers:{'Content-Length':size}, signal:AbortSignal.timeout(5000)})
+      call.end(Buffer.alloc(size))
+      const [reply] = await once(call, 'response')
+      reply.resume()
+      await once(reply, 'end')
+      assert.equal(reply.statusCode, size ? 413 : 404)
+      assert.equal(call.reusedSocket, size !== 131073)
+      const { consumed, idle } = await done
+      if (size) assert.ok(consumed)
+      assert.equal(idle, 0)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.VESSEL_MAX_BODY_BYTES
+    else process.env.VESSEL_MAX_BODY_BYTES = previous
+    agent.destroy()
+    await runtime?.close()
+    rmSync(directory, {recursive:true,force:true})
+  }
 })
 
 test('the direct and embedded renderers agree on hostnames and proxy metadata', () => {

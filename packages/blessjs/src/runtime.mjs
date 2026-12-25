@@ -168,6 +168,13 @@ function buildFailure(app, req, res, changes, route) {
   return problem(req, res, 500, changes.error || undefined, changes.id, { boot: app.manifest.boot, issues })
 }
 
+// Blood owns the idle lifetime of its paired renderer socket. Node restores
+// the active deadline on the next request. A second idle timer can race a
+// fresh dispatch and turn the response into a 502.
+function bloodIdle(req, res) {
+  if (res.writableFinished && res.shouldKeepAlive && !req.socket.destroyed) req.socket.setTimeout(0)
+}
+
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory, debug = false }) {
   const limits = serverLimits(engine)
   const observe = accessLogEnabled() ? accessLog(engine) : undefined
@@ -185,6 +192,15 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     const access = observe?.(req,res)
     const refusal = active >= 512 ? 503 : admit(req, res)
     if (refusal) {
+      // Blood already holds the complete body, including dechunked requests.
+      // If the app has a lower limit, drain those bounded bytes on the private
+      // socket before replying. An early close can interrupt Blood's write.
+      // Direct Node must still reject a declared length before a client sends.
+      if (refusal === 413 && engine === 'blood' && Number(req.headers['content-length']) <= defaultBodyBytes) {
+        res.once('close', () => bloodIdle(req, res))
+        req.once('end', () => problem(req, res, refusal))
+        return req.resume()
+      }
       res.shouldKeepAlive = false
       return problem(req, res, refusal)
     }
@@ -207,12 +223,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       if (!res.writableFinished) {
         observation.stopped?.(499)
         controller.abort()
-      } else if (engine === 'blood' && res.shouldKeepAlive && !req.socket.destroyed) {
-        // Blood closes the paired socket with the client. An independent
-        // idle timer can race the next dispatch and cause a 502. Node
-        // restores the active timeout when the next request starts.
-        req.socket.setTimeout(0)
-      }
+      } else if (engine === 'blood') bloodIdle(req, res)
     })
     shutdown.run(handle, req, res, current, engine, controller.signal, changes, observation, debug).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
