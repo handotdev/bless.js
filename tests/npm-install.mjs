@@ -1,5 +1,6 @@
 // Exercise the real npm entry point before publishing, without a registry
-// account or a pre-existing npx cache. Only the two release tarballs are new.
+// account or a pre-existing npx cache. Use local archives for the SDK,
+// generator and optional standalone build targets.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -74,7 +75,7 @@ const registry = createServer((req, res) => {
   if (!archives.has(path) && existsSync(join(app, 'package-lock.json'))) mirrorDependencies()
   const file = archives.get(path)
   if (!file || !existsSync(file)) {
-    console.error('Missing local package', path, '· run npm ci in the checkout to prime the cache.')
+    console.error('Missing local package', path, '· prime both npm caches as shown in tools/npm/README.md.')
     return res.writeHead(404).end()
   }
   fetched.add(path)

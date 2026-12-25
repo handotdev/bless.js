@@ -1,0 +1,63 @@
+// Exercise both private pre-publication installers with a disconnected npm.
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { digest, execute, json, root } from './support.mjs'
+import { launch } from '../standalone/tests/service.mjs'
+
+const release = join(root,'.work/npm-release')
+const preview = join(release,'preview')
+const { version, framework, runtimes } = json(join(release,'manifest.json'))
+const previews = json(join(preview,'manifest.json'))
+const local = process.platform + '-' + process.arch
+const pin = runtimes[local]
+assert.equal(previews.version,version)
+assert(previews.compact.size < 1_000_000)
+let expected
+for (const kind of ['compact','bundled']) {
+  const home = realpathSync(mkdtempSync(join(tmpdir(),'vessel-local-')))
+  try {
+    const cwd = join(home,'start here')
+    mkdirSync(cwd)
+    const item = previews[kind]
+    const tgz = join(preview,kind==='compact'?'compact':'.',item.filename)
+    assert.equal('sha512-'+createHash('sha512').update(readFileSync(tgz)).digest('base64'),item.integrity)
+    const env = {
+      PATH:process.env.PATH.split(':').filter(p=>!p.includes('node_modules')).join(':'),
+      HOME:home,CI:'1',npm_config_cache:process.env.npm_config_cache || join(root,'.work/npm'),
+      npm_config_userconfig:'/dev/null',npm_config_globalconfig:join(home,'global.npmrc'),
+      npm_config_offline:'true',npm_config_audit:'false',npm_config_fund:'false',npm_config_update_notifier:'false',
+      VESSEL_RUNTIME_CACHE:join(home,'runtime cache')
+    }
+    execute('npx',['--yes','--package=file:'+tgz,'create-vessel-app','my-app','--offline'],cwd,env)
+    const app = join(cwd,'my-app'), vendor = join(app,'vendor')
+    assert.equal(json(join(app,'node_modules/vessel-react/package.json')).version,version)
+    assert.equal(digest(join(vendor,'vessel-react.tgz')),digest(join(release,framework.filename)))
+    const bin = join(app,'node_modules/.bin/vessel')
+    assert.equal(execute(bin,['--version'],app,env),version)
+    execute('npm',['run','build'],app,env)
+    if (kind==='compact') {
+      assert.deepEqual(readdirSync(vendor),['vessel-react.tgz'])
+      copyFileSync(join(release,pin.filename),join(vendor,pin.filename))
+    } else {
+      for (const {filename} of Object.values(runtimes))
+        assert.equal(digest(join(vendor,filename)),digest(join(release,filename)))
+    }
+    env.npm_config_cache = join(home,'empty')
+    execute(bin,['runtime','--offline'],app,env)
+    execute(bin,['build','--standalone','--offline'],app,env)
+    const file = join(app,'dist/my-app')
+    const sha = digest(file)
+    if (expected) assert.equal(sha,expected)
+    expected = sha
+    const server = await launch(file,{cwd:home})
+    try {
+      const response = await server.get('/')
+      assert.equal(response.status,200)
+      assert.match(await response.text(),/Add a star/)
+    } finally { await server.stop() }
+    console.log('Verified',kind,'installer, offline build and standalone executable',sha)
+  } finally { rmSync(home,{recursive:true,force:true}) }
+}
