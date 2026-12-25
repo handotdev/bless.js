@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Vessel - Benchmark monitor</title>
+<style>
+:root{--base:#0f0c0e;--panel:#1a1014;--ink:#fff7f5;--body:#c7b9bf;--muted:#b0959f;--red:#ff7789;--bar:#985263;--edge:#ffced029;--note:#ffce89}
+@media(prefers-color-scheme:light){:root{--base:#fff8f5;--panel:#ffeae7;--ink:#32111e;--body:#65414c;--muted:#815564;--red:#ab0730;--bar:#c88995;--edge:#5b122427;--note:#92450c}}
+*{box-sizing:border-box}
+body{background:linear-gradient(170deg,var(--panel),var(--base) 30%);color:var(--body);margin:0;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1080px;width:90%;margin:auto;padding-bottom:64px}
+header,.line,.options{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding:23px 0}
+header b{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:21px;letter-spacing:-1px}
+header svg{width:27px;fill:var(--red)}
+.right{margin-left:auto}
+h1,h2,h3{font-weight:550;color:var(--ink);letter-spacing:-.045em;line-height:1.16}
+h1{font-size:clamp(33px,5vw,57px);margin:42px 0 12px}
+h2{font-size:25px;margin:0}
+section{margin-top:36px}
+p{margin:9px 0;max-width:84ch}
+small,.muted,th{color:var(--muted);font-weight:450}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--edge);padding:21px 0;gap:14px;margin:27px 0}
+.stats strong{font-size:clamp(18px,2.4vw,26px);display:block;letter-spacing:-.035em;font-weight:550;color:var(--ink)}
+strong,.value,td,code{font-variant-numeric:tabular-nums}
+code{word-break:break-all;font-size:.9em}
+.options{margin:22px 0;justify-content:space-between}
+select{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:9px;font:inherit;margin-left:6px}
+label{font-size:14px}
+.row{display:grid;align-items:center;grid-template-columns:minmax(175px,27%) auto 112px;gap:14px;margin:15px 0;font-size:14px}
+.row small{display:block;font:12px/1.4 ui-monospace,monospace;color:var(--muted)}
+.track{height:14px;border-radius:3px;background:var(--edge)}
+.fill{height:100%;border-radius:3px;background:var(--bar)}
+.current .fill{background:var(--red)}
+.current .name,.accent{color:var(--red)}
+.value{color:var(--ink);text-align:right}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+td,th{border-bottom:1px solid var(--edge);padding:11px 10px;text-align:right;white-space:nowrap}
+th{text-align:right;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+.note{color:var(--note)}
+summary{cursor:pointer;color:var(--ink)}
+details{border-block:1px solid var(--edge);padding:16px 0;margin-top:30px}
+@media(max-width:640px){main{width:92%}.stats{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr 100px;gap:6px}.track{grid-row:2;grid-column:1/3}.row small{display:inline;margin-left:5px}.right{margin:0}header{gap:10px}header span{font-size:13px}}
+</style>
+<main>
+<header><b><svg aria-hidden="true" viewBox="0 0 288 288"><g transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</b><span>Benchmark monitor</span><code class="right" id="stamp"></code></header>
+<h1 id="heading"></h1>
+<p id="context"></p><p id="alert" class="note"></p>
+<div class="stats" id="stats"></div>
+<section>
+<h2>Framework comparison</h2>
+<div class="options"><label>Workload <select id="lane"></select></label><label>Metric <select id="metric"><option value="p50">Median latency</option><option value="p95">p95 latency</option><option value="p99">p99 latency</option><option value="rate">Valid requests per second</option></select></label></div>
+<div id="chart" aria-live="polite"></div><p class="muted" id="direction"></p>
+</section>
+<section><div class="line"><h2>Paired median latency</h2><label class="right">Compare <select id="candidate"></select></label></div>
+<p>Negative values favor the tested commit. Each comparison pairs the same round and workload on this machine.</p>
+<div id="paired" class="scroll"></div></section>
+<section><h2>Run quality</h2><div class="scroll" id="quality"></div></section>
+<section><h2>Recent runs</h2><p id="trendNote"></p><div class="scroll" id="history"></div></section>
+<details><summary>Method and provenance</summary><p id="method"></p>
+<p>Each fresh server uses a closed loop over HTTP/1.1. The client validates each full response and waits for completion before issuing another request. The API returns fresh JSON. The HTML includes a unique identifier, the requested record and the ordered catalog. Requests still outstanding at the cutoff are included.</p>
+<p>Each column reports the median of per-round measurements. p99 is withheld if a round has fewer than 1,000 valid responses. Failed configurations have no speed ranking. The app and driver share this host. These results describe one allocation and cannot establish statistical significance across machines.</p>
+<p id="rule"></p><code id="ids"></code></details>
+</main>
+<script>
+const data = /*DATA*/null
+const {summary:s, history:runs}=data
+const $=id=>document.getElementById(id)
+function el(parent,tag,text,cls=''){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
+const fmt=n=>Math.round(n).toLocaleString('en-US')
+const ms=n=>n==null?'n/a':(n/1000).toFixed(3)+' ms'
+const pct=n=>n==null?'n/a':(n>0?'+':'')+n.toFixed(1)+'%'
+const label=id=>s.labels[id]
+function table(id,columns,rows){
+  const root=$(id);root.replaceChildren()
+  const t=el(root,'table',''),head=el(el(t,'thead',''),'tr','')
+  columns.forEach(k=>el(head,'th',k))
+  const body=el(t,'tbody','')
+  for(const row of rows){const tr=el(body,'tr','');row.forEach(k=>el(tr,'td',k))}
+}
+$('heading').textContent=(s.host.os==='darwin'?'macOS':'Linux')+' / '+(s.host.arch==='arm64'?'Arm64':'x86-64')
+$('stamp').textContent=s.started.slice(0,16).replace('T',' ')+' UTC'
+$('context').textContent=[s.host.cpu,s.host.cpus+' logical CPUs','Node '+s.host.node,s.profile+' profile'].join(' · ')
+$('alert').textContent=({noisy:'Some measurements were noisy. Check the flags before comparing.',investigate:'A slowdown crossed the review threshold. Repeat on an independent allocation.',invalid:'Validation failed. Do not use this run for performance claims.',exploratory:'Short validation run. No regression decision.'})[s.status]||''
+for(const [k,v] of [['Commit',s.sha.slice(0,8)],['Timed requests',fmt(s.requests)],['Rounds',s.rounds],['Failures',fmt(s.failures)]]){
+  const stat=el($('stats'),'div',k);el(stat,'strong',v)
+}
+const lanes={ssr:'Fresh HTML',json:'JSON API'}
+for(const id of new Set(s.results.map(x=>x.workload)))el($('lane'),'option',lanes[id]).value=id
+for(const id of new Set(s.comparisons.map(x=>x.candidate)))el($('candidate'),'option',label(id).split(' commit')[0]).value=id
+function draw(){
+  const lane=$('lane').value, m=$('metric').value,c=$('candidate').value
+  const rows=s.results.filter(x=>x.workload===lane)
+  const max=Math.max(0,...rows.map(r=>r[m]||0))
+  $('chart').replaceChildren()
+  for(const r of rows){
+    const row=el($('chart'),'div','',r.role==='candidate'?'row current':'row')
+    const name=label(r.id).split(' '),v=name.pop()
+    const title=el(row,'div',name.join(' ').replace(/ commit$/,''),'name')
+    el(title,'small',r.role==='candidate'?'Commit '+v:v)
+    const bar=el(el(row,'div','','track'),'div','','fill')
+    bar.style.width=(max && r[m] ? r[m]/max*100:0)+'%'
+    el(row,'div',r[m]==null?'n/a':m==='rate'?fmt(r[m])+'/s':ms(r[m]),'value')
+  }
+  $('direction').textContent=(m==='rate'?'Higher is better.':'Lower is better.')+' Bars share a zero baseline. The brighter bars show the tested commit.'
+  const pairs=s.comparisons.filter(p=>p.candidate===c && p.workload===lane)
+  table('paired',['Compared with','Time change','Difference','Ratio vs history','Readout'],pairs.map(p=>[label(p.against),pct(p.delta),ms(p.absoluteUs),pct(p.changePct),p.status]))
+  table('quality',['Configuration','Requests','Failures','Median absolute deviation','Peak worker CPU','Flags'],rows.map(r=>[label(r.id),fmt(r.count),fmt(r.errors+r.invalid),ms(r.mad),r.peakCpu.toFixed(1)+'%',r.flags.join(', ')||'None']))
+  const compatible=runs.filter(x=>x.series===s.series)
+  $('trendNote').textContent=compatible.length===1?'First run in this series. A ratio change needs three compatible earlier runs.':'Showing up to 20 runs in this series, newest first. Ratio changes use up to five compatible earlier runs.'
+  table('history',['Commit','UTC','p50','p95','Valid/s','vs release','Readout'],compatible.slice(-20).reverse().map(x=>{
+    const r=x.metrics.find(y=>y.id===c&&y.workload===lane),p=x.pairs.find(y=>y.candidate===c&&y.against==='reference-'+c&&y.workload===lane)
+    return [x.sha.slice(0,8),x.started.slice(0,16).replace('T',' '),ms(r?.p50),ms(r?.p95),r?.rate==null?'n/a':fmt(r.rate),pct(p?.delta),p?.status||'n/a']
+  }))
+}
+const t=s.settings,p=s.policy
+$('method').textContent=[s.pages+' pages',t.clients+' clients',t.workers+' driver workers',t.warmupMs/1000+' s warmup',t.durationMs/1000+' s measured per block',t.timeoutMs/1000+' s deadline'].join(' · ')
+$('rule').textContent='Flag a candidate slowdown of at least '+p.slowdownPct+'% and '+p.slowdownUs+' µs against its pinned release in at least '+Math.round(p.roundAgreement*100)+'% of rounds. Require at least '+p.minimumRounds+' rounds and review noisy comparisons separately.'
+$('ids').textContent='Commit '+s.sha+' · Series '+s.series+' · Evidence '+s.manifest
+for(const id of ['metric','lane','candidate'])$(id).addEventListener('change',draw)
+draw()
+</script>
+</html>

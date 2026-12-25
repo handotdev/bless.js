@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "node": "26.15.1",
+  "pages": 100,
+  "targets": ["standalone", "default", "next-app", "next-pages", "start", "router-node"],
+  "locks": {
+    "vessel": "bench/continuous/pins/vessel/package-lock.json",
+    "next": "bench/next/package-lock.json",
+    "router": "standalone/frameworks/locks/router.json",
+    "start": "standalone/frameworks/locks/start.json"
+  },
+  "profiles": {
+    "smoke": { "rounds": 1, "workloads": ["ssr", "json"], "warmupMs": 400, "durationMs": 1000 },
+    "check": { "rounds": 4, "workloads": ["ssr"], "warmupMs": 1000, "durationMs": 2500 },
+    "monitor": { "rounds": 6, "workloads": ["ssr", "json"], "warmupMs": 2000, "durationMs": 5000 }
+  },
+  "load": { "clients": 32, "workers": 4, "timeoutMs": 10000 },
+  "policy": {
+    "slowdownPct": 10,
+    "slowdownUs": 50,
+    "roundAgreement": 0.75,
+    "minimumRounds": 4,
+    "minimumResponses": 200,
+    "maxWorkerCpuPct": 80,
+    "maxRelativeMad": 0.15,
+    "maxStartLagMs": 50
+  }
+}
