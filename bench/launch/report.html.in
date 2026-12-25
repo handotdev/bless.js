@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vessel - Benchmark audit</title>
+<style>
+:root{color-scheme:light;--paper:#faf9f6;--ink:#201d21;--dim:#655f64;--line:#dedbd5;--accent:#a7113c;--dark:#241820;--mint:#296551}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1112px;margin:auto;padding:28px 32px 64px}header,nav,.pair,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:17px}header strong{font-weight:700;letter-spacing:-1px;font-size:23px;display:flex;align-items:center;gap:9px}header svg{width:28px}
+.eyebrow,th,header span,.label{font:600 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.eyebrow{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:clamp(35px,5.6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:640;max-width:900px;margin:14px 0 20px;text-wrap:balance}
+h2{font-size:30px;letter-spacing:-.04em;font-weight:620;line-height:1.15;margin-bottom:10px}h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin-bottom:8px}
+p{max-width:80ch}.hero{padding:42px 0 28px}.hero p{font-size:18px;max-width:850px;color:#534b51}section{padding:30px 0;border-bottom:1px solid var(--line)}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);background:var(--dark);border-radius:14px;color:white;margin:25px 0 16px;overflow:hidden}
+.numbers>div{padding:22px 24px;background:linear-gradient(135deg,#5c2f3930,transparent);border-right:1px solid #fff2}
+.numbers>div:first-child{background:linear-gradient(135deg,#9a153c,#660d2a)}
+.numbers .label{color:#f4dce3;font-size:11px}.numbers b{display:block;font-size:clamp(26px,4vw,44px);letter-spacing:-.05em;line-height:1.22;margin:4px 0}.numbers small{color:#f6e8ec;font-size:13px}
+.sub,figcaption,.note{font-size:14px;color:var(--dim);max-width:96ch}.note{padding:14px 0 0}
+.controls{display:grid;grid-template-columns:1.4fr 1fr 1.05fr;gap:15px;margin:22px 0 20px}
+select{width:100%;max-width:100%;display:block;appearance:auto;font:inherit;margin-top:6px;padding:10px 9px;border:1px solid #cec8c3;background:#fff;color:var(--ink);border-radius:7px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+figure{margin:18px 0 0}.bars{display:grid;gap:13px;padding:14px 0}.bar{display:grid;grid-template-columns:185px 1fr 114px;align-items:center;gap:12px;font-size:14px}
+.track{height:16px;background:#eae7e3;border-radius:3px}.bar i{display:block;background:#969099;height:100%;border-radius:3px}.bar strong{text-align:right}.bar .active{color:var(--accent);font-weight:650}.bar .active+i{background:var(--accent)}
+.readout{margin:18px 0 0;padding:18px 20px;border-radius:10px;background:#f0ece7}.pair{align-items:flex-start}.pair h3{max-width:660px}.pair span{font-weight:600;font-size:13px;color:var(--mint);white-space:nowrap}
+.spark{margin-top:16px;display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.spark span{font:600 12px/1.4 ui-monospace,monospace;text-align:center;padding:8px 1px;border-radius:4px;background:#d7e9e1;color:#1e5a44}
+.spark .loss{background:#f6d6dc;color:#922242}.spark .tie{background:#fff;color:var(--dim)}
+.scroll{overflow-x:auto;max-width:100%;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:10px 9px;border-bottom:1px solid var(--line)}th{letter-spacing:.03em}th:first-child,td:first-child{text-align:left;padding-left:2px}td:last-child,th:last-child{padding-right:3px}
+tr.best td{font-weight:650;color:var(--accent)}details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.two p,.body p{color:#534b51;margin-bottom:12px}.two h3{margin-top:12px}
+a{color:var(--accent);text-underline-offset:3px}nav{flex-wrap:wrap;justify-content:start;gap:10px 20px;font-size:14px;margin:16px 0 0}
+code{font-size:.9em;overflow-wrap:anywhere}footer{padding-top:26px}.aside{margin:16px 0 0;padding:10px 16px;border-left:3px solid var(--accent);font-size:17px}
+@media(max-width:740px){main{padding:16px}.hero{padding:28px 0 22px}.hero p{font-size:16px}header span{font-size:10px;text-align:right}.numbers,.two,.controls{grid-template-columns:1fr;gap:0}.numbers>div{padding:14px 17px}.numbers b{font-size:29px}.controls{gap:6px}.bar{grid-template-columns:1fr auto;gap:4px}.track{grid-row:2;grid-column:1/-1;height:11px}.spark{grid-template-columns:repeat(6,1fr)}.pair{display:block}.readout{padding:14px}.two{gap:12px}.spark span{font-size:11px}.scroll{padding-bottom:3px}.label{font-size:10px}}
+@media print{body{background:white}main{padding:5px}section,figure,.numbers{break-inside:avoid}*{print-color-adjust:exact}select{padding:4px}}
+</style>
+</head>
+<body><main>
+<header><strong><svg viewBox="0 0 288 288" aria-hidden="true"><g fill="#bb1640" transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</strong><span>Benchmark audit · 24 Dec 2026</span></header>
+<section class="hero">
+<div class="eyebrow">Release review / 0.2.0-alpha.6</div>
+<h1 id="headline">How fast is Vessel?</h1>
+<p id="lead"></p>
+<div class="numbers" id="numbers"></div>
+<div class="sub" id="scope"></div>
+</section>
+<section>
+<h2>Compare the same work</h2>
+<p class="sub">Each bar starts at zero and shows the median across 12 rounds. Switch workloads to see where the ranking changes.</p>
+<div class="controls">
+<label><span class="label">Workload</span><select id="lane">
+<option value="ssr32">Fresh HTML · 32 clients</option>
+<option value="ssr1">Fresh HTML · 1 client</option>
+<option value="vary32">Rotating URLs · 32 clients</option>
+<option value="paced">Rotating URLs · 500 req/s</option>
+<option value="json32">JSON · 32 clients</option>
+<option value="svg32">Small SVG · 32 clients</option></select></label>
+<label><span class="label">Metric</span><select id="metric">
+<option value="p50">Median completion</option><option value="p95">p95 completion</option><option value="p99">p99 completion</option>
+<option value="first95">p95 first byte</option><option value="rate">Throughput</option><option value="cpu">CPU per request</option><option value="rss">Resident memory</option>
+</select></label>
+<label><span class="label">Vessel configuration</span><select id="arm"><option value="standalone">Standalone · 1 worker</option><option value="vessel">Default · Blood + Node</option></select></label>
+</div>
+<p id="method" class="sub"></p>
+<figure><div class="row"><b id="unit"></b><span id="better" class="label"></span></div>
+<div class="bars" id="bars"></div><figcaption id="limit"></figcaption></figure>
+<div class="readout">
+<div class="pair"><div><div class="label">Paired comparison against</div><select id="peer" aria-label="Comparison framework"></select></div><span id="wins"></span></div>
+<h3 id="gain" style="margin-top:16px" aria-live="polite"></h3>
+<div class="spark" id="rounds"></div>
+<p class="note" id="interval"></p>
+<details><summary>Inspect the 12 pairs</summary><div id="pairs" class="scroll"></div></details>
+</div>
+<div class="scroll" id="all"></div>
+<p class="note" id="rates"></p>
+</section>
+<section class="body">
+<h2>Where the lead changes</h2>
+<div class="two">
+<div>
+<h3>The busiest HTML route</h3>
+<p>Both Vessel modes beat every external peer in all 12 rounds at 32 clients for median and p95 completion. Standalone beat the closest external peer, TanStack Start, by 74.3% at the median. The default server led it by 57.2%.</p>
+<p>The fixed-count comparison runs for very different lengths of time. Delivering 10,000 responses took a median 0.26 s on standalone Vessel and 6.85 s on Next.js App Router. Over equal two-second windows with rotating URLs, standalone handled 39,534 requests/s, default Vessel 23,038 and TanStack Start 9,826.</p>
+</div><div>
+<h3>At a steady 500 requests/s</h3>
+<p>Standalone had the lowest median, but Next.js Pages Router had a lower p99, 4.66 vs 6.44 ms. Of 14,400 requests per server, 302 standalone responses and 406 default responses took over 5 ms. TanStack Start had 160 such responses.</p>
+<p>Of the 302 misses on standalone, 164 were already late before dispatch. The default server had 97 responses over 20 ms, including 90 in one round. Only two of the 97 had waited over 20 ms for dispatch. This run cannot isolate the cause. <a href="evidence/paced.json">Inspect timing by round</a>.</p>
+</div></div>
+<p>React Router’s in-memory Node adapter led on the small SVG at 0.475 ms versus 0.520 ms for standalone. TanStack Start beat default Vessel on JSON at 0.700 vs 0.858 ms, while standalone led at 0.507 ms.</p>
+</section>
+<section id="browser"></section>
+<section class="body">
+<h2>What the published numbers support</h2>
+<div class="two">
+<div><h3>The original headline checks out</h3>
+<p>The 0.2.0-alpha.1 standalone binary finished a warm request in 0.690 ms at the median versus 15.267 ms on Next.js App Router. The ratio of medians gives a 95.48% reduction. All 12 paired rounds favored Vessel. Omitting any one pair gave 95.45% to 95.52%.</p>
+<p>The same study measured 1.163 ms for the default Blood + Node server. All configurations used the same catalog and ran one at a time. The public headline uses the faster standalone result.</p></div>
+<div><h3>Where other frameworks won</h3>
+<p>In the archived runs, TanStack Start returned the JSON response faster on macOS, 0.699 vs 0.762 ms. React Router’s Node adapter served a small SVG from memory faster on Linux, 0.410 vs 0.464 ms. Both won all 12 median latency pairs.</p>
+<p>Every one of the 61 chart points and 6,776 reported block values matched the archived evidence. The replay checked 9,742,400 recorded requests across 968 blocks, including the separately labeled shop preview.</p></div>
+</div>
+<h3>What I would say at launch</h3>
+<p class="aside" id="claim"></p>
+<p class="note">Keep the build mode, workload and comparison in the claim. These tests cannot establish “the fastest React framework” across all apps, servers and browsers.</p>
+</section>
+<section id="store"></section>
+<section class="body">
+<h2>How to read this study</h2>
+<div class="two">
+<div><h3>What each response did</h3>
+<p>All production builds used the same 12-track data, rotation algorithm, search field, counter, styles and detail view. Every fresh response had to return a new ID and the right content. The test app has 100 pages. The original timed loop repeats one route with an in-memory loader. The new rotating test requests 1,000 parameter values on that route.</p>
+<p id="bytes"></p>
+<p>We pinned vessel-react 0.2.0-alpha.6 from npm. The standalone host inside it reports alpha.2. During the study npm moved to alpha.7. File hashes matched across the two packages except for the version field and CLI logo code. All reported timings remain labeled alpha.6. <a href="evidence/npm-comparison.json">Compare the packages</a>.</p>
+<h3>What the clock measured</h3>
+<p>Times run through the last response byte. At 500 requests per second, time starts at the scheduled arrival and includes load generator delays. Other tests start at dispatch. Percentiles use nearest rank within each block. The tables give the median of 12 block statistics, with each round weighted equally. The slowest runs are included.</p></div>
+<div><h3>How the comparison was controlled</h3>
+<p>The study used one network-isolated container in an ARM64 Linux VM on an Apple M4 Pro. One app at a time, fresh server processes in each round, balanced order and a shared sequence of workloads. Both the driver and Node servers used Node 26.15.1. All apps pinned React 19.3.1. Next.js App Router includes its own compiled React. HTTP/1.1 used keep-alive and identity encoding.</p>
+<p>CPU time covers the server process tree. RSS is the larger of two snapshots per block. Shared pages may count twice, and brief peaks can be missed. The client shares machine resources and may cap throughput.</p>
+<h3>Limits on the conclusion</h3>
+<p>Intervals describe paired differences on this machine, conditional on independent rounds. No adjustment for many comparisons. These results cannot predict an individual site’s network latency, Core Web Vitals, database, CDN or fleet capacity.</p></div>
+</div>
+</section>
+<footer>
+<h3>Evidence and reproducibility</h3>
+<p class="sub">The report embeds the comparison data. The adjacent files contain the recorded measurements, integrity checks and rerun instructions.</p>
+<nav><a href="evidence/blocks.csv">432 measurement blocks</a><a href="evidence/linux.json">Linux results</a><a href="evidence/processes.csv">Launches</a><a href="evidence/input-receipt.json">Input hashes</a><a href="Historical-audit.md">Historical audit</a><a href="evidence/historical-pairs.json">Historical comparisons</a><a href="README.md">Reproduction steps</a></nav>
+</footer>
+</main>
+<script id="data" type="application/json">DATA_HERE</script>
+<script>
+const {header:h,summary:s,comparisons:c,blocks,starts,total,browser,editorial}=JSON.parse(document.getElementById('data').textContent)
+const el=id=>document.getElementById(id)
+const name={standalone:'Vessel standalone',vessel:'Vessel default',next:'Next.js App Router',pages:'Next.js Pages Router',router:'React Router Node',start:'TanStack Start'}
+const names={p50:'Median completion',p95:'p95 completion',p99:'p99 completion',first95:'p95 first byte',rate:'Throughput',cpu:'CPU per request',rss:'Server RSS'}
+const num=(n,d=3)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})
+const short=(n,d=1)=>(n>0?'+':'')+num(n,d)+'%'
+const count=n=>num(n,0)
+const stat=(label,value,detail)=>'<div><span class="label">'+label+'</span><b>'+value+'</b><small>'+detail+'</small></div>'
+const a=s.ssr32.standalone,b=s.ssr32.vessel,n=s.ssr32.next
+const rank=(obj,key)=>Object.keys(obj).sort((x,y)=>(key==='rate'?-1:1)*(obj[x][key]-obj[y][key]))
+const compare=c.ssr32.standalone.next.p50
+const drop=(x,y)=>num((1-x/y)*100,1)+'%'
+el('headline').textContent=editorial.headline
+el('lead').textContent=editorial.lead
+el('numbers').innerHTML=stat('Vessel · standalone',num(a.p50)+' ms',drop(a.p50,n.p50)+' lower median than Next.js App')+
+ stat('Vessel · default',num(b.p50)+' ms',drop(b.p50,n.p50)+' lower median than Next.js App')+
+ stat('Next.js · App Router',num(n.p50)+' ms','Version 16.5.3 · dynamic rendering')
+el('scope').textContent='Fresh HTML · 32 clients · Linux ARM64 · 12 paired rounds. The full study covered '+count(total)+' timed requests across six workloads with zero response failures.'
+el('claim').textContent=editorial.claim
+el('bytes').textContent='On the headline route, median HTML body sizes were '+count(a.bytes)+' bytes for standalone Vessel and '+count(n.bytes)+' bytes for Next.js App Router. Both returned working interactive pages. Their payloads and rendering models differ, so the test cannot isolate Blood’s contribution.'
+const desc={
+ ssr32:'10,000 measured requests after 1,024 warmups per server and round. Each client sends a new request as soon as the previous one finishes.',
+ ssr1:'One active request at a time. Each block has 256 warmups followed by 2,000 measured responses from the same dynamic route.',
+ vary32:'Two seconds per server and round after 1,024 warmups. Each server cycles through the same 1,000 URL parameters. Faster servers finish more requests.',
+ paced:'One request scheduled every 2 ms. 1,200 scheduled arrivals per block, up to 32 connections. Completion includes time spent waiting for the driver to issue each request.',
+ json32:'The same fresh JSON operation returns a station name, a track count and a new UUID. 5,000 requests per block after 512 warmups.',
+ svg32:'The same SVG bytes on all servers. 5,000 requests per block after 512 warmups. The React Router Node adapter preloads the file into memory. No CDN.'}
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+function peers(){
+ const prev=el('peer').value||'next'
+ const options=h.ids.filter(i=>i!==el('arm').value)
+ el('peer').replaceChildren(...options.map(i=>new Option(name[i],i)))
+ el('peer').value=options.includes(prev)?prev:'next'
+}
+function update(){
+ const tag=el('lane').value,arm=el('arm').value,other=el('peer').value,rows=s[tag]
+ const rate=el('metric').querySelector('[value="rate"]')
+ rate.disabled=tag==='paced'
+ if(rate.disabled&&el('metric').value==='rate')el('metric').value='p95'
+ const key=el('metric').value
+ const unit=({cpu:'µs',rss:'MiB',rate:'req/s'})[key]||'ms'
+ const high=key==='rate'
+ const fmt=x=>num(x,high?0:unit==='ms'?3:1)
+ const best=rank(rows,key), biggest=Math.max(...best.map(i=>rows[i][key]))
+ el('method').textContent=desc[tag]
+ el('unit').textContent=names[key]+' ('+unit+')'
+ el('better').textContent=high?'Higher is better':'Lower is better'
+ el('bars').innerHTML=best.map(i=>'<div class="bar"><span class="'+(i===arm?'active':'')+'">'+name[i]+'</span><div class="track"><i style="width:'+rows[i][key]/biggest*100+'%;background:'+(i===arm?'#b21240':i===other?'#392c37':'#a7a1a5')+'"></i></div><strong>'+fmt(rows[i][key])+' '+unit+'</strong></div>').join('')
+ const v=rows[arm],p=rows[other]
+ el('limit').textContent=key==='rss'?'Maximum of two snapshots per block. This measure can miss peaks.':key==='cpu'?'One Linux clock tick is '+num(1000/h.ticks,0)+' ms. Low tick counts reduce precision. Median ticks per block for the selected servers were '+num(v.cpuTicks,1)+' and '+num(p.cpuTicks,1)+'.':tag==='paced'?'The table separates schedule delay from latency after dispatch. The p95 of a sum generally differs from the sum of p95s.':name[arm]+' ran for a median '+num(v.ms/1000)+' s per block and '+name[other]+' for '+num(p.ms/1000)+' s.'
+ const pair=c[tag][arm][other][key]
+ const series=id=>blocks.filter(b=>b.tag===tag&&b.id===id)
+ const l=series(arm),r=series(other)
+ const gain=l.map((b,i)=>r[i][key]?(high?1:-1)*(b[key]/r[i][key]-1)*100:null)
+ el('wins').textContent=pair?pair.wins+'/12 wins · '+pair.ties+' ties':'Insufficient clock resolution'
+ el('gain').textContent=pair?name[arm]+' · '+num(Math.abs(pair.reduction),1)+'% '+(pair.reduction===0?'difference':(pair.reduction>0)!==high?'lower':'higher')+' '+names[key].toLowerCase():'At least one comparison block had a zero value.'
+ el('rounds').innerHTML=gain.map((x,i)=>'<span title="Round '+(i+1)+'" class="'+(!x?'tie':x>0?'win':'loss')+'">'+(x===null?'n/a':short(x,0))+'</span>').join('')
+ el('interval').textContent=pair?'Positive values favor the selected Vessel server. The headline compares the two medians. The median of the 12 paired changes was '+short(pair.paired)+', with a 96.1% sign interval of '+short(pair.interval[0])+' to '+short(pair.interval[1])+'. Leaving out one round at a time put the headline change between '+short(pair.omit[0])+' and '+short(pair.omit[1])+'.':'The absolute readings remain in the table.'
+ el('pairs').innerHTML=table(['Round','Ran first',name[arm],name[other],'Gain'],l.map((b,i)=>[i+1,name[blocks.indexOf(b)<blocks.indexOf(r[i])?arm:other],fmt(b[key]),fmt(r[i][key]),gain[i]===null?'n/a':short(gain[i],2)]))
+ const paced=tag==='paced'
+ el('all').innerHTML=table(['Server','p50 ms','p95 ms','p99 ms',...(paced?['Lag p95 ms','Sent p95 ms','Over 5 ms']:['Req/s','CPU µs','RSS MiB'])],best.map(i=>{
+  const b=rows[i]; return [name[i],num(b.p50),num(b.p95),num(b.p99),...(paced?[num(b.lag95),num(b.dispatch95),count(b.miss5)+' / '+count(b.n)]:[count(b.rate),num(b.cpu,1),num(b.rss,1)])]
+ }))
+ el('rates').textContent=paced?'Lag is schedule to dispatch. Sent is dispatch to the last byte. The last column counts individual scheduled requests over 5 ms across all rounds.':'Throughput includes validation between requests. Load generation and validation ran in a separate process on the same VM.'
+}
+peers()
+el('arm').addEventListener('change',peers)
+for (const sel of document.querySelectorAll('select'))sel.addEventListener('change',update)
+update()
+if(browser){
+ const id={vessel:'standalone',blood:'vessel',next:'next',pages:'pages',start:'start','router-node':'router'}
+ const order=Object.keys(browser.medians).sort((a,b)=>browser.medians[a].firstClickMs-browser.medians[b].firstClickMs)
+ const rows=order.map(i=>{const v=browser.medians[i];return [name[id[i]],num(v.firstClickMs,1),num(v.ttfbMs,1),v.fcpMs==null?'n/a':num(v.fcpMs,1),num(v.jsBytes/1024,1),num(v.jsGzipBytes/1024,1)]})
+ el('browser').innerHTML='<h2>When can the browser use the page?</h2><p>'+editorial.browser+'</p><div class="scroll">'+table(['Server','Click ms','First byte ms','FCP ms','JS KiB','Gzip KiB'],rows)+'</div><p class="note">A warm server and a new Chrome context per load on macOS. The synthetic click starts at navigation and ends when a counter changes. The test retries once per animation frame. This synthetic test measures application readiness and excludes real user input delays. Gzip is an offline estimate for external scripts. The historical click metric also included server startup.</p><nav><a href="evidence/browser.json">Browser trials</a></nav>'
+}else el('browser').hidden=true
+if(editorial.store)el('store').innerHTML='<h2>Beyond an in-memory catalog</h2><p>'+editorial.store+'</p><p class="note">This earlier 14-round study used an alpha.2 standalone executable and SQLite on memory-backed storage. It cannot predict durable disk, remote database or alpha.6 application performance.</p><nav><a href="evidence/shop-summary.json">Archived shop results</a></nav>'
+else el('store').hidden=true
+</script>
+</body></html>
