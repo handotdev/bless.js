@@ -7,6 +7,35 @@ import { compressionBudget, prepareBody, sendBody } from '../packages/blessjs/sr
 
 const url = 'https://example.test/shop'
 
+test('overlapping responses use the UTF-8 byte threshold and keep each body separate', async () => {
+  const req = { headers: { 'accept-encoding': 'gzip' } }
+  const size = 32 * 1024
+  let idle = 0
+  const compress = compressionBudget(4, 2 * size, () => idle)
+  const encode = text => prepareBody(req, text, { compress })
+  const first = 'a'.repeat(size)
+  const second = 'é'.repeat(size / 2)
+  const third = 'b'.repeat(size)
+  const raw = Buffer.from(first)
+  const shortBurst = () => {
+    for (let i = 0; i < 32; i++) assert.equal(compress(raw), undefined)
+  }
+  shortBurst()
+  idle += 1
+  shortBurst()
+  assert.deepEqual(encode(first), prepareBody(req, first))
+  assert.equal(encode(first.slice(1)).encoding, 'gzip')
+  assert.deepEqual(encode(second), prepareBody(req, second))
+  const pending = [encode(second), encode(third)]
+  assert.ok(pending.every(job => job instanceof Promise))
+  assert.deepEqual(encode(first), prepareBody(req, first))
+  assert.deepEqual(await Promise.all(pending), [prepareBody(req, second), prepareBody(req, third)])
+  await nextTurn()
+  idle += 1
+  shortBurst()
+  assert.deepEqual(encode(second), prepareBody(req, second))
+})
+
 test('large gzip jobs overlap within input and job limits, then return to the direct path', async () => {
   const req = { headers: { 'accept-encoding': 'gzip' } }
   const text = 'Café '.repeat(32768)

@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks'
 import { promisify } from 'node:util'
 import { gzip, gzipSync } from 'node:zlib'
 import { acceptsGzip } from './assets.mjs'
@@ -21,14 +22,23 @@ export function outgoing(res, headers, allowCachePolicy = false) {
 const zip = promisify(gzip)
 const level = 4
 
-// The first large response in an idle turn can finish directly. Offload
-// overlapping work without keeping an unbounded queue of response bodies.
-export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024) {
-  let jobs = 0, bytes = 0
+// Handing a short burst to workers can delay its earliest responses until
+// the last request has run. For medium bodies, wait for sustained work.
+export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024,
+  idleTime = () => performance.nodeTiming.idleTime) {
+  let jobs = 0, bytes = 0, lastIdle = 0, consecutive = 0
   return raw => {
     const size = raw.length
-    if (size < 128 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
-    if (!jobs) {
+    if (size < 32 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
+    const medium = size < 128 * 1024
+    if (medium) {
+      // Idle time excludes work spent running loaders and encoding pages.
+      const idle = idleTime()
+      if (idle - lastIdle >= 1) consecutive = 0
+      lastIdle = idle
+      if (consecutive < 32) { consecutive++; return }
+    }
+    if (jobs < (medium ? 2 : 1)) {
       jobs++
       setImmediate(() => { jobs-- }).unref()
       return

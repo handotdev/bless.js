@@ -1,6 +1,46 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { isProxy } from 'node:util/types'
 import { encodeLoader, serialize } from '../packages/blessjs/src/serialize.mjs'
+
+test('the Node record lookup preserves all own fields and observes proxy keys once', () => {
+  for (const render of [false, true]) {
+    const encode = value => encodeLoader(value, render, isProxy)
+    const traps = []
+    const row = JSON.parse('{"__proto__":"ok","constructor":2,"toJSON":false}')
+    const proxied = new Proxy(row, {
+      ownKeys(target) { traps.push('keys'); return Reflect.ownKeys(target).reverse() },
+      getOwnPropertyDescriptor(target, key) {
+        traps.push(key)
+        return Object.getOwnPropertyDescriptor(target, key)
+      },
+      get() { assert.fail('an application property was read') }
+    })
+    const input = [Object.freeze(row), proxied, Object.assign(Object.create(null), row)]
+    const expected = [{ ...row }, { toJSON:false, constructor:2, ['__proto__']:'ok' }, { ...row }]
+    assert.deepEqual(encode(input), { json:JSON.stringify(expected), data:render ? expected : undefined })
+    assert.deepEqual(traps, ['keys', 'toJSON', 'constructor', '__proto__'])
+
+    // Length can be last even when a proxy has reordered the indices.
+    const order = []
+    const reordered = new Proxy(['a', 'b'], {
+      ownKeys() { order.push('keys'); return ['1', '0', 'length'] },
+      getOwnPropertyDescriptor(target, key) {
+        order.push(key)
+        return Object.getOwnPropertyDescriptor(target, key)
+      },
+      get() { assert.fail('an array value was read') }
+    })
+    assert.equal(encode(reordered).json, '["a","b"]')
+    assert.deepEqual(order, ['keys', 'length', '1', '0'])
+
+    const hidden = Object.defineProperty({ id:1 }, 'extra', { value:true })
+    const getter = { id:1, get price() { assert.fail('accessor ran') } }
+    for (const invalid of [hidden, getter, { id:1, [Symbol('extra')]:true }]) {
+      assert.throws(() => encode([{ id:1 }, invalid]), /load\(\) returned .* at data\[1\]/)
+    }
+  }
+})
 
 test('local render gets a detached copy with the same values and prototypes as hydration', () => {
   const row = Object.assign(Object.create(null), JSON.parse('{"__proto__":"one","constructor":"two","toJSON":3}'))
@@ -48,8 +88,8 @@ test('both render paths enforce dense arrays, plain records, precise paths and a
   cycle.next = cycle
   let limit = 1
   for (let i = 0; i < 96; i++) limit = [limit]
-  for (const render of [false, true]) {
-    const encode = value => encodeLoader(value, render)
+  for (const render of [false, true]) for (const detect of [undefined, isProxy]) {
+    const encode = value => encodeLoader(value, render, detect)
     assert.equal(encode(limit).json, JSON.stringify(limit))
     assert.throws(() => encode([limit]), /deeply nested/)
     assert.throws(() => encode({ rows: [{ score: -0 }] }), /non-JSON number at data\.rows\[0\]\.score/)
