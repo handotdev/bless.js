@@ -225,7 +225,7 @@ export default function Page({ data, actionData, pending }: PageProps<typeof loa
 }
 ```
 
-Use `getAll()` for multiple files. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage.
+Use `getAll()` for multiple files. Enhanced forms warn before sending files that reach the [body limit](https://vesseljs.com/deployment#limits). Leave room for other fields and multipart boundaries. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage.
 
 ## Environment variables
 

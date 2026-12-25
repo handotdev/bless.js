@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from 'playwright'
-import { command, eventually, json, root, serve, text } from './support.mjs'
+import { command, eventually, json, root, serve, testBrowser, text } from './support.mjs'
 import { testSDK } from './test-sdk.mjs'
 import { inspectTrace } from '../packages/blessjs/src/trace.mjs'
 
@@ -181,8 +180,7 @@ try {
   assert.equal(home.delivery.mode,'full')
   assert.throws(() => command(app,['build','--standalone','--offline'],env,bin), /Streaming HTML in app\/(?:list\/)?page.tsx/)
   assert.throws(() => command(app,['export'],env,bin), /streaming HTML/)
-  if (process.argv.includes('--browser'))
-    browser = await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME} : {channel:'chrome'})
+  if (process.argv.includes('--browser')) browser = await testBrowser()
   for (const engine of ['blood','node']) for (const mode of ['start','dev']) {
     const server = await serve(app, { engine,mode,bin,env })
     try {

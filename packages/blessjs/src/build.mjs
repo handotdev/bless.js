@@ -91,7 +91,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
       define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms),
-        __VESSEL_STREAMS__: String(dev || prepared.streams) },
+        __VESSEL_STREAMS__: String(dev || prepared.streams), __VESSEL_UPLOADS__: String(dev || prepared.uploads) },
       plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true, sheets)]
     },
     {

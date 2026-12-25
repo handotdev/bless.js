@@ -119,6 +119,8 @@ export default function Page({ data, actionData, pending }: PageProps<typeof loa
 
 Check permissions and validate file contents before saving. Treat filenames and MIME types as user input. Keep private uploads outside `public/`. Use the regular server for multipart actions. In an API handler, use `await request.formData()` and apply your own origin and authorization checks.
 
+On a hydrated page, an enhanced form warns you before sending files whose combined size reaches the body limit. Leave room for text fields, filenames and multipart boundaries. The server enforces the full encoded size even when JavaScript is off.
+
 ## Prerender public pages
 
 Run `npx vessel export` to write the static site to `dist/`. Fixed pages without loaders export automatically. For a public fixed page with a loader, add `export const prerender = true`. For the example above, add this function to the page.
@@ -250,7 +252,7 @@ Use the regular server for streaming. Static export and standalone builds reject
 VESSEL_MAX_BODY_BYTES=8388608 VESSEL_REQUEST_TIMEOUT_MS=30000 npm start -- --engine node
 ```
 
-Bodies are buffered. The limit includes multipart headers and boundaries. A request over the limit gets 413. Each renderer reserves up to 64 MiB of incoming bodies across requests. An unknown length reserves the per-request maximum. If the budget is busy, the server returns 503. For large files, upload directly to object storage.
+Bodies are buffered. Vessel rejects requests over the limit with 413. When a listener or proxy closes early, a client still uploading can see a connection error instead. Each renderer reserves up to 64 MiB of incoming bodies across requests. An unknown length reserves the per-request maximum. If the budget is busy, the server returns 503. For large files, upload directly to object storage.
 
 The response deadline runs until the first byte. A stalled handler receives an abort on `request.signal` and the client gets 504. Return a `Response` with a byte stream for live updates. Each nonempty chunk refreshes the idle deadline. After headers are sent, an idle stream closes without a second HTTP status. Pass the signal to upstream work, stop producers on cancellation and check your host's timeouts and buffering.
 

@@ -96,7 +96,8 @@ function Screen({ parts, state, error, sequence, reset, move }) {
     else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
   }, [sequence])
   let content = error ? h(Failure, error) :
-    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData, multipart:route.multipart, navigate, key:reset }) :
+    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData,
+      limit:__VESSEL_UPLOADS__ && route.multipart && state.maxBodyBytes, navigate, key:reset }) :
       h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
   return h(Boundary, { sequence, errorRoute }, content)

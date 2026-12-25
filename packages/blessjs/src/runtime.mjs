@@ -457,7 +457,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       template = preparePage(manifest, route, { errorRoute: app.special.get('error')?.browser, edit: changes?.id })
       if (!changes) app.templates.set(route.id, template)
     }
-    const suffix = (deferred ? ',"deferred":' + deferred.keys : '') + (feedback ? ',"actionData":' + feedback + '}' : '}')
+    const suffix = (route.browser.multipart ? ',"maxBodyBytes":' + observation.bodyBytes : '') +
+      (deferred ? ',"deferred":' + deferred.keys : '') + (feedback ? ',"actionData":' + feedback + '}' : '}')
     const snapshot = deferred && !wantsJSON ? async () => {
       const json = await deferred.ready
       dataBytes = Buffer.byteLength(json)

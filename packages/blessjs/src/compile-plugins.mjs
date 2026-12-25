@@ -92,7 +92,7 @@ function analyzePage(original, file, dev, views) {
 export function preparePages(root, routes, runtime) {
   const pages = new Map(), entries = new Map(), sources = new Map()
   const deferred = new Map(), views = new Map()
-  let forms = false, streams = false
+  let forms = false, streams = false, uploads = false
   for (const route of routes) {
     if (route.kind !== 'page') continue
     const file = route.file
@@ -114,6 +114,7 @@ export function preparePages(root, routes, runtime) {
     }
     pages.set(file,result)
     forms ||= result.policy.action
+    uploads ||= result.policy.multipart
     streams ||= result.policy.stream
     const widgets = result.policy.widgets
     if (!widgets || route.special) continue
@@ -122,7 +123,7 @@ export function preparePages(root, routes, runtime) {
       loader:'tsx', resolveDir:dirname(resolve(root,file))
     })
   }
-  return { pages, forms, streams, entries, sources, deferred, views }
+  return { pages, forms, streams, uploads, entries, sources, deferred, views }
 }
 
 export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared, transformed) {

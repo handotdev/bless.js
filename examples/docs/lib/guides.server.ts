@@ -146,7 +146,7 @@ const pages: Record<string,Section[]> = {
       "On the regular server, add `export const multipart = true` to a page and use `MultipartActionContext`. Set the form encoding to `multipart/form-data`. Both multipart and URL-encoded submissions now give the action a `FormData` object.",
       "Save this page and visit `/upload`. Choose a small text file and click Count words. The action returns a count without storing the file. Try submitting with no file, then correct the error. This works with JavaScript disabled too."
     ], examples:[code(samples.upload,"app/upload/page.tsx")],
-      after:"Use `getAll()` for multiple files. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage." },
+      after:"Use `getAll()` for multiple files. Enhanced forms warn before sending files that reach the [body limit](/deployment#limits). Leave room for other fields and multipart boundaries. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage." },
     { id:"environment", title:"Environment variables", text:[
       "Read private variables inside `load()`, `action()` or a route handler. Keep shared server utilities in `*.server.ts` and pass only the result the visitor needs.",
       "For build mode, read `import.meta.env.DEV` or `import.meta.env.PROD` as booleans. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `development` or `production`. Read each field directly so Vessel can replace the expression at compile time."
