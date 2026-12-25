@@ -23,6 +23,8 @@ const options={pages:100,workers:4,rounds:smoke?1:12,requests:smoke?250:5000,war
 const details={
   target,cpu:cpus()[0].model,os:release(),node:process.version,options,
   runtime:candidate.runtimes[target],previous:previous.framework,candidate:candidate.framework,
+  dependencies:Object.fromEntries(['react','react-dom','typescript','esbuild'].map(name=>
+    [name,json(join(root,'node_modules',name,'package.json')).version])),
   apps:{},build:[],http:[],edit:[],wire:{}
 }
 const arms={previous,candidate}
@@ -48,7 +50,7 @@ function prepare(arm) {
 }
 
 function clear({app}) {
-  for(const dir of ['.vessel','dist']) rmSync(join(app,dir),{recursive:true,force:true})
+  for(const dir of ['.vessel','dist','tsconfig.tsbuildinfo']) rmSync(join(app,dir),{recursive:true,force:true})
 }
 function compile({app,bin}) {
   const start=performance.now()
@@ -154,8 +156,11 @@ async function study() {
   for(let i=0;i<options.rounds;i++) for(const arm of order(i)) {
     const job=jobs[arm]
     clear(job)
-    const clean=compile(job), warm=compile(job)
-    details.build.push({arm,i,clean,warm})
+    const clean=compile(job)
+    const timings=()=>json(join(job.app,'.vessel/build/standalone.json')).totalMs
+    const cleanCompiler=timings()
+    const warm=compile(job)
+    details.build.push({arm,i,clean,warm,cleanCompiler,warmCompiler:timings()})
     console.error('build',i,arm,clean,warm)
   }
   for(const arm of order(0)) {
