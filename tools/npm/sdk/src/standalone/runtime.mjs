@@ -42,6 +42,12 @@ async function install(stage, root, pin, offline) {
   const { name, version, filename, integrity } = pin
   const archive = join(root, 'vendor', filename)
   const vendored = existsSync(archive)
+  if (vendored) {
+    const info = lstatSync(archive)
+    if (!info.isFile() || info.size !== pin.size ||
+        'sha512-' + createHash('sha512').update(read(archive)).digest('base64') !== integrity)
+      throw Error('Could not install ' + name + '. Invalid bundled archive ' + archive + '.')
+  }
   const resolved = vendored ? 'file:' + archive : 'https://registry.npmjs.org/' + name + '/-/' + filename
   const dependencies = { [name]: vendored ? resolved : version }
   const project = { name: 'vessel-runtime-install', version: '0.0.0', private: true, dependencies }

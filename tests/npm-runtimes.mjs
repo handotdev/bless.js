@@ -96,6 +96,16 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   await assert.rejects(run([...build, '--offline'], offline), /descriptor/)
   assert.equal(digest(dest), good)
   writeFileSync(descriptor, original)
+  const binary = join(cache, local + '-' + runtimes[local].descriptor, 'vessel')
+  const savedHost = join(env.HOME, 'original-host')
+  renameSync(binary, savedHost)
+  try {
+    writeFileSync(binary, 'truncated runtime')
+    await assert.rejects(run(['runtime', '--offline'], offline), /checksum/)
+    await assert.rejects(run([...build, '--offline'], offline), /checksum/)
+    assert.equal(digest(dest), good)
+    assert.deepEqual(readdirSync(join(app,'dist')), ['my-app'])
+  } finally { renameSync(savedHost, binary) }
 
   // Corruption must fail before an executable or a cache entry is published.
   const vendor = join(app, 'vendor')
@@ -106,6 +116,13 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.equal(digest(dest), good)
   assert.deepEqual(readdirSync(cache), [local + '-' + runtimes[local].descriptor])
   renameSync(broken, join(env.HOME, 'corrupt-archive'))
+  // A complete local mirror must reproduce the registry build exactly, even
+  // when the normal runtime and npm caches are both unavailable.
+  const bundled = join(vendor, runtimes[local].filename)
+  writeFileSync(bundled, readFileSync(join(release, runtimes[local].filename)))
+  await run([...build, '--offline'], { ...offline, VESSEL_RUNTIME_CACHE: join(env.HOME, 'mirror-cache') })
+  assert.equal(digest(dest), good)
+  unlinkSync(bundled)
   await Promise.all([run(['runtime', '--target', foreign]), run(['runtime', '--target', foreign])])
   assert.deepEqual(downloaded(), [runtimes[local].name, runtimes[foreign].name].sort())
   assert.equal(readdirSync(cache).length, 2)
