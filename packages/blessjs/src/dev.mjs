@@ -7,6 +7,7 @@ import { json } from './responses.mjs'
 // macOS batches directory events. Keep low-latency watches on a bounded
 // set of active inputs too. Directory watchers still handle discovery.
 function inputWatches(root, schedule) {
+  const start = process.platform === 'darwin' ? BigInt(Date.now()) * 1000000n : 0n
   const files = new Map()
   const folders = new Map()
   const edited = new Set()
@@ -21,8 +22,14 @@ function inputWatches(root, schedule) {
   function version(info) { return [info.ino, info.ctimeNs, info.mtimeNs, info.size].join(':') }
   function duplicate(file) {
     let entry = files.get(file)
-    if (!entry) return false
+    if (!entry && !start) return false
     const info = stat(file)
+    // FSEvents can deliver a checkout's creation batch after the first
+    // render. An unchanged entry older than the initial build has already
+    // been read. Never suppress missing files or inode replacements.
+    if (start && info && (!entry || entry.inode === info.ino) &&
+        info.ctimeNs < start && info.mtimeNs < start) return true
+    if (!entry) return false
     if (!info?.isFile()) {
       if (!entry.watcher) return true
       remove(file)
