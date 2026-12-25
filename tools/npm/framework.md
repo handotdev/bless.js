@@ -34,4 +34,35 @@ The browser receives the return value of `load`. Keep credentials and private fi
 
 Use `npm run build` and `npm start` for a production build. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. The standard server uses Node for React. Use `--engine node` with `vessel dev` or `vessel start` for direct Node serving.
 
-This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 and support a subset of Node APIs. Evaluate with trusted apps before deploying. See [Vessel](https://vesseljs.com) for more.
+## Pages that need no browser JavaScript
+
+A simple page like this ships HTML and any imported styles on a direct production visit.
+
+```tsx
+export default function Page() {
+  return <main><h1>Hello</h1><a href="/about">About</a></main>
+}
+```
+
+The compiler checks the whole layout chain. Literal JSX, plain CSS imports and layouts that just wrap `children` can qualify. Loaders, hooks, components such as `Link`, event handlers, executable imports, custom JSX runtimes and expressions the compiler cannot prove safe keep React hydration. Use `"use client"` at the top of a file to explicitly keep hydration.
+
+Check a built route with `npm run explain -- /`. An HTML-only route has zero initial JS. A mixed app still keeps its navigation modules so a link from an interactive page can transition without a reload. Development always includes React Refresh.
+
+## Standalone runtime
+
+This alpha can package a Blood server, V8 and your app into one executable. It supports a subset of Node APIs. Test with trusted apps before deploying. The standard build, development and static export need no standalone download.
+
+```sh
+npm run build -- --standalone
+```
+
+The first build retrieves only the selected host through npm. Vessel checks the archive and native files and caches the host outside your project. To prepare a Linux target before going offline, run these from the app directory.
+
+```sh
+./node_modules/.bin/vessel runtime --target linux-x64
+npm run build -- --standalone --target linux-x64 --offline
+```
+
+The other targets are `linux-arm64` and `darwin-arm64`. Build for macOS on a Mac with `codesign`. Omit `--target` to use the current machine. Set `VESSEL_RUNTIME_CACHE` to share a persistent cache between build jobs. The default is `$XDG_CACHE_HOME/vessel/runtimes` or `~/.cache/vessel/runtimes`. The executable needs neither the cache nor npm to serve requests.
+
+See [Vessel](https://vesseljs.com) for more.

@@ -14,6 +14,10 @@ Omit the directory for a prompt or use `.` inside an empty folder. Use `--yes` f
 
 To publish the starter, import the Git repository in Vercel and choose the folder containing the generated `package.json` as the project root. The included `vercel.json` runs `npm run export` and publishes `dist/`. You can also run that command locally. Use `npm run build` and `npm start` on a Node.js host for dynamic routes, loaders or APIs.
 
+New apps use the native TypeScript 7 checker. Existing apps can keep TypeScript 6. A production page with only literal JSX and simple layouts can serve zero browser JavaScript. Check with `npm run explain -- /` after building.
+
+The first `npm run build -- --standalone` downloads the selected runtime. To prepare an offline build, run `./node_modules/.bin/vessel runtime` while connected, then `npm run build -- --standalone --offline`. See the [framework package](https://www.npmjs.com/package/vessel-react) for cross-build targets and cache settings.
+
 This alpha includes native listeners for Apple silicon and glibc Linux on ARM64 and x64. Other platforms can try `npm run dev -- --engine node`. Standalone deployment is experimental.
 
 [Framework package](https://www.npmjs.com/package/vessel-react) · [Vessel](https://vesseljs.com)

@@ -1,5 +1,5 @@
 // Package the verified SDK for npm without changing archived runtime inputs.
-// Both registry packages are built offline. This script never publishes.
+// All registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -116,7 +116,8 @@ try {
   save(appFile, app)
   save(lockfile, lock)
   renameImports(join(template, 'tsconfig.json'))
-  copyFileSync(join(import.meta.dirname, 'app.md'), join(template, 'README.md'))
+  writeFileSync(join(template, 'README.md'), text(join(import.meta.dirname,'app.md')) + '\n' +
+    text(join(import.meta.dirname,'app-runtime.md')))
 
   // Registry installs use an ordinary dependency and integrity-pinned lock.
   rmSync(embedded)
