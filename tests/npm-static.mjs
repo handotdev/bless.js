@@ -28,7 +28,7 @@ export function addViews(app) {
         <Link href="/info">Details</Link>{children}</main>
     }`)
   put(app, 'counter/page.tsx', hello)
-  put(app, 'opt-in/page.tsx', '"use client";\n' + hello)
+  put(app, 'opt-in/page.tsx', '"use client";\nexport const prerender = true\n' + hello)
 }
 
 function noScripts(html) {
@@ -90,7 +90,8 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
   assert(explain(app, '/counter', env, bin).build.browser.wireBytesWithGzip > 0)
   renameSync(join(app, 'app'), join(env.HOME, 'mixed'))
   renameSync(join(app, 'dist'), join(env.HOME, 'executable'))
-  put(app, 'page.tsx', hello)
+  put(app, 'page.tsx', 'export const prerender = true\n' + hello)
+  put(app, 'topics/[name]/page.tsx', "export function generateStaticParams(){ return [{name:'vessel'}] }\n" + hello)
   put(app, 'layout.tsx', `import './style.css'
     export default function Layout({children}: {children: React.ReactNode}) {return <article>{children}</article>}`)
   put(app, 'style.css', 'h1 {color: navy}')
@@ -99,6 +100,7 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
   if (pkg.scripts.export) {
     await run('npm', ['run','export'], app)
     noScripts(text(join(app,'dist/index.html')))
+    noScripts(text(join(app,'dist/topics/vessel/index.html')))
     assert(!readdirSync(join(app,'dist'), {recursive:true}).some(name=>name.endsWith('.js')))
     renameSync(join(app, 'dist'), join(env.HOME, 'site'))
   }
@@ -106,7 +108,8 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
   const manifest = json(join(directory,'manifest.json'))
   assert.equal(manifest.boot, null)
   assert.equal(manifest.index, null)
-  assert.deepEqual(manifest.routes[0].browser.modules, [])
+  assert.equal(manifest.routes.length, 2)
+  for (const route of manifest.routes) assert.deepEqual(route.browser.modules, [])
   assert(!manifest.assets.some(a=>a.kind === 'asset' && a.path.endsWith('.js')))
   assert(!readdirSync(join(directory,'client')).some(name=>name.endsWith('.js')))
   const css = manifest.routes[0].browser.css[0]
@@ -116,9 +119,13 @@ export async function checkAllStatic({ app, bin, env, cache, run }) {
       ? await launch(join(app,'dist/my-app'), {cwd:env.HOME})
       : await serve(app, { bin, env, engine:mode })
     try {
-      const html = await (await server.get('/')).text()
-      noScripts(html)
-      assert.match(html, /<article><h1>Hello<\/h1><\/article>/)
+      for (const path of ['/', '/topics/vessel']) {
+        const response = await server.get(path)
+        assert.equal(response.status, 200)
+        const html = await response.text()
+        noScripts(html)
+        assert.match(html, /<article><h1>Hello<\/h1><\/article>/)
+      }
       assert.equal((await server.get(css)).status, 200)
     } finally { await server.stop() }
   }
