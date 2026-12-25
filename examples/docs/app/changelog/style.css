@@ -1,13 +1,11 @@
 .changelog {
   --gutter: clamp(28px, 4vw, 54px);
   width: min(88%, 920px);
-  margin: clamp(48px, 6vw, 88px) auto 104px;
+  margin: 56px auto 72px;
   color: var(--rv-text);
 }
 .changelog h1 {
-  margin: 0 0 clamp(52px, 6vw, 78px);
-  font: 550 clamp(46px, 6vw, 76px)/1.08 Sora, sans-serif;
-  letter-spacing: -0.066em;
+  margin-bottom: 48px;
 }
 .changelog article {
   display: grid;
@@ -19,16 +17,16 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 7px;
-  padding-top: 4px;
+  padding-top: 3px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.8125rem;
 }
 .release-info a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--rv-text);
-  font: 500 14px/1.5 PlexMono, monospace;
+  font: 500 0.8125rem/1.5 PlexMono, monospace;
   letter-spacing: -0.03em;
 }
 .release-info svg {
@@ -44,10 +42,10 @@
 }
 .release-body {
   position: relative;
-  padding: 0 0 66px var(--gutter);
+  padding: 0 0 52px var(--gutter);
   border-left: 1px solid var(--rule);
 }
-.changelog article:last-child .release-body {
+.changelog article:last-of-type .release-body {
   border-color: transparent;
   padding-bottom: 0;
 }
@@ -55,7 +53,7 @@
   content: "";
   position: absolute;
   left: -5px;
-  top: 11px;
+  top: 10px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -67,10 +65,11 @@
   box-shadow: 0 0 0 6px var(--focus);
 }
 .release-body h2 {
-  margin: 0 0 14px;
-  font: 535 clamp(24px, 2.45vw, 30px)/1.18 Sora, sans-serif;
-  letter-spacing: -0.05em;
+  margin: 0;
+  font: 535 clamp(1.25rem, 5.5vw, 1.5rem)/1.25 Sora, sans-serif;
+  letter-spacing: -0.043em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .release-body h2 a {
   color: inherit;
@@ -84,14 +83,6 @@
 }
 .release-body h2 a:is(:hover, :focus-visible) span {
   opacity: 1;
-}
-.release-body p {
-  font: 425 16px/1.7 Inter, sans-serif;
-  color: var(--body);
-  letter-spacing: -0.012em;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-  margin: 0;
 }
 .release-body p + p {
   margin-top: 12px;
@@ -107,15 +98,18 @@
 }
 .release-body > a {
   display: inline-block;
-  margin-top: 17px;
-  font: 540 15px/1.5 Inter, sans-serif;
+  margin-top: 14px;
+  font: 510 0.875rem/1.6 Inter, sans-serif;
 }
 .release-body > a span {
   margin-left: 2px;
 }
 @media (max-width: 760px) {
   .changelog {
-    margin-bottom: 72px;
+    margin: 40px auto 52px;
+  }
+  .changelog h1 {
+    margin-bottom: 36px;
   }
   .changelog article {
     display: block;
@@ -123,7 +117,7 @@
     padding-left: 23px;
     border-left: 1px solid var(--rule);
   }
-  .changelog article:last-child {
+  .changelog article:last-of-type {
     border-color: transparent;
   }
   .release-info {
@@ -132,10 +126,6 @@
     flex-wrap: wrap;
     gap: 6px 13px;
     padding: 0 0 14px;
-    font-size: 13px;
-  }
-  .release-info a {
-    font-size: 13px;
   }
   .release-info span {
     margin: 0;
@@ -144,13 +134,10 @@
   .release-body {
     position: static;
     border: 0;
-    padding: 0 0 50px;
+    padding: 0 0 40px;
   }
   .release-body::before {
     top: 6px;
-  }
-  .release-body p {
-    font-size: 15px;
   }
 }
 @media (max-width: 360px) {

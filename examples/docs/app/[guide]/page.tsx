@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react"
 import { Page } from "../site"
+import { PageNavigation } from "../page-navigation"
 import { Metadata } from "../metadata"
 import { Link, type LoadContext, type PageProps } from "vessel-react"
 import { guide } from "../../lib/guides.server"
@@ -97,6 +98,7 @@ function Outline({sections}:{sections:{id:string, title:string}[]}) {
 
 export default function Chapter({data}:PageProps<typeof load>) {
   const [node, setNode] = useState(false)
+  const previous = chapters[data.index-1]
   const next = chapters[data.index+1]
   return <Page current="documentation"><main className="wrap manual">
     <Metadata path={data.path} title={data.title} description={data.hint}/>
@@ -146,10 +148,10 @@ export default function Chapter({data}:PageProps<typeof load>) {
         {data.trials && s.explorer && <Trials data={data.trials}/>}
         {data.trials && s.download && <p><a href="/benchmarks.json" download>Download the measurements and round data (JSON)</a></p>}
       </section>)}
-      <Link href={next?.path??"/"} className="next">
-        <div><span className="eyebrow">{next?"Up next":"Return to"}</span><strong>{next?.title??"Vessel home"}</strong></div>
-        <span aria-hidden="true">→</span>
-      </Link>
+      <PageNavigation
+        back={previous ? {...previous, label:"Previous"} : {path:"/", title:"Vessel home", label:"Back to"}}
+        next={next ? {...next, label:"Next"} : {path:"/", title:"Vessel home", label:"Return to"}}
+      />
     </article>
     <Outline sections={data.sections}/>
   </main></Page>

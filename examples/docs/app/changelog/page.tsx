@@ -4,6 +4,7 @@ import { changelog } from "../../lib/contents"
 import { releases } from "../../lib/releases.server"
 import { Metadata } from "../metadata"
 import { Page } from "../site"
+import { PageNavigation } from "../page-navigation"
 import "./style.css"
 
 export function load() {
@@ -17,6 +18,7 @@ export function load() {
 }
 
 export default function Changelog({ data }: PageProps<typeof load>) {
+  const latest = "v" + data.releases[0].version
   useLayoutEffect(() => {
     // Manual scroll restoration can leave a refreshed release URL at the top.
     if (window.scrollY === 0 && location.hash.startsWith("#v")) {
@@ -54,6 +56,10 @@ export default function Changelog({ data }: PageProps<typeof load>) {
             </div>
           </article>
         ))}
+        <PageNavigation
+          back={{ path: "#" + latest, title: latest, label: "Latest release" }}
+          next={{ path: "/start#upgrade", title: "Upgrade Vessel", label: "Guide" }}
+        />
       </main>
     </Page>
   )
