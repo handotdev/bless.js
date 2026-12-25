@@ -104,8 +104,8 @@ async function render(browser, all) {
     .home canvas { width:1200px; height:900px; top:-76px; mask-image:none; background:none }
     header { display:flex; align-items:center; gap:11px; font:560 44px/1 Sora; letter-spacing:-.056em }
     header img { width:46px; margin-left:-4px }
-    main { position:absolute; inset:0 0 0 78px; display:flex; flex-direction:column; justify-content:center }
-    h1 { margin:18px 0 0 -3px; font:550 80px/1.045 Sora; letter-spacing:-.06em; white-space:pre; width:max-content }
+    main { position:absolute; inset:0 0 0 78px; display:flex; flex-direction:column; justify-content:center; transform:translateY(16px) }
+    h1 { margin:18px 0 0 -3px; font:550 80px/1.12 Sora; letter-spacing:-.06em; white-space:pre; width:max-content }
     small { font:500 22px/1 PlexMono; text-transform:uppercase; color:#ff8795; letter-spacing:.07em; margin-top:60px }
     small:empty, [hidden] { display:none }
     small:empty + h1 { margin-top:44px }

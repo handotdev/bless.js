@@ -4,10 +4,17 @@ import { chapters, quickStart } from "./contents"
 import { migrationSections, type Topic } from "./migration"
 
 type Example = { file:string, source:string, terminal?:boolean, engine?:boolean }
-type Section = { id?:string, anchor?:string, showEngineHint?:boolean, paths?:[string,string][], title:string, text:string[], examples?:Example[], after?:string, prompt?:string, topics?:Topic[], table?:string, explorer?:boolean, download?:boolean }
+type ComparisonRow = [string, string, string, string]
+type Section = {
+  id?:string, anchor?:string, showEngineHint?:boolean, paths?:[string,string][],
+  title:string, text:string[], examples?:Example[], after?:string,
+  prompt?:string, topics?:Topic[],
+  comparison?:{ headings:ComparisonRow, rows:ComparisonRow[] },
+  table?:string, explorer?:boolean, download?:boolean
+}
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
-const startService = shell('npm start -- --engine node --host 0.0.0.0 --port "$PORT"', "Start command")
+const startService = shell("npm start -- --engine node --host 0.0.0.0", "Start command")
 const pages: Record<string,Section[]> = {
   "/start": [
     { title:"Make a local app", showEngineHint:true, text:[
@@ -16,7 +23,8 @@ const pages: Record<string,Section[]> = {
       after:"[Quick start for coding agents](/start.md) · [Migrate an existing app](/migration) · [Installation options](#installation)" },
     { title:"Make the first change", text:[
       "Open the URL printed in the terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
-      "If port 3000 is busy, use `npm run dev -- --port 3001`. For the Node.js server, use `npm run dev -- --engine node --port 3001`."
+      "By default, `vessel dev` and `vessel start` try port 3000, then 3001, 3002 and so on until one is free. Both print the URL in your terminal.",
+      "To choose a port, run `npm run dev -- --port 4000` or set the environment variable with `PORT=4000 npm run dev`. The `--port` flag (or `-p`) overrides `PORT`. If the requested port is busy, Vessel exits with an error. Use `--port 0` to let the operating system choose a free port."
     ] },
     { title:"Add your first route", text:[
       "Keep the server running. Create the file below and visit `/weather/Oslo?units=F`. You should see Oslo (F). Click Save city to toggle the button, then follow Home.",
@@ -27,7 +35,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell('npm run explain -- "/weather/Oslo?units=F"\nnpm run check')],
       after:"See [Debugging](/debugging) for help reading a trace or diagnosing a failed edit." },
     { title:"Run a production build", anchor:"production", text:[
-      "Stop the dev server with Ctrl-C. Build the app and serve it locally using the server you selected above. If port 3000 is busy, use `npm start -- --port 3001` or `npm start -- --engine node --port 3001`."
+      "Stop the dev server with Ctrl-C. Build the app and serve it locally using the server you selected above. Open the URL printed by `npm start`."
     ], examples:[{...shell("npm run build\nnpm start"), engine:true}],
       after:"The server build lives in `.vessel/build/`. For a static starter without the weather route, use `npm run export` to write `dist/`. See [Deployment](/deployment) for setup, hosting and standalone builds." },
     { title:"Installation options", anchor:"installation", text:[
@@ -38,11 +46,11 @@ const pages: Record<string,Section[]> = {
   ],
   "/migration":migrationSections(samples),
   "/routing":[
-    { title:"Match the file", anchor:"catch-all", paths:[
-      ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"], ["app/docs/[...parts]/page.tsx","/docs/guide/links"]
+    { title:"Match the file", paths:[
+      ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"], ["app/docs/[...slug]/page.tsx","/docs/guides/routing"]
     ], text:[
       "Export a React component as the default from `page.tsx`. Each folder under `app` adds a URL segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
-      "In the checkout SDK, a final `[...parts]` captures one or more segments. Use `LoadContext<never, \"parts\">` for the docs example. The value of `params.parts` is a string array. Add a separate page for the parent URL.",
+      "A [catch-all route](#catch-all) ends in `[...slug]` and matches one or more segments. For `/docs/guides/routing`, the loader receives `params.slug` as `[\"guides\", \"routing\"]`. Add `app/docs/page.tsx` separately to serve `/docs`.",
       "At each position a literal wins before a single parameter, then a catch-all. Two patterns that differ only by the parameter name conflict. Move one under another literal path. A public file wins over a dynamic route."
     ] },
     { title:"Read the URL once", text:[
@@ -59,10 +67,15 @@ const pages: Record<string,Section[]> = {
     { title:"Style the page", text:[
       "Import plain CSS in a layout, or import a `*.module.css` file and use its class names on the component. Link a file in `public/` from the root. The URL of `public/mark.svg` is `/mark.svg`. Only put files there that everyone may read."
     ] },
+    { id:"catch-all", title:"Add a catch-all route", text:[
+      "Save this page and open `/docs/guides/routing`. You should see `guides / routing`. The second type argument in `LoadContext<never, \"slug\">` names the parameter that holds the array.",
+      "Both the Blood and Node.js servers match new paths on request. For [static export](/deployment#export), `generateStaticParams()` lists the paths to build. This example exports `/docs/intro` and `/docs/guides/routing`. The [standalone build](/deployment#part-4) rejects catch-all routes."
+    ], examples:[code(samples.catchAll,"app/docs/[...slug]/page.tsx")] },
     { id:"redirects", title:"Set redirects and error pages", text:[
-      "The checkout SDK reads `vessel.config.json` beside `package.json`. The first redirect that matches takes precedence over slash preferences, public files and pages. The query string survives. Set `permanent` to true for 308 or omit it for 307. The `trailingSlash` setting accepts `always`, `never` or the default `ignore`.",
-      "Use `app/404.tsx` for missing pages and `app/error.tsx` for unexpected page failures. Each exports a default component receiving `ErrorPageProps`. Read `data.status`, `data.title` and `data.detail`. The root layout wraps the component. Leave out `load`. These routing features require a regular server or static export. A static host manages redirects, slash rules and error statuses."
-    ], examples:[code(JSON.stringify({trailingSlash:"never",redirects:[{source:"/old/[...slug]",destination:"/docs/[...slug]",permanent:true}]},null,2),"vessel.config.json")] }
+      "Create the [catch-all page](#catch-all) above, then save this file beside `package.json`. Visit `/old/guides/routing?q=blue`. The server redirects to `/docs/guides/routing?q=blue` and the same heading appears.",
+      "The first matching redirect runs before slash rules, public files and pages. Set `permanent` to true for 308 or omit it for 307. Use `trailingSlash` to add (`always`) or remove (`never`) the final slash. The default `ignore` accepts either form."
+    ], examples:[code(samples.routing,"vessel.config.json")],
+      after:"Use `app/404.tsx` for missing pages and `app/error.tsx` for unexpected page failures. Each exports a default component receiving `ErrorPageProps`. Read `data.status`, `data.title` and `data.detail`. The root layout wraps the component. Leave out `load`. [Compare routing support across builds](/deployment#builds)." }
   ],
   "/data":[
     { id:"loaders", title:"Run a server loader", text:[
@@ -123,7 +136,11 @@ const pages: Record<string,Section[]> = {
       "A request with a Cookie header bypasses public loader caching. Try the same link in a fresh private window to compare. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
     { title:"Fix a broken edit", text:[
-      "Read the terminal for file and line. A server-only import error includes the chain. Move access into `load` and pass public data to the component. For a route conflict, change a literal segment. For an unexpected loader failure, verify the data source and JSON shape.",
+      "In development, a dialog shows the error and its location when available. Choose `Copy error` for the details or the copy icon beside the filename for just the location. Review browser errors before sharing them. They can include values from your app.",
+      "Press `Esc` to minimize the dialog. Select the error count to reopen it. When several errors appear, use the left and right arrow keys to move between them. Save your fix and Vessel retries automatically.",
+      "For a broken import or syntax error, check the file and line in the dev overlay or terminal. A server-only import error lists the import chain in the terminal. Move private code into `load` and pass public data to the component. For a route conflict, change a literal segment.",
+      "If `load()`, an API handler or a component fails on the server, the dev terminal shows the failing step and the first app location it can resolve. For `ECONNREFUSED`, check the service address and whether it is running.",
+      "To see the first line of the exception message, stop the server and run `npm run dev -- --debug`. Reproduce the failure in a private terminal. Messages can contain secrets. Restart without `--debug` before sharing logs. The flag works only in development and keeps these messages out of browser responses and request traces.",
       "Save again to retry. A failed production build keeps the previous release. Unexpected production errors omit source locations, exception text and stack traces.",
       "Above 32 routes, dev compiles pages and handlers on first use. Their first visit can take longer and discover an import error. Explain marks unvisited routes as uncompiled. A production build always checks the whole app."
     ] }
@@ -132,8 +149,17 @@ const pages: Record<string,Section[]> = {
     { title:"Choose a host", anchor:"builds", text:[
       "For server-rendered pages, loaders and API routes, deploy the starter to [Vercel](#vercel). If your app needs Node.js APIs or native addons, run the regular server on [Render](#render) or [Railway](#railway).",
       "For pages you can generate at build time, [export a static site](#export) for [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
-      "Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic."
-    ] },
+      "The regular server supports every routing feature below. The [standalone executable](#part-4) supports fixed routes and single-segment parameters."
+    ], comparison:{
+      headings:["Routing","Server","Static","Standalone"],
+      rows:[
+        ["[slug]","Yes","Listed paths","Yes"],
+        ["[...slug]","Yes","Listed paths","No"],
+        ["Redirects","Yes","At host","No"],
+        ["Trailing slash rules","Yes","At host","No"],
+        ["Custom error pages","Yes","HTML files","No"]
+      ]
+    }, after:"Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic." },
     { id:"vercel", title:"Vercel", text:[
       "Push your app to GitHub with `Dockerfile.vercel`, `.dockerignore`, `.vercelignore` and `package-lock.json`. In [Vercel](https://vercel.com/new), import the repository. Set Root Directory to the folder containing `package.json` and `Dockerfile.vercel`. Use `my-app` if you committed the whole folder.",
       "Select the Container preset if Vercel asks. Leave build and output overrides off, then select Deploy. Vercel uses Node.js to build the [standalone executable](#part-4). Blood serves requests on port 80 by default, and embedded V8 runs React, loaders and API handlers.",
@@ -143,13 +169,17 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npx vercel@latest deploy")],
       after:"Open the deployment and click Add a star. The CLI publishes a new project’s first deployment to production. Later deployments are previews by default. Use `--prod` for production updates." },
     { id:"export", title:"Export a static site", text:[
-      "Run the command below from the app folder to render public pages into `dist/`. The usual `npm run build` creates the private server build in `.vessel/build/` for `npm start`.",
-      "The current starter runs `vessel export`. Fixed pages without loaders export automatically. Add `export const prerender = true` to a fixed page with a public loader. For a dynamic page, return the paths to build with `export function generateStaticParams() { return [{ slug: \"blue-hour\" }] }`. Use a non-empty string array for a catch-all. Build-time data appears in the HTML.",
+      "The current npm starter includes `npm run export`. Run it from the app folder to generate public files in `dist/`. Fixed pages without loaders export automatically. For a fixed page with a public loader, add `export const prerender = true`. The loader’s result appears in the HTML.",
+      "For dynamic pages, export `generateStaticParams()` and return an array with one object per path. Use `{ slug: \"blue-hour\" }` for `[slug]` or `{ slug: [\"guides\", \"routing\"] }` for `[...slug]`. Each [catch-all entry](/routing#catch-all) needs a non-empty array of segments.",
       "If each path waits on an independent data fetch, try `npm run export -- --concurrency 4`. Vessel renders one path at a time by default. Choose a limit from 1 to 16 that fits your data source. Vessel finishes each route before starting the next.",
-      "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` to supply a public origin for build-time requests. Exported pages hydrate in place and use ordinary links between documents.",
-      "The older starter script supports fixed pages without loaders. Starters such as 0.2.0-alpha.2 need a one-time setup. [Download the static export files](/vessel-static-export.zip) and unzip them into your app, beside `package.json`. You should see `scripts/export.mjs` and `vercel.json`. If you already have a Vercel configuration, merge the settings into it. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
+      "Configure redirects and trailing slash rules on the static host. If you define `app/404.tsx` or `app/error.tsx`, Vessel writes `404.html` or `500.html` respectively. Configure the host to serve each file with its matching HTTP status.",
+      "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` to supply a public origin for build-time requests. Exported pages hydrate in place and use ordinary links between documents."
     ], examples:[shell("npm run export")],
-      after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. Use [a server](#render) for data that depends on the visitor or request." },
+      after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. The [Quick start weather page](/start#part-3) needs a server because it reads the request query and sets a response header." },
+    { id:"older-starters", title:"Older starters", text:[
+      "Check `scripts.export` in `package.json`. If it runs `vessel export`, you already have the current setup. If it runs `node scripts/export.mjs`, commit that file with your app. The older script supports only fixed pages without loaders.",
+      "For an older starter without an export command, such as 0.2.0-alpha.2, [download the static export files](/vessel-static-export.zip). Unzip `scripts/export.mjs` and `vercel.json` beside `package.json`. Merge any existing Vercel settings. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json` and commit the changes."
+    ] },
     { id:"netlify", title:"Netlify", text:[
       "Open [Netlify Drop](https://app.netlify.com/drop) and drag in the [exported folder](#export). Open the assigned `.netlify.app` URL and try the theme switch.",
       "To update the same site, run `npm run export` again. Open the project’s Deploys page and drop the new `dist` folder into the [manual deploy area](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)."
@@ -167,17 +197,20 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run build", "Build command"), startService],
       after:"After deployment, open [Public Networking](https://docs.railway.com/networking/public-networking) and select Generate Domain. Set `VESSEL_ORIGIN` to the resulting HTTPS origin and deploy the changes. If the domain returns a 502, check that the server listens on `0.0.0.0` and the port Railway supplies." },
     { id:"part-2", title:"Choose an engine", text:[
+      "Run `npm run build` to create the private server build in `.vessel/build/`. Use `npm start` to serve it. For a hosted service, push the app and `package-lock.json` to GitHub and set the service root to the folder containing `package.json`.",
       "Blood serves static files directly and matches requests such as `/records/blue-hour` to their routes. In a regular production build it sends page requests to a separate Node.js process that runs the loaders and renders React. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },
     { id:"part-3", title:"Server settings", text:[
+      "Vessel reads the `PORT` environment variable supplied by your host. For example, `PORT=4000 npm start` listens on port 4000. The `--port` flag (or `-p`) overrides `PORT`. If the requested port is busy, startup fails. With neither option set, Vessel tries each port in order starting at 3000.",
       "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. If your app writes to a SQLite file, put it on persistent storage so replacing the container preserves the data.",
       "If your app sees a local HTTP address behind an HTTPS proxy, set `VESSEL_ORIGIN` in the server environment and restart. Use the public origin, such as `https://records.example` or `https://records.example:8443`, without a path. The same setting works with Node, Blood and standalone executables.",
       "Use `new URL(request.url).origin` in a loader or route handler to read that origin. For an absolute link, use `new URL('/orders', request.url)`. Vessel removes incoming `Forwarded`, `X-Forwarded-*` and `X-Real-IP` headers. Shared loaders receive no request headers, so use the URL there too.",
       "Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
     ] },
     { id:"part-4", title:"Build one executable", text:[
-      "The experimental standalone build packages Blood, V8, routes, browser code and public assets in one executable. Use Node.js and npm to build the app. The target machine needs compatible system libraries and no Node installation. Use the ordinary build for native Node addons or unsupported Node APIs.",
+      "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings and custom `app/404.tsx` or `app/error.tsx` pages. If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
+      "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."
     ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }

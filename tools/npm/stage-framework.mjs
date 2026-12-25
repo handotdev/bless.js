@@ -7,9 +7,11 @@ import { sourceFile } from '../../standalone/vessel/product.mjs'
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
-  'dev.mjs', 'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
+  'dev.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
+  'dev-outputs.mjs', 'dev-overlay.mjs', 'dev-overlay-styles.mjs', 'explain.mjs',
+  'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
-  'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs', 'trace.mjs'
+  'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'serve.mjs', 'split.mjs', 'trace.mjs'
 ]
 
 export function stageFramework(sdk) {
@@ -30,10 +32,11 @@ export function stageFramework(sdk) {
       .replaceAll("'blessjs'", "'" + name + "'")
     // Keep the same public names, navigation types and embedded renderer
     // optimizations as the archived SDK when replacing its source modules.
-    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs'].includes(file))
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'serve.mjs', 'explain.mjs',
+      'standalone/bundle.mjs', 'standalone/renderer.mjs'].includes(file))
       code = sourceFile('src/' + file, code)
     if (file === 'runtime.mjs') code = code.replace('Bless ·', 'Vessel ·')
-    if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'").replace('✦ Bless', '✦ Vessel')
+    if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'")
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')
     writeFileSync(dest, code)
   }

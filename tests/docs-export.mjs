@@ -107,6 +107,7 @@ for (const [kind, path, file] of [
   ['public', '/private.md', 'public/private.md'],
   ['public', '/og/private.png', 'public/og/private.png'],
   ['public', '/private.server.ts', 'public/private.server.ts'],
+  ['public', '/private.md', 'public/private.md'],
   ['public', '/type/inter-LICENSE.txt', 'public/../requests.json'],
   ['public', '/river/demo.js', 'public/river/demo.js'],
   ['public', '/art/old.webp', 'public/art/old.webp'],

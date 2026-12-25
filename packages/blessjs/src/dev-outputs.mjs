@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { mime } from './assets.mjs'
+import { browserLocation, sourceLocation } from './dev-diagnostics.mjs'
 
 // An undo can produce the exact URL of a retired chunk. Importing that URL
 // would return its cached module without running React Refresh registration.
@@ -36,7 +37,16 @@ export function refreshHistory(limit = 4096) {
 export function devOutputs(root, dir, results, previous, references = new Map()) {
   mkdirSync(join(dir, 'server'), { recursive: true })
   const name = file => relative(dir, resolve(root, file))
-  const browser = new Map(results[0].outputFiles.map(f => [name(f.path), f.contents]))
+  // Maps are never browser assets. Keep only JS maps, separate from the
+  // public bytes and from the graph used to build the asset manifest.
+  const browser = new Map(), clientMaps = new Map()
+  for (const { path, contents } of results[0].outputFiles) {
+    if (!path.endsWith('.map')) browser.set(name(path), contents)
+    else {
+      if (path.endsWith('.js.map')) clientMaps.set(name(path), contents)
+      delete results[0].metafile.outputs[relative(root, path)]
+    }
+  }
   const server = new Map(results[1].outputFiles.map(f => [name(f.path), f.contents]))
   // Track all root imports plus a bounded subset of active project scripts
   // for the lower-latency macOS file watchers.
@@ -77,6 +87,8 @@ export function devOutputs(root, dir, results, previous, references = new Map())
   }
   return {
     root, browser, sizes, rootInputs, scripts,
+    locate: sourceLocation(root, dir, server, results[1].metafile.inputs),
+    locateBrowser: browserLocation(root, dir, clientMaps, results[0].metafile.inputs, browser),
     // Current and draining requests may share an unchanged dependency.
     // Transfer those references before retiring the prior generation.
     activate() {

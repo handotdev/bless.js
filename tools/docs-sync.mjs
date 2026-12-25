@@ -80,6 +80,8 @@ const snippets = {
   vesselRecord:publishedSource(recordPage('bless')),
   player:published('examples/docs/app/listen/page.tsx'),
   weather:fence('tsx',2),api:fence('ts'),hello:read('examples/docs/samples/hello.tsx').trimEnd(),page:published('tests/fixture/app/page.tsx'),
+  catchAll:fence('tsx',3).replace('from "vesseljs"', 'from "vessel-react"'),
+  routing:read('examples/docs/samples/vessel.config.json').trimEnd(),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()

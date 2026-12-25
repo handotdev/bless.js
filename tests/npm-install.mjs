@@ -116,6 +116,7 @@ try {
   assert.equal(pin.integrity, framework.integrity)
   assert.equal(pin.license, 'MIT')
   assert.ok(!existsSync(join(app, 'vendor')))
+  assert.equal(text(join(app, 'AGENTS.md')), text(join(root, 'tools/npm/app-agents.md')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
   // Static export remains available but must not override Vercel's Container preset.
@@ -177,6 +178,7 @@ try {
 
   // Exercise a real SDK import. The starter itself only imports React.
   const snippet = text(join(app, 'README.md')).split('```tsx\n')[1].split('```')[0]
+  assert.ok(text(join(root, 'examples/docs/public/start.md')).includes(snippet))
   assert.ok(snippet.includes('from "' + framework.name + '"'))
   const route = join(app, 'app/hello/[name]')
   mkdirSync(route, { recursive: true })
@@ -226,13 +228,27 @@ try {
     writeFileSync(join(home, name), '#!/bin/sh\necho "$@" >> "$HOME/visits"\nexit "${OPEN_EXIT:-0}"\n', { mode: 0o755 })
   }
   const terminal = { ...env, PATH: home + ':' + env.PATH, DISPLAY: ':0', NODE_OPTIONS: '--import=' + pathToFileURL(tty) }
+  const busyPort = (port, retry) => error => {
+    assert.equal(error.code, 1)
+    const lines = error.stderr.trim().split('\n')
+    assert.equal(lines.length, 2, error.stderr)
+    assert.ok(lines[0].includes(`Port ${port} is busy.`), error.stderr)
+    assert.equal(lines[1].trim(), retry)
+    return true
+  }
   // The registry already owns this port. A failed startup must not open it.
-  await assert.rejects(promisify(execFile)(bin, ['dev', '--engine', 'node', '--port', String(registry.address().port)],
-    { cwd: app, env: terminal, timeout: 15000 }), /Port \d+ is busy/)
+  for (const [engine, retry] of [['blood', 'npm run dev -- --port 0'], ['node', 'npm run dev -- --port 0 --engine node']]) {
+    await assert.rejects(promisify(execFile)(bin, ['dev', '--engine', engine, '--port', String(registry.address().port)],
+      { cwd: app, env: terminal, timeout: 15000 }), busyPort(registry.address().port, retry))
+  }
+  for (const PORT of ['', '3.5', 'invalid', '65536']) {
+    await assert.rejects(promisify(execFile)(bin, ['dev'],
+      { cwd: app, env: { ...terminal, PORT }, timeout: 15000 }), /Use a port from 0 to 65535/)
+  }
   // Interactive output and flags differ from the plain benchmark protocol
   // used by tests/support.mjs. Exercise both against the installed package.
-  async function session({ mode = 'dev', engine = 'blood', env = terminal, args = [] } = {}) {
-    const child = spawn(bin, [mode, '--engine', engine, '--port', '0', ...args],
+  async function session({ mode = 'dev', engine = 'blood', env = terminal, args = ['--port', '0'] } = {}) {
+    const child = spawn(bin, [mode, '--engine', engine, ...args],
       { cwd: app, env: mode === 'start' ? { ...env, ...deployment } : env })
     let log = ''
     const record = data => { log += data }
@@ -256,15 +272,61 @@ try {
     }
   }
   const invoke = (...args) => promisify(execFile)(bin, args, { cwd: app, env: terminal, timeout: 90000 })
+  // Trace writes are batched. Wait for the request, even on fast CLI launches.
+  const observed = status => eventually(async () => {
+    const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+    return report.observed?.status === status && report
+  })
   assert.equal((await invoke('--version')).stdout, version + '\n')
   const help = (await invoke('--help')).stdout
   assert.match(help, /Vessel/)
   assert.match((await invoke('export', '--help')).stdout, /--concurrency/)
   await assert.rejects(invoke('export', '--concurrency', '0'), error => /whole number from 1 to 16/.test(error.stderr))
   await assert.rejects(invoke('dev', '--concurrency', '2'), error => /with vessel export/.test(error.stderr))
+  assert.match(help, /--debug/)
+  await assert.rejects(invoke('start', '--debug'), /--debug only with vessel dev/)
   assert.match(help, /--no-open/)
+  assert.match(help, /--port.*PORT/)
+  assert.match(help, /3000.*3001.*3002/)
   assert.match(help, /\x1b\[/)
   let expected = ''
+  // Hold two ports from 3000 upwards, allowing for other local servers.
+  // Release the next one so the CLI must choose it on both engines.
+  const held = []
+  try {
+    for (let port = 3000; held.length < 3; port++) {
+      const listener = createServer().listen(port, '127.0.0.1')
+      try {
+        await once(listener, 'listening')
+        held.push(listener)
+      } catch (error) {
+        if (error.code !== 'EADDRINUSE') throw error
+      }
+    }
+    const next = held.pop()
+    const PORT = String(next.address().port)
+    const url = 'http://127.0.0.1:' + PORT
+    await next[Symbol.asyncDispose]()
+    // An explicit 3000 is fixed even though it matches the default.
+    await assert.rejects(promisify(execFile)(bin, ['start'],
+      { cwd: app, env: { ...terminal, PORT: '3000' }, timeout: 15000 }), busyPort(3000, 'npm start -- --port 0'))
+    for (const [mode, engine] of [['dev', 'blood'], ['start', 'node']]) {
+      const server = await session({ mode, engine, args: [] })
+      try {
+        assert.equal(server.url, url)
+        assert.doesNotMatch(server.logs(), /Address already in use|EADDRINUSE/)
+        assert.equal((await server.get('/')).status, 200)
+        if (mode === 'dev') {
+          expected += url + '\n'
+          await eventually(() => text(visits) === expected)
+        }
+      } finally { await server.stop() }
+    }
+    // Make a lower port available and check that PORT still wins.
+    await held.pop()[Symbol.asyncDispose]()
+    const fixed = await session({ mode: 'start', env: { ...terminal, PORT }, args: [] })
+    try { assert.equal(fixed.url, url) } finally { await fixed.stop() }
+  } finally { await Promise.all(held.map(server => server[Symbol.asyncDispose]())) }
   for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
     // Both production engines must serve the same build.
     if (mode === 'start' && engine === 'blood') {
@@ -305,6 +367,11 @@ try {
         assert.match(server.logs(), /Ctrl\+C to stop/)
         writeFileSync(join(route, 'page.tsx'), 'const broken = ;')
         await eventually(() => server.logs().includes('app/hello/[name]/page.tsx:1:16'))
+        const issue = await (await server.get('/hello/Emi')).text()
+        assert.match(issue, /Build failed in app\/hello\/\[name\]\/page\.tsx:1:16/)
+        assert.match(issue, /"issues":\[\{"kind":"build","code":"SYNTAX_ERROR"/)
+        assert.match(issue, /<script type="module" src="\/_bless\/app-[\w-]+\.js"/)
+        assert.doesNotMatch(issue, /const broken/)
         const label = 'Updated ' + engine
         writeFileSync(join(route, 'page.tsx'), snippet.replace('Hello,', label + ','))
         await eventually(async () => (await (await server.get('/hello/Emi')).text()).includes(label))
@@ -314,7 +381,8 @@ try {
     } finally { await server.stop() }
     assert.equal(text(visits), expected)
   }
-  for (const options of [{ args: ['--no-open'] }, { env: { ...terminal, NODE_OPTIONS: '' } }, { env: { ...terminal, CI: '1' } },
+  const pinned = { ...terminal, PORT: String(registry.address().port) }
+  for (const options of [{ args: ['--no-open', '-p', '0'], env: pinned }, { env: { ...terminal, NODE_OPTIONS: '' } }, { env: { ...terminal, CI: '1' } },
     { env: { ...terminal, SSH_CONNECTION: 'remote' } }, { env: { ...terminal, BROWSER: 'none' } }]) {
     const server = await session(options)
     await server.stop()
@@ -324,6 +392,23 @@ try {
     assert.match(plain.logs(), /✦ Vessel · dev · blood/)
     assert.doesNotMatch(plain.logs(), /\x1b/)
   } finally { await plain.stop() }
+  // Keep exception messages out of HTTP and explain, even when opted in locally.
+  writeFileSync(join(route, 'page.tsx'), snippet.replace('return { name: params.name }',
+    'throw new Error("private marker\\nsecond line")'))
+  try {
+    for (const debug of [false, true]) {
+      const server = await session({ args: ['--no-open', '--port', '0', ...(debug ? ['--debug'] : [])] })
+      try {
+        const response = await server.get('/hello/Emi')
+        assert.equal(response.status, 500)
+        assert.doesNotMatch(await response.text(), /private marker|second line|--debug/)
+        await eventually(() => server.logs().includes('app/hello/[name]/page.tsx:4:'))
+        assert.equal(server.logs().includes('private marker'), debug)
+        assert.doesNotMatch(server.logs(), /second line|file:\/\//)
+        assert.doesNotMatch(JSON.stringify(await observed(500)), /private marker|second line/)
+      } finally { await server.stop() }
+    }
+  } finally { writeFileSync(join(route, 'page.tsx'), snippet) }
   const failed = await session({ env: { ...terminal, OPEN_EXIT: '1' } })
   try {
     await eventually(() => failed.logs().includes('Could not open your browser'))

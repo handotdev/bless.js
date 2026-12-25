@@ -3,8 +3,10 @@ import { hydrateRoot } from 'react-dom/client'
 import { Link } from './index.mjs'
 import { pathname } from './match.mjs'
 import { navigationIndex } from './nav-index.mjs'
+import { createOverlay } from './dev-overlay.mjs'
 
 const initial = JSON.parse(document.getElementById('__bless').textContent)
+const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
 const positions = new Map()
 let index, indexURL, active, serial = 0, pageKey = 0
@@ -35,7 +37,8 @@ function Failure({ status, title, detail }) {
 class Boundary extends Component {
   state = { failed: false, fallback: null }
   static getDerivedStateFromError() { return { failed: true } }
-  async componentDidCatch() {
+  async componentDidCatch(error) {
+    if (__BLESS_DEV__) overlay.report(error)
     const { sequence, errorRoute } = this.props
     if (!errorRoute) return
     try {
@@ -123,10 +126,25 @@ async function styles(css) {
 }
 
 let shown = initial
-let parts = await loadModules(initial.route)
-const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute
-}))
+let parts, root
+if (__BLESS_DEV__) overlay.show(initial.issues)
+// An initial build or loader failure may have no React tree to hydrate.
+if (initial.route) {
+  try {
+    parts = await loadModules(initial.route)
+    root = hydrateRoot(document.getElementById('bless'), h(Screen, {
+      parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute
+    }), __BLESS_DEV__ ? {
+      onRecoverableError(error) {
+        console.error(error)
+        overlay.report(error, '', /hydrat/i.test(error.message) ? 'Hydration' : 'React')
+      }
+    } : undefined)
+  } catch (error) {
+    if (!__BLESS_DEV__) throw error
+    overlay.report(error)
+  }
+}
 if (!initial.static) readIndex(initial.index)
 
 // Warm only a section's immutable URL map on intent. Never run a loader or
@@ -213,12 +231,21 @@ async function navigate(url, mode = 'push') {
       const modules = same ? prediction.then(parts => parts ?? loadModules(page)) : loadModules(page)
       ;[nextParts] = await Promise.all([modules, styles(page.css)])
     }
-  } catch {
+  } catch (cause) {
+    if (__BLESS_DEV__ && !signal.aborted && snapshot?.route) {
+      overlay.report(cause)
+      return
+    }
     error = { status: 'Offline', title: 'Could not open this page', detail: 'Check your connection and try again.' }
   } finally {
     if (!signal.aborted) main.removeAttribute('aria-busy')
   }
   if (signal.aborted || sequence !== serial) return
+  if (__BLESS_DEV__) {
+    overlay.show(snapshot?.issues)
+    // Keep the last successful render and any unsaved form state on a bad edit.
+    if (mode === 'refresh' && snapshot?.issues?.length) return
+  }
   if (!error) {
     shown = snapshot
     parts = nextParts
@@ -267,19 +294,17 @@ if (__BLESS_DEV__) {
       try {
         const response = await fetch('/_bless/dev?since=' + id)
         const event = await response.json()
+        overlay.watch(!event.closed)
         if (event.closed) return
         if (event.id === id) continue
         id = event.id
-        document.getElementById('__bless_issue')?.remove()
-        if (event.error) {
-          const issue = document.createElement('aside')
-          issue.id = '__bless_issue'
-          issue.setAttribute('role', 'alert')
-          issue.style.cssText = 'position:fixed;inset:auto 16px 16px;z-index:2147483647;background:#411d1e;color:#fff5ec;border-radius:12px;font:15px/1.6 system-ui;padding:18px;white-space:pre-wrap'
-          issue.textContent = '✦ Bless  ·  ' + event.error
-          document.body.append(issue)
-        } else await navigate(new URL(location.href), 'refresh')
-      } catch { await new Promise(resolve => setTimeout(resolve, 500)) }
+        if (event.issues?.length) overlay.show(event.issues)
+        else if (!root) { location.reload(); return }
+        else await navigate(new URL(location.href), 'refresh').catch(error => overlay.report(error))
+      } catch {
+        overlay.watch(false)
+        await new Promise(resolve => setTimeout(resolve, 500))
+      }
     }
   }
   void watch()

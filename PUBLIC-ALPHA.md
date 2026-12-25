@@ -1,4 +1,4 @@
-# [![Vessel. React framework, built with Blood.](docs/vessel.png)](https://vesseljs.com/)
+# [![Vessel - Full-stack React. Built for speed.](docs/vessel.png)](https://vesseljs.com/)
 
 **Vessel is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 

@@ -36,6 +36,8 @@ async function examples() {
     'app/weather/[city]/page.tsx':files.weather,
     'app/hello/[name]/page.tsx':files.hello,
     'app/api/records/route.ts':files.api,
+    'app/docs/[...slug]/page.tsx':files.catchAll,
+    'vessel.config.json':files.routing,
   }
   for(const [file,source] of Object.entries(listings)) put(file,source)
   put('tsconfig.json',text(join(src,'tsconfig.json')))
@@ -68,9 +70,16 @@ async function examples() {
     await tab.getByRole('heading',{name:'Records'}).waitFor()
     const api=await server.get('/api/records?q=Blue')
     assert.deepEqual(await api.json(),{q:'Blue',records:['Blue Hour']})
+    const redirect=await server.get('/old/guides/routing?q=blue',{redirect:'manual'})
+    assert.equal(redirect.status,308)
+    assert.equal(redirect.headers.get('location'),'/docs/guides/routing?q=blue')
+    const destination=await server.get(redirect.headers.get('location'))
+    assert.equal(destination.status,200)
+    assert.match(await destination.text(),/<h1>guides \/ routing<\/h1>/)
+    assert.equal((await server.get('/docs')).status,404)
     assert.equal(explain(demo,'/weather/Oslo?units=F').observed.engine,'blood')
     assert.deepEqual(errors,[])
-    check('The six guide files compile together. Filtering, detail cache, 404, weather, API and request trace checked.',
+    check('Guide files compile together. Filtering, detail cache, 404, weather, API, catch-all redirect and request trace checked.',
       {files:Object.keys(listings)})
   } finally { await tab.close(); await server.stop() }
 }
@@ -296,7 +305,16 @@ async function site(engine) {
         await checkPrompts(prompts)
         check(engine+' copied the migration and follow-up prompts without a framework selector')
       }
+      if(path==='routing') {
+        assert.equal(await tab.locator('#catch-all pre').innerText(),files.catchAll)
+        assert.equal(await tab.locator('#redirects pre').innerText(),files.routing)
+      }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
+      if(path==='deployment') {
+        const comparison=tab.getByRole('table',{name:'Routing support by build'})
+        const catchAll=comparison.getByRole('row').filter({hasText:'[...slug]'})
+        assert.deepEqual(await catchAll.getByRole('cell').allTextContents(),['Yes','Listed paths','No'])
+      }
       if(path==='benchmarks') {
         assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
         assert.equal(await tab.locator('td').first().innerText(),'42,130')
