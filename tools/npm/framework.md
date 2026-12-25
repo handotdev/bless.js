@@ -140,6 +140,7 @@ Use `npm run build` and `npm start` for a production build. Blood handles HTTP o
 ## Pages that need no browser JavaScript
 
 A simple page like this ships HTML and any imported styles on a direct production visit.
+Import a stylesheet in a page or layout with `import './style.css'` or a package export such as `import '@acme/theme/base.css'`. Use `import styles from './card.module.css'` for scoped class names. Keep the `.css` extension in package imports.
 
 ```tsx
 export default function Page() {
@@ -262,6 +263,8 @@ The standalone executable keeps its fixed 1 MiB, nine-second first-byte and idle
 ## Server and browser code
 
 Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader, action or route handler. Read private environment variables there. A public icon named `server.svg` is fine. A file named `keys.server.svg` uses the private marker and stays out of `public/`.
+
+You can import a loader helper and a type together, as in `import { read, type Row } from '../lib/store.server'`. If you only need the type, use `import type { Row } from '../lib/store.server'`.
 
 Read `import.meta.env.DEV` or `import.meta.env.PROD` for a boolean. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `"development"` during dev and `"production"` in a build. Use the fields directly. Vessel replaces these expressions at compile time and never creates a browser environment object. The compiler cannot identify arbitrary secrets written as plain text.
 

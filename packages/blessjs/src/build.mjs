@@ -58,6 +58,7 @@ function typeCheck(root) {
 }
 
 function options(root, directory, routes, dev, policies, allRoutes, history, prepared, transformed) {
+  const sheets = {}
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   if (prepared) for (const id of prepared.entries.keys()) client['islands-' + id] = 'vessel-widget:' + id
@@ -91,12 +92,12 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
       define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms),
         __VESSEL_STREAMS__: String(dev || prepared.streams) },
-      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true)]
+      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true, sheets)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
       entryPoints: server, outdir: join(directory, 'server'), outExtension: { '.js': '.mjs' },
-      plugins: [styles(root, false)]
+      plugins: [styles(root, false, sheets)]
     }
   ]
 }

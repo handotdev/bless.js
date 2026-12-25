@@ -40,6 +40,74 @@ test('browser settings allow scoped names, types and NODE_ENV without reading pr
 
 for (const dev of [false, true]) {
   const mode = dev ? 'development' : 'production'
+  test(mode + ' removes type-only remnants of mixed server imports under verbatimModuleSyntax', async t => {
+    const { out, put, compile } = project(t, dev)
+    put('tsconfig.json', '{"compilerOptions":{"verbatimModuleSyntax":true}}')
+    put('lib/store.server.ts', `
+      export type Row = { name:string }
+      export const read = () => ({name:'${marker}'})
+    `)
+    const page = `
+      import { read, type Row as Item } from '../lib/store.server'
+      export function load() { return read() }
+      export default function Page({data}:{data:Item}) { return <button onClick={()=>{}}>{data.name}</button> }
+    `
+    put('app/page.tsx',page)
+    const build = await compile()
+    const assets = dev ? [...build.memory.browser.values()] : build.assets.map(a=>readFileSync(join(out,a.file)))
+    assert.ok(assets.length)
+    for (const bytes of assets) assert.ok(!bytes.includes(marker))
+    put('app/page.tsx',page.replace('{data.name}','{read().name}'))
+    await assert.rejects(compile(),/Server-only dependency/)
+  })
+
+  test(mode + ' resolves package styles and CSS modules with the same exports on both sides', async t => {
+    const { out, put, compile } = project(t, dev)
+    const pkg = 'node_modules/@demo/theme/'
+    put(pkg+'package.json', JSON.stringify({name:'@demo/theme',exports:{
+      './base.css':{browser:'./base.css',default:'./unsupported.css'},
+      './badge.module.css':{browser:'./badge.module.css',default:'./unsupported.css'}
+    }}))
+    put(pkg+'base.css','h1 { color: tomato }')
+    put(pkg+'badge.module.css','.badge { display: grid }')
+    put('app/layout.tsx', `
+      import '@demo/theme/base.css'
+      export default function Layout({children}) { return <main>{children}</main> }
+    `)
+    put('app/page.tsx','export default function Page(){return <h1>Home</h1>}')
+    put('app/badge/page.tsx',`
+      import names from '@demo/theme/badge.module.css'
+      export default function Badge(){return <span className={names.badge}>OK</span>}
+    `)
+    const build = await compile()
+    const home = build.routes.find(r=>r.pattern==='/')
+    const badge = build.routes.find(r=>r.pattern==='/badge')
+    if (!dev) assert.equal(home.delivery.mode,'html')
+    assert.ok(home.browser.css.length)
+    build.memory?.prepare(badge.server)
+    const modules = await Promise.all(badge.server.map(file=>import(join(out,file))))
+    const name = modules.at(-1).default().props.className
+    assert.ok(name)
+    const css = badge.browser.css.map(path=>{
+      const {file} = build.assets.find(a=>a.path === path)
+      return Buffer.from(build.memory?.browser.get(file) ?? readFileSync(join(out,file))).toString()
+    }).join('')
+    assert.ok(css.includes('.'+name), css)
+    assert.match(css,/display:\s*grid/)
+    assert.match(css,/h1\s*\{/)
+  })
+
+  test(mode + ' refuses JavaScript disguised as an npm stylesheet', async t => {
+    const { put, compile } = project(t, dev)
+    put('node_modules/theme/package.json', JSON.stringify({name:'theme',exports:{'./base.css':'./run.js'}}))
+    put('node_modules/theme/run.js','console.log("not a stylesheet")')
+    put('app/page.tsx',`
+      import 'theme/base.css'
+      export default function Page(){return <h1>Hello</h1>}
+    `)
+    await assert.rejects(compile(),/Expected theme\/base\.css to resolve to a stylesheet/)
+  })
+
   test(mode + ' keeps loader settings private and checks the whole browser import graph', async t => {
     const { out, put, compile } = project(t, dev)
     put('lib/.server/data.ts', 'export const label = "' + marker + '"')

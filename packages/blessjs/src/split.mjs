@@ -245,7 +245,9 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
       edit(statement, kept.length ? source.slice(statement.start, decl.declarations[0].start) + kept.map(raw).join(', ') + ';' : '')
     } else if (statement.specifiers?.some(d => remove.has(d))) {
       const kept = statement.specifiers.filter(d => !remove.has(d))
-      if (!kept.length) { edit(statement); continue }
+      // With verbatimModuleSyntax, an inline type specifier can leave a
+      // runtime import {} after the last server value has been removed.
+      if (kept.every(d => d.importKind === 'type' || d.exportKind === 'type')) { edit(statement); continue }
       const prefix = kept.filter(d => !['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
       const named = kept.filter(d => ['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
       if (named.length) prefix.push(`{ ${named.join(', ')} }`)

@@ -113,7 +113,7 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     if (inert(node)) continue
     if (node.type === 'ImportDeclaration') {
       if (node.importKind === 'type') continue
-      if (!node.specifiers.length && /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')) continue
+      if (!node.specifiers.length && node.source.value.endsWith('.css')) continue
     }
     if (node.type !== 'ExportDefaultDeclaration' || fn) return false
     fn = node.declaration

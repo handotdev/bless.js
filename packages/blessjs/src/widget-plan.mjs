@@ -6,8 +6,7 @@ const fn = node => ['FunctionDeclaration','FunctionExpression','ArrowFunctionExp
   !node.async && !node.generator && !node.decorators?.length
 const erased = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type) ||
   node.importKind === 'type' || node.exportKind === 'type'
-const styles = node => node.type === 'ImportDeclaration' && !node.specifiers.length &&
-  /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')
+const styles = node => node.type === 'ImportDeclaration' && !node.specifiers.length && node.source.value.endsWith('.css')
 const binding = node => node.type === 'VariableDeclaration' && node.kind === 'const' && node.declarations.length === 1 &&
   node.declarations[0].id.type === 'Identifier' && fn(node.declarations[0].init) ? node.declarations[0].id.name :
   fn(node) ? node.id?.name : null

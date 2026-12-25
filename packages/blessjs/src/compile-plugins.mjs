@@ -220,9 +220,21 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
   } }
 }
 
-export function styles(root, browser) {
+export function styles(root, browser, sheets) {
   const sheet = new Map()
   return { name: 'bless-styles', setup(build) {
+    // The Node graph keeps npm dependencies external. Resolve package CSS
+    // through the paired browser graph so both sides use the same package
+    // exports, aliases and physical filenames for CSS module class names.
+    if (sheets && browser) sheets.resolve = build.resolve
+    if (sheets && !browser) build.onResolve({ filter: /\.css([?#].*)?$/ }, async args => {
+      if (args.path.startsWith('.') || args.path.startsWith('/')) return
+      const { kind, importer, resolveDir } = args
+      const result = await sheets.resolve(args.path, { kind, importer, resolveDir, namespace:'file' })
+      if (!result.errors.length && (result.external || !result.path.endsWith('.css')))
+        throw new Error(`Expected ${args.path} to resolve to a stylesheet.`)
+      return result
+    })
     build.onResolve({ filter: /^bless-style:/ }, args => ({ path: args.path.slice('bless-style:'.length), namespace: 'bless-style' }))
     build.onLoad({ filter: /.*/, namespace: 'bless-style' }, ({ path }) => ({
       contents: sheet.get(path), loader: 'css', resolveDir: dirname(resolve(root,path)), watchFiles: [resolve(root,path)]
