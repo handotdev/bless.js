@@ -1,0 +1,235 @@
+/* The docs export prepends app/fonts.css. Colors follow app/river.css. */
+:root {
+  --display: Sora, system-ui, sans-serif;
+  --mono: PlexMono, monospace;
+  --measure: min(1040px, 88%);
+}
+:root, .report-lead {
+  color-scheme: dark;
+  --surface: #0f0c0e;
+  --panel: #1a1014;
+  --ink: #fff7f5;
+  --body: #c7b9bf;
+  --muted: #b49da6;
+  --accent: #ff7789;
+  --rule: #ffced01e;
+  --code: #321c24;
+  --main: #fff2f4;
+  --button: #310410;
+  --focus: #42202d;
+  --bar: #958790;
+  --vessel: #ff6479;
+  --next: url(/brands/nextjs-white.svg);
+  --router: url(/brands/react-router-dark.svg);
+}
+:root.light {
+  color-scheme: light;
+  --surface: #fff8f5;
+  --panel: #ffeae7;
+  --ink: #32111e;
+  --body: #65414c;
+  --muted: #795460;
+  --accent: #ab0730;
+  --rule: #5b122421;
+  --code: #f7dfe0;
+  --main: #990020;
+  --button: #fff7fa;
+  --focus: #f9e6ec;
+  --bar: #958790;
+  --vessel: #ab0730;
+  --next: url(/brands/nextjs-black.svg);
+  --router: url(/brands/react-router-light.svg);
+}
+*, ::before, ::after { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  font: 440 15px/1.55 Inter, sans-serif;
+  letter-spacing: -.025em;
+  isolation: isolate;
+}
+h1, h2, h3 {
+  margin: 0;
+  font: 530 28px/1.2 var(--display);
+  color: var(--ink);
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.1; letter-spacing: -.06em }
+h3 { font-size: 20px; letter-spacing: -.045em }
+a { color: var(--accent); text-underline-offset: 4px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+code { font: 500 .9em/1.5 var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere }
+button, select { font: inherit; letter-spacing: inherit; cursor: pointer }
+
+main label {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -.012em;
+  color: var(--body);
+}
+main label::after {
+  position: absolute;
+  content: "";
+  bottom: 20px;
+  right: 15px;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+main select {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 32px 9px 12px;
+  min-height: 44px;
+  text-overflow: ellipsis;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, var(--surface));
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+main select:enabled:hover { border-color: var(--accent) }
+main select:disabled { color: var(--body); cursor: default }
+@media (forced-colors: active) {
+  main select { appearance: auto }
+  main label::after { display: none }
+}
+
+.report-topbar {
+  width: var(--measure);
+  margin-inline: auto;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  gap: 46px;
+  color: var(--body);
+  border-bottom: 1px solid var(--rule);
+  font: 500 14px Inter, sans-serif;
+  letter-spacing: -.023em;
+}
+.report-related { display: contents }
+.report-topbar a { color: inherit; text-decoration: none }
+.report-topbar .report-brand {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: auto;
+  color: var(--ink);
+  font: 550 24px/27px var(--display);
+  letter-spacing: -.054em;
+}
+.report-topbar a:hover, .report-topbar #theme:hover { color: var(--accent) }
+.report-unlisted { color: var(--muted); font: 500 12px var(--mono) }
+.report-topbar #theme {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  margin: 0 -12px 0 -18px;
+  background: transparent;
+  color: var(--ink);
+}
+#theme::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  width: 1px;
+  height: 16px;
+  background: var(--rule);
+}
+#theme::after {
+  content: "";
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='1.7'%3E%3Ccircle cx='12' cy='12' r='4.25'/%3E%3Cpath d='M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2L6 6M18 18l1.8 1.8M4.2 19.8L6 18M18 6l1.8-1.8'/%3E%3C/svg%3E");
+}
+.light #theme::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linejoin='round' stroke-width='1.7'%3E%3Cpath d='M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z'/%3E%3C/svg%3E");
+}
+[data-report-brand] {
+  display: inline-block;
+  width: 23px;
+  height: 20px;
+  flex: none;
+  background: center / contain no-repeat;
+}
+.report-brand::before, [data-report-brand="vessel"] {
+  content: "";
+  width: 21px;
+  height: 20px;
+  background: var(--accent);
+  mask: url(/favicon.svg) center / 111% no-repeat;
+}
+[data-report-brand="next"] { background-image: var(--next) }
+[data-report-brand="router"] { background-image: var(--router) }
+[data-report-brand="start"] { background-image: url(/brands/tanstack.svg); background-size: auto 90% }
+
+.report-art { position: absolute; pointer-events: none; z-index: -2 }
+.report-header > .report-art {
+  top: -36px;
+  right: 0;
+  width: min(68%, 880px);
+  height: 300px;
+  opacity: .23;
+  mask-image: radial-gradient(ellipse at 68% 4%, black 2%, transparent 73%);
+}
+.report-lead {
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  background: radial-gradient(ellipse at 38% 65%, #8d0b26, #420f20 42%, #210e17 75%);
+  color: var(--ink);
+  --body: #e6cdd2;
+}
+.report-lead .report-art { inset: 0; width: 100%; height: 100% }
+.report-lead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #210e17ae, #210e1728 32%, transparent 39%, #210e17ec 55%, #210e17f5);
+}
+@media (max-width: 700px) {
+  :root { --measure: 90% }
+  .report-header > .report-art { width: 100%; height: 180px }
+  .report-topbar { height: 60px; gap: 24px }
+  .report-topbar #theme { margin-left: -6px }
+  .report-topbar #theme::before { left: -2px }
+  .report-topbar:has(.report-related) { height: auto; flex-wrap: wrap; row-gap: 0; padding-top: 8px }
+  .report-related {
+    order: 1;
+    flex-basis: 100%;
+    display: flex;
+    gap: 24px;
+    padding: 8px 0 14px;
+    color: var(--body);
+    font-size: 13px;
+  }
+  main select { font-size: 16px }
+  h2 { font-size: 24px }
+  h3 { font-size: 18px }
+}
+@media print {
+  :root { --surface: white; --panel: #fbf6f7; --ink: black; --body: #32111e; --muted: #65414c; --rule: #ddd; --accent: #990020; --measure: 100% }
+  .report-topbar #theme, .report-art { display: none }
+  .report-lead, figure { break-inside: avoid; print-color-adjust: exact }
+}

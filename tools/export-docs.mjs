@@ -1,7 +1,7 @@
 // Build the docs with the workspace compiler and stage a separate public directory.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chapters } from '../examples/docs/lib/contents.ts'
@@ -16,7 +16,8 @@ const navigation = 'application/vnd.bless+json'
 // These snapshots stay out of the client route index and guide search.
 // Publish individual files only. The working studies also contain private logs.
 export const reportFiles = [
-  'index.html', 'archive.css', 'launch.html', 'history.html', 'shop.html',
+  'report.css', 'report.js', 'field.js', 'archive.css', 'comparison.css', 'runtime.css',
+  'index.html', 'launch.html', 'history.html', 'shop.html',
   'frameworks.html', 'drivers.html', 'runtime.html', 'engines.html',
   'arrivals.html', 'builds.html', 'endurance.html',
   'evidence/blocks.csv', 'evidence/browser.json', 'evidence/historical-pairs.json',
@@ -28,7 +29,7 @@ export const reportFiles = [
 // Reject unexpected inputs instead of copying a build directory containing SSR code,
 // traces, source paths and precompressed sidecars. Only these public formats are used here.
 const publicFiles = [
-  /^\/migration\.md$/,
+  /^\/(?:migration\.md|start\.md|llms\.txt)$/,
   /^\/(apple-touch-icon\.png|benchmarks\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,
@@ -113,11 +114,17 @@ async function exportDocs() {
     }
     await prerender(stage, manifest)
     for (const file of reportFiles) {
-      const source = join(docs, 'reports', file)
+      const source = join(docs, file === 'field.js' ? 'lib' : 'reports', file)
       assert.ok(lstatSync(source).isFile(), 'Invalid report: ' + file)
       const target = join(stage, 'benchmark-reports', file)
       mkdirSync(dirname(target), { recursive: true })
-      copyFileSync(source, target)
+      if (file === 'report.css') {
+        // Reuse the site's embedded font subsets in the shared, render-blocking stylesheet.
+        const fonts = readFileSync(join(docs, 'app/fonts.css'), 'utf8')
+        writeFileSync(target, fonts + '\n' + readFileSync(source, 'utf8'))
+      } else {
+        copyFileSync(source, target)
+      }
     }
     // Replace the whole previous export so stale chunks and stray files cannot survive.
     const previous = lstatSync(dist, { throwIfNoEntry: false })

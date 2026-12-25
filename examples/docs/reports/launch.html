@@ -6,74 +6,59 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vessel - Benchmark audit</title>
-<style>
-:root{color-scheme:light;--paper:#faf9f6;--ink:#201d21;--dim:#655f64;--line:#dedbd5;--accent:#a7113c;--dark:#241820;--mint:#296551}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1112px;margin:auto;padding:28px 32px 64px}header,nav,.pair,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{border-bottom:1px solid var(--line);padding-bottom:17px}header strong{font-weight:700;letter-spacing:-1px;font-size:23px;display:flex;align-items:center;gap:9px}header svg{width:28px}
-.eyebrow,th,header span,.label{font:600 11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
-.eyebrow{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:clamp(35px,5.6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:640;max-width:900px;margin:14px 0 20px;text-wrap:balance}
-h2{font-size:30px;letter-spacing:-.04em;font-weight:620;line-height:1.15;margin-bottom:10px}h3{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin-bottom:8px}
-p{max-width:80ch}.hero{padding:42px 0 28px}.hero p{font-size:18px;max-width:850px;color:#534b51}section{padding:30px 0;border-bottom:1px solid var(--line)}
-.numbers{display:grid;grid-template-columns:repeat(3,1fr);background:var(--dark);border-radius:14px;color:white;margin:25px 0 16px;overflow:hidden}
-.numbers>div{padding:22px 24px;background:linear-gradient(135deg,#5c2f3930,transparent);border-right:1px solid #fff2}
-.numbers>div:first-child{background:linear-gradient(135deg,#9a153c,#660d2a)}
-.numbers .label{color:#f4dce3;font-size:11px}.numbers b{display:block;font-size:clamp(26px,4vw,44px);letter-spacing:-.05em;line-height:1.22;margin:4px 0}.numbers small{color:#f6e8ec;font-size:13px}
-.sub,figcaption,.note{font-size:14px;color:var(--dim);max-width:96ch}.note{padding:14px 0 0}
-.controls{display:grid;grid-template-columns:1.4fr 1fr 1.05fr;gap:15px;margin:22px 0 20px}
-select{width:100%;max-width:100%;display:block;appearance:auto;font:inherit;margin-top:6px;padding:10px 9px;border:1px solid #cec8c3;background:#fff;color:var(--ink);border-radius:7px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-figure{margin:18px 0 0}.bars{display:grid;gap:13px;padding:14px 0}.bar{display:grid;grid-template-columns:185px 1fr 114px;align-items:center;gap:12px;font-size:14px}
-.track{height:16px;background:#eae7e3;border-radius:3px}.bar i{display:block;background:#969099;height:100%;border-radius:3px}.bar strong{text-align:right}.bar .active{color:var(--accent);font-weight:650}.bar .active+i{background:var(--accent)}
-.readout{margin:18px 0 0;padding:18px 20px;border-radius:10px;background:#f0ece7}.pair{align-items:flex-start}.pair h3{max-width:660px}.pair span{font-weight:600;font-size:13px;color:var(--mint);white-space:nowrap}
-.spark{margin-top:16px;display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.spark span{font:600 12px/1.4 ui-monospace,monospace;text-align:center;padding:8px 1px;border-radius:4px;background:#d7e9e1;color:#1e5a44}
-.spark .loss{background:#f6d6dc;color:#922242}.spark .tie{background:#fff;color:var(--dim)}
-.scroll{overflow-x:auto;max-width:100%;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:10px 9px;border-bottom:1px solid var(--line)}th{letter-spacing:.03em}th:first-child,td:first-child{text-align:left;padding-left:2px}td:last-child,th:last-child{padding-right:3px}
-tr.best td{font-weight:650;color:var(--accent)}details{margin-top:18px}summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.two p,.body p{color:#534b51;margin-bottom:12px}.two h3{margin-top:12px}
-a{color:var(--accent);text-underline-offset:3px}nav{flex-wrap:wrap;justify-content:start;gap:10px 20px;font-size:14px;margin:16px 0 0}
-code{font-size:.9em;overflow-wrap:anywhere}footer{padding-top:26px}.aside{margin:16px 0 0;padding:10px 16px;border-left:3px solid var(--accent);font-size:17px}
-@media(max-width:740px){main{padding:16px}.hero{padding:28px 0 22px}.hero p{font-size:16px}header span{font-size:10px;text-align:right}.numbers,.two,.controls{grid-template-columns:1fr;gap:0}.numbers>div{padding:14px 17px}.numbers b{font-size:29px}.controls{gap:6px}.bar{grid-template-columns:1fr auto;gap:4px}.track{grid-row:2;grid-column:1/-1;height:11px}.spark{grid-template-columns:repeat(6,1fr)}.pair{display:block}.readout{padding:14px}.two{gap:12px}.spark span{font-size:11px}.scroll{padding-bottom:3px}.label{font-size:10px}}
-@media print{body{background:white}main{padding:5px}section,figure,.numbers{break-inside:avoid}*{print-color-adjust:exact}select{padding:4px}}
-</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/benchmark-reports/report.css">
+<script src="/benchmark-reports/report.js"></script>
+<link rel="stylesheet" href="/benchmark-reports/archive.css">
 </head>
-<body><main>
-<header><a style="text-decoration:none;color:inherit" href="/benchmark-reports" aria-label="Vessel - All reports"><strong><svg viewBox="0 0 288 288" aria-hidden="true"><g fill="#bb1640" transform="translate(14 25)"><path d="M8 78C-10 37 10 5 45 5C84 5 96 52 106 88C130 179 151 194 182 180C169 214 148 236 122 236C80 236 47 162 8 78Z"/><path d="M132 119C125 91 142 48 170 21C198 -6 241 2 254 30C267 59 253 83 234 110L202 154C180 183 144 168 132 119Z"/></g></svg>Vessel</strong></a><span><a href="/benchmark-reports">← All reports</a></span></header>
+<body>
+<header class="report-header">
+  <canvas class="report-art" aria-hidden="true"></canvas>
+  <div class="report-topbar">
+    <a class="report-brand" href="/benchmark-reports" aria-label="Vessel benchmark reports">Vessel</a>
+    <a href="/benchmark-reports">All reports</a>
+    <button type="button" id="theme" aria-label="Switch to light mode" aria-keyshortcuts="t"></button>
+  </div>
+</header>
+<main class="audit">
 <section class="hero">
 <div class="eyebrow">24 Dec 2026 / 0.2.0-alpha.6</div>
 <h1 id="headline">How fast is Vessel?</h1>
 <p id="lead"></p>
-<div class="numbers" id="numbers"></div>
+<div class="report-lead">
+  <canvas class="report-art" aria-hidden="true"></canvas>
+  <div class="numbers" id="numbers"></div>
+</div>
 <div class="sub" id="scope"></div>
 </section>
 <section>
 <h2>Compare the same work</h2>
 <p class="sub">Each bar starts at zero and shows the median across 12 rounds. Switch workloads to see where the ranking changes.</p>
 <div class="controls">
-<label><span class="label">Workload</span><select id="lane">
+<label>Workload<select id="lane">
 <option value="ssr32">Fresh HTML · 32 clients</option>
 <option value="ssr1">Fresh HTML · 1 client</option>
 <option value="vary32">Rotating URLs · 32 clients</option>
 <option value="paced">Rotating URLs · 500 req/s</option>
 <option value="json32">JSON · 32 clients</option>
 <option value="svg32">Small SVG · 32 clients</option></select></label>
-<label><span class="label">Metric</span><select id="metric">
+<label>Metric<select id="metric">
 <option value="p50">Median completion</option><option value="p95">p95 completion</option><option value="p99">p99 completion</option>
 <option value="first95">p95 first byte</option><option value="rate">Throughput</option><option value="cpu">CPU per request</option><option value="rss">Resident memory</option>
 </select></label>
-<label><span class="label">Vessel configuration</span><select id="arm"><option value="standalone">Standalone · 1 worker</option><option value="vessel">Default · Blood + Node</option></select></label>
+<label>Vessel configuration<select id="arm"><option value="standalone">Standalone · 1 worker</option><option value="vessel">Default · Blood + Node</option></select></label>
 </div>
 <p id="method" class="sub"></p>
 <figure><div class="row"><b id="unit"></b><span id="better" class="label"></span></div>
 <div class="bars" id="bars"></div><figcaption id="limit"></figcaption></figure>
 <div class="readout">
-<div class="pair"><div><div class="label">Paired comparison against</div><select id="peer" aria-label="Comparison framework"></select></div><span id="wins"></span></div>
-<h3 id="gain" style="margin-top:16px" aria-live="polite"></h3>
+<div class="pair"><div><label>Paired comparison against<select id="peer"></select></label></div><span id="wins"></span></div>
+<h3 id="gain" aria-live="polite"></h3>
 <div class="spark" id="rounds"></div>
 <p class="note" id="interval"></p>
-<details><summary>Inspect the 12 pairs</summary><div id="pairs" class="scroll"></div></details>
+<details><summary>Inspect the 12 pairs</summary><div id="pairs" class="scroll" tabindex="0"></div></details>
 </div>
-<div class="scroll" id="all"></div>
+<div class="scroll" tabindex="0" id="all"></div>
 <p class="note" id="rates"></p>
 </section>
 <section class="body">
@@ -133,6 +118,7 @@ code{font-size:.9em;overflow-wrap:anywhere}footer{padding-top:26px}.aside{margin
 const {header:h,summary:s,comparisons:c,blocks,starts,total,browser,editorial}=JSON.parse(document.getElementById('data').textContent)
 const el=id=>document.getElementById(id)
 const name={standalone:'Vessel standalone',vessel:'Vessel default',next:'Next.js App Router',pages:'Next.js Pages Router',router:'React Router Node',start:'TanStack Start'}
+const brands={standalone:'vessel',vessel:'vessel',next:'next',pages:'next',router:'router',start:'start'}
 const names={p50:'Median completion',p95:'p95 completion',p99:'p99 completion',first95:'p95 first byte',rate:'Throughput',cpu:'CPU per request',rss:'Server RSS'}
 const num=(n,d=3)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})
 const short=(n,d=1)=>(n>0?'+':'')+num(n,d)+'%'
@@ -178,7 +164,11 @@ function update(){
  el('method').textContent=desc[tag]
  el('unit').textContent=names[key]+' ('+unit+')'
  el('better').textContent=high?'Higher is better':'Lower is better'
- el('bars').innerHTML=best.map(i=>'<div class="bar"><span class="'+(i===arm?'active':'')+'">'+name[i]+'</span><div class="track"><i style="width:'+rows[i][key]/biggest*100+'%;background:'+(i===arm?'#b21240':i===other?'#392c37':'#a7a1a5')+'"></i></div><strong>'+fmt(rows[i][key])+' '+unit+'</strong></div>').join('')
+ el('bars').innerHTML=best.map(i=>{
+   const state=i===arm?'active':i===other?'peer':''
+   return '<div class="bar '+state+'"><span><span data-report-brand="'+brands[i]+'" aria-hidden="true"></span>'+name[i]+'</span>'+
+     '<div class="track"><i style="width:'+rows[i][key]/biggest*100+'%"></i></div><strong>'+fmt(rows[i][key])+' '+unit+'</strong></div>'
+ }).join('')
  const v=rows[arm],p=rows[other]
  el('limit').textContent=key==='rss'?'Maximum of two snapshots per block. This measure can miss peaks.':key==='cpu'?'One Linux clock tick is '+num(1000/h.ticks,0)+' ms. Low tick counts reduce precision. Median ticks per block for the selected servers were '+num(v.cpuTicks,1)+' and '+num(p.cpuTicks,1)+'.':tag==='paced'?'The table separates schedule delay from latency after dispatch. The p95 of a sum generally differs from the sum of p95s.':name[arm]+' ran for a median '+num(v.ms/1000)+' s per block and '+name[other]+' for '+num(p.ms/1000)+' s.'
  const pair=c[tag][arm][other][key]
@@ -204,7 +194,7 @@ if(browser){
  const id={vessel:'standalone',blood:'vessel',next:'next',pages:'pages',start:'start','router-node':'router'}
  const order=Object.keys(browser.medians).sort((a,b)=>browser.medians[a].firstClickMs-browser.medians[b].firstClickMs)
  const rows=order.map(i=>{const v=browser.medians[i];return [name[id[i]],num(v.firstClickMs,1),num(v.ttfbMs,1),v.fcpMs==null?'n/a':num(v.fcpMs,1),num(v.jsBytes/1024,1),num(v.jsGzipBytes/1024,1)]})
- el('browser').innerHTML='<h2>When can the browser use the page?</h2><p>'+editorial.browser+'</p><div class="scroll">'+table(['Server','Click ms','First byte ms','FCP ms','JS KiB','Gzip KiB'],rows)+'</div><p class="note">A warm server and a new Chrome context per load on macOS. The synthetic click starts at navigation and ends when a counter changes. The test retries once per animation frame. This synthetic test measures application readiness and excludes real user input delays. Gzip is an offline estimate for external scripts. The historical click metric also included server startup.</p><nav><a href="evidence/browser.json">Browser trials</a></nav>'
+ el('browser').innerHTML='<h2>When can the browser use the page?</h2><p>'+editorial.browser+'</p><div class="scroll" tabindex="0">'+table(['Server','Click ms','First byte ms','FCP ms','JS KiB','Gzip KiB'],rows)+'</div><p class="note">A warm server and a new Chrome context per load on macOS. The synthetic click starts at navigation and ends when a counter changes. The test retries once per animation frame. This synthetic test measures application readiness and excludes real user input delays. Gzip is an offline estimate for external scripts. The historical click metric also included server startup.</p><nav><a href="evidence/browser.json">Browser trials</a></nav>'
 }else el('browser').hidden=true
 if(editorial.store)el('store').innerHTML='<h2>Beyond an in-memory catalog</h2><p>'+editorial.store+'</p><p class="note">This earlier 14-round study used an alpha.2 standalone executable and SQLite on memory-backed storage. It cannot predict durable disk, remote database or alpha.6 application performance.</p><nav><a href="evidence/shop-summary.json">Linux results</a><a href="shop.html">Full SQLite study</a></nav>'
 else el('store').hidden=true

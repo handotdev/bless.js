@@ -9,8 +9,8 @@ import { heroScript } from "../lib/river"
 import { Picker } from "./picker"
 import { Benchmarks } from "./benchmarks"
 
-const shareTitle = `${siteName} - The fastest React framework`
-const shareDescription = "Next.js-style file routing with an ultra-fast runtime written in Blood."
+const shareTitle = `${siteName} - Full-stack React. Built for speed.`
+const shareDescription = "Everything you love about React, powered by a native server written in Blood."
 const shareImage = "https://vesseljs.com/og.png"
 
 export async function load() {
@@ -48,6 +48,8 @@ export default function Home({ data }: PageProps<typeof load>) {
       <main className={"river" + (paused ? " still" : "")}>
         <title>{shareTitle}</title>
         <meta name="description" content={shareDescription} />
+        <link rel="describedby" type="text/plain" href="/llms.txt" />
+        <link rel="alternate" type="text/markdown" href="/start.md" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={siteName} />
         <meta property="og:url" content="https://vesseljs.com/" />
@@ -68,13 +70,11 @@ export default function Home({ data }: PageProps<typeof load>) {
           <Header />
           <div className="wrap">
             <h1 id="content" tabIndex={-1}>
-              The fastest
+              Full-stack React.
               <br />
-              React framework
+              Built for speed.
             </h1>
-            <p>
-              Build full-stack React apps with file-based routing and a native HTTP server written in Blood.
-            </p>
+            <p>{shareDescription}</p>
             <Starter id="heroStart" mode={mode} select={select} />
             <Link className="readDocs" href="/start">
               Read the docs

@@ -54,6 +54,61 @@ async function checkHero(browser, origin, width, theme) {
   }
 }
 
+// The landing page and the report index should never need a late network font swap.
+async function checkEmbeddedFonts(page) {
+  const fonts = await page.evaluate(() => ({
+    loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
+    requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
+  }))
+  assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] }, page.url())
+}
+
+async function checkReports(page, origin) {
+  const archive = origin + '/benchmark-reports'
+  // Decode each theme's icons before another toggle or navigation can cancel them.
+  const checkMarks = () => page.locator('[data-report-brand]').evaluateAll(async marks => {
+    const icons = new Set(marks.map(mark => {
+      const style = getComputedStyle(mark)
+      return mark.dataset.reportBrand === 'vessel' ? style.maskImage : style.backgroundImage
+    }))
+    for (const icon of icons) {
+      if (!icon.startsWith('url(')) throw new Error('Missing report logo')
+      const image = new Image()
+      image.src = icon.slice(5, -2)
+      await image.decode()
+    }
+  })
+  await page.goto(origin + '/start')
+  await page.locator('html[data-bless-ready="true"] #theme').waitFor()
+  if (await page.locator('html.night').count()) await page.locator('#theme').click()
+  await page.goto(archive)
+  const reports = await page.locator('main a').evaluateAll(links => links.map(link => link.href))
+  assert.ok(reports.includes(archive + '/launch.html'))
+  for (const url of [archive, ...reports]) {
+    if (url !== archive) await page.goto(url)
+    await page.evaluate(() => document.fonts.ready)
+    if (url === archive) await checkEmbeddedFonts(page)
+    assert.equal(await page.locator('html.light .report-brand').innerText(), 'Vessel', url)
+    await page.waitForFunction(() => {
+      const art = document.querySelector('.report-art')
+      return art.width === Math.round(art.getBoundingClientRect().width * Math.min(devicePixelRatio, 3))
+    })
+    for (const width of [390, 1220]) {
+      await page.setViewportSize({ width, height: 840 })
+      assert.ok(await page.evaluate(() => {
+        const left = selector => document.querySelector(selector).getBoundingClientRect().left
+        return document.documentElement.scrollWidth <= innerWidth && left('main') === left('.report-topbar')
+      }), url + ' at ' + width + 'px')
+    }
+    await page.locator('#theme').click()
+    assert.equal(await page.locator('html.night').count(), 1, url)
+    await checkMarks()
+    await page.keyboard.press('t')
+    assert.equal(await page.locator('html.light').count(), 1, url)
+    await checkMarks()
+  }
+}
+
 export async function checkBrowser(origin, paths) {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome', headless: true })
   try {
@@ -118,21 +173,14 @@ export async function checkBrowser(origin, paths) {
           assert.equal(await page.locator(`article section:first-of-type a[href="#${id}"]`).count(), 1)
         }
       }
-      if (path === '/') {
-        // All three faces must render the first screen without a late network font swap.
-        const fonts = await page.evaluate(() => ({
-          loaded: [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family).sort(),
-          requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
-        }))
-        assert.deepEqual(fonts, { loaded: ['Inter', 'PlexMono', 'Sora'], requests: [] })
-      }
+      if (path === '/') await checkEmbeddedFonts(page)
     }
 
     const starters = ['#heroStart', '#command']
     for (const id of starters) {
       assert.deepEqual(await page.locator(id + ' [role="tab"]').allTextContents(), ['Agent', 'Terminal'])
       assert.equal(await page.locator(id + '-Agent').getAttribute('aria-selected'), 'true')
-      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app using https://vesseljs.com/start')
+      assert.equal(await page.locator(id + ' code').innerText(), 'Start a Vessel app via https://vesseljs.com/start.md')
     }
     await page.locator('#heroStart-Terminal').click()
     for (const id of starters) assert.equal(await page.locator(id + ' code').innerText(), command)
@@ -149,7 +197,7 @@ export async function checkBrowser(origin, paths) {
       ['a.next', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
       ['a.next', '/data', 'Data & privacy'],
-      ['#topbar .brand', '/', /The fastest/]
+      ['#topbar .brand', '/', /Full-stack React\. Built for speed\./]
     ]) {
       const [response] = await Promise.all([
         page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.bless+json'),
@@ -186,6 +234,7 @@ export async function checkBrowser(origin, paths) {
       const id = target.split('#')[1]
       if (id) assert.equal(await page.locator('#' + id).count(), 1, hash)
     }
+    await checkReports(page, origin)
     assert.deepEqual(errors, [])
     console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated five links without reloading`)
   } finally { await browser.close() }

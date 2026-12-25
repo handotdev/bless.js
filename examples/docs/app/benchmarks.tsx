@@ -6,7 +6,7 @@ type Metric = typeof results.metrics[number]
 type Frameworks = Record<string, { name: string; version: string }>
 const groups = ["Browser", "Server", "Development"]
 const notes: Record<string, string> = {
-  Browser: "12 cold launches in Chrome per server. Each visit opens the same record.",
+  Browser: "12 fresh Chrome sessions per build. Each visit opens the same record. Sizes include React and app code, with each external script gzipped separately.",
   Server: "32 clients on loopback. Each request renders a fresh HTML page.",
   Development: "8 builds, 12 dev launches and 120 edits per framework.",
 }
@@ -18,10 +18,10 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
     <div className={"trial" + (entered ? " entered" : "")} ref={ref} data-metric={metric.key}>
       <h3>{metric.label}</h3>
       <p>{metric.detail}</p>
-      {metric.values.map(({ id, value }) => (
+      {metric.values.map(({ id, value, version }) => (
         <div className="result" data-series={id} key={id}>
           <FrameworkLabel id={id}>
-            {frameworks[id].name} <small>{"v" + frameworks[id].version}</small>
+            {frameworks[id].name} <small>{"v" + (version ?? frameworks[id].version)}</small>
           </FrameworkLabel>
           <i aria-hidden="true">
             <b style={{ width: (100 * value) / max + "%" }} />
@@ -80,7 +80,7 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
           <div>
             <strong className="multiplier">{headline.reduction.toFixed(1) + "%"}</strong>
             <h3>Lower median response time</h3>
-            <p>vs. {frameworks.next.name} · Median of {lead.count} rounds</p>
+            <p>vs. {frameworks.next.name}</p>
           </div>
           <Chart metric={lead} frameworks={frameworks} />
         </article>
@@ -102,7 +102,7 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
         </div>
       ))}
       <div className="method">
-        <span>Vessel v{frameworks.vessel.version} · Standalone production build · One V8 worker</span>
+        <span>Vessel · Standalone production build · One V8 worker</span>
         <a href="/benchmarks.json" download>Download trial data</a>
       </div>
     </section>
