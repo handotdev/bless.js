@@ -29,7 +29,7 @@ From outside the checkout, use `npx --yes --package=file:/absolute/path/to/creat
 
 ### First standalone build
 
-The first `vessel build --standalone` installs one target in a private staging directory using a pinned lockfile and disabled lifecycle scripts. Vessel checks the archive, descriptor, licenses and native bytes. It caches the verified runtime under `VESSEL_RUNTIME_CACHE`, `$XDG_CACHE_HOME/vessel/runtimes` or `~/.cache/vessel/runtimes`. A separate prefetch makes that cost explicit in CI.
+The first `vessel build --standalone` prepares one target in a private staging directory while compiling the application. Registry installs use a pinned lockfile with lifecycle scripts disabled. For a local archive, Vessel verifies the exact compressed bytes and extracts the three runtime files with system tar when available. It can fall back to offline npm. Vessel checks the archive, descriptor, licenses and native bytes. It caches the verified runtime under `VESSEL_RUNTIME_CACHE`, `$XDG_CACHE_HOME/vessel/runtimes` or `~/.cache/vessel/runtimes`. A separate prefetch makes that cost explicit in CI.
 
 ```sh
 ./node_modules/.bin/vessel runtime --target linux-x64

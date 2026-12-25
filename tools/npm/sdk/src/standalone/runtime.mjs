@@ -44,9 +44,24 @@ async function install(stage, root, pin, offline) {
   const vendored = existsSync(archive)
   if (vendored) {
     const info = lstatSync(archive)
-    if (!info.isFile() || info.size !== pin.size ||
-        'sha512-' + createHash('sha512').update(read(archive)).digest('base64') !== integrity)
+    const bytes = info.isFile() && info.size === pin.size && read(archive)
+    if (!bytes || 'sha512-' + createHash('sha512').update(bytes).digest('base64') !== integrity)
       throw Error('Could not install ' + name + '. Invalid bundled archive ' + archive + '.')
+    // Extract only authenticated bytes. Keep npm as the portable fallback
+    // on minimal systems without tar. No PATH or tar option overrides.
+    const tar = ['/usr/bin/tar','/bin/tar'].find(file => existsSync(file))
+    if (tar) {
+      const file = join(stage, 'runtime.tgz')
+      writeFileSync(file, bytes, { flag:'wx', mode:0o600 })
+      try {
+        await exec(tar, ['-xzf', file, 'package/runtime/vessel', 'package/runtime/host.json', 'package/runtime/licenses.txt'],
+          { cwd:stage, env:{ PATH:'/usr/bin:/bin' }, timeout:120000 })
+        return join(stage, 'package/runtime')
+      } catch (error) {
+        if (!['ENOENT','EACCES','EPERM'].includes(error.code))
+          throw Error('Could not install ' + name + '. Failed to unpack the checked archive ' + archive + '.')
+      }
+    }
   }
   const resolved = vendored ? 'file:' + archive : 'https://registry.npmjs.org/' + name + '/-/' + filename
   const dependencies = { [name]: vendored ? resolved : version }
@@ -71,7 +86,7 @@ async function install(stage, root, pin, offline) {
   return join(stage, 'node_modules', name, 'runtime')
 }
 
-export async function runtime(root, target = local, { offline = false, verifyBinary = true } = {}) {
+export async function runtime(root, target = local, { offline = false, prepareCopy } = {}) {
   if (!Object.hasOwn(runtimes, target)) throw Error('Use --target ' + Object.keys(runtimes).join(', ') + '.')
   const pin = runtimes[target]
   const base = resolve(process.env.VESSEL_RUNTIME_CACHE ||
@@ -95,7 +110,10 @@ export async function runtime(root, target = local, { offline = false, verifyBin
       rmSync(stage, { recursive: true, force: true })
     }
   }
-  // prepareHost() verifies the private copy before assembly. A
-  // prefetch without an assembly must verify the cached binary here.
-  return check(dir, target, pin, verifyBinary)
+  // A build verifies its private copy before patching. On a cache hit start
+  // that work synchronously, before any application compilation. A prefetch
+  // has no private copy, so check the binary in place instead.
+  const host = check(dir, target, pin, !prepareCopy)
+  if (!prepareCopy) return host
+  return { ...host, ...await prepareCopy(host) }
 }

@@ -88,7 +88,6 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
   const start = performance.now()
   const mac = target === 'darwin-arm64'
   if (mac && process.platform !== 'darwin') throw Error('Build the macOS target on a Mac with codesign.')
-  const { template, descriptor, licenses } = await runtime(root, target, { offline, verifyBinary: false })
   // Monorepo applications (including examples/shop) can inherit dependency
   // resolution from a workspace without declaring a package of their own.
   const pkgFile = join(root,'package.json')
@@ -98,24 +97,31 @@ export async function buildStandalone(root, target = process.platform+'-'+proces
   const existing = lstatSync(out,{throwIfNoEntry:false})
   if (existing && !existing.isDirectory()) throw Error('Use a local dist directory. Remove the symlink or file first.')
   if (!existing) mkdirSync(out)
-  checkDestination(dest,descriptor.locator)
   const tmp = join(out,'.vessel-'+randomUUID())
-  const preparation = mac ? startMacHost(template,tmp,descriptor) : undefined
+  // Fetch a missing target while compiling. Capture failures immediately and
+  // join the worker on every exit path before removing its private output.
+  const preparation = runtime(root, target, {
+    offline,
+    prepareCopy({ template, descriptor }) {
+      checkDestination(dest,descriptor.locator)
+      if (mac) return startMacHost(template,tmp,descriptor)
+    }
+  }).catch(failure => ({failure}))
   let result, packaging = false, dataHint
   try {
     await buildApp(root, async (dir,manifest,linked) => {
       packaging = true
       if (linked.status === 'rejected') throw linked.reason
+      const { template, descriptor, licenses, ready, failure } = await preparation
+      if (failure) throw failure
       const app = linked.value
       const info = { name, framework:'Vessel', version, target, shared:descriptor.shared, components:descriptor.components, engine:'standalone', blood:descriptor.blood, js:descriptor.js,
         sqlite:descriptor.sqlite, curl:descriptor.curl, mbedtls:descriptor.mbedtls, format:1, build:manifest.id, routes:manifest.routes.length, files:manifest.assets.length,
         packages:app.notices.map(({name,version,license})=>({name,version,license})) }
       const payload = contents(dir,manifest,app,info,licenses)
       const report = join(dir,'standalone.json')
-      const host = await preparation
-      if (host?.failure) throw host.failure
-      const ready = host?.ready ?? prepareHost(template,tmp,mac,descriptor)
-      const file = assemble(tmp,payload,mac,descriptor,ready)
+      const identity = ready ?? prepareHost(template,tmp,mac,descriptor)
+      const file = assemble(tmp,payload,mac,descriptor,identity)
       result = { ...info, ...file, output:'dist/'+name, hostSha256:descriptor.sha256,
         inputs:app.inputs.sort((a,b)=>b.bytes-a.bytes), totalMs:Math.round(performance.now()-start) }
       writeFileSync(report,JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'})

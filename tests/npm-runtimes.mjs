@@ -147,6 +147,15 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   await assert.rejects(run([...build, '--target', foreign], offline), /Could not install/)
   assert.equal(digest(dest), good)
   assert.deepEqual(readdirSync(cache), [local + '-' + runtimes[local].descriptor])
+  // A same-size edit must also fail, even with a valid tar header.
+  const altered = readFileSync(join(release, runtimes[foreign].filename))
+  altered[altered.length - 9] ^= 1
+  writeFileSync(broken, altered)
+  const oldGraph = digest(join(app,'.vessel/build/standalone.json'))
+  await assert.rejects(run([...build, '--target', foreign, '--offline'], offline), /Invalid bundled archive/)
+  assert.equal(digest(join(app,'.vessel/build/standalone.json')), oldGraph)
+  assert.equal(digest(dest), good)
+  assert.deepEqual(readdirSync(cache), [local + '-' + runtimes[local].descriptor])
   renameSync(broken, join(env.HOME, 'corrupt-archive'))
   // A complete local mirror must reproduce the registry build exactly, even
   // when the normal runtime and npm caches are both unavailable.
@@ -154,6 +163,9 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   writeFileSync(bundled, readFileSync(join(release, runtimes[local].filename)))
   await run([...build, '--offline'], { ...offline, VESSEL_RUNTIME_CACHE: join(env.HOME, 'mirror-cache') })
   assert.equal(digest(dest), good)
+  if (process.platform === 'darwin') {
+    assert(!existsSync(offline.npm_config_cache), 'Local archives should not need npm for extraction')
+  }
   unlinkSync(bundled)
   await Promise.all([run(['runtime', '--target', foreign]), run(['runtime', '--target', foreign])])
   assert.deepEqual(downloaded(), [runtimes[local].name, runtimes[foreign].name].sort())
