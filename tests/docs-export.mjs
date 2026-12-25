@@ -170,7 +170,7 @@ try {
       for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
       assert.match(charts, /lower median response time/i)
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
-      assert.match(document, /<title>Vessel — [^<]+<\/title>/)
+      assert.match(document, /<title>Vessel - [^<]+<\/title>/)
       assert.ok(document.includes('property="og:site_name" content="Vessel"'))
       assert.equal(document.split('<code>Start a Vessel app using https://vesseljs.com/start</code>').length - 1, 2)
     } else {
