@@ -158,14 +158,24 @@ try {
     assert.equal(document.includes('id="hero-frame"'), path === '/')
     if (path === '/') {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
-      assert.deepEqual(state.data.benchmarks.metrics, report.metrics)
+      const { metrics, frameworks } = state.data.benchmarks
+      assert.equal(frameworks.router.name, 'React Router')
+      assert.doesNotMatch(document, /React Router (?:Serve|Node)|\bNode(?:\.js)?\b|router-node/)
+      assert.equal(metrics.length, report.metrics.length)
+      for (const [index, source] of report.metrics.entries()) {
+        const adapter = source.values.find(row => row.id === 'router-node')
+        const values = source.values.filter(row => row.id !== 'router-node')
+          .map(row => row.id === 'router' && adapter ? { ...row, value: adapter.value } : row)
+        assert.deepEqual(metrics[index], { ...source, values }, source.key)
+      }
       assert.deepEqual(state.data.benchmarks.headline, headline)
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
       assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
       assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), report.metrics.map(m => m.key))
       assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),
-        report.metrics.flatMap(m => m.values.map(row => row.id)))
+        metrics.flatMap(m => m.values.map(row => row.id)))
+      assert.equal(charts.match(/>React Router\b/g)?.length, metrics.length)
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
       for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
       assert.match(charts, /lower median response time/i)

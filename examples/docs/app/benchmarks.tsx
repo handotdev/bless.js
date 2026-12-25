@@ -1,5 +1,6 @@
 import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
+import { FrameworkLabel } from "./framework-label"
 
 type Metric = typeof results.metrics[number]
 type Frameworks = Record<string, { name: string; version: string }>
@@ -7,7 +8,7 @@ const groups = ["Browser", "Server", "Development"]
 const notes: Record<string, string> = {
   Browser: "12 cold launches in Chrome per server. Each visit opens the same record.",
   Server: "32 clients on loopback. Each request renders a fresh HTML page.",
-  Development: "8 builds, 12 dev launches and 120 edits per framework. Vessel uses Node.js in dev.",
+  Development: "8 builds, 12 dev launches and 120 edits per framework.",
 }
 
 function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks }) {
@@ -19,7 +20,9 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
       <p>{metric.detail}</p>
       {metric.values.map(({ id, value }) => (
         <div className="result" data-series={id} key={id}>
-          <span>{frameworks[id].name} <small>{"v" + frameworks[id].version}</small></span>
+          <FrameworkLabel id={id}>
+            {frameworks[id].name} <small>{"v" + frameworks[id].version}</small>
+          </FrameworkLabel>
           <i aria-hidden="true">
             <b style={{ width: (100 * value) / max + "%" }} />
           </i>
@@ -36,7 +39,8 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
   )
 }
 
-type Props = Pick<typeof results, "metrics" | "frameworks" | "headline"> & {
+type Props = Pick<typeof results, "metrics" | "headline"> & {
+  frameworks: Frameworks
   paused: boolean
 }
 export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {

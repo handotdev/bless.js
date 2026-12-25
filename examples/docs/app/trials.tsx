@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type measurements from "../public/benchmarks.json"
+import { FrameworkLabel } from "./framework-label"
 import styles from "./trials.module.css"
 
 const measures = {
@@ -43,7 +44,11 @@ export function ResultsTable({ data, workload }: { data: Results; workload: stri
           </tr></thead>
           <tbody>{study.series.map(row => (
             <tr key={row.id}>
-              <th scope="row">{data.frameworks[row.id].name} <small className={styles.version}>v{versionOf(data, study, row.id)}</small></th>
+              <th scope="row">
+                <FrameworkLabel id={row.id}>
+                  {data.frameworks[row.id].name} <small className={styles.version}>v{versionOf(data, study, row.id)}</small>
+                </FrameworkLabel>
+              </th>
               <td>{format(middle(row.rate), 0)}</td>
               <td>{format(middle(row.median), 2)}</td>
               <td>{format(middle(row.end), 2)}</td>
@@ -115,7 +120,9 @@ export function Trials({ data }: { data: Results }) {
         {entries.map(({ title, value, values, id }) =>
           <div className={styles.row} key={id} data-engine={id} data-peer={id === peer.id || undefined}>
             <div className={styles.label}>
-              <span>{title} <small className={styles.version}>v{versionOf(data, study, id)}</small></span>
+              <FrameworkLabel id={id}>
+                {title} <small className={styles.version}>v{versionOf(data, study, id)}</small>
+              </FrameworkLabel>
               <strong>{format(value, places)} {unit}</strong>
             </div>
             <div className={styles.track} aria-hidden="true">
@@ -143,7 +150,11 @@ export function Trials({ data }: { data: Results }) {
         <summary>All values in {unit}</summary>
         <div className="table-scroll" role="region" aria-label="Trial values" tabIndex={0}>
           <table>
-            <thead><tr><th scope="col">Round</th>{entries.map(r => <th scope="col" key={r.id}>{r.title}</th>)}<th scope="col">{vessel.title} vs {peer.title}</th></tr></thead>
+            <thead><tr>
+              <th scope="col">Round</th>
+              {entries.map(r => <th scope="col" key={r.id}><FrameworkLabel id={r.id}>{r.title}</FrameworkLabel></th>)}
+              <th scope="col">{vessel.title} vs {peer.title}</th>
+            </tr></thead>
             <tbody>{paired.map((difference, i) =>
               <tr key={i}><th scope="row">{i + 1}</th>{entries.map(r => <td key={r.id}>{format(r.values[i], places)}</td>)}<td>{signed(difference)}</td></tr>)}</tbody>
           </table>

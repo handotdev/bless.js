@@ -15,9 +15,20 @@ const shareImage = "https://vesseljs.com/og.png"
 
 export async function load() {
   const { records } = await example()
+  // Show one React Router series. Development trials use the shared app build.
+  const { "router-node": adapter, ...frameworks } = trials.frameworks
+  frameworks.router = { ...adapter, name: "React Router" }
+  const metrics = trials.metrics.map(metric => {
+    const hasAdapter = metric.values.some(row => row.id === "router-node")
+    if (!hasAdapter) return metric
+    const values = metric.values
+      .filter(row => row.id !== "router")
+      .map(row => row.id === "router-node" ? { ...row, id: "router" } : row)
+    return { ...metric, values }
+  })
   return {
     records,
-    benchmarks: { metrics: trials.metrics, headline: trials.headline, frameworks: trials.frameworks },
+    benchmarks: { metrics, headline: trials.headline, frameworks },
   }
 }
 export default function Home({ data }: PageProps<typeof load>) {

@@ -90,6 +90,17 @@ export async function checkBrowser(origin, paths) {
       }), 'Missing styles on ' + path)
       assert.equal(await page.locator('.guideBar, [aria-label="Search guides"], dialog[aria-label="Find a guide"]').count(), 0, path)
       if (path === '/start' || path === '/deployment') await checkDocsLayout(page, path)
+      if (path === '/' || path === '/benchmarks') {
+        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]')
+        const marks = await labels.evaluateAll(rows => rows.map(row => {
+          const logo = row.querySelector('.frameworkLogo[aria-hidden="true"]')
+          if (!logo || !logo.offsetWidth || !logo.offsetHeight) return null
+          if (!logo.querySelector('svg') && getComputedStyle(logo).backgroundImage === 'none') return null
+          return logo.dataset.brand
+        }))
+        assert.ok(marks.length && marks.every(Boolean), 'Missing benchmark logo on ' + path)
+        if (path === '/') assert.deepEqual(new Set(marks), new Set(['vessel', 'start', 'router', 'next']))
+      }
       if (path === '/start') {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)
         assert.equal(await page.locator('aside nav[aria-label="Guide"] a').count(), 8)
