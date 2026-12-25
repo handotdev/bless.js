@@ -12,6 +12,7 @@ import { publicOrigin } from './origin.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
+import { shutdownScope } from './shutdown.mjs'
 
 const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
 
@@ -166,7 +167,13 @@ async function renderPaths(records, concurrency, write) {
   if (failure) throw failure.error
 }
 
-export async function exportSite(root, { concurrency = 1 } = {}) {
+export async function exportSite(root, options) {
+  const shutdown = shutdownScope()
+  try { return await shutdown.run(generate, root, options) }
+  finally { await shutdown.close() }
+}
+
+async function generate(root, { concurrency = 1 } = {}) {
   if (typeof concurrency === 'string' && /^\d+$/.test(concurrency)) concurrency = Number(concurrency)
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16)
     throw Error('Use --concurrency with a whole number from 1 to 16.')

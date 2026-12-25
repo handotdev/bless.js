@@ -330,8 +330,13 @@ const pages: Record<string,Section[]> = {
       "Check `outcome` as well as `status`. A stream can start with 200 and then time out. Logs show the route pattern and timing and omit request parameters, query strings, headers, bodies and exception messages. A blocked output can drop lines. The next record reports the count in `dropped`.",
       "The default is `off`. A proxy or native listener that serves a request directly needs separate logging. The standalone executable does not emit these records."
     ] },
+    { id:"shutdown", title:"Close a database pool", text:[
+      "On the regular server, import `onShutdown` from `vessel-react/server`. Register `onShutdown(() => pool.end())` once where you create the pool, outside your request handler. Use the close method your driver provides. The function returned by `onShutdown` cancels registration.",
+      "When you stop the server, Vessel gives active requests time to finish. It then runs cleanup callbacks together for up to two seconds. A static export also runs its callbacks after rendering or failure. A forced process kill can skip cleanup, so commit each write before reporting success to the client.",
+      "In development, reuse the pool across module reloads. Shutdown callbacks run when the process stops. Editing a file does not close its pool."
+    ] },
     { id:"part-4", title:"Build one executable", text:[
-      "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](/data#uploads) and [streaming pages](/rendering#streaming). If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
+      "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](/data#uploads), [streaming pages](/rendering#streaming) and [shutdown hooks](#shutdown). If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
       "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.",
       "The first standalone build downloads and verifies the runtime for the selected target. Normal installs skip these downloads. To prepare for an offline Linux build, run `npx vessel runtime --target linux-x64` while connected, then build with `--standalone --target linux-x64 --offline` after installing dependencies.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",

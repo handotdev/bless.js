@@ -13,6 +13,7 @@ export const frameworkFiles = [
   'dev.mjs', 'dev-entry.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
   'dev-outputs.mjs', 'dev-overlay.mjs', 'dev-overlay-styles.mjs', 'explain.mjs',
   'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'index.mjs', 'origin.mjs', 'responses.mjs', 'server-limits.mjs',
+  'renderer.mjs', 'server-node.mjs', 'server.d.ts', 'shutdown.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'serve.mjs', 'split.mjs', 'trace.mjs'
 ]
@@ -35,8 +36,13 @@ export function packagedSource(code) {
 }
 
 export function stageFramework(sdk) {
-  const { name } = JSON.parse(readFileSync(join(sdk, 'package.json'), 'utf8'))
+  const path = join(sdk, 'package.json')
+  const pkg = JSON.parse(readFileSync(path, 'utf8'))
+  const { name } = pkg
   if (!['vesseljs','vessel-react'].includes(name)) throw Error('Unrecognized Vessel SDK package.')
+  const source = JSON.parse(readFileSync(join(import.meta.dirname, '../../packages/blessjs/package.json'), 'utf8'))
+  pkg.exports['./server'] = source.exports['./server']
+  writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n')
   for (const file of frameworkFiles) {
     const dest = join(sdk, 'src', file)
     let code = readFileSync(join(import.meta.dirname, '../../packages/blessjs/src', file), 'utf8')
@@ -66,7 +72,7 @@ export function stageFramework(sdk) {
     // The workspace renderer already uses the standalone request optimizations.
     if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'serve.mjs', 'explain.mjs'].includes(file))
       code = sourceFile('src/' + file, code)
-    if (file === 'runtime.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
+    if (file === 'runtime.mjs' || file === 'shutdown.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'")
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')
     if (name === 'vessel-react' && file.endsWith('.mjs')) code = packagedSource(code)

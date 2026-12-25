@@ -22,6 +22,7 @@ import { deferredLoader, streamPage } from './stream-page.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 import { defaultBodyBytes, responseDeadline, serverLimits, uploadBudget } from './server-limits.mjs'
+import { shutdownScope } from './shutdown.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_TARGET = 8192
@@ -174,6 +175,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
   const current = ()=>state
   globalThis[invalidation] = () => state.cache.clear()
   const admit = requestBudget(engine, uploadBudget, limits.bodyBytes)
+  const shutdown = shutdownScope()
   let active = 0
   const requestTimeout = Math.max(10000, limits.requestMs + 1000)
   const server = createServer({ maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout,
@@ -212,7 +214,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
         req.socket.setTimeout(0)
       }
     })
-    handle(req, res, current, engine, controller.signal, changes, observation, debug).catch(() => {
+    shutdown.run(handle, req, res, current, engine, controller.signal, changes, observation, debug).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
     })
   })
@@ -241,11 +243,13 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
     },
     async close() {
       state.log.flush()
-      if (!server.listening) return
-      const timer = setTimeout(() => server.closeAllConnections(), 2500).unref()
-      await new Promise(resolve => server.close(resolve))
-      clearTimeout(timer)
-      state.log.flush()
+      if (server.listening) {
+        const timer = setTimeout(() => server.closeAllConnections(), 2500).unref()
+        await new Promise(resolve => server.close(resolve))
+        clearTimeout(timer)
+        state.log.flush()
+      }
+      await shutdown.close()
     }
   }
 }

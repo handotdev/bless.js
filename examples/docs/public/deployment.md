@@ -167,9 +167,17 @@ Check `outcome` as well as `status`. A stream can start with 200 and then time o
 
 The default is `off`. A proxy or native listener that serves a request directly needs separate logging. The standalone executable does not emit these records.
 
+## Close a database pool
+
+On the regular server, import `onShutdown` from `vessel-react/server`. Register `onShutdown(() => pool.end())` once where you create the pool, outside your request handler. Use the close method your driver provides. The function returned by `onShutdown` cancels registration.
+
+When you stop the server, Vessel gives active requests time to finish. It then runs cleanup callbacks together for up to two seconds. A static export also runs its callbacks after rendering or failure. A forced process kill can skip cleanup, so commit each write before reporting success to the client.
+
+In development, reuse the pool across module reloads. Shutdown callbacks run when the process stops. Editing a file does not close its pool.
+
 ## Build one executable
 
-The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](https://vesseljs.com/data#uploads) and [streaming pages](https://vesseljs.com/rendering#streaming). If you use any of these, run `npm run build` and `npm start` with a [regular server](https://vesseljs.com/deployment#part-2).
+The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](https://vesseljs.com/data#uploads), [streaming pages](https://vesseljs.com/rendering#streaming) and [shutdown hooks](https://vesseljs.com/deployment#shutdown). If you use any of these, run `npm run build` and `npm start` with a [regular server](https://vesseljs.com/deployment#part-2).
 
 The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.
 

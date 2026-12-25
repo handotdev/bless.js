@@ -8,6 +8,7 @@ import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.m
 import { publicOrigin } from './origin.mjs'
 import { serverLimits } from './server-limits.mjs'
 import { accessLogEnabled } from './trace.mjs'
+import { finishProcess } from './shutdown.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const binary = join(here, '..', 'bin', `bless-${process.platform}-${process.arch}`)
@@ -66,6 +67,7 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     await stopChild(native)
     await Promise.all([stopChild(renderer), runtime?.close()])
     rmSync(run, { recursive: true, force: true })
+    if (runtime) finishProcess()
   }
   const shutdown = () => {
     // Startup owns all resources until it has installed the watcher disposer.

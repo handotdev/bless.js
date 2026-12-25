@@ -266,6 +266,12 @@ Check `outcome` alongside `status`. A response can start with 200 and then time 
 
 The log uses route patterns such as `/orders/[id]` and omits query strings, parameter values, headers, request bodies, loader results and exception messages. If the output is backed up, the next record reports how many lines were `dropped`. Requests handled entirely by the native listener or a proxy need their own ingress logs. The standalone executable does not emit these records.
 
+## Close a database pool
+
+Import `onShutdown` from `vessel-react/server` in a server-only module. Register the cleanup once when you open the pool. For drivers with an asynchronous `end()` method, use `onShutdown(() => pool.end())`. The returned function cancels registration. Reuse the pool across requests and development reloads.
+
+On SIGTERM or SIGINT the regular server stops accepting new connections and gives active responses time to finish. It then runs registered callbacks concurrently for up to two seconds. Static export runs the same cleanup on completion or failure. A forced process kill can skip callbacks. Always commit a write before reporting success. Standalone builds do not provide this hook.
+
 ## Before you deploy
 
 - Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
