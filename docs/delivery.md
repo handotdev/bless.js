@@ -62,6 +62,12 @@ Check the current session and the user's permission for the requested resource i
 
 Throw `new Response(null, { status: 401 })` if the user needs to sign in or `new Response(null, { status: 403 })` if the user cannot change this resource. The built-in error page shows a generic explanation and omits private response bodies. [The draft test](../tests/form-access.mjs) revokes a session after the user opens a form, then checks that neither the native submission nor the React submission changes the database.
 
+## When a server is still needed
+
+A zero-script document can be different on every request. The [preferences page](../tools/npm/framework.md#save-a-preference-with-a-form) reads the visitor's cookie and handles POSTs. Use `npm run build` and `npm start`, or run the standalone executable. A server performs the reads and writes even when the browser runs no JavaScript.
+
+A static export works for content that can be public at build time. For example, the [hello page](../tools/npm/framework.md#add-a-page) at `app/hello/[name]/page.tsx` can use `generateStaticParams()` to list the names to export. The [benchmark report](../tools/npm/benchmarks/report/page.tsx) is a fixed public page with `prerender = true`. Both can use `npm run export` in an app where all routes are exportable. Adding a page action to that app makes the export fail.
+
 ## Enforce a budget
 
 Use `vessel.config.json`. A number applies to every page. A map accepts exact file-route patterns and an optional `*` fallback. A mistyped route fails the build.

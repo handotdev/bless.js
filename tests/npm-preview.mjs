@@ -1,7 +1,7 @@
 // Exercise both private pre-publication installers with a disconnected npm.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { digest, execute, explain, json, root, text } from './support.mjs'
@@ -43,6 +43,47 @@ function checkProject(cwd,env) {
   assert.equal(digest(manifest),working)
   assert.equal(explain(project,'/',env,bin).build.browser.wireBytesWithGzip,0)
   console.log('Verified the editable Side A project, all delivery modes and zero-byte budget rollback')
+}
+
+// Compile the published examples as a reader would, against the installed
+// TypeScript version. Adding a working action must prevent a static export
+// without destroying the last good public site.
+function checkGuide(app,env,bin) {
+  const guide=text(join(app,'node_modules/vessel-react/README.md'))
+  const sample=(title,language='tsx',index=1)=>{
+    const section=guide.split('## '+title+'\n')[1]?.split('\n## ')[0]
+    const block=section?.split('```'+language+'\n')[index]?.split('```')[0]
+    assert(block,'Missing '+language+' example in '+title)
+    return block
+  }
+  const put=(route,source)=>{
+    const dir=join(app,'app',route)
+    mkdirSync(dir,{recursive:true})
+    writeFileSync(join(dir,'page.tsx'),source)
+  }
+  const delivery='Pages that need no browser JavaScript'
+  put('hello/[name]',sample('Add a page')+'\n'+sample('Prerender public pages','ts'))
+  put('plain',sample(delivery))
+  put('about',sample(delivery,'tsx',2))
+  execute(bin,['export'],app,env)
+  const page=path=>join(app,'dist',path,'index.html')
+  for (const name of ['Emi','Han'])
+    assert(text(page('hello/'+name)).replaceAll('<!-- -->','').includes('Hello, '+name))
+  assert.doesNotMatch(text(page('plain')),/<script|modulepreload/i)
+  assert.match(text(page('about')),/data-vessel-root="0"/)
+  const published=digest(page('plain'))
+  put('preferences',sample('Save a preference with a form'))
+  writeFileSync(join(app,'vessel.config.json'),sample(delivery,'json'))
+  assert.throws(()=>execute(bin,['export'],app,env),/action\(\) needs a server/)
+  assert.equal(digest(page('plain')),published)
+  execute(bin,['build'],app,env)
+  const prefs=explain(app,'/preferences',env,bin).build
+  assert(prefs.action)
+  assert.equal(prefs.browser.mode,'html')
+  assert.equal(prefs.browser.maxInitialJsBytes,0)
+  assert.equal(prefs.browser.wireBytesWithGzip,0)
+  assert.equal(explain(app,'/about',env,bin).build.browser.mode,'islands')
+  console.log('Verified SDK guide examples, static export rollback and production form budget')
 }
 
 let expected
@@ -93,7 +134,12 @@ for (const kind of ['compact','bundled']) {
       assert.equal(response.status,200)
       assert.match(await response.text(),/Add a star/)
     } finally { await server.stop() }
-    if (kind==='compact') checkProject(cwd,{...env,npm_config_cache:cache})
+    if (kind==='compact') {
+      checkProject(cwd,{...env,npm_config_cache:cache})
+      // Keep the previous standalone out of the static export directory.
+      renameSync(file,join(home,'previous-standalone'))
+      checkGuide(app,env,bin)
+    }
     console.log('Verified',kind,'installer, offline build and standalone executable',sha)
   } finally { rmSync(home,{recursive:true,force:true}) }
 }
