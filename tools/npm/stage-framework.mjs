@@ -24,6 +24,10 @@ export function stageFramework(sdk) {
       code = code.slice(0, code.indexOf(marker)) + release.slice(release.indexOf(marker))
       code = code.replaceAll('.bless-gzip', '.vessel-gzip')
     }
+    // The checkout installer retains the alpha.2 linker. It has no
+    // per-build import.meta defines, so keep both render paths available.
+    if (file === 'document.mjs' && name === 'vesseljs')
+      code = code.replace('!import.meta.vesselInteractiveOnly && ', '')
     if (file === 'compile-plugins.mjs') code = code.replaceAll("'blessjs/", "'" + name + "/")
       .replaceAll("'blessjs'", "'" + name + "'")
     if (file === 'explain.mjs') code = code.replaceAll('.bless', '.vessel')

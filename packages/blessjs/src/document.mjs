@@ -17,8 +17,8 @@ export function prepareDocument(manifest, route) {
       return ''
     })
     // Standalone linking can erase this branch entirely for interactive apps.
-    // The ordinary server can serve either kind of page.
-    if ((typeof __VESSEL_INTERACTIVE_ONLY__ === 'undefined' || !__VESSEL_INTERACTIVE_ONLY__) && !route.js.length)
+    // In the regular server import.meta has no such flag and can serve either.
+    if (!import.meta.vesselInteractiveOnly && !route.js.length)
       return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}</head><body><div id="bless">${markup}</div></body></html>`
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${manifest.boot}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
   }
