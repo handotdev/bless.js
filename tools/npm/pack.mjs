@@ -33,6 +33,7 @@ function unpack(file, item, folder) {
 }
 
 function pack(dir, dest = output) {
+  copyFileSync(join(root, 'LICENSE'), join(dir, 'LICENSE'))
   const [info] = JSON.parse(execFileSync('npm', [
     'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', stage
   ], { cwd: dir, encoding: 'utf8' }))
@@ -64,6 +65,7 @@ try {
   delete pkg.private
   pkg.name = sdkName
   pkg.version = version
+  pkg.license = 'MIT'
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
@@ -87,6 +89,7 @@ try {
   assert.equal(pin.integrity, release.framework.integrity)
   assert.equal(pin.version, release.version)
   pin.version = version
+  pin.license = pkg.license
   assert.deepEqual(pin.dependencies, pkg.dependencies)
   delete dependencies.vesseljs
   delete lock.packages['node_modules/vesseljs']
@@ -107,7 +110,7 @@ try {
   stageInstaller(entry)
   const tool = {
     name: cliName, version, type: 'module', description: 'Create a Vessel app with React and TypeScript.',
-    homepage: pkg.homepage, repository: pkg.repository,
+    homepage: pkg.homepage, repository: pkg.repository, license: pkg.license,
     bin: { [cliName]: 'bin/' + cliName + '.mjs' },
     engines: { ...pkg.engines, npm: '>=10' }, files: ['bin', 'template', 'runtime']
   }

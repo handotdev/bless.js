@@ -90,6 +90,8 @@ try {
     const pkg = JSON.parse(execFileSync('tar', ['-xOzf', file, 'package/package.json']))
     assert.equal(pkg.name, name)
     assert.equal(pkg.version, version)
+    assert.equal(pkg.license, 'MIT')
+    assert.equal(execFileSync('tar', ['-xOzf', file, 'package/LICENSE'], { encoding: 'utf8' }), text(join(root, 'LICENSE')))
     assert.ok(!pkg.private)
     const path = '/' + name + '/-/' + filename
     archives.set(path, file)
@@ -110,7 +112,9 @@ try {
   const pkg = json(join(app, 'package.json'))
   assert.equal(pkg.scripts.export, 'vessel export')
   assert.equal(pkg.dependencies[framework.name], version)
-  assert.equal(json(join(app, 'package-lock.json')).packages['node_modules/' + framework.name].integrity, framework.integrity)
+  const pin = json(join(app, 'package-lock.json')).packages['node_modules/' + framework.name]
+  assert.equal(pin.integrity, framework.integrity)
+  assert.equal(pin.license, 'MIT')
   assert.ok(!existsSync(join(app, 'vendor')))
   const bin = join(app, 'node_modules/.bin/vessel')
   assert.equal(realpathSync(bin), join(app, 'node_modules', framework.name, 'bin/vessel.mjs'))
