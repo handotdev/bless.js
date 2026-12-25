@@ -99,8 +99,10 @@ export async function browserWrites(chrome,origin,reps,delays=[0,80]) {
 // Each worker in the driver has its own authenticated session and alternates
 // its requested state. Count a write only after checking the returned list.
 export async function concurrentWrites(origin,actions,clients,reps) {
-  const path=actions?detail:api
-  const post=async (save,cookie) => {
+  const markers=['after-rain','melt-index','soft-focus','here-again','kite-season']
+  assert(clients<=2**markers.length)
+  const post=async (save,cookie,slug='blue-hour') => {
+    const path=actions?'/records/'+slug:api
     const body=actions ? new URLSearchParams({slug,intent:save?'save':'remove'}) : JSON.stringify({slug,saved:save})
     const headers={origin,...(actions?{accept}:{'content-type':'application/json'}),...cookie?{cookie}:{}}
     return fetch(origin+path,{method:'POST',headers,body,redirect:cookie?'follow':'manual',signal:AbortSignal.timeout(12000)})
@@ -112,10 +114,26 @@ export async function concurrentWrites(origin,actions,clients,reps) {
     return result.headers.get('set-cookie').split(';')[0]
   }))
   assert.equal(new Set(cookies).size,clients)
+  // Give every shopper a different set of other picks, including one
+  // empty set. Identical concurrent toggles alone would miss crossed reads.
+  const canaries=await Promise.all(cookies.map(async (cookie,index)=>{
+    const picks=[]
+    for(const [bit,name] of markers.entries()) {
+      if(!(index & (1<<bit))) continue
+      const result=await post(true,cookie,name)
+      assert.equal(result.status,200)
+      const state=await result.json()
+      picks.unshift(name)
+      assert.deepEqual(actions?state.data.initial:state.picks,[...picks,slug])
+    }
+    return picks
+  }))
+  assert.equal(new Set(canaries.map(names=>names.join(','))).size,clients)
   const duration=[]
   let redirects=0,decoded=0
   const start=performance.now()
-  await Promise.all(cookies.map(async cookie=>{
+  await Promise.all(cookies.map(async (cookie,index)=>{
+    const expected=canaries[index]
     for(let i=0;i<reps;i++) {
       const save=i%2===1
       const begin=performance.now()
@@ -125,7 +143,7 @@ export async function concurrentWrites(origin,actions,clients,reps) {
       assert.equal(result.status,200)
       assert.match(result.headers.get('cache-control'),/no-store/)
       const state=JSON.parse(body)
-      assert.deepEqual(actions?state.data.initial:state.picks,save?[slug]:[])
+      assert.deepEqual(actions?state.data.initial:state.picks,save?[slug,...expected]:expected)
       duration.push(elapsed)
       decoded+=Buffer.byteLength(body)
       if(result.redirected)redirects++
@@ -133,5 +151,5 @@ export async function concurrentWrites(origin,actions,clients,reps) {
   }))
   const elapsed=performance.now()-start
   assert.equal(duration.length,clients*reps)
-  return {clients,redirects,decoded,ms:round(elapsed),perSecond:round(duration.length*1000/elapsed),...sample(duration)}
+  return {clients,distinctShelves:canaries.length,redirects,decoded,ms:round(elapsed),perSecond:round(duration.length*1000/elapsed),...sample(duration)}
 }
