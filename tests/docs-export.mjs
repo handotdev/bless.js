@@ -188,6 +188,7 @@ try {
     }
     assert.ok(!document.includes('href="/docs'), 'Old docs link on ' + path)
     if (path === '/data') assert.ok(document.includes('href="/record-picker.zip"'))
+    if (path === '/deployment') assert.ok(document.includes('href="/vessel-static-export.zip" download'))
     if (guide) {
       const ids = [...document.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
       for (const { id } of state.data.sections) assert.equal(ids.filter(i => i === id).length, 1, path + '#' + id)

@@ -1,12 +1,25 @@
 // Keep every code listing tied to a built file and the comparison tied to
 // an audited run. Default to the saved selection on subsequent checks.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
 const root = 'examples/docs/lib/'
 const file = root+'numbers.json'
 const write = process.argv.includes('--write')
+// Keep the download usable without access to the source repository.
+const archive = 'examples/docs/public/vessel-static-export.zip'
+const template = 'tools/npm/template/'
+const members = ['scripts/export.mjs', 'vercel.json']
+if (write) {
+  const bytes = execFileSync('zip', ['-Xq', '-', ...members], { cwd:template })
+  writeFileSync(archive, bytes)
+}
+assert.deepEqual(execFileSync('unzip', ['-Z1', archive], {encoding:'utf8'}).trim().split('\n'), members)
+for (const member of members) {
+  assert.deepEqual(execFileSync('unzip', ['-p', archive, member]), readFileSync(template + member), 'Static export download drift in ' + member)
+}
 const label = process.argv.find(a=>a.startsWith('--run='))?.slice(6) || (existsSync(file) ? get(file).run : 'alpha-baseline')
 assert.match(label,/^[a-zA-Z0-9_-]+$/)
 const comparison = get('evidence/bench/'+label+'/summary.json')

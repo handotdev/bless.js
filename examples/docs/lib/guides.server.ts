@@ -136,7 +136,7 @@ const pages: Record<string,Section[]> = {
       after:"The CLI publishes a new project’s first deployment to production. Later deployments are previews by default. For a production update, use `--prod` and select your existing project." },
     { id:"export", title:"Export a static site", text:[
       "Run the command below from the app folder to render fixed pages into `dist/`. Vercel Git imports run it for you. The usual `npm run build` creates the private server build in `.vessel/build/` for `npm start`.",
-      "Older starters such as 0.2.0-alpha.2 need a one-time setup. Copy `scripts/export.mjs` and `vercel.json` from the [starter template](https://github.com/handotdev/vessel.js/tree/main/tools/npm/template) into the same paths in your app. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
+      "Older starters such as 0.2.0-alpha.2 need a one-time setup. [Download the static export files](/vessel-static-export.zip) and unzip them into your app, beside `package.json`. You should see `scripts/export.mjs` and `vercel.json`. If you already have a Vercel configuration, merge the settings into it. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
     ], examples:[shell("npm run export")],
       after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. If a route uses a parameter, a loader or an API handler, the export stops and names the route. Use [a server](#render) for that app." },
     { id:"netlify", title:"Netlify", text:[
