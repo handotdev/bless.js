@@ -46,6 +46,8 @@ For `app/docs/[...slug]/page.tsx`, use `LoadContext<never, "slug">` and return e
 
 Only the listed paths are exported. The HTML contains public loader results and hydrates without an extra request. Set `VESSEL_ORIGIN` to your public origin when generating absolute URLs. A static feed such as `app/rss.xml/route.ts` can export `prerender = true` and a single GET returning status 200 with only a Content-Type header.
 
+Vessel renders one path at a time by default. If each path fetches independent data, try `npm run export -- --concurrency 4` to render up to four paths per route at once. Choose a number from 1 to 16 that your data source can handle.
+
 ## Customize routing
 
 Add `app/404.tsx` for missing pages and `app/error.tsx` for unexpected failures. Both export a default component with `ErrorPageProps` and receive `data.status`, `data.title` and `data.detail` inside the root layout. Omit `load` on these pages.

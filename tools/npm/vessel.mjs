@@ -48,6 +48,9 @@ function help(command) {
   if (!command || command === 'build') out.group('Standalone', [
     ['--target <platform>', 'darwin-arm64, linux-arm64 or linux-x64']
   ])
+  if (command === 'export') out.group('Export', [
+    ['--concurrency <n>', 'Render 1 to 16 paths at a time per route (default 1)']
+  ])
   if (!command || command === 'explain') out.group('Inspection', [['--json', 'Print machine-readable route data']])
   if (!command) out.group('General', [['-h, --help', 'Show command help'], ['-v, --version', 'Print the installed version']])
   out.write('  ' + out.muted('https://vesseljs.com/' + ({ explain: 'debugging', build: 'deployment', start: 'deployment' }[command] ?? 'start')) + '\n')
@@ -167,7 +170,8 @@ async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
-    standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' }
+    standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' },
+    concurrency: { type: 'string' }
   } })
   if (values.version) return console.log(version)
   if (!command || command === 'help') return help()
@@ -176,6 +180,7 @@ async function main() {
   if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
     throw Error('Use vessel build --standalone [--target PLATFORM].')
   if (values['no-open'] && command !== 'dev') throw Error('Use --no-open with vessel dev.')
+  if (values.concurrency !== undefined && command !== 'export') throw Error('Use --concurrency with vessel export.')
   if (command === 'explain') {
     if (args.length !== 1) throw Error('Provide a path. For example, vessel explain /records/blue-hour')
     return inspect(args[0], values.json)
@@ -187,7 +192,7 @@ async function main() {
     if (values.port || values.host || values.engine) throw Error('Static export does not start a listener.')
     header(labels.export)
     const { exportSite } = await import('../src/export.mjs')
-    const { pages, endpoints, warnings, totalMs } = await exportSite(root)
+    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency })
     for (const warning of warnings) err.write(clean(warning))
     const files = endpoints ? ' and ' + endpoints + (endpoints === 1 ? ' endpoint' : ' endpoints') : ''
     const summary = 'Exported ' + pages + (pages === 1 ? ' static page' : ' static pages') + files + ' to dist/'

@@ -193,7 +193,7 @@ try {
   `)
   writeFileSync(join(app, 'app/404.tsx'), 'export default () => <h1>Custom missing page</h1>')
   writeFileSync(join(app, 'vessel.config.json'), JSON.stringify({redirects:[{source:'/old',destination:'/hello/Emi'}]}))
-  assert.match((await exportSite()).stderr, /redirects/)
+  assert.match((await run('npm', ['run', 'export', '--', '--concurrency', '4'], app)).stderr, /redirects/)
   assert.match(text(join(dist, 'hello/Emi/index.html')), /Hello, (?:<!-- -->)?Emi/)
   assert.match(text(join(dist, 'docs/one/two/index.html')), /<h1>one\/two<\/h1>/)
   assert.match(text(join(dist, '404.html')), /Custom missing page/)
@@ -259,6 +259,9 @@ try {
   assert.equal((await invoke('--version')).stdout, version + '\n')
   const help = (await invoke('--help')).stdout
   assert.match(help, /Vessel/)
+  assert.match((await invoke('export', '--help')).stdout, /--concurrency/)
+  await assert.rejects(invoke('export', '--concurrency', '0'), error => /whole number from 1 to 16/.test(error.stderr))
+  await assert.rejects(invoke('dev', '--concurrency', '2'), error => /with vessel export/.test(error.stderr))
   assert.match(help, /--no-open/)
   assert.match(help, /\x1b\[/)
   let expected = ''

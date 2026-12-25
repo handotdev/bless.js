@@ -137,7 +137,30 @@ async function render(template, route, modules, path, request, params) {
   return template.document(renderToString(pageTree(modules, snapshot.data)), state)
 }
 
-export async function exportSite(root) {
+// Only overlap records within a route. Stop taking work on failure and wait
+// for every started render before the staging directory can be removed.
+async function renderPaths(records, concurrency, write) {
+  if (concurrency === 1 || records.length < 2) {
+    for (const params of records) await write(params)
+    return
+  }
+  const count = records.length
+  let next = 0, failure
+  async function worker() {
+    try {
+      while (!failure && next < count) await write(records[next++])
+    } catch (error) {
+      failure ??= { error }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(count, concurrency) }, worker))
+  if (failure) throw failure.error
+}
+
+export async function exportSite(root, { concurrency = 1 } = {}) {
+  if (typeof concurrency === 'string' && /^\d+$/.test(concurrency)) concurrency = Number(concurrency)
+  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16)
+    throw Error('Use --concurrency with a whole number from 1 to 16.')
   root = resolve(root)
   const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN) ?? 'http://localhost'
   let stage, pages = 0, endpoints = 0
@@ -171,7 +194,7 @@ export async function exportSite(root) {
         const template = route.kind === 'page' && preparePage(manifest, route, {
           static: true, errorRoute: route.special ? undefined : errorRoute
         })
-        for (const params of records) {
+        await renderPaths(records, concurrency, async params => {
           const path = destination(route, params)
           if (paths.has(path) || (!route.special && match(path)?.route !== route))
             throw Error(`Duplicate or shadowed static path ${path} from ${route.file}.`)
@@ -191,7 +214,7 @@ export async function exportSite(root) {
           writeFileSync(out, content, { flag: 'wx' })
           if (route.kind === 'api') endpoints++
           else pages++
-        }
+        })
       }
       return () => publish(join(root, 'dist'), stage, join(dirname(build), 'static-files.json'))
     })
