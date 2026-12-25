@@ -1,0 +1,43 @@
+import { escapeHTML, escapeJSON } from './serialize.mjs'
+
+export function htmlDocument(markup, state, manifest, route) {
+  return prepareDocument(manifest, route)(markup, state)
+}
+
+// The embedded runtime can reuse the static asset tags for a warm route.
+// React metadata, body markup and the hydration snapshot remain per request.
+export function prepareDocument(manifest, route) {
+  const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${path}">`).join('')
+  const preload = route.js.filter(path => path !== manifest.boot).map(path => `<link rel="modulepreload" href="${path}">`).join('')
+  const boot = route.js.length ? `${preload}<script src="${manifest.boot}" type="module"></script>` : ''
+  return (markup, state) => {
+    let head = ''
+    // React 19 places hoistable metadata at the start of the SSR fragment.
+    markup = markup.replace(/^(?:(?:<title>[^<]*<\/title>|<meta [^>]*\/?>|<link [^>]*\/?>))+/i, tags => {
+      head = tags
+      return ''
+    })
+    const snapshot = boot ? `<script id="__bless" type="application/json">${escapeJSON(state)}</script>` : ''
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${boot}</head><body><div id="bless">${markup}</div>${snapshot}</body></html>`
+  }
+}
+
+const messages = {
+  400: ['Invalid URL', 'Check the address and try again.'],
+  404: ['Page not found', 'This address does not match an available page.'],
+  405: ['Method not allowed', 'Use one of the methods listed in the Allow header.'],
+  413: ['Request too large', 'Send a request smaller than one MiB.'],
+  500: ['Something went wrong', 'This page could not be loaded. Try again or go home.'],
+  503: ['Temporarily busy', 'Try again in a moment.'],
+  504: ['Request timed out', 'The server took too long to respond.']
+}
+
+export function problemDetails(status, hint) {
+  const [title, message] = messages[status] ?? ['Request failed', 'Check the request and try again.']
+  const detail = hint || message
+  return { status, title, detail }
+}
+
+export function problemDocument({ status, title, detail }, watch = '') {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${status} · ${title}</title><style>body{color:#201f20;background:#fbf8f2;font:17px/1.5 system-ui;margin:12vh auto;padding:24px;max-width:620px}h1{font:500 clamp(34px,6vw,60px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:.5em 0}p{white-space:pre-wrap;overflow-wrap:anywhere}a,b{color:#ab2326}a{margin-right:20px}</style></head><body><main><b>✦　${status}</b><h1>${title}</h1><p>${escapeHTML(detail)}</p><a href="/">Go home</a><a href="">Try again</a></main>${watch}</body></html>`
+}

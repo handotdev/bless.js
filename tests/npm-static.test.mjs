@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parsePage, splitPage } from '../tools/npm/sdk/src/split.mjs'
+import { staticView, standardInputs } from '../tools/npm/sdk/src/static-view.mjs'
+
+const view = (code, layout) => staticView(parsePage(code, 'app/page.tsx'), layout)
+const simple = 'export default function Page() { return <h1>Hello</h1> }'
+
+test('HTML-only proof covers literal JSX, CSS and transparent layout slots', () => {
+  for (const code of [
+    simple,
+    'import "./style.css"; export default () => <><title>Test</title><main className="card" tabIndex={0}>{42} {/* literal */}</main></>',
+    'import type { ReactNode } from "react"; export default function(): ReactNode { return <p>OK</p> }',
+  ]) assert(view(code), code)
+  const layout = 'export default function Layout({children}: {children: React.ReactNode}) {return <article>{children}</article>}'
+  assert(view(layout, true))
+  assert(!view(layout))
+  assert(!view(layout.replace('{children}</article>', '{children}{children}</article>'), true))
+  assert(!view(layout.replace('{children}:', '{children = action()}:'), true))
+  assert(!view(layout.replace('<article>', '<article onClick={click}>'), true))
+})
+
+test('any unproven syntax preserves hydration and server splitting', () => {
+  for (const prefix of [
+    '"use client";', '/* @jsxImportSource custom */', 'import "./analytics";',
+    'import { init } from "./x";', 'sideEffect();', 'const t = 1;',
+    'export const load = () => ({})', 'export const cache = {seconds: 2};',
+    'export * from "./api";', 'export const hydrate = true;', 'enum E { x = init() }'
+  ]) assert(!view(prefix + '\n' + simple), prefix)
+  for (const jsx of [
+    '<Button/>', '<Lib.Page/>', '<x-custom/>', '<script/>', '<svg/>', '<input/>', '<div ref={ref}/>',
+    '<p {...props}/>', '<p onClick={() => {}}/>', '<p onMouseDown/>', '<p suppressHydrationWarning/>',
+    '<p>{Date.now()}</p>', '<p dangerouslySetInnerHTML={{__html:html}}/>', '<section>{items}</section>',
+    '<main style={styles}/>', '<link rel="modulepreload" href="/app.js"/>', '<a data-bless-link href="/"/>'
+  ]) assert(!view('export default () => ' + jsx), jsx)
+  for (const fn of [
+    '() => { useEffect(fn); return <p/> }', 'async () => <div/>', '(x = effect()) => <div/>',
+    'function App(){ "use client"; return <main/> }', 'Page'
+  ]) assert(!view('export default ' + fn), fn)
+  for (const code of [
+    'export function load(){return null}', 'export const lo\\u0061d = () => null',
+    'export { load } from "./private.server"', 'function read(){}; export { read as load }'
+  ]) {
+    const split = splitPage(code + '\n' + simple)
+    assert.deepEqual(split.exports, ['load'])
+    assert.equal(split.code.trim().replace(/^;\s*/, ''), simple)
+  }
+  assert.throws(() => splitPage('export * from "./private.server"'), /cannot use export/)
+  assert.throws(() => splitPage('export const cache = {seconds:2}'), /needs an exported load/)
+})
+
+test('custom JSX and remapped code imports keep the browser entry', () => {
+  const react = { original:'react/jsx-runtime', path:'node_modules/react/jsx-runtime.js', kind:'import-statement' }
+  const css = { original:'./s.css', path:'app/s.css', kind:'import-statement' }
+  assert(standardInputs({ imports: [react,css] }))
+  assert(!standardInputs({ imports: [css] }))
+  assert(!standardInputs({ imports: [react, {...css, path:'app/s.css.ts'}] }))
+  assert(!standardInputs({ imports: [{...react, original:'custom/jsx-runtime'}] }))
+  assert(!standardInputs({ imports: [{...react, path:'app/jsx-runtime.js'}] }))
+  assert(!standardInputs({ imports: [{...react, external:true}] }))
+})

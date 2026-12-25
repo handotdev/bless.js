@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { json, root, serve, text } from './support.mjs'
+import { addViews, checkViews, checkAllStatic } from './npm-static.mjs'
 import { checkRuntimes, registerRuntimes } from './npm-runtimes.mjs'
 
 const release = join(root, '.work/npm-release')
@@ -68,7 +69,7 @@ try {
     npm_config_globalconfig: join(home, 'global.npmrc'), npm_config_fetch_retries: '0',
     npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false'
   }
-  const run = (cmd, args, cwd) => promisify(execFile)(cmd, args, { cwd, env, timeout: 90000 })
+  const run = (cmd, args, cwd, settings = env) => promisify(execFile)(cmd, args, { cwd, env:settings, timeout: 90000 })
   await run('npx', ['--yes', generator.name + '@latest', 'my-app'], home)
   for (const { name, filename } of [generator, framework]) assert(fetched.has('/' + name + '/-/' + filename), name)
   const pkg = json(join(app, 'package.json'))
@@ -83,12 +84,14 @@ try {
   const route = join(app, 'app/hello/[name]')
   mkdirSync(route, { recursive: true })
   writeFileSync(join(route, 'page.tsx'), snippet)
+  addViews(app)
   await run('npm', ['run', 'check'], app)
   for (const mode of ['dev', 'start']) {
     if (mode === 'start') await run('npm', ['run', 'build'], app)
     assert.equal(pkg.scripts[mode], 'vessel ' + mode)
     const server = await serve(app, { bin, env, mode })
     try {
+      await checkViews(server, mode === 'dev')
       const response = await server.get('/')
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
@@ -101,7 +104,8 @@ try {
       assert.match(await hello.text(), /Hello, (?:<!-- -->)?Emi/)
     } finally { await server.stop() }
   }
-  await checkRuntimes({ app, bin, env, fetched, release })
+  const cache = await checkRuntimes({ app, bin, env, fetched, release })
+  await checkAllStatic({ app, bin, env, cache, run })
   console.log('Verified npx, locked install, type check, development and production with ' + framework.name + '@' + version)
 } finally {
   registry.close()

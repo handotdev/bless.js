@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { checkViews } from './npm-static.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { digest, json, root, text } from './support.mjs'
 
@@ -48,6 +49,7 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   const good = digest(dest)
   const server = await launch(dest, { cwd: env.HOME })
   try {
+    await checkViews(server)
     const page = await server.get('/hello/Emi')
     assert.equal(page.status, 200)
     assert.match(await page.text(), /Hello, (?:<!-- -->)?Emi/)
@@ -87,4 +89,5 @@ export async function checkRuntimes({ app, bin, env, fetched, release }) {
   assert.equal(text(lock), before)
   assert(!existsSync(join(installed, 'bin/standalone')))
   console.log('Verified on-demand runtime selection, offline rebuild, concurrent prefetch, corruption and rollback')
+  return cache
 }
