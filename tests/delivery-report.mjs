@@ -20,6 +20,8 @@ try {
     await page.goto(url)
     assert.equal(await page.locator('script').count(),0)
     assert.equal(await page.getByRole('heading',{level:1}).innerText(),'What does a form cost?')
+    assert.deepEqual(await page.locator('nav a').evaluateAll(links=>links.map(a=>a.hash)),
+      report.charts.map(c=>'#'+c.id))
     function fit() {
       return page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
         [...document.querySelectorAll('th,td,label')].every(e=>e.scrollWidth<=e.clientWidth+1))
@@ -55,7 +57,7 @@ try {
       assert(await group.getByRole('radio').first().isChecked())
     }
     await page.emulateMedia({media:'print'})
-    assert.equal(await page.locator('table:visible').count(),report.charts.length*2)
+    assert.equal(await page.locator('table:visible').count(),report.charts.flatMap(c=>c.panels).length)
     assert.deepEqual(requests,[url])
     assert.deepEqual(errors,[])
     console.log('Offline HTML at',width,'verified every comparison, text value, bar size and print view')
@@ -68,17 +70,23 @@ try {
       const page=await chrome.newPage({offline:true,viewport:{width,height:880}})
       await page.goto(url)
       await page.addScriptTag({path:join(root,'node_modules/axe-core/axe.min.js')})
-      for (const state of [0,1]) {
-        if (state) {
-          for (const label of await page.locator('label:last-of-type').all()) await label.click()
-          for (const summary of await page.locator('summary:visible').all()) await summary.click()
+      const choices=Math.max(...report.charts.map(c=>c.panels.length))
+      for (let state=0;state<choices;state++) {
+        for (const chart of report.charts) {
+          if (!chart.panels[state]) continue
+          const group=page.locator('#'+chart.id)
+          if (state) {
+            await group.locator('label').nth(state).click()
+            await group.locator('summary:visible').click()
+          }
+          assert(await group.getByRole('radio',{name:chart.panels[state].label,exact:true}).isChecked())
         }
         const found=await page.evaluate(async()=>(await window.axe.run(document,{
           runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}
         })).violations.map(v=>({id:v.id,count:v.nodes.length,target:v.nodes[0].target,summary:v.nodes[0].failureSummary})))
         assert.deepEqual(found,[])
       }
-      console.log('Checked both display options with axe at',width)
+      console.log('Checked all display options with axe at',width)
       await page.close()
     }
   }

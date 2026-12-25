@@ -55,10 +55,14 @@ label {
   padding: 10px 17px; border: 1px solid #a8aca8; cursor: pointer; color: var(--soft);
 }
 label:first-of-type { border-radius: 6px 0 0 6px }
-label:last-of-type { border-radius: 0 6px 6px 0; border-left: none }
+label:not(:first-of-type) { border-left: none }
+label:last-of-type { border-radius: 0 6px 6px 0 }
 label:hover { background: var(--track) }
 input:checked + label { background: var(--ink); color: white; border-color: var(--ink) }
-input:first-of-type:checked ~ .right, input:last-of-type:checked ~ .left { display: none }
+.panel { display: none }
+input:nth-of-type(1):checked ~ [data-option="0"],
+input:nth-of-type(2):checked ~ [data-option="1"],
+input:nth-of-type(3):checked ~ [data-option="2"] { display: block }
 table { table-layout: fixed; border-collapse: collapse; width: 100%; margin: 24px 0 17px; text-align: right }
 th, td { padding: 10px 0; font-size: 15px; font-weight: 500; line-height: 1.35; letter-spacing: -.012em; vertical-align: middle }
 thead th { font-size: 13.5px; font-weight: 460; color: var(--soft); padding: 0 0 11px }

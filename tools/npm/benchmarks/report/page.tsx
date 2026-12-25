@@ -20,8 +20,9 @@ export default function Measurements({ data }: PageProps<typeof load>) {
           <p>Two React apps read the same record. Both let you save it with JavaScript off.
             Compare the bytes they send, then see what changes when you add a counter.</p>
           <nav aria-label="Measurements">
-            <a href="#browser">Browser</a><a href="#reads">Reads</a><a href="#writes">Writes</a>
-            <a href="#builds">Builds</a><a href="#throughput">Throughput</a>
+            <a href="#browser">Browser</a><a href="#reads">Reads</a><a href="#writes">One save</a>
+            <a href="#concurrent">Many saves</a><a href="#edits">Dev server</a>
+            <a href="#builds">Builds</a><a href="#throughput">Serving</a>
           </nav>
         </div>
         {data.charts.map((chart, index) => (
@@ -38,8 +39,14 @@ export default function Measurements({ data }: PageProps<typeof load>) {
                 <label htmlFor={chart.id + "-a"}>{chart.panels[0].label}</label>
                 <input id={chart.id + "-b"} type="radio" name={chart.id} />
                 <label htmlFor={chart.id + "-b"}>{chart.panels[1].label}</label>
+                {chart.panels[2] && (
+                  <>
+                    <input id={chart.id + "-c"} type="radio" name={chart.id} />
+                    <label htmlFor={chart.id + "-c"}>{chart.panels[2].label}</label>
+                  </>
+                )}
                 {chart.panels.map((panel, i) => (
-                  <div className={i === 0 ? "panel left" : "panel right"} key={panel.label}>
+                  <div className="panel" data-option={i} key={panel.label}>
                     <table>
                       <caption>{chart.title} · {panel.label}</caption>
                       <thead>
@@ -79,7 +86,7 @@ export default function Measurements({ data }: PageProps<typeof load>) {
         ))}
         <aside>
           <h2>What the numbers cover</h2>
-          <p>The browser and read tests compare Vessel with Next.js {data.next} App Router. The write test compares three Vessel implementations. The last two tests use the same interactive app on Vessel main at <code>{data.hash}</code> and this preview.</p>
+          <p>The browser and read tests compare Vessel with Next.js {data.next} App Router. The save tests compare three Vessel implementations. The last three tests use the same interactive app on Vessel main at <code>{data.hash}</code> and this preview.</p>
           <p>All measurements ran locally on an {data.cpu} with Node {data.node} and Chrome {data.chrome}. Each result covers one workload. The server comparisons include the renderer, runtime and response size. They cannot isolate the effect of Blood alone.</p>
         </aside>
       </main>

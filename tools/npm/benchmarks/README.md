@@ -6,7 +6,7 @@ Read the [private alpha 7 comparisons](DELIVERY.md) or the [matched Next.js App 
 
 ### Explore an offline copy
 
-The [React page](report/page.tsx) renders the same measurements as the Markdown tables. Its static export has a zero-byte initial script budget. Five pairs of radio buttons switch between the pre-rendered tables in CSS. The [builder](report/build.mjs) inlines the one generated stylesheet so the report opens directly from disk.
+The [React page](report/page.tsx) renders the same measurements as the Markdown tables. Its static export has a zero-byte initial script budget. Seven groups of radio buttons switch between pre-rendered tables using CSS. The comparisons cover browser downloads, server reads, individual and concurrent saves, dev server updates, builds and sustained traffic. The [builder](report/build.mjs) inlines the one generated stylesheet so the report opens directly from disk.
 
 With the workspace dependencies installed, run these commands from the repository root. The browser test uses local Chrome with network access and scripting disabled.
 

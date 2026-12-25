@@ -13,7 +13,7 @@ This is a local comparison of two implementations of one page. Both read SQLite 
 | Form | Vessel Node | 0 | 0 | 0 | 398 | 398 |
 | Form | Vessel Blood + Node | 0 | 0 | 0 | 398 | 398 |
 | Form | Vessel Blood + V8 | 0 | 0 | 0 | 398 | 398 |
-| Counter | Next.js | 6 | 137,040 | 4,218 | 5,360 | 2,044 |
+| Counter | Next.js | 6 | 137,040 | 4,218 | 5,360 | 2,043 |
 | Counter | Vessel Node | 4 | 70,447 | 27 | 795 | 795 |
 | Counter | Vessel Blood + Node | 4 | 70,447 | 27 | 795 | 795 |
 | Counter | Vessel Blood + V8 | 4 | 70,447 | 27 | 795 | 795 |
@@ -30,17 +30,17 @@ The counter uses 48.6% fewer external JavaScript bytes on Vessel in this example
 <!-- server -->
 | Clients | Server | Pages/s | p50 (ms) | p95 (ms) | p99 (ms) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Next.js | 791 | 1.180 | 1.921 | 2.378 |
-| 1 | Vessel Node | 6,757 | 0.125 | 0.250 | 0.480 |
-| 1 | Vessel Blood + Node | 6,133 | 0.141 | 0.253 | 0.472 |
-| 1 | Vessel Blood + V8 | 11,566 | 0.077 | 0.123 | 0.166 |
-| 16 | Next.js | 1,169 | 13.559 | 16.339 | 18.685 |
-| 16 | Vessel Node | 12,901 | 0.997 | 2.134 | 3.071 |
-| 16 | Vessel Blood + Node | 14,074 | 0.900 | 2.069 | 2.816 |
-| 16 | Vessel Blood + V8 | 37,752 | 0.373 | 0.657 | 0.869 |
+| 1 | Next.js | 948 | 0.974 | 1.622 | 2.052 |
+| 1 | Vessel Node | 6,870 | 0.124 | 0.211 | 0.372 |
+| 1 | Vessel Blood + Node | 6,327 | 0.141 | 0.220 | 0.356 |
+| 1 | Vessel Blood + V8 | 10,745 | 0.086 | 0.118 | 0.146 |
+| 16 | Next.js | 1,304 | 12.074 | 14.759 | 18.813 |
+| 16 | Vessel Node | 14,002 | 0.942 | 1.860 | 2.951 |
+| 16 | Vessel Blood + Node | 15,041 | 0.873 | 1.846 | 2.741 |
+| 16 | Vessel Blood + V8 | 34,695 | 0.368 | 0.731 | 0.903 |
 <!-- /server -->
 
-On the personalized form, a single standalone worker completed a median 37,752 pages/s at 16 clients. Vessel's Node adapter completed 12,901 and Next.js completed 1,169. Blood with the Node renderer was slower than Node alone at one client and faster at 16. The standalone server also returned much smaller documents than Next.js. Every server performed the same SQLite reads.
+On the personalized form, a single standalone worker completed a median 34,695 pages/s at 16 clients. Vessel's Node adapter completed 14,002 and Next.js completed 1,304. Blood with the Node renderer was slower than Node alone at one client and faster at 16. The standalone server also returned much smaller documents than Next.js. Every server performed the same SQLite reads.
 
 The [HTTP driver](record-traffic.mjs) starts a separate saved session for each block of server work. Each reader alternates between anonymous and saved visits. It counts a response only after reading its complete document and verifying the title, saved count, submit button and cache policy. Connections are reused. The driver requests uncompressed HTML to keep compression work out of this timing. These local numbers exclude TLS, third-party services, CDN caching and actual user networks.
 

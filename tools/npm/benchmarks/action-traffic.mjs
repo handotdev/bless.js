@@ -98,7 +98,7 @@ export async function browserWrites(chrome,origin,reps,delays=[0,80]) {
 
 // Each worker in the driver has its own authenticated session and alternates
 // its requested state. Count a write only after checking the returned list.
-export async function concurrentWrites(origin,actions,clients,reps) {
+export async function concurrentWrites(origin,actions,clients,reps,checkAfter=false) {
   const markers=['after-rain','melt-index','soft-focus','here-again','kite-season']
   assert(clients<=2**markers.length)
   const post=async (save,cookie,slug='blue-hour') => {
@@ -151,5 +151,19 @@ export async function concurrentWrites(origin,actions,clients,reps) {
   }))
   const elapsed=performance.now()-start
   assert.equal(duration.length,clients*reps)
-  return {clients,distinctShelves:canaries.length,redirects,decoded,ms:round(elapsed),perSecond:round(duration.length*1000/elapsed),...sample(duration)}
+  const report={clients,distinctShelves:canaries.length,redirects,decoded,ms:round(elapsed),
+    perSecond:round(duration.length*1000/elapsed),...sample(duration)}
+  if (checkAfter) {
+    // Read every completed shelf through an independent page after the
+    // timer. Both implementations expose the same saved-records loader.
+    await Promise.all(cookies.map(async (cookie,i)=>{
+      const result=await fetch(origin+'/saved',{headers:{accept,cookie},signal:AbortSignal.timeout(12000)})
+      assert.equal(result.status,200)
+      assert.match(result.headers.get('cache-control'),/no-store/)
+      const expected=canaries[i]
+      assert.deepEqual((await result.json()).data.initial,reps%2?expected:[slug,...expected])
+    }))
+    report.readBack=cookies.length
+  }
+  return report
 }

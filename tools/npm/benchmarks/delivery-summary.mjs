@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const read = name => JSON.parse(readFileSync(join(import.meta.dirname,'results',name+'.json'),'utf8'))
 const sorted = values => [...values].sort((a,b)=>a-b)
-function median(values) {
+export function median(values) {
   assert(values.length && values.every(Number.isFinite))
   const ordered=sorted(values), mid=Math.floor(ordered.length/2)
   return ordered.length%2 ? ordered[mid] : (ordered[mid-1]+ordered[mid])/2
@@ -86,7 +86,12 @@ export function tables(table=markdown) {
   const writes=read('action-traffic'), platforms=read('delivery-platforms')
   const primary=comparison(main,mainRepeat,'Main',table)
   const prior=comparison(study,repeat,'Alpha 6',table)
-  const clicks=[], traffic=[]
+  const followup=read('action-extended')
+  const paired=read('action-eight').rounds.flatMap((round,i)=>round.map(({name,traffic})=>({
+    ...traffic[0],i,arm:name==='api'?'previous':'candidate'
+  })))
+  const clicks=[], traffic=[], extended=[]
+  const writeColumns=['Save flow','Clients','Confirmed/s','p50 (ms)','p95 (ms)','p99 (ms)','Body bytes/write']
   for(const [name,label] of [['api','JSON API'],['actions','Page action'],['redirect','Explicit redirect']]) {
     const arms=writes.rounds.map(round=>round.find(r=>r.name===name))
     for(const rtt of [0,80]) {
@@ -95,11 +100,14 @@ export function tables(table=markdown) {
       clicks.push([label,rtt,format(median(visits.map(r=>r.first.ms)),1),
         format(median(steady),1),format(p95(steady),1)])
     }
-    for(const clients of [1,8,32]) {
-      const block=arms.map(a=>a.traffic.find(r=>r.clients===clients))
-      const value=(key,digits)=>format(median(block.map(row=>row[key])),digits)
-      traffic.push([label,clients,value('perSecond',0),value('p50',3),value('p95',3),value('p99',3),
-        format(median(block.map(row=>row.decoded/row.n)),1)])
+    for (const [source,output] of [[writes,traffic],[followup,extended]]) {
+      const runs=source.rounds.map(round=>round.find(r=>r.name===name))
+      for(const clients of [1,8,32]) {
+        const block=runs.map(a=>a.traffic.find(r=>r.clients===clients))
+        const value=(key,digits)=>format(median(block.map(row=>row[key])),digits)
+        output.push([label,clients,value('perSecond',0),value('p50',3),value('p95',3),value('p99',3),
+          format(median(block.map(row=>row.decoded/row.n)),1)])
+      }
     }
   }
   return {
@@ -107,7 +115,12 @@ export function tables(table=markdown) {
     pooled:table(['Reference','Clients','Measure','Before','Preview','Paired change','Preview faster','Middle half of changes'],
       [...combined('Main',main,mainRepeat),...combined('Alpha 6',study,repeat)]),
     clicks:table(['Save flow','Added RTT (ms)','First median (ms)','Repeat median (ms)','Repeat p95 (ms)'],clicks),
-    traffic:table(['Save flow','Clients','Confirmed/s','p50 (ms)','p95 (ms)','p99 (ms)','Body bytes/write'],traffic),
+    traffic:table(writeColumns,traffic),
+    extended:table(writeColumns,extended),
+    eight:table(['8 writers','JSON API','Page action','Paired change','Action faster','Middle half of changes'],[
+      pair('Confirmed/s',paired,r=>r.perSecond,0,true,true),
+      ...['p50','p95','p99'].map(k=>pair(k+' (ms)',paired,r=>r[k],3,false,true))
+    ]),
     platforms:table(['Platform','Execution','Checks (requests)','Shelf JS','Tempo JS','Search JS'],platforms.servers.map(
       r=>[r.target,r.execution,r.requests,...['/','/tempo','/search'].map(key=>format(r.bytes[key]))]))
   }

@@ -1,0 +1,850 @@
+{
+  "target": "darwin-arm64",
+  "cpu": "Apple M4 Pro",
+  "os": "25.6.0",
+  "node": "v22.18.0",
+  "workers": 4,
+  "sdk": {
+    "name": "vessel-react",
+    "version": "0.2.0-alpha.7",
+    "filename": "vessel-react-0.2.0-alpha.7.tgz",
+    "integrity": "sha512-QfF0yTwO31xzYD8bY3JiHMbRpfqF927ZnaDGO3rCkke9fbJPt8ofjOalav84Plgqhw2Pk6mS5guYAG6u0Ao59A==",
+    "size": 908083
+  },
+  "runtime": {
+    "name": "vessel-react-runtime-darwin-arm64",
+    "version": "0.2.0-alpha.2",
+    "filename": "vessel-react-runtime-darwin-arm64-0.2.0-alpha.2.tgz",
+    "integrity": "sha512-OZadpeVvsftN49vT9mQUnGmuKe366NCBupSFIMLQj8+E5zpYuCDuLcLA6PPKsC4ST0gOroGABudppqAyWb9Viw==",
+    "size": 17293416,
+    "descriptor": "5eb6a44eb34e7f953b0b0f1b187286e9d541ce367cf1036029d324abcd32ba9c"
+  },
+  "apps": {
+    "api": {
+      "js": 75831,
+      "hash": "f00e26e38740b17511593523e3e9ad3969fe7e939f275944a6c0484a5a2ac2f3"
+    },
+    "redirect": {
+      "js": 76036,
+      "hash": "9b87ed7f510c8c5bcaf81d67fc8f89b814e458aefd4134dab1a4e126c28f9c6d"
+    },
+    "actions": {
+      "js": 76036,
+      "hash": "1ecd588c63683d49878caf459ebb7bd9ed4b904c8403d8832edb7a774901f15f"
+    }
+  },
+  "rounds": [
+    [
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 948.014,
+            "perSecond": 4320.609,
+            "n": 4096,
+            "p50": 0.207,
+            "p95": 0.328,
+            "p99": 0.494,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 842.473,
+            "perSecond": 9723.752,
+            "n": 8192,
+            "p50": 0.446,
+            "p95": 2.773,
+            "p99": 4.201,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 1816.533,
+            "perSecond": 9019.378,
+            "n": 16384,
+            "p50": 1.411,
+            "p95": 14.587,
+            "p99": 18.223,
+            "readBack": 32
+          }
+        ]
+      },
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 1286.225,
+            "perSecond": 3184.513,
+            "n": 4096,
+            "p50": 0.279,
+            "p95": 0.4,
+            "p99": 1.409,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 1025.555,
+            "perSecond": 7987.872,
+            "n": 8192,
+            "p50": 0.734,
+            "p95": 2.314,
+            "p99": 2.982,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 4698.779,
+            "perSecond": 3486.863,
+            "n": 16384,
+            "p50": 3.241,
+            "p95": 48.036,
+            "p99": 113.253,
+            "readBack": 32
+          }
+        ]
+      },
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 948.838,
+            "perSecond": 4316.859,
+            "n": 4096,
+            "p50": 0.185,
+            "p95": 0.264,
+            "p99": 0.754,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 3417.769,
+            "perSecond": 2396.885,
+            "n": 8192,
+            "p50": 0.533,
+            "p95": 17.39,
+            "p99": 47.993,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 4165.924,
+            "perSecond": 3932.861,
+            "n": 16384,
+            "p50": 2.007,
+            "p95": 41.409,
+            "p99": 88.089,
+            "readBack": 32
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 3432.383,
+            "perSecond": 4773.359,
+            "n": 16384,
+            "p50": 1.687,
+            "p95": 15.012,
+            "p99": 47.434,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 869.001,
+            "perSecond": 9426.918,
+            "n": 8192,
+            "p50": 0.478,
+            "p95": 2.585,
+            "p99": 4.034,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 1264.606,
+            "perSecond": 3238.954,
+            "n": 4096,
+            "p50": 0.182,
+            "p95": 0.357,
+            "p99": 6.035,
+            "readBack": 1
+          }
+        ]
+      },
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 3184.597,
+            "perSecond": 5144.764,
+            "n": 16384,
+            "p50": 3.113,
+            "p95": 23.601,
+            "p99": 65.416,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 933.45,
+            "perSecond": 8776.042,
+            "n": 8192,
+            "p50": 0.705,
+            "p95": 2.093,
+            "p99": 2.717,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 2192.384,
+            "perSecond": 1868.286,
+            "n": 4096,
+            "p50": 0.262,
+            "p95": 1.399,
+            "p99": 6.204,
+            "readBack": 1
+          }
+        ]
+      },
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 3247.807,
+            "perSecond": 5044.634,
+            "n": 16384,
+            "p50": 1.657,
+            "p95": 20.122,
+            "p99": 72.656,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 823.703,
+            "perSecond": 9945.335,
+            "n": 8192,
+            "p50": 0.444,
+            "p95": 2.573,
+            "p99": 4.393,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 2322.739,
+            "perSecond": 1763.436,
+            "n": 4096,
+            "p50": 0.17,
+            "p95": 5.292,
+            "p99": 7.464,
+            "readBack": 1
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 932.629,
+            "perSecond": 8783.77,
+            "n": 8192,
+            "p50": 0.693,
+            "p95": 2.148,
+            "p99": 2.78,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 3500.603,
+            "perSecond": 4680.336,
+            "n": 16384,
+            "p50": 3.389,
+            "p95": 24.387,
+            "p99": 72.065,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 2435.586,
+            "perSecond": 1681.731,
+            "n": 4096,
+            "p50": 0.287,
+            "p95": 1.522,
+            "p99": 6.008,
+            "readBack": 1
+          }
+        ]
+      },
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 2188.13,
+            "perSecond": 3743.836,
+            "n": 8192,
+            "p50": 0.504,
+            "p95": 9.415,
+            "p99": 27.33,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 3401.439,
+            "perSecond": 4816.784,
+            "n": 16384,
+            "p50": 1.737,
+            "p95": 22.604,
+            "p99": 72.103,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 1041.202,
+            "perSecond": 3933.915,
+            "n": 4096,
+            "p50": 0.225,
+            "p95": 0.34,
+            "p99": 0.603,
+            "readBack": 1
+          }
+        ]
+      },
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 2036.13,
+            "perSecond": 4023.319,
+            "n": 8192,
+            "p50": 0.493,
+            "p95": 6.605,
+            "p99": 22.753,
+            "readBack": 8
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 3143.872,
+            "perSecond": 5211.407,
+            "n": 16384,
+            "p50": 1.714,
+            "p95": 19.373,
+            "p99": 72.836,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 754.35,
+            "perSecond": 5429.842,
+            "n": 4096,
+            "p50": 0.163,
+            "p95": 0.232,
+            "p99": 0.386,
+            "readBack": 1
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 1943.578,
+            "perSecond": 2107.453,
+            "n": 4096,
+            "p50": 0.179,
+            "p95": 0.333,
+            "p99": 6.616,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 3309.837,
+            "perSecond": 4950.092,
+            "n": 16384,
+            "p50": 1.765,
+            "p95": 16.76,
+            "p99": 48.633,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 1120.862,
+            "perSecond": 7308.663,
+            "n": 8192,
+            "p50": 0.522,
+            "p95": 3.653,
+            "p99": 5.037,
+            "readBack": 8
+          }
+        ]
+      },
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 1430.184,
+            "perSecond": 2863.967,
+            "n": 4096,
+            "p50": 0.21,
+            "p95": 0.445,
+            "p99": 5.667,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 3314.643,
+            "perSecond": 4942.915,
+            "n": 16384,
+            "p50": 1.806,
+            "p95": 18.065,
+            "p99": 72.689,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 2332.79,
+            "perSecond": 3511.675,
+            "n": 8192,
+            "p50": 0.52,
+            "p95": 4.8,
+            "p99": 17.658,
+            "readBack": 8
+          }
+        ]
+      },
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 1112.899,
+            "perSecond": 3680.478,
+            "n": 4096,
+            "p50": 0.243,
+            "p95": 0.343,
+            "p99": 1.375,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 3006.079,
+            "perSecond": 5450.29,
+            "n": 16384,
+            "p50": 2.948,
+            "p95": 13.529,
+            "p99": 79.437,
+            "readBack": 32
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 2261.104,
+            "perSecond": 3623.008,
+            "n": 8192,
+            "p50": 0.749,
+            "p95": 11.478,
+            "p99": 23.382,
+            "readBack": 8
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 3143,
+            "perSecond": 5212.854,
+            "n": 16384,
+            "p50": 1.624,
+            "p95": 19.129,
+            "p99": 87.674,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 1844.261,
+            "perSecond": 2220.944,
+            "n": 4096,
+            "p50": 0.179,
+            "p95": 0.453,
+            "p99": 6.696,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 796.921,
+            "perSecond": 10279.56,
+            "n": 8192,
+            "p50": 0.472,
+            "p95": 2.331,
+            "p99": 4.072,
+            "readBack": 8
+          }
+        ]
+      },
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 3202.199,
+            "perSecond": 5116.483,
+            "n": 16384,
+            "p50": 1.612,
+            "p95": 15.719,
+            "p99": 48.46,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 2141.524,
+            "perSecond": 1912.657,
+            "n": 4096,
+            "p50": 0.173,
+            "p95": 0.302,
+            "p99": 5.679,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 780.343,
+            "perSecond": 10497.942,
+            "n": 8192,
+            "p50": 0.45,
+            "p95": 2.402,
+            "p99": 4.171,
+            "readBack": 8
+          }
+        ]
+      },
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 3091.684,
+            "perSecond": 5299.377,
+            "n": 16384,
+            "p50": 2.953,
+            "p95": 23.208,
+            "p99": 71.347,
+            "readBack": 32
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 2408.233,
+            "perSecond": 1700.832,
+            "n": 4096,
+            "p50": 0.253,
+            "p95": 0.468,
+            "p99": 6.344,
+            "readBack": 1
+          },
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 984.189,
+            "perSecond": 8323.605,
+            "n": 8192,
+            "p50": 0.716,
+            "p95": 2.319,
+            "p99": 3.015,
+            "readBack": 8
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "redirect",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 8192,
+            "decoded": 7025152,
+            "ms": 875.889,
+            "perSecond": 9352.788,
+            "n": 8192,
+            "p50": 0.675,
+            "p95": 2.008,
+            "p99": 2.5,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 4096,
+            "decoded": 3434496,
+            "ms": 1087.478,
+            "perSecond": 3766.514,
+            "n": 4096,
+            "p50": 0.239,
+            "p95": 0.316,
+            "p99": 1.323,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 16384,
+            "decoded": 14270720,
+            "ms": 1868.567,
+            "perSecond": 8768.218,
+            "n": 16384,
+            "p50": 2.836,
+            "p95": 7.604,
+            "p99": 12.048,
+            "readBack": 32
+          }
+        ]
+      },
+      {
+        "name": "api",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 299520,
+            "ms": 703.148,
+            "perSecond": 11650.465,
+            "n": 8192,
+            "p50": 0.427,
+            "p95": 2.075,
+            "p99": 3.383,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 71680,
+            "ms": 670.463,
+            "perSecond": 6109.209,
+            "n": 4096,
+            "p50": 0.144,
+            "p95": 0.202,
+            "p99": 0.357,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 819456,
+            "ms": 3087.755,
+            "perSecond": 5306.121,
+            "n": 16384,
+            "p50": 1.411,
+            "p95": 18.576,
+            "p99": 64.282,
+            "readBack": 32
+          }
+        ]
+      },
+      {
+        "name": "actions",
+        "traffic": [
+          {
+            "clients": 8,
+            "distinctShelves": 8,
+            "redirects": 0,
+            "decoded": 7025152,
+            "ms": 1940.851,
+            "perSecond": 4220.828,
+            "n": 8192,
+            "p50": 0.472,
+            "p95": 9.361,
+            "p99": 26.135,
+            "readBack": 8
+          },
+          {
+            "clients": 1,
+            "distinctShelves": 1,
+            "redirects": 0,
+            "decoded": 3434496,
+            "ms": 833.844,
+            "perSecond": 4912.19,
+            "n": 4096,
+            "p50": 0.157,
+            "p95": 0.204,
+            "p99": 0.64,
+            "readBack": 1
+          },
+          {
+            "clients": 32,
+            "distinctShelves": 32,
+            "redirects": 0,
+            "decoded": 14270720,
+            "ms": 3072.514,
+            "perSecond": 5332.441,
+            "n": 16384,
+            "p50": 1.606,
+            "p95": 19.047,
+            "p99": 71.8,
+            "readBack": 32
+          }
+        ]
+      }
+    ]
+  ],
+  "extended": {
+    "totals": {
+      "1": 4096,
+      "8": 8192,
+      "32": 16384
+    },
+    "warmupFraction": 0.125
+  }
+}

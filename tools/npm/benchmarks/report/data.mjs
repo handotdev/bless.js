@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { recordTables, tables } from '../delivery-summary.mjs'
+import { median, recordTables, tables } from '../delivery-summary.mjs'
 
 const read = name => JSON.parse(readFileSync(join(import.meta.dirname,'../results',name+'.json'),'utf8'))
 const rows = (_,items) => items
@@ -33,17 +33,29 @@ function chart(id,title,description,measure,secondary,panels,method) {
 export function getReport() {
   const study=read('record-comparison')
   const {browser,server}=recordTables(study,rows)
-  const {clicks,timing,pooled}=tables(rows)
+  const {clicks,extended,eight,timing,pooled}=tables(rows)
   const main=read('delivery-main')
-  const writes=read('action-traffic')
+  const repeat=read('delivery-main-repeat')
+  const writes=read('action-extended')
   const prior=read('delivery-100')
   const hash=main.reference.slice(0,7)
   const baseline='Main '+hash
   const {framework}=read('delivery-packages')
-  for (const input of [main.candidate,study.sdk,writes.sdk,prior.candidate]) assert.deepEqual(input,framework)
+  for (const input of [main.candidate,repeat.candidate,study.sdk,writes.sdk,prior.candidate,
+    read('action-traffic').sdk,read('action-eight').sdk]) assert.deepEqual(input,framework)
   const range=(numbers,d=0)=>fmt(Math.min(...numbers),d)+' to '+fmt(Math.max(...numbers),d)
   const visits=study.wire.length
   const count=study.http.reduce((sum,r)=>sum+r.n,0)
+  const confirmed=writes.rounds.flat().flatMap(r=>r.traffic).reduce((sum,r)=>sum+r.n,0)
+  function durations(label,summary,observations,measure) {
+    const [,a,b,change,wins]=summary
+    const samples=arm=>observations.filter(r=>r.arm===arm).sort((x,y)=>x.i-y.i).map(measure)
+    const before=samples('previous'),after=samples('candidate')
+    const mainWins=before.filter((v,i)=>v<after[i]).length+'/'+before.length
+    return panel(label,
+      `Lower is better. The median paired change was ${change}. Each preview run is compared with its neighbor before taking the median.`,
+      [row('Vessel preview',b,wins,range(after,2),true),row(baseline,a,mainWins,range(before,2))])
+  }
   const charts=[
     chart('browser','JavaScript on the first visit',
       'Both apps showed the same record and saved count. Both accepted saves with scripting disabled.',
@@ -79,27 +91,43 @@ export function getReport() {
         'A first save sets a session cookie. Later page actions can update the view in one request. An explicit redirect always needs another request.',
         clicks.filter(r=>r[1]===delay).map(([name,,first,repeat])=>row(name,repeat,first,'',name==='Page action')))),
       'Lower is better. RTT is the added round-trip time for each request, including redirects. First saves are medians of six sessions. Repeat saves are medians of 60 clicks after warmup. Focus and the updated count were checked after two animation frames. This comparison uses only Vessel.'),
+    chart('concurrent','Many saves at once',
+      'Each writer has a separate shopping session. The server must return the right saved list after every change.',
+      'Writes / sec','p95 in ms',
+      [32,8,1].map(n=>{
+        const block=extended.filter(r=>r[1]===n)
+        const bytes=name=>numeric(block.find(r=>r[0]===name)[6])
+        const detail=n===8 ?
+          ` In a separate 12-pair repeat, action throughput changed by ${eight[0][3]} relative to the API. Actions were faster in ${eight[0][4]} pairs.` : ''
+        return panel(n===1?'1 writer':n+' writers',
+          `The page action returned fresh page and layout data (${bytes('Page action')} bytes per save). The JSON API returned just the saved list (${bytes('JSON API')} bytes).`+detail,
+          block.map(([name,,rate,,p95])=>{
+            const key={'Page action':'actions','JSON API':'api','Explicit redirect':'redirect'}[name]
+            const rates=writes.rounds.map(round=>round.find(entry=>entry.name===key).traffic.find(t=>t.clients===n).perSecond)
+            return row(name,rate,p95,range(rates),key==='actions')
+          }))
+      }),
+      `Higher throughput is better. The chart shows the median and the range across all six blocks. The driver verified ${fmt(confirmed)} writes across six rounds with 1, 8 and 32 writers. Each writer alternated between saving and removing a record. A separate page read verified every final list. Each timing includes any redirect. The size counts decoded response bodies and excludes headers. No artificial latency was added.`),
+    chart('edits','Waiting for a code change',
+      'How long does it take to see an edit in Chrome? Compare a running dev server with starting one and clicking a button.',
+      'Wait in ms','Pairs faster',
+      [durations('After an edit',timing[2],main.edit,r=>median(r.samples.map(s=>s.elapsed))),
+       durations('First click',timing[6],repeat.startup,r=>r.interactiveMs)],
+      'The edit timer starts with a file save. It stops after the new heading appears in the page and Chrome has run two animation frame callbacks. That allows a paint between them. Search and button state must survive. Each of 12 pairs used the median of ten edits. First click uses 24 separate pairs from process start through a successful interaction. Both views use the same scale.'),
     chart('builds','Building 100 pages',
       'A fully interactive app with the same TypeScript source, React version and standalone host in both builds.',
       'Build in ms','Pairs faster',
-      [0,1].map(i=>{
-        const [,a,b,change,wins]=timing[i]
-        const key=i?'warm':'clean'
-        const samples=arm=>main.build.filter(r=>r.arm===arm).map(r=>r[key])
-        const before=samples('previous'),after=samples('candidate')
-        return panel(i?'Unchanged':'Clean',
-          `Lower is better. The median paired change was ${change}. This compares each preview run with its neighbor before taking the median.`,
-          [row('Vessel preview',b,wins,range(after,2),true),row(baseline,a,before.filter((v,i)=>v<after[i]).length+'/'+before.length,range(before,2))])
-      }),
+      [durations('Clean',timing[0],main.build,r=>r.clean),
+       durations('Unchanged',timing[1],main.build,r=>r.warm)],
       'Twelve pairs alternated which SDK ran first. The range below includes every run. Each clean build started without compiler output, executable or TypeScript build information. The unchanged build immediately followed. Both included CLI startup and packaging with a prepared runtime.'),
     chart('throughput','Serving an unchanged app',
       'The same interactive 100-page app under load. Both versions use Blood and four V8 workers.',
       'Pages / sec','p99 in ms',
       [32,1].map(n=>{
         const [, , ,a,b,change,wins]=pooled.find(r=>r[0]==='Main' && r[1]===n && r[2]==='requests/s')
-        const [, , ,p,q,tail]=pooled.find(r=>r[0]==='Main' && r[1]===n && r[2]==='p99')
+        const [, , ,p,q,tail,,spread]=pooled.find(r=>r[0]==='Main' && r[1]===n && r[2]==='p99')
         return panel(n===1?'1 reader':'32 readers',
-          `The preview served more pages per second in ${wins} pairs. The paired change was ${change} in throughput and ${tail} in p99 latency.`,
+          `The table shows a median for each build. Comparing neighboring runs can reverse a small difference. The preview served more pages in ${wins} pairs. Median paired changes were ${change} for throughput and ${tail} for p99 latency. The middle half of the p99 changes ranged from ${spread}.`,
           [row('Vessel preview',b,q,'',true),row(baseline,a,p)])
       }),
       'Medians across 36 paired blocks per client count. The initial 12 pairs and the 24-pair repeat used 1,200,000 verified responses across both client counts. Higher throughput is better. Lower p99 means a shorter wait for the slowest requests. Small differences on a shared development machine can vary between runs.')

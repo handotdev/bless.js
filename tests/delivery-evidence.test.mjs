@@ -154,6 +154,57 @@ test('save timing includes all orders, isolated sessions, first writes and redir
   }
 })
 
+test('longer write blocks use the same binaries and independently read back every shelf',()=>{
+  const longer=result('action-extended')
+  for (const k of ['sdk','runtime','workers','apps','target','cpu','os','node'])
+    assert.deepEqual(longer[k],writes[k],k)
+  assert.deepEqual(longer.extended,{totals:{1:4096,8:8192,32:16384},warmupFraction:1/8})
+  const order=round=>round.map(entry=>entry.name)
+  assert.deepEqual(longer.rounds.map(order),writes.rounds.map(order))
+  const loads=new Set()
+  let total=0,read=0
+  for (const round of longer.rounds) {
+    const counts=round[0].traffic.map(r=>r.clients)
+    assert.deepEqual([...counts].sort((a,b)=>a-b),[1,8,32])
+    loads.add(counts.join(','))
+    for (const {name,traffic} of round) {
+      assert.deepEqual(traffic.map(r=>r.clients),counts)
+      for (const block of traffic) {
+        const {n,clients,readBack,distinctShelves,redirects,ms,perSecond,p50,p95,p99,decoded}=block
+        assert.equal(n,longer.extended.totals[clients])
+        assert.equal(distinctShelves,clients)
+        assert.equal(readBack,clients)
+        assert.equal(redirects,name==='redirect'?n:0)
+        assert(decoded>0 && ms>0 && Math.abs(n*1000/perSecond-ms)<.01)
+        assert(0<p50 && p50<=p95 && p95<=p99)
+        total+=n
+        read+=readBack
+      }
+    }
+  }
+  assert.equal(loads.size,6)
+  assert.equal(total,516096)
+  assert.equal(read,738)
+})
+
+test('the focused eight-writer repeat alternates the same two executables across twelve pairs',()=>{
+  const focused=result('action-eight')
+  for (const key of ['target','cpu','os','node','workers','sdk','runtime']) assert.deepEqual(focused[key],writes[key])
+  assert.deepEqual(focused.extended,{totals:{8:8192},warmupFraction:1/8})
+  assert.equal(focused.rounds.length,12)
+  for (const [i,round] of focused.rounds.entries()) {
+    assert.deepEqual(round.map(r=>r.name),i%2?['actions','api']:['api','actions'])
+    for (const {name,traffic} of round) {
+      assert.deepEqual(focused.apps[name],writes.apps[name])
+      assert.equal(traffic.length,1)
+      const {clients,readBack,distinctShelves,n,redirects,p50,p95,p99,perSecond,ms}=traffic[0]
+      assert.deepEqual([clients,readBack,distinctShelves,n,redirects],[8,8,8,8192,0])
+      assert(0<p50 && p50<=p95 && p95<=p99)
+      assert(ms>0 && Math.abs(n*1000/perSecond-ms)<.01)
+    }
+  }
+})
+
 test('demo checks cover both browser sizes, both script settings, all architectures and restart',()=>{
   const [mac]=platforms.servers
   assert.deepEqual(platforms.servers.map(r=>r.target),['darwin-arm64','linux-arm64','linux-x64'])
@@ -186,14 +237,27 @@ test('the offline report qualifies for HTML and uses a shared zero-based scale p
   const data=getReport()
   assert.equal(data.hash,reference.revision.slice(0,7))
   assert.equal(data.version,candidate.version)
-  assert.deepEqual(data.charts.map(c=>c.id),['browser','reads','writes','builds','throughput'])
+  assert.deepEqual(data.charts.map(c=>c.id),['browser','reads','writes','concurrent','edits','builds','throughput'])
   for(const chart of data.charts) {
-    assert.equal(chart.panels.length,2)
+    assert.equal(chart.panels.length,chart.id==='concurrent'?3:2)
     const rows=chart.panels.flatMap(p=>p.rows)
     const size=row=>Number(String(row.primary).replaceAll(',',''))
     const scale=Math.max(...rows.map(size))
     for(const row of rows)
       assert(Math.abs(parseFloat(row.bar.width)/100-size(row)/scale)<.000001)
+  }
+  const {extended,timing}=tables((_,rows)=>rows)
+  const {concurrent,edits,builds}=Object.fromEntries(data.charts.map(c=>[c.id,c.panels]))
+  for (const [i,n] of [32,8,1].entries()) {
+    assert.equal(concurrent[i].label,n===1?'1 writer':n+' writers')
+    const group=extended.filter(row=>row[1]===n)
+    assert.deepEqual(concurrent[i].rows.map(r=>[r.name,r.primary,r.extra]),group.map(r=>[r[0],r[2],r[4]]))
+  }
+  for (const [panel,index] of [[edits[0],2],[edits[1],6],[builds[0],0],[builds[1],1]]) {
+    const [,a,b,change,wins]=timing[index]
+    assert.deepEqual(panel.rows.map(r=>r.primary),[b,a])
+    assert.equal(panel.rows[0].extra,wins)
+    assert(panel.note.includes(change))
   }
   const [form,control]=data.charts[0].panels
   assert.equal(form.rows[0].primary,'0')
