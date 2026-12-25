@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { release as studyResults } from "../lib/delivery.server"
 import type measurements from "../public/benchmarks.json"
 import { FrameworkLabel } from "./framework-label"
 import styles from "./trials.module.css"
@@ -30,6 +31,76 @@ function middle(values: number[]) {
 }
 const signed = (n: number) =>
   Math.abs(n) < 0.05 ? "≈0%" : (n > 0 ? "+" : "−") + format(Math.abs(n), 1) + "%"
+
+type Release = typeof studyResults
+
+export function Delivery({ study, release }: { study: "scripts" | "timing" | "package"; release: Release }) {
+  const [run, setRun] = useState(0)
+  const [load, setLoad] = useState(0)
+  if (study === "scripts") return (
+    <div className="facts">
+      {release.initial.map(page => (
+        <div key={page.key} className="table-scroll" tabIndex={0} role="region" aria-label={page.label + " in bytes"}>
+          <table>
+            <thead><tr>
+              <th scope="col">{page.label}</th><th scope="col">External JS</th>
+              <th scope="col">Inline</th><th scope="col">HTML</th>
+            </tr></thead>
+            <tbody>{page.values.map(row => (
+              <tr key={row.id}>
+                <th scope="row"><FrameworkLabel id={row.id}>{row.id === "vessel" ? "Vessel" : "Next.js"}</FrameworkLabel></th>
+                <td>{format(row.value, 0)}</td><td>{format(row.inline, 0)}</td><td>{format(row.html, 0)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ))}
+      <p className="footnote">All sizes in bytes. Chrome measured external response bodies after transfer compression, excluding headers. Inline script and data bytes already count toward the uncompressed HTML total.</p>
+    </div>
+  )
+  if (study === "package") return (
+    <>
+      <dl>{release.packages.map(pkg => <div key={pkg.version}>
+        <dt>{pkg.version}</dt><dd>{format(pkg.compressed, 0)} bytes</dd>
+      </div>)}</dl>
+      <p><a href="/delivery.json" download>Download both runs and the npm package sizes (JSON)</a></p>
+    </>
+  )
+  const block = release.reads[run][load]
+  const label = (run ? "Repeat" : "First run") + " · " + block.clients + (block.clients === 1 ? " client" : " clients")
+  return (
+    <div className="facts">
+      <div className={styles.switches}>
+        <div className={styles.rounds} role="group" aria-label="Run">
+          {["First run", "Repeat"].map((title, i) =>
+            <button type="button" key={title} onClick={() => setRun(i)} aria-pressed={i === run}>{title}</button>)}
+        </div>
+        <div className={styles.rounds} role="group" aria-label="Concurrent readers">
+          {release.reads[run].map(({ clients }, i) =>
+            <button type="button" key={clients} onClick={() => setLoad(i)} aria-pressed={i === load}>
+              {clients} {clients === 1 ? "client" : "clients"}
+            </button>)}
+        </div>
+      </div>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+        <table>
+          <thead><tr>
+            <th scope="col">Server</th><th scope="col">Pages/s</th>
+            <th scope="col">p50 ms</th><th scope="col">p95 ms</th><th scope="col">p99 ms</th>
+          </tr></thead>
+          <tbody>{block.rows.map(row => (
+            <tr key={row.engine}>
+              <th scope="row"><FrameworkLabel id={row.engine === "next" ? "next" : "vessel"}>{row.name}</FrameworkLabel></th>
+              <td>{format(row.rate, 0)}</td><td>{format(row.p50, 3)}</td>
+              <td>{format(row.p95, 3)}</td><td>{format(row.p99, 3)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="footnote" aria-live="polite">{label} · Time to the last byte in milliseconds. At p95, 95% of reads finished in that time or less.</p>
+    </div>
+  )
+}
 
 export function ResultsTable({ data, workload }: { data: Results; workload: string }) {
   const study = data.studies.find(s => s.key === workload && s.clients === 32)!

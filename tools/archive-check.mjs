@@ -54,8 +54,9 @@ try {
   const inventory=json(join(app,'artifacts/manifest.json'))
   const hashes=()=>Object.fromEntries([inventory.framework,inventory.generator].map(pkg=>[pkg.name,digest(join(app,'artifacts',pkg.file))]))
   record.archives=hashes()
-  record.locks=['package-lock.json','bench/next/package-lock.json'].map(name=>digest(join(app,name)))
+  record.locks=['package-lock.json','bench/next/package-lock.json','examples/docs/package-lock.json'].map(name=>digest(join(app,name)))
   run('npm',['ci','--ignore-scripts','--userconfig=/dev/null'])
+  run('npm',['ci','--prefix','examples/docs','--ignore-scripts','--userconfig=/dev/null','--no-fund','--no-audit'])
   run('npm',['ci','--prefix','bench/next','--cache','.work/bench-npm','--userconfig=/dev/null','--ignore-scripts','--no-fund','--no-audit'])
   env.npm_config_offline='true'
   run('npm',['run','restore'])

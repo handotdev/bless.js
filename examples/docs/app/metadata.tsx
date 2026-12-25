@@ -1,3 +1,4 @@
+import sdk from "vessel-react/package.json" with { type: "json" }
 import { siteName } from "./site"
 import { siteOrigin } from "../lib/contents"
 import { images } from "../lib/social-images.json"
@@ -14,6 +15,7 @@ export function Metadata({ path, title, description }: Props) {
     <>
       <title>{label}</title>
       <link rel="canonical" href={url} />
+      <meta name="generator" content={"Vessel " + sdk.version} />
       <meta name="description" content={description} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={siteName} />

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "blessjs"
+import { Link } from "vessel-react"
 import { Machine } from "./machine"
 import { useInView } from "./artwork"
 

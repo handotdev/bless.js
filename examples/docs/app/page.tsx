@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react"
-import { Link, type PageProps } from "blessjs"
+import { Link, type PageProps } from "vessel-react"
 import { load as example } from "./example/page"
 import trials from "../public/benchmarks.json"
+import { initial } from "../lib/delivery.server"
 import { Site, Header, Starter, FooterLinks } from "./site"
 import { Metadata } from "./metadata"
 import { landingAnalytics } from "../lib/analytics.server"
@@ -31,7 +32,7 @@ export async function load() {
   return {
     analytics: landingAnalytics(),
     records,
-    benchmarks: { metrics, headline: trials.headline, frameworks },
+    benchmarks: { metrics, initial, headline: trials.headline, frameworks },
   }
 }
 export default function Home({ data }: PageProps<typeof load>) {

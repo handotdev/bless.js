@@ -1,5 +1,5 @@
 import { useContext, useRef, useEffect, useState, type ReactNode } from "react"
-import { Link } from "blessjs"
+import { Link } from "vessel-react"
 import { Mark, Sun, Moon, Menu } from "./icons"
 import { CopyAction } from "./copy-action"
 import { Artwork } from "./artwork"

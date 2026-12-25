@@ -1,18 +1,17 @@
-// Build the docs with the workspace compiler and stage a separate public directory.
+// Build the docs with the pinned npm SDK and stage a separate public directory.
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
+import { build as buildApp, serve } from '../tests/support.mjs'
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { checkDocsSdk, docs, version, vessel } from './docs-sdk.mjs'
 import { chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
 
-const docs = fileURLToPath(new URL('../examples/docs', import.meta.url))
-const build = join(docs, '.bless/build')
+const build = join(docs, '.vessel/build')
 const dist = join(docs, 'dist')
 const pages = ['/', '/example', '/listen']
 const guides = chapters.map(chapter => chapter.path)
 const publicPaths = [...pages, ...guides]
-const navigation = 'application/vnd.bless+json'
+const navigation = 'application/vnd.vessel+json'
 
 // These snapshots stay out of the client route index and guide search.
 // Publish individual files only. The working studies also contain private logs.
@@ -32,7 +31,7 @@ export const reportFiles = [
 const socialCards = new Set([...pages.slice(1), ...guides].map(path => '/og' + path + '.png'))
 const publicFiles = [
   /^\/(?:migration\.md|start\.md|llms\.txt)$/,
-  /^\/(apple-touch-icon\.png|benchmarks\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
+  /^\/(apple-touch-icon\.png|benchmarks\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,
   /^\/brands\/(?:nextjs-(?:black|white)|react-router-(?:dark|light)|tanstack)\.svg$/,
@@ -69,13 +68,10 @@ async function prerender(stage, manifest) {
   assert.deepEqual(new Set(routes.keys()), new Set([...pages, '/[guide]']), 'Review the static route list')
   mkdirSync(join(stage, '_pages'))
 
-  // Load React in production mode. The Node adapter needs no native Blood executable.
-  const { startRuntime } = await import('../packages/blessjs/src/runtime.mjs')
-  const runtime = startRuntime({ directory: build, manifest, engine: 'node' })
+  // Run the same CLI an app installs. The static export needs no native host.
+  const runtime = await serve(docs, { engine: 'node', bin: vessel })
   try {
-    runtime.server.listen(0, '127.0.0.1')
-    await once(runtime.server, 'listening')
-    const origin = 'http://127.0.0.1:' + runtime.server.address().port
+    const origin = runtime.url
     for (const path of publicPaths) {
       const name = path === '/' ? 'home' : path.slice(1)
       assert.match(name, /^[a-z-]+$/)
@@ -95,7 +91,7 @@ async function prerender(stage, manifest) {
       writeFileSync(base + '.json', json, { flag: 'wx' })
     }
   } finally {
-    await runtime.close()
+    await runtime.stop()
   }
 }
 
@@ -113,13 +109,14 @@ function writeSearchFiles(stage) {
 }
 
 async function exportDocs() {
+  checkDocsSdk()
   process.env.NODE_ENV = 'production'
   // The compiler inventories the PNGs and bundles the URLs into the client and server.
   const { renderSocialCards } = await import('./docs-social.mjs')
   await renderSocialCards()
-  const { buildApp } = await import('../packages/blessjs/src/build.mjs')
-  const { manifest } = await buildApp(docs)
-  const stage = mkdtempSync(join(docs, '.bless/export-'))
+  buildApp(docs, process.env, vessel)
+  const manifest = JSON.parse(readFileSync(join(build, 'manifest.json'), 'utf8'))
+  const stage = mkdtempSync(join(docs, '.vessel/export-'))
   try {
     for (const asset of manifest.assets) {
       checkAsset(asset)
@@ -156,7 +153,7 @@ async function exportDocs() {
       throw error
     }
     if (previous) rmSync(stage + '.old', { recursive: true })
-    console.log('Exported Bless ' + manifest.id + ' to examples/docs/dist')
+    console.log('Exported Vessel ' + version + ' build ' + manifest.id + ' to examples/docs/dist')
   } finally {
     rmSync(stage, { recursive: true, force: true })
   }

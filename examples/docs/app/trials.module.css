@@ -47,6 +47,11 @@
 .rounds button { flex:1 0 34px; padding:0; height:38px; background:var(--warm); border-radius:5px; font:500 14px var(--mono) }
 .rounds button:hover { box-shadow:inset 0 0 0 1px var(--accent) }
 .rounds button[aria-pressed=true] { background:var(--ink); color:var(--paper) }
+.switches { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px }
+.switches .rounds button { flex:1 0 auto; padding-inline:12px; white-space:nowrap }
+@media (max-width:600px) {
+  .switches .rounds { width:100% }
+}
 .note { font-size:13px; color:var(--muted); margin-top:11px }
 .detail { border-top:1px solid var(--hair); padding:19px var(--inset); font-size:14px; color:var(--muted) }
 .detail p:first-child { color:var(--ink); font-size:15px; margin-bottom:4px }

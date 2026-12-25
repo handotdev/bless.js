@@ -2,7 +2,7 @@ import { Page } from "../site"
 import { Metadata } from "../metadata"
 import { selectorTitle } from "../../lib/contents"
 import type { ReactNode } from "react"
-import { Link } from "blessjs"
+import { Link } from "vessel-react"
 
 export default function Layout({children}:{children:ReactNode}) {
   return <Page><main className="wrap standalone">

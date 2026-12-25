@@ -254,7 +254,7 @@ export async function checkBrowser(origin, paths) {
       ['#topbar .brand', '/', /Full-stack React\. Built for speed\./]
     ]) {
       const [response] = await Promise.all([
-        page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.bless+json'),
+        page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.vessel+json'),
         page.locator(selector).click()
       ])
       assert.equal(response.status(), 200, path)

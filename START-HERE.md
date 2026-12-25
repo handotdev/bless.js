@@ -279,7 +279,7 @@ npm ci --ignore-scripts --include=dev --include=optional
 npm test
 ```
 
-The examples below use the built-in Node.js server. On Apple silicon and glibc Linux ARM64, run `npm run restore` once to use the archived Blood listener with `npm run shop` and `npm run docs`. The [published npm package](https://www.npmjs.com/package/vessel-react) also ships a native Linux x64 listener.
+The examples below use the built-in Node.js server. On Apple silicon and glibc Linux ARM64, run `npm run restore` once to use the archived Blood listener with `npm run shop`. The docs site has its own [published SDK](examples/docs/package.json), including the native Linux x64 listener.
 
 ### Small checkout
 
@@ -333,11 +333,13 @@ Stop the server. Run `../../node_modules/.bin/bless explain /`, then repeat for 
 
 ### Run the docs site
 
+The landing page and guides use the same [vessel-react package](https://www.npmjs.com/package/vessel-react) as a new app. The first run installs the site’s locked dependencies. To prepare for offline use or refresh an existing install, run `npm ci --prefix examples/docs --ignore-scripts --include=dev --include=optional` while online.
+
 Back at the repository root, run `npm run docs -- --engine node` and open [the guide](http://127.0.0.1:3100/start), [record picker](http://127.0.0.1:3100/example) or [benchmark explorer](http://127.0.0.1:3100/benchmarks).
 
 `npm run build:docs` renders the public HTML and navigation JSON, checks the assets and validates the starter archive. Follow it with `node tests/docs-export.mjs --browser` for the Chrome hydration and navigation checks. To regenerate the social images, install Chrome or set `CHROME` to a Chromium executable and run `node tools/docs-social.mjs`.
 
-The [Vercel configuration](vercel.json) publishes only `examples/docs/dist`. Server modules and traces stay in `.bless/build`. When adding a page, update the routes in [the exporter](tools/export-docs.mjs), [the tests](tests/docs-export.mjs) and `vercel.json`.
+The [Vercel configuration](vercel.json) publishes only `examples/docs/dist`. Server modules and traces stay in `examples/docs/.vessel/build`. When adding a page, update the routes in [the exporter](tools/export-docs.mjs), [the tests](tests/docs-export.mjs) and `vercel.json`.
 
 ## More checks
 

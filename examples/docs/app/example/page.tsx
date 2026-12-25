@@ -1,4 +1,4 @@
-import type { PageProps } from "blessjs"
+import type { PageProps } from "vessel-react"
 import { catalog } from "../../lib/catalog.server"
 import { Page } from "../site"
 import { Metadata } from "../metadata"

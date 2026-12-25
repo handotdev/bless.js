@@ -1,5 +1,5 @@
 import { useState } from "react"
-import type { PageProps } from "blessjs"
+import type { PageProps } from "vessel-react"
 import { catalog } from "../../lib/catalog.server"
 
 export async function load() {

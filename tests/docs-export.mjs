@@ -1,4 +1,4 @@
-// Verify the publish directory without running Bless or requiring the Vercel CLI.
+// Verify the publish directory without running Vessel or requiring the Vercel CLI.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
@@ -13,10 +13,14 @@ import { json, root } from './support.mjs'
 const config = json(join(root, 'vercel.json'))
 assert.equal(config.outputDirectory, 'examples/docs/dist')
 const dist = join(root, config.outputDirectory)
-const build = join(root, 'examples/docs/.bless/build')
+const build = join(root, 'examples/docs/.vessel/build')
 const manifest = json(join(build, 'manifest.json'))
 const paths = ['/', '/example', '/listen', ...chapters.map(c => c.path)]
-const navigation = 'application/vnd.bless+json'
+const navigation = 'application/vnd.vessel+json'
+const site = join(root, 'examples/docs')
+const sdk = json(join(site, 'node_modules/vessel-react/package.json'))
+assert.equal(sdk.version, json(join(site, 'package.json')).dependencies['vessel-react'])
+assert.equal(sdk.version, json(join(site, 'package-lock.json')).packages['node_modules/vessel-react'].version)
 const starter = json(join(root, 'artifacts/manifest.json')).generator
 assert.equal(command, 'npx create-vessel-app@latest my-app')
 assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
@@ -26,6 +30,26 @@ assert.ok(!paths.includes('/from-next'))
 
 // Keep the headline and the landing page medians tied to the downloadable rounds.
 const report = json(join(dist, 'benchmarks.json'))
+const delivery = json(join(dist, 'delivery.json'))
+const released = delivery.runs[0]
+function checkInitial(initial) {
+  assert.deepEqual(initial.map(m => m.key), ['initial-form', 'initial-control'])
+  for (const chart of initial) {
+    assert.deepEqual(chart.values.map(v => v.id), ['vessel', 'next'])
+    for (const row of chart.values) {
+      const next = row.id === 'next'
+      assert.equal(row.version, next ? released.versions.next : released.sdk.version)
+      const visits = delivery.runs.flatMap(run => run.wire.filter(v =>
+        v.javaScriptEnabled && 'initial-' + v.variant === chart.key && (v.engine === 'next') === next))
+      assert.equal(visits.length, next ? 6 : 18)
+      for (const visit of visits) {
+        assert.equal(row.value, visit.jsBytes)
+        assert.equal(row.html, visit.htmlBytes)
+        assert.equal(row.inline, visit.inline.reduce((n, script) => n + script.bytes, 0))
+      }
+    }
+  }
+}
 const median = values => {
   const list = values.toSorted((a, b) => a - b)
   return (list[Math.floor((list.length - 1) / 2)] + list[Math.floor(list.length / 2)]) / 2
@@ -273,10 +297,14 @@ try {
     assert.match(data.headers.get('content-type'), /^application\/json\b/)
     const document = await html.text()
     checkMetadata(document, path)
+    assert.ok(document.includes('<meta name="generator" content="Vessel ' + sdk.version + '"'), path)
+    assert.ok(!document.includes(released.sdk.integrity), 'Raw observations embedded on ' + path)
     assert.doesNotMatch(document, /\/from-next\b/, path)
     assert.equal(html.headers.has('x-robots-tag'), false, path)
     assert.ok(!document.includes(archiveRoot), 'Listed report archive on ' + path)
     const state = await data.json()
+    const compatibility = await get(path, 'application/vnd.bless+json')
+    assert.deepEqual(await compatibility.json(), state, 'Older clients must receive navigation data')
     const embedded = document.match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)
     assert.ok(embedded, 'Missing embedded state on ' + path)
     assert.deepEqual(JSON.parse(embedded[1]), state, path)
@@ -296,7 +324,9 @@ try {
     assert.equal(document.includes('id="hero-frame"'), path === '/')
     if (path === '/') {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
-      const { metrics, frameworks } = state.data.benchmarks
+      const { metrics, frameworks, initial } = state.data.benchmarks
+      checkInitial(initial)
+      const shown = [...initial, ...metrics]
       assert.equal(frameworks.router.name, 'React Router')
       assert.doesNotMatch(document, /React Router (?:Serve|Node)|\bNode(?:\.js)?\b|router-node/)
       assert.equal(metrics.length, report.metrics.length)
@@ -310,9 +340,9 @@ try {
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
       assert.doesNotMatch(charts, /<button\b|role="(?:button|tab|tablist)"/)
-      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), report.metrics.map(m => m.key))
+      assert.deepEqual(Array.from(charts.matchAll(/data-metric="([^"]+)"/g), m => m[1]), shown.map(m => m.key))
       assert.deepEqual(Array.from(charts.matchAll(/data-series="([^"]+)"/g), m => m[1]),
-        metrics.flatMap(m => m.values.map(row => row.id)))
+        shown.flatMap(m => m.values.map(row => row.id)))
       assert.equal(charts.match(/>React Router\b/g)?.length, metrics.length)
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
       for (const [, reduction] of reductions) assert.ok(charts.includes(reduction.toFixed(1) + '%'))
@@ -330,6 +360,23 @@ try {
       assert.match(document, /<title>[^<]+ [—·] Vessel<\/title>/, path)
     }
     if (path === '/benchmarks') {
+      const { initial, packages, reads } = state.data.trials.release
+      checkInitial(initial)
+      assert.deepEqual(packages, delivery.packages.map(({version, compressed}) => ({version, compressed})))
+      assert.equal(reads.length, delivery.runs.length)
+      for (const [run, series] of reads.entries()) {
+        assert.deepEqual(series.map(s => s.clients), [16, 1])
+        for (const { clients, rows } of series) {
+          assert.deepEqual(rows.map(row => row.engine), ['standalone', 'blood', 'node', 'next'])
+          for (const row of rows) {
+            const blocks = delivery.runs[run].http.filter(b => b.engine === row.engine && b.clients === clients)
+            assert.equal(blocks.length, 8)
+            for (const key of ['rate', 'p50', 'p95', 'p99'])
+              assert.equal(row[key], median(blocks.map(b => b[key === 'rate' ? 'perSecond' : key])))
+          }
+        }
+      }
+      assert.ok(document.includes('href="/delivery.json" download'))
       assert.deepEqual(state.data.trials.frameworks, report.frameworks)
       assert.deepEqual(state.data.trials.studies, report.studies)
       for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
@@ -381,6 +428,10 @@ try {
       assert.match(form.examples[0].source, /export function action\(/)
       assert.match(form.examples[0].source, /<form method="post">/)
     }
+    if (path === '/rendering') {
+      assert.deepEqual(state.data.sections.map(s => s.id), ['direct', 'html', 'islands', 'full', 'inspect', 'budget'])
+      assert.ok(document.includes('href="/benchmarks#delivery"'))
+    }
     if (path === '/deployment') assert.ok(document.includes('href="/vessel-static-export.zip" download'))
     if (guide) {
       const ids = [...document.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])
@@ -399,6 +450,7 @@ try {
     const body = Buffer.from(await response.arrayBuffer())
     assert.ok(body.equals(readFileSync(join(build, asset.file))), asset.path)
     assert.ok(!body.includes(archiveRoot), 'Listed report archive in ' + asset.path)
+    if (asset.path.endsWith('.js')) assert.ok(!body.includes(released.sdk.integrity), 'Bundled delivery observations')
     if (asset.path.endsWith('.css')) {
       for (const [, url] of body.toString().matchAll(/url\(["']?(\/[^)"']+)/g)) {
         assert.ok(files.has(url), 'Missing CSS resource: ' + url)
@@ -410,7 +462,7 @@ try {
   const archive = Buffer.from(await download.arrayBuffer())
   assert.equal(createHash('sha256').update(archive).digest('hex'), starter.sha256)
   assert.ok(archive.equals(readFileSync(join(root, 'artifacts', starter.file))))
-  for (const path of ['/unknown', '/.bless/build/manifest.json', '/manifest.json', '/requests.json',
+  for (const path of ['/unknown', '/.vessel/build/manifest.json', '/.bless/build/manifest.json', '/manifest.json', '/requests.json',
     archiveRoot + '/README.md', archiveRoot + '/evidence/linux.ndjson', archiveRoot + '/verify-claims.mjs',
     '/' + manifest.routes[0].server[0], '/app/page.tsx', '/package.json']) {
     for (const accept of ['text/html', navigation]) assert.equal((await get(path, accept)).status, 404, path)

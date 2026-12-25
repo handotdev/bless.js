@@ -1,4 +1,5 @@
 import samples from "./snippets.json"
+import { release } from "./delivery.server"
 import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
 import { migrationSections, type Topic } from "./migration"
@@ -10,7 +11,7 @@ type Section = {
   title:string, text:string[], examples?:Example[], after?:string,
   prompt?:string, topics?:Topic[],
   comparison?:{ headings:ComparisonRow, rows:ComparisonRow[] },
-  table?:string, explorer?:boolean, download?:boolean
+  table?:string, explorer?:boolean, download?:boolean, study?:"scripts" | "timing" | "package"
 }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
@@ -113,13 +114,13 @@ const pages: Record<string,Section[]> = {
     ] },
     { id:"forms", title:"Save a preference without JavaScript", text:[
       "In a new app, save this as `app/preferences/page.tsx`. The server reads a cookie in `load` and writes it in `action`. The browser submits an ordinary form to the same URL. This route needs a server and cannot be statically exported.",
-      "Run `npm run build`, then `npm run explain -- /preferences`. Look for `HTML only` and `0 B JS`. Run `npm start` and open `/preferences` directly with JavaScript disabled. Choose List and reload. The preference stays in the cookie.",
+      "Run `npm run build`, then `npm run explain -- /preferences`. Look for `HTML only` and `0 B JS`. Run `npm start` and open `/preferences` directly with JavaScript disabled. Click `Use list` and reload. The preference stays in the cookie.",
       "A successful save redirects with status 303. Validation errors return status 422 and appear in `actionData`. Check permissions and validate input on the server before changing any user data."
     ], examples:[code(samples.preferences,"app/preferences/page.tsx")],
       after:"Both `load` and `action` run on the server. Treat `actionData` and the loader result as visible to the visitor. Never return a session token or credentials. See [Browser JavaScript](/rendering) to inspect what the page sends." },
     { id:"submissions", title:"Handle a submission", text:[
       "Use `<form method=\"post\">` for a same-page write. The handler receives `request`, `params`, `headers` and `formData`. The last is a `URLSearchParams`. Use `getAll` to detect duplicate values. Authenticate the caller, authorize the specific change and validate every field before writing.",
-      "Only same-origin, URL-encoded POSTs up to 1 MiB and 4,096 fields are supported. Vessel checks `Origin` or, if it is absent, a matching `Referer`. Set [VESSEL_ORIGIN](/deployment#part-2) behind a proxy. Use a separate `route.ts` for JSON, file uploads and webhooks.",
+      "Only same-origin, URL-encoded POSTs up to 1 MiB and 4,096 fields are supported. Vessel checks `Origin` or, if it is absent, a matching `Referer`. Set [VESSEL_ORIGIN](/deployment#part-3) behind a proxy. Use a separate `route.ts` for JSON, file uploads and webhooks.",
       "Return nothing to redirect to the same URL, or return a same-origin redirect. Return an object with a nonempty `error` string for a validation failure. Vessel runs the loader again and passes the error object as `actionData`. For a page with no loader, type the props as `PageProps<undefined, typeof action>`.",
       "A fully hydrated page can preserve component state and focus during a same-page submission. Read `pending` to disable repeat clicks and show progress. Native forms work before hydration too. Design retryable writes to tolerate duplicates, for example by enforcing a unique constraint."
     ] }
@@ -261,34 +262,45 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npm run build -- --standalone\n./dist/my-app --host 127.0.0.1 --port 3000")] }
   ],
   "/benchmarks":[
-    { title:"Fresh React HTML on Linux", table:"linux", text:[
-      "With 32 concurrent clients, standalone Vessel had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for Vessel and 15.27 ms for Next.js. Vessel had a lower p50 in all 12 rounds.",
+    { id:"delivery", title:"JavaScript on the first visit", study:"scripts", text:[
+      "Vessel `0.2.0-alpha.13` sent no scripts for a record page with a Save form. Adding a React counter brought the external scripts to 70,447 bytes, 48.6% less than the same page in Next.js App Router `16.5.3`. All three Vessel servers delivered the same script sizes.",
+      "Both apps read a cookie and query SQLite. Both submit the same native form to `POST /pick`. The test saves and removes a record, checks the count after each redirect and clicks the counter when scripting is enabled. This compares page delivery. It does not time Vessel actions or Next.js Server Actions."
+    ], after:"We made 96 visits in fresh Chrome 159 contexts across two runs. Each page and server had six visits with JavaScript enabled and six with it disabled. All forms worked in both cases. [Try an HTML-only form](/data#forms) or [hydrate a single control](/rendering#islands)." },
+    { id:"requests", title:"Reading the saved record", study:"timing", text:[
+      "With 16 clients, standalone Vessel served 27,820 pages per second in the first run and 21,164 in the repeat. Background work varied on the shared Apple M4 Pro. The default Blood and Node server also changed places with Node alone at one client. Compare whole servers within each run. These results cannot isolate the effect of Blood.",
+      "We timed complete, uncompressed form pages over reused local connections on December 25, 2026 (UTC). Readers alternated between anonymous and saved visits. We excluded writes, TLS and CDN caching. Each cell is the median of eight rounds with 192 warmups and 1,536 timed reads per server and client count."
+    ], after:"The tests ran on macOS ARM64 with Node.js 22.18.0. Both apps installed React 19.3.1. Next.js also bundles a React canary. Standalone Vessel used Blood and one V8 worker. The default server used Blood for HTTP and Node.js to render React." },
+    { id:"package", title:"SDK download size", study:"package", text:[
+      "The compressed `vessel-react` package shrank by 98.4%. The SDK now fetches a separate platform runtime for a standalone build. The size below excludes dependencies, the generator and that optional download. It measures what the developer downloads from npm. Browser JavaScript is a separate measurement."
+    ], after:"[Upgrade an app](/start#upgrade) · [Choose a deployment](/deployment)" },
+    { id:"part-1", title:"Fresh React HTML on Linux", table:"linux", text:[
+      "In the earlier 100-page catalog test with 32 concurrent clients, standalone Vessel `0.2.0-alpha.1` had 95.5% lower median response time (p50) than Next.js App Router. The median time to receive the full response was 0.69 ms for Vessel and 15.27 ms for Next.js. Vessel had a lower p50 in all 12 rounds.",
       "Vessel also used 94.6% less CPU time per request and 88.6% less resident memory across the server processes. At p95, response times were 1.19 ms for Vessel and 24.21 ms for Next.js.",
       "On December 24, 2026, we tested a 100-page React catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML with a unique ID. Each client checked the response before sending another request."
     ] },
-    { title:"Explore the trials", explorer:true, text:[
+    { id:"part-2", title:"Explore the trials", explorer:true, text:[
       "Pick a workload, a measurement and a comparison server. Select a round to see the individual results. The bars default to each server’s median. The paired change compares the two servers within each round before taking the median.",
       "The lead changes with the workload. On macOS at 32 clients, TanStack Start handled more JSON requests per second, and React Router’s Node adapter served more large SVGs. The separate Next.js Pages Router run used the same standalone executable."
     ] },
-    { title:"Fresh React HTML on macOS", table:"ssr", text:[
+    { id:"part-3", title:"Fresh React HTML on macOS", table:"ssr", text:[
       "On macOS, median response time was 0.86 ms for Vessel and 14.21 ms for Next.js App Router. Vessel served 33,388 requests per second and Next.js served 2,214. Each row summarizes the same 12 rounds on macOS."
     ] },
-    { title:"Signed-in record shop", table:"shop", text:[
+    { id:"part-4", title:"Signed-in record shop", table:"shop", text:[
       "Each shopper searched the catalog, opened record pages, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each client had its own session. The test checked its final saved list against the database.",
       "Both Next.js routers ran in this study. The Pages Router used `getServerSideProps` for HTML. Both used an App Router handler for JSON."
     ] },
-    { title:"Preview on a shared Mac", table:"preview-overlap", text:[
+    { id:"part-5", title:"Preview on a shared Mac", table:"preview-overlap", text:[
       "We repeated the shop test with the 0.2.0-alpha.2 standalone preview. A separate Linux x64 test ran on the same Mac. Compare servers within this table. The different background load makes it unsuitable for measuring the change between releases."
     ] },
-    { title:"How we measured", download:true, text:[
+    { id:"part-6", title:"How we measured", download:true, text:[
       "The main studies used a local Vessel 0.2.0-alpha.1 build, Next.js 16.5.3, TanStack Start 1.170.3 with Nitro and React Router 8.5.5. React Router Serve and the Node adapter used the same application build. Projects pinned React 19.3.1. Next.js App Router bundled its own React canary.",
       "Vessel ran Blood with one embedded V8 worker. Other production servers ran on Node.js 26.15.1. The Node.js 22.18.0 client ran on the same 14-core M4 Pro with macOS 26.6.2. Linux tests ran in an ARM64 virtual machine. The driver reused HTTP connections on loopback, without TLS or a CDN.",
       "Within each round, p50 and p95 measure how long it took 50% and 95% of requests to reach the last byte. The tables show the median of each measurement across rounds. We calculated the Linux reductions from the unrounded medians using Next.js App Router as the baseline.",
       "CPU time and resident memory (RSS) cover the server process tree. Summing RSS can count shared memory twice. The load generator shares the CPU with the servers and can limit throughput."
     ] },
-    { title:"Browser and development", text:[
+    { id:"part-7", title:"Browser and development", text:[
       "For the browser timings, Chrome 159 opened the same record and clicked a counter across 12 fresh process launches per configuration. Navigation measures the next client-side page change.",
-      "For the initial JavaScript chart, we tested Vessel 0.2.0-alpha.6 in 12 fresh Chrome sessions per build after warming the server. We compressed each external script separately at gzip level 6 and added the sizes. The totals include React and app code but exclude inline scripts and HTTP headers.",
+      "For the catalog’s initial JavaScript chart, we tested Vessel 0.2.0-alpha.6 in 12 fresh Chrome sessions per build after warming the server. We compressed each external script separately at gzip level 6 and added the sizes. The totals include React and app code but exclude inline scripts and HTTP headers.",
       "Build times cover eight runs with dependencies installed. The Vessel production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
     ] }
   ]
@@ -300,6 +312,7 @@ export function guide(path:string) {
   const sections = pages[path].map((s,i)=>({ ...s, id:s.id ?? "part-"+(i+1) }))
   return { ...chapters[index], index, sections,
     trials:path==="/benchmarks" ? {
+      release,
       frameworks: benchmarks.frameworks,
       studies: benchmarks.studies
     } : null }

@@ -1,0 +1,51 @@
+import delivery from "../public/delivery.json"
+
+// Only send the summaries to a route. The observations are a separate download.
+const { runs, packages } = delivery
+const { sdk, versions } = runs[0]
+const engines = [
+  ["standalone", "Blood + V8"],
+  ["blood", "Blood + Node"],
+  ["node", "Node only"],
+  ["next", "Next.js"],
+] as const
+
+function median(values: number[]) {
+  values.sort((a, b) => a - b)
+  const i = Math.floor(values.length / 2)
+  return (values[i] + values[values.length - i - 1]) / 2
+}
+
+// The comparison tests verify that both runs and all three Vessel engines agree.
+export const initial = (["form", "control"] as const).map(variant => ({
+  key: "initial-" + variant,
+  label: variant === "form" ? "Native form" : "Form with a counter",
+  detail: variant === "form" ? "Save a record with a normal browser POST." : "Add a React button with local state.",
+  precision: 0,
+  unit: "B",
+  values: (["vessel", "next"] as const).map(id => {
+    const engine = id === "vessel" ? "standalone" : "next"
+    const visits = runs.flatMap(run => run.wire.filter(row =>
+      row.javaScriptEnabled && row.engine === engine && row.variant === variant))
+    return {
+      id,
+      version: id === "vessel" ? sdk.version : versions.next,
+      value: median(visits.map(row => row.jsBytes!)),
+      inline: median(visits.map(row => row.inline.reduce((sum, tag) => sum + tag.bytes, 0))),
+      html: median(visits.map(row => row.htmlBytes)),
+    }
+  }),
+}))
+
+export const release = {
+  initial,
+  packages: packages.map(({version, compressed}) => ({version, compressed})),
+  reads: runs.map(run => [16, 1].map(clients => ({
+    clients,
+    rows: engines.map(([engine, name]) => {
+      const blocks = run.http.filter(row => row.engine === engine && row.clients === clients)
+      const field = (key: "perSecond" | "p50" | "p95" | "p99") => median(blocks.map(row => row[key]))
+      return { engine, name, rate: field("perSecond"), p50: field("p50"), p95: field("p95"), p99: field("p99") }
+    }),
+  }))),
+}

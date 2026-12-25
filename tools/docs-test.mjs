@@ -1,17 +1,16 @@
 // Test a complete example app using only the public listings. Also exercise
 // the documentation site itself with and without JavaScript on both engines.
-import { linkArchivedSdk } from './docs-fixture.mjs'
+import { checkDocsSdk, docs as src, vessel as bin } from './docs-sdk.mjs'
 import './docs-sync.mjs'
 import { chapters } from '../examples/docs/lib/contents.ts'
 import { chromium } from 'playwright'
-import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
+import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync, symlinkSync } from 'node:fs'
 import { join,dirname } from 'node:path'
 import { root,evidence,build,serve,json,text,watchErrors,explain,digest,eventually } from '../tests/support.mjs'
 import assert from 'node:assert/strict'
 
 const out=join(evidence,'docs')
 const scratch=mkdtempSync(join(root,'.work/manual-'))
-const src=join(root,'examples/docs')
 const docs=join(scratch,'docs')
 const demo=join(scratch,'demo')
 const axe=join(root,'node_modules/axe-core/axe.min.js')
@@ -38,17 +37,40 @@ async function examples() {
     'app/hello/[name]/page.tsx':files.hello,
     'app/api/records/route.ts':files.api,
     'app/docs/[...slug]/page.tsx':files.catchAll,
-    'vessel.config.json':files.routing,
+    'app/plain/page.tsx':files.plain,
+    'app/about/page.tsx':files.vote,
+    'app/preferences/page.tsx':files.preferences,
+    'vessel.config.json':JSON.stringify({...JSON.parse(files.routing),...JSON.parse(files.budget)}),
   }
   for(const [file,source] of Object.entries(listings)) put(file,source)
   put('tsconfig.json',text(join(src,'tsconfig.json')))
-  linkArchivedSdk(demo, join(root, 'packages/blessjs'))
-  build(demo)
-  const server=await serve(demo)
+  build(demo,process.env,bin)
+  const server=await serve(demo,{bin})
   const tab=await browser.newPage()
   const errors=watchErrors(tab)
   tab.setDefaultTimeout(6500)
   try {
+    for(const [path,mode] of [['/plain','html'],['/about','islands'],['/preferences','html'],['/','full']]) {
+      const delivery=explain(demo,path,process.env,bin).build.browser
+      assert.equal(delivery.mode,mode,path)
+      if(mode==='html') {
+        assert.equal(delivery.wireBytesWithGzip,0)
+        assert.doesNotMatch(await (await server.get(path)).text(),/<script\b/i)
+      }
+    }
+    const plain=await browser.newPage({javaScriptEnabled:false})
+    try {
+      await plain.goto(server.url+'/preferences')
+      await plain.getByRole('button',{name:'Use list'}).click()
+      await plain.getByRole('heading',{name:'Current view: list'}).waitFor()
+      await plain.reload()
+      assert.equal(await plain.locator('h1').innerText(),'Current view: list')
+    } finally { await plain.close() }
+    await tab.goto(server.url+'/about')
+    await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+    await tab.getByRole('button',{name:'Votes 0'}).click()
+    await tab.getByRole('button',{name:'Votes 1'}).waitFor()
+    check('Compiled the published HTML, action, island and budget examples. Saved a cookie without JS and updated an isolated counter.')
     await tab.goto(server.url)
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.getByLabel('Search records').fill('blue')
@@ -78,7 +100,7 @@ async function examples() {
     assert.equal(destination.status,200)
     assert.match(await destination.text(),/<h1>guides \/ routing<\/h1>/)
     assert.equal((await server.get('/docs')).status,404)
-    assert.equal(explain(demo,'/weather/Oslo?units=F').observed.engine,'blood')
+    assert.equal(explain(demo,'/weather/Oslo?units=F',process.env,bin).observed.engine,'blood')
     assert.deepEqual(errors,[])
     check('Guide files compile together. Filtering, detail cache, 404, weather, API, catch-all redirect and request trace checked.',
       {files:Object.keys(listings)})
@@ -99,7 +121,10 @@ async function checkCharts(tab,{metrics,frameworks,headline}) {
     ['[data-metric="cpu"]',headline.cpuReduction],['[data-metric="memory"]',headline.memoryReduction]]) {
     assert.ok((await section.locator(selector).innerText()).includes(reduction.toFixed(1)+'%'),selector)
   }
-  const charts=section.locator('.trial:visible')
+  const current=section.getByRole('group',{name:'Initial JavaScript'})
+  assert.deepEqual(await current.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
+  assert.equal(await current.locator('a[href="/benchmarks#delivery"]').count(),1)
+  const charts=section.locator('.trial:visible:not([data-metric^="initial-"])')
   assert.equal(metrics.length,13)
   assert.deepEqual(await charts.evaluateAll(rows=>rows.map(row=>row.dataset.metric)),metrics.map(m=>m.key))
   // The homepage shows one React Router series. Only the full report compares both adapters.
@@ -152,7 +177,7 @@ async function readEveryPair(tab,engine,studies) {
   check(engine+' verified paired directions, medians and round changes against the download',{combinations,changes})
 }
 async function site(engine) {
-  const server=await serve(docs,{engine})
+  const server=await serve(docs,{engine,bin})
   const tab=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:'no-preference'})
   const issues=watchErrors(tab)
   tab.setDefaultTimeout(6500)
@@ -244,7 +269,7 @@ async function site(engine) {
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
     await checkCharts(tab,trials)
-    const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.bless+json'}})
+    const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.vessel+json'}})
     assert.equal(migration.status(),200)
     const prompts=(await migration.json()).data.sections.filter(s=>s.prompt)
     assert.deepEqual(prompts.map(s=>s.id),['agent','continue'])
@@ -318,7 +343,18 @@ async function site(engine) {
       }
       if(path==='benchmarks') {
         assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
-        assert.equal(await tab.locator('td').first().innerText(),'42,130')
+        assert.equal(await tab.locator('#part-1 td').first().innerText(),'42,130')
+        assert.deepEqual(await tab.locator('#delivery tbody tr td:first-of-type').allTextContents(),['0','136,735','70,447','137,040'])
+        const rate=tab.locator('#requests td').first()
+        assert.equal(await rate.innerText(),'27,820')
+        await tab.getByRole('button',{name:'Repeat',exact:true}).click()
+        assert.equal(await rate.innerText(),'21,164')
+        await tab.getByRole('button',{name:'1 client',exact:true}).click()
+        assert.equal(await rate.innerText(),'7,125')
+        await tab.getByRole('button',{name:'First run',exact:true}).click()
+        assert.equal(await rate.innerText(),'8,297')
+        assert.equal(await tab.locator('#package a[download]').getAttribute('href'),'/delivery.json')
+        check(engine+' showed both browser payloads and switched between release trials')
         const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
         const view=tab.locator('[data-engine="vessel"] strong')
         const heading=tab.getByRole('heading',{name:'Explore the trials'})
@@ -360,6 +396,9 @@ async function site(engine) {
       await tab.waitForURL(server.url+'/benchmarks#part-2')
       await tab.getByRole('button',{name:'Round 4'}).click()
       await clean('/benchmarks · '+width)
+      const widths=await tab.locator('#delivery .table-scroll,#requests .table-scroll')
+        .evaluateAll(rows=>rows.map(row=>row.scrollWidth<=row.clientWidth))
+      assert.deepEqual(widths,[true,true,true],'Release tables should fit at '+width+'px')
       await tab.getByRole('heading',{name:'Explore the trials'}).evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
@@ -402,9 +441,11 @@ try {
   if(audit)assert.equal(digest(axe),'29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c')
   browser=await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME,headless:true} : {channel:'chrome',headless:true})
   report.chrome=browser.version()
+  checkDocsSdk()
+  symlinkSync(join(src,'node_modules'),join(scratch,'node_modules'),'dir')
   copyDocs()
-  build(docs)
-  report.build=json(join(docs,'.bless/build/manifest.json')).id
+  build(docs,process.env,bin)
+  report.build=json(join(docs,'.vessel/build/manifest.json')).id
   await examples()
   for (const engine of report.engines) await site(engine)
   assert.deepEqual(report.issues,[])

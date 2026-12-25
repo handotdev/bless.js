@@ -80,7 +80,7 @@ const routing = listing(guide, 'vessel.config.json')
 assert.equal(hello, read('examples/docs/samples/hello.tsx').trimEnd())
 assert.equal(crate, read('examples/docs/samples/crate.tsx').trimEnd())
 assert.equal(routing, read('examples/docs/samples/vessel.config.json').trimEnd())
-// The site and the benchmark fixture still build against the archived workspace SDK.
+// Some benchmark and test fixtures still import the archived workspace SDK.
 const publishedSource = source => source.trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const published = path => publishedSource(read(path))
 // Read the actual generated route. The benchmark fixture itself is pinned

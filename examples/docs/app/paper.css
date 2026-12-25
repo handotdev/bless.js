@@ -406,6 +406,31 @@
 .manual .comparison td {
   color: var(--body);
 }
+@media (max-width: 560px) {
+  .manual :is(#delivery, #requests) table :is(td, th) {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .manual :is(#delivery, #requests) table th {
+    white-space: normal;
+  }
+  .manual :is(#delivery, #requests) .frameworkLabel {
+    gap: 4px;
+  }
+  .manual :is(#delivery, #requests) .frameworkLogo {
+    width: 16px;
+    height: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .manual :is(#delivery, #requests) table :is(td, th) {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .manual :is(#delivery, #requests) th:first-child {
+    max-width: 80px;
+  }
+}
 @media (max-width: 420px) {
   .manual .comparison :is(td, th) {
     font-size: 13px;

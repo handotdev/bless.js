@@ -2,7 +2,9 @@ import type results from "../public/benchmarks.json"
 import { Artwork, useInView } from "./artwork"
 import { FrameworkLabel } from "./framework-label"
 
-type Metric = typeof results.metrics[number]
+type Metric = Pick<typeof results.metrics[number], "key" | "label" | "detail" | "unit" | "precision"> & {
+  values: { id: string; version?: string; value: number }[]
+}
 type Frameworks = Record<string, { name: string; version: string }>
 const groups = ["Browser", "Server", "Development"]
 const notes: Record<string, string> = {
@@ -41,9 +43,10 @@ function Chart({ metric, frameworks }: { metric: Metric; frameworks: Frameworks 
 
 type Props = Pick<typeof results, "metrics" | "headline"> & {
   frameworks: Frameworks
+  initial: Metric[]
   paused: boolean
 }
-export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
+export function Benchmarks({ metrics, initial, frameworks, headline, paused }: Props) {
   const lead = metrics.find(m => m.group === "lead")!
   return (
     <section className="wrap" id="benchmarks">
@@ -71,28 +74,40 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
             <path fill="#42242e" d="M10 14h5v1h-5z" />
             <path fill="#c13e5c" d="M3 13.75h1.5v1.5H3z" />
           </svg>
-          100-page React catalog · Lower is better
+          Local production builds · Lower is better
         </span>
       </h2>
+      <div role="group" aria-label="Initial JavaScript">
+        <div className="benchmarkGroup">
+          Initial JavaScript
+          <a href="/benchmarks#delivery">How we measured <span aria-hidden="true">→</span></a>
+        </div>
+        <div className="trials">
+          {initial.map(metric => <Chart key={metric.key} metric={metric} frameworks={frameworks} />)}
+        </div>
+        <p className="benchmarkNote">
+          External script bytes on the first visit in Chrome. Both forms work with JavaScript disabled.
+          {" "}<a href="/rendering">Choose what to hydrate</a>
+        </p>
+      </div>
+      <div className="benchmarkGroup">
+        100-page catalog
+        <a href="/benchmarks#part-1">Explore all trials <span aria-hidden="true">→</span></a>
+      </div>
       <div className="trials">
         <article className="lead">
           <Artwork kind="benchmark" paused={paused} />
           <div>
             <strong className="multiplier">{headline.reduction.toFixed(1) + "%"}</strong>
             <h3>Lower median response time</h3>
-            <p>vs. {frameworks.next.name}</p>
+            <p>vs. {frameworks.next.name} · Linux ARM64</p>
           </div>
           <Chart metric={lead} frameworks={frameworks} />
         </article>
       </div>
       {groups.map(group => (
         <div key={group} role="group" aria-label={group}>
-          <div className="benchmarkGroup">
-            {group}
-            {group === groups[0] && (
-              <a href="/benchmarks">Explore all trials <span aria-hidden="true">→</span></a>
-            )}
-          </div>
+          <div className="benchmarkGroup">{group}</div>
           <div className="trials">
             {metrics.filter(m => m.group === group).map(m => (
               <Chart key={m.key} metric={m} frameworks={frameworks} />
@@ -103,7 +118,7 @@ export function Benchmarks({ metrics, frameworks, headline, paused }: Props) {
       ))}
       <div className="method">
         <span>Vessel · Standalone production build · One V8 worker</span>
-        <a href="/benchmarks.json" download>Download trial data</a>
+        <a href="/benchmarks.json" download>Download catalog data</a>
       </div>
     </section>
   )

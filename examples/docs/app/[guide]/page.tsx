@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react"
 import { Page } from "../site"
 import { Metadata } from "../metadata"
-import { Link, type LoadContext, type PageProps } from "blessjs"
+import { Link, type LoadContext, type PageProps } from "vessel-react"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
 import { Listing } from "../ui"
 import { MigrationPrompt } from "../migration-prompt"
-import { Trials, ResultsTable } from "../trials"
+import { Trials, ResultsTable, Delivery } from "../trials"
 
 export async function load({params, request}:LoadContext<"guide">) {
   if (params.guide === "docs") throw new Response(null, {status:308, headers:{Location:"/start"}})
@@ -140,6 +140,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
         {s.showEngineHint && <p aria-live="polite">{node
           ? "Node.js handles HTTP and renders React. Choose this option if Blood is unavailable on your machine."
           : "Blood handles HTTP by default on Apple silicon Macs and glibc Linux on ARM64 or x64. Node.js renders React."}</p>}
+        {data.trials && s.study && <Delivery study={s.study} release={data.trials.release}/>}
         {s.after && <p>{prose(s.after)}</p>}
         {data.trials && s.table && <ResultsTable data={data.trials} workload={s.table}/>}
         {data.trials && s.explorer && <Trials data={data.trials}/>}

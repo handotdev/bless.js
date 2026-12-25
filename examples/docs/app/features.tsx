@@ -63,7 +63,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
   return (
     <section id="features" className="wrap">
       <h2>
-        React without the ceremony.<span>Load data and handle clicks in the same file.</span>
+        Send less JavaScript.<span>Render HTML first. Hydrate just the controls that need it.</span>
       </h2>
       <div className="signals">
         <article className="native">
@@ -71,7 +71,7 @@ export function FieldGuide({ ms, paused }: { ms: number; paused: boolean }) {
           <h3>Run on Blood.</h3>
           <p>Blood routes requests and serves static files.</p>
           <Timer ms={ms} paused={paused} />
-          <code>Response p50 · 32 clients · Linux</code>
+          <code>Linux p50 · 32 clients · alpha.1</code>
         </article>
         {features.map(([kind, title, body]) => (
           <article key={kind} className={"signal " + kind + "-card"}>

@@ -8,8 +8,6 @@ On a personalized record page, `vessel-react@0.2.0-alpha.13` sent **0 bytes of J
 
 The 96 visits across two runs agreed on script sizes. Timing varied under load on the shared Mac. [Compare both server runs](https://vesseljs.com/benchmarks#requests), [download the observations](examples/docs/public/delivery.json) or [reproduce the study](tools/npm/benchmarks/ALPHA13.md).
 
-## Earlier catalog comparison
-
 ## Fresh HTML response time
 
 In our 100-page catalog benchmark, standalone Vessel `0.2.0-alpha.1` had a median response time of **0.69 ms** for freshly rendered HTML. We measured time to the last byte with 32 concurrent clients on loopback in a Linux ARM64 VM on an Apple M4 Pro.
