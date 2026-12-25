@@ -230,7 +230,7 @@ try {
     try {
       const url = await eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 15000)
       if (env === terminal) assert.match(log, engine === 'blood' ? /Blood/ : /Node\.js/)
-      return { url, logs: () => log, stop, get: path => fetch(url + path, { signal: AbortSignal.timeout(10000) }) }
+      return { url, logs: () => log, stop, get: (path, init = {}) => fetch(url + path, { signal: AbortSignal.timeout(10000), ...init }) }
     } catch (error) {
       await stop()
       throw error
