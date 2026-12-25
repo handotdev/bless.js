@@ -39,6 +39,15 @@ for (const stage of ['initial','final','matched']) test('Reproduce the '+stage+'
     assert.match(candidate.exe,/^[a-f0-9]{64}$/)
     assert.equal(baseline.exeBytes,candidate.exeBytes)
     assert.equal(candidate.js.length,7)
+    const partial = result('matched-interrupted')
+    const restart = report.browserRestart
+    assert(!partial.finished)
+    assert.equal(restart.checkpoint,digest(join(npm,'benchmarks/results/matched-interrupted.json')))
+    assert.equal(restart.visits,partial.edit.length)
+    assert(Date.parse(report.started)<Date.parse(restart.time) && Date.parse(restart.time)<Date.parse(report.finished))
+    for (const key of ['started','options','reference','chrome','inputs','build','http'])
+      assert.deepEqual(report[key],partial[key],key)
+    for (const [i,visit] of partial.edit.entries()) assert.notDeepEqual(visit.samples,report.edit[i].samples)
   }
   if (stage!=='initial') {
     for (const key of ['server','table']) assert.match(candidate.program[key],/^[a-f0-9]{64}$/)
@@ -68,20 +77,33 @@ for (const stage of ['initial','final','matched']) test('Reproduce the '+stage+'
   assert.deepEqual(summarize(report),report.summary)
 })
 
-for (const [name,rounds] of [['mixed',12],['mixed-repeat',48]]) test('Check '+rounds+' pairs on mixed sites with HTML and interactive pages',()=>{
+for (const [name,rounds] of [['mixed',12],['mixed-repeat',48],['mixed-prepared',48]]) test('Reproduce '+name+' across '+rounds+' pairs of mixed sites',()=>{
   const report = result(name)
   const matched = result('matched')
+  const prepared = name==='mixed-prepared'
+  const before = result('mixed-initial-packages')
+  const preview = prepared ? result('matched-packages') : before
+  const initialRun = result('mixed')
   assert.equal(report.mode,'mixed')
   assert(Date.parse(report.finished)>Date.parse(report.started))
   assert.equal(report.reference,matched.reference)
   assert.deepEqual(report.options,{...matched.options,rounds})
   for (const arm of ['baseline','candidate']) {
     const input = report.inputs[arm]
-    assert.equal(input.integrity,matched.inputs[arm].integrity)
+    const pkg = arm==='candidate' ? preview : result('main-packages')
+    assert.equal(input.integrity,pkg.framework.integrity)
+    assert.equal(input.bytes,pkg.framework.size)
     assert.equal(input.host,matched.inputs[arm].host)
     assert.deepEqual(input.fixture,matched.inputs[arm].fixture)
     assert.match(input.plain,/<h1>Hello<\/h1>/)
-    if (name==='mixed-repeat') assert.equal(input.exe,result('mixed').inputs[arm].exe)
+    const initial = initialRun.inputs[arm]
+    if (arm==='candidate' && prepared) {
+      assert.notEqual(input.exe,initial.exe)
+      assert.notEqual(input.program.server,initial.program.server)
+      assert.notEqual(preview.framework.integrity,before.framework.integrity)
+      assert.equal(input.program.table,initial.program.table)
+    } else assert.equal(input.exe,initial.exe)
+    assert.deepEqual(input.js,initial.js)
   }
   const {baseline,candidate} = report.inputs
   assert.equal(baseline.plain,candidate.plain)
@@ -104,7 +126,7 @@ test('The fresh-install comparison measured both default starters with cold cach
   const report = result('first')
   const before = result('main-packages')
   const after = result('matched-packages')
-  const sdk = after.runtimes[report.target]
+  const runtime = after.runtimes[report.target]
   assert.equal(report.revision,before.revision)
   assert.equal(report.mode,'study')
   assert.equal(report.rounds,12)
@@ -123,8 +145,8 @@ test('The fresh-install comparison measured both default starters with cold cach
     for (const item of [release.generator,release.framework])
       assert(packages.some(p=>p.path.endsWith('/'+item.filename) && p.bytes===item.size))
     assert(!packages.some(p=>p.path.includes('vessel-react-runtime-')))
-    assert.deepEqual(downloads,arm==='baseline'?[]:[{path:'/'+sdk.name+'/-/'+sdk.filename,bytes:sdk.size}])
-    assert.equal(runtimeBytes,arm==='baseline'?0:sdk.size)
+    assert.deepEqual(downloads,arm==='baseline'?[]:[{path:'/'+runtime.name+'/-/'+runtime.filename,bytes:runtime.size}])
+    assert.equal(runtimeBytes,arm==='baseline'?0:runtime.size)
   }
   const {baseline,candidate} = report.transfers
   assert(candidate.installBytes+candidate.runtimeBytes<baseline.installBytes)
