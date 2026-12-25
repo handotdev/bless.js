@@ -96,3 +96,46 @@ test('cache storage is bounded by entry count and serialized bytes',async()=>{
   assert.equal((await cache.read('too large',10,request(),load('12345'))).decision,'bypass')
   assert.equal(cache.bytes,4)
 })
+
+test('last cancellation frees the slot before abort listeners retry the read', async () => {
+  const cache = new DataCache({ maxEntries: 1 })
+  const client = new AbortController()
+  const old = Promise.withResolvers(), replacement = Promise.withResolvers()
+  let retry, calls = 0
+  const load = (_, shared) => {
+    assert.equal(shared, true)
+    calls++
+    return replacement.promise
+  }
+  const first = cache.read(url, 60, request({}, client.signal), signal => {
+    signal.addEventListener('abort', () => { retry = cache.read(url, 60, request(), load) })
+    return old.promise
+  })
+  await Promise.resolve()
+  const cancelled = assert.rejects(first, { name: 'AbortError' })
+  client.abort()
+  await cancelled
+  assert.equal(calls, 1, 'the retry must start while the cancelled loader is still pending')
+  old.resolve({ json: '1' })
+  await new Promise(resolve => setImmediate(resolve))
+  const follower = cache.read(url, 60, request(), load)
+  replacement.resolve({ json: '2' })
+  assert.equal((await retry).decision, 'miss')
+  assert.equal((await follower).decision, 'coalesced')
+  assert.equal((await cache.read(url, 60, request(), load)).json, '2')
+  assert.equal(calls, 1)
+})
+
+test('a public load cancelled before dispatch never calls the loader', async () => {
+  const cache = new DataCache()
+  const client = new AbortController()
+  let called = false
+  const first = cache.read(url, 60, request({}, client.signal), () => {
+    called = true
+    return { json: '1' }
+  })
+  client.abort()
+  await assert.rejects(first, { name: 'AbortError' })
+  assert.equal(called, false)
+  assert.equal(cache.pending.size, 0)
+})

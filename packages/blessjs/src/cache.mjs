@@ -117,7 +117,10 @@ export class DataCache {
       const epoch = this.epoch
       entry = { controller: new AbortController(), observers: 0, done: false }
       this.pending.set(key, entry)
-      entry.promise = Promise.resolve().then(() => run(entry.controller.signal, true)).then(result => {
+      entry.promise = Promise.resolve().then(() => {
+        entry.controller.signal.throwIfAborted()
+        return run(entry.controller.signal, true)
+      }).then(result => {
         const { json, headers } = result
         const bytes = Buffer.byteLength(json)
         const blocked = headers && !headers.keys().next().done ? 'loader set response headers' :
@@ -142,8 +145,9 @@ export class DataCache {
     const release = () => {
       entry.observers--
       if (entry.observers === 0 && !entry.done) {
-        entry.controller.abort()
+        // Abort listeners run synchronously and can start a replacement read.
         if (this.pending.get(key) === entry) this.pending.delete(key)
+        entry.controller.abort()
       }
     }
     try {
