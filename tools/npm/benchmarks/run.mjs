@@ -1,17 +1,20 @@
 // Run after npm run pack:npm. All installers, browsers, and servers are local.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, release, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { trial } from '../../../bench/http.mjs'
 import { launch } from '../../../standalone/tests/service.mjs'
-import { root, text } from '../../../tests/support.mjs'
+import { digest, json, root, text } from '../../../tests/support.mjs'
 import { build, prepare, reference } from './fixture.mjs'
 import { editTrial, stopwatch, wireTrial } from './browser.mjs'
 import { summarize } from './summary.mjs'
 
-const [tag, directory, mode = 'smoke', repetitions] = process.argv.slice(2)
+const [tag, directory, mode = 'smoke', fourth, source] = process.argv.slice(2)
+const resume = mode==='study' && fourth==='--resume-browser'
+const repetitions = resume ? undefined : fourth
+if (resume || source) assert(resume && /^[a-z0-9-]+$/.test(source??''),'Use study --resume-browser CHECKPOINT_LABEL')
 assert(directory && /^[a-z0-9-]+$/.test(tag), 'Supply a label and the directory holding both reference tarballs')
 const modes = ['smoke','study','build','edit','http','wire','mixed']
 assert(modes.includes(mode),'Choose ' + modes.join(', '))
@@ -36,11 +39,54 @@ const report = {
   platform:process.platform+'-'+process.arch, os:release(), cpu:cpus()[0].model, options,
   inputs:{}, build:[], http:[], edit:[], wire:{}
 }
-const save = () => writeFileSync(file,JSON.stringify(report,null,2)+'\n')
+// An interrupted write must leave the previous completed block readable.
+const save = () => {
+  const next = file+'.next'
+  writeFileSync(next,JSON.stringify(report,null,2)+'\n',{flag:'wx'})
+  renameSync(next,file)
+}
 writeFileSync(file,'{}\n',{flag:'wx'})
 const tmp = realpathSync(mkdtempSync(join(tmpdir(),'vessel-comparison-')))
 const jobs = {}
 function order(i) { return i%2 ? ['candidate','baseline'] : ['baseline','candidate'] }
+
+// Restart the entire browser phase, never just a selection of slow or
+// failed visits. Verify the installations and rebuild both executables
+// before carrying forward a complete build and HTTP checkpoint.
+function resumeBrowser() {
+  const path = join(output,source+'.json')
+  const previous = json(path)
+  assert(!previous.finished && previous.chrome && previous.edit.length<4*rounds)
+  for (const key of ['mode','reference','node','npm','platform','cpu','os','options','clonedHosts'])
+    assert.deepEqual(report[key],previous[key],key)
+  const expected = Array.from({length:rounds},(_,i)=>order(i).map(arm=>[i,arm])).flat()
+  const pairs = rows => rows.map(({i,arm})=>[i,arm])
+  assert.deepEqual(pairs(previous.build),expected)
+  for (const row of previous.build) for (const key of ['clean','unchanged','edit','restored'])
+    assert(row[key].ms>0 && row[key].compilerMs>0)
+  for (const n of [1,32]) assert.deepEqual(pairs(previous.http.filter(r=>r.concurrency===n)),expected)
+  assert.equal(previous.http.length,4*rounds)
+  assert(previous.http.every(r=>!r.failed && r.complete.n===options.requests))
+  for (const arm of order(0)) {
+    const input = previous.inputs[arm]
+    for (const [key,value] of Object.entries(report.inputs[arm]))
+      if (!['installMs','prefetchMs'].includes(key)) assert.deepEqual(value,input[key],key)
+    const result = build(jobs[arm])
+    assert.equal(result.sha256,input.exe)
+    assert.equal(result.host,input.host)
+    assert.deepEqual(result.js,input.js)
+    assert.deepEqual(result.program,input.program)
+    clearBuild(jobs[arm])
+  }
+  report.browserRestart = { time:report.started, checkpoint:digest(path), visits:previous.edit.length }
+  for (const key of ['started','build','http','inputs','chrome']) report[key] = previous[key]
+  save()
+  console.log('Verified both executables and starting browser visits from the beginning')
+}
+
+function clearBuild({app}) {
+  for (const sub of ['dist','.vessel']) rmSync(join(app,sub),{recursive:true,force:true})
+}
 
 function compile(arm, i, sequence) {
   const fixture = jobs[arm]
@@ -124,7 +170,8 @@ try {
   const {baseline,candidate} = report.inputs
   assert.deepEqual(baseline.fixture,candidate.fixture)
   for (const key of ['react','react-dom','esbuild']) assert.equal(baseline.versions[key],candidate.versions[key])
-  if (run('build') || run('http')) {
+  if (resume) resumeBrowser()
+  else if (run('build') || run('http')) {
     for (let i=0;i<(run('build') ? rounds : 1);i++)
       for (const arm of order(i)) compile(arm,i,run('build'))
     assert.equal(baseline.host,candidate.host)
@@ -139,13 +186,15 @@ try {
         assert.equal(baseline.exe,candidate.exe,'Same-version interactive executable changed')
     }
   }
-  if (run('http')) for (let i=0;i<rounds;i++)
+  if (!resume && run('http')) for (let i=0;i<rounds;i++)
     for (const arm of order(i)) await serveTrial(arm,i)
   if (run('edit') || run('wire')) {
+    for (const job of Object.values(jobs)) clearBuild(job)
     const driver = await stopwatch()
     const browser = await driver.openBrowser()
-    report.chrome = browser.version()
     try {
+      if (resume) assert.equal(report.chrome,browser.version())
+      report.chrome = browser.version()
       if (run('edit')) for (const schedule of ['fixed','varied'])
         for (let i=0;i<rounds;i++) for (const arm of order(i)) {
           const result = await editTrial(jobs[arm],driver,browser,options.edits,schedule==='varied'?i:undefined)
@@ -155,6 +204,7 @@ try {
         }
       if (run('wire')) for (const arm of order(0)) {
         report.wire[arm] = await wireTrial(jobs[arm],browser)
+        clearBuild(jobs[arm])
         for (const mode of ['blood','standalone']) {
           const {jsBytes,scripts} = report.wire[arm][mode]
           assert(arm==='candidate' ? !scripts.length && !jsBytes : jsBytes>0)
