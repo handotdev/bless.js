@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildSync } from 'esbuild'
 import { chromium } from 'playwright'
-import { chapters, headline, pickerTitle, selectorTitle } from '../examples/docs/lib/contents.ts'
+import { changelog, chapters, headline, pickerTitle, selectorTitle } from '../examples/docs/lib/contents.ts'
 
 const docs = join(import.meta.dirname, '../examples/docs')
 const assets = join(docs, 'public')
@@ -13,9 +13,20 @@ const artwork = buildSync({
 }).outputFiles[0].text
 const svg = name => 'data:image/svg+xml;base64,' + readFileSync(join(assets, name + '.svg')).toString('base64')
 const fonts = readFileSync(join(docs, 'app/fonts.css'), 'utf8')
-// Use the landing page's illustrations where available, with matching reliefs
-// for the three guides that have no feature on the homepage.
+// Use the landing page's illustrations where available, with matching reliefs for other pages.
 const reliefs = {
+  [changelog.path]: `
+    <circle cy="6" r="80" fill="url(#edge)"/>
+    <circle cy="-4" r="80" fill="url(#cream)"/>
+    <g transform="translate(0 -4)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle r="68" fill="url(#glass)"/>
+      ${Array.from({ length: 12 }, (_, i) =>
+        `<path transform="rotate(${i * 30})" d="M0 -58v7" stroke="#fff0dc" stroke-width="3"/>`
+      ).join('')}
+      <path d="M0 -35V0L31 19" stroke="#78001c" stroke-width="9" transform="translate(0 3)"/>
+      <path d="M0 -35V0L31 19" stroke="#fff0dc" stroke-width="8"/>
+      <circle r="7" fill="url(#cream)"/>
+    </g>`,
   '/cache': [50, 0, -50].map(y => `
     <g transform="translate(0 ${y})">
       <path fill="url(#edge)" d="M-77 -15v30a77 30 0 0 0 154 0v-30Z"/>
@@ -44,7 +55,8 @@ const cards = [
   { path: '/', title: headline.join('\n') },
   ...chapters.map(({ path, title }) => ({ path, title, guide: true })),
   { path: '/example', title: pickerTitle, section: 'Live example', label: 0 },
-  { path: '/listen', title: selectorTitle, section: 'Live example', label: 1 }
+  { path: '/listen', title: selectorTitle, section: 'Live example', label: 1 },
+  { path: changelog.path, title: changelog.title, guide: true }
 ]
 const manifest = join(docs, 'lib/social-images.json')
 const output = path => path === '/' ? '/og.png' : '/og' + path + '.png'
@@ -86,7 +98,7 @@ export async function renderSocialCards({ all = false } = {}) {
   try {
     const images = await render(browser, all)
     writeFileSync(manifest, JSON.stringify({ source, images }, null, 2) + '\n')
-    console.log('Rendered ' + chapters.length + ' guide cards from their page titles')
+    console.log('Rendered ' + (all ? cards : cards.filter(card => card.guide)).length + ' social cards from their page titles')
   } finally {
     await browser.close()
   }

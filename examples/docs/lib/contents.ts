@@ -2,6 +2,11 @@ export const siteOrigin = "https://vesseljs.com"
 export const headline = ["Full-stack React.", "Built for speed."]
 export const pickerTitle = "Record picker"
 export const selectorTitle = "Record selector"
+export const changelog = {
+  path: "/changelog",
+  title: "Changelog",
+  description: "New features, fixes and release notes for Vessel and create-vessel-app, from the latest release back to the first public alpha.",
+}
 
 export const chapters = [
   { path: "/start", title: "Quick start", hint: "Create a local app and make the first edit." },

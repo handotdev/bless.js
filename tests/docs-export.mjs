@@ -6,6 +6,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
 import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
+import { releases } from '../examples/docs/lib/releases.server.ts'
 import { mime } from '../packages/blessjs/src/assets.mjs'
 import { checkAsset, reportFiles } from '../tools/export-docs.mjs'
 import { json, root } from './support.mjs'
@@ -15,7 +16,7 @@ assert.equal(config.outputDirectory, 'examples/docs/dist')
 const dist = join(root, config.outputDirectory)
 const build = join(root, 'examples/docs/.vessel/build')
 const manifest = json(join(build, 'manifest.json'))
-const paths = ['/', '/example', '/listen', ...chapters.map(c => c.path)]
+const paths = ['/', '/example', '/listen', '/changelog', ...chapters.map(c => c.path)]
 const navigation = 'application/vnd.vessel+json'
 const site = join(root, 'examples/docs')
 const sdk = json(join(site, 'node_modules/vessel-react/package.json'))
@@ -322,6 +323,22 @@ try {
     assert.doesNotMatch(document, /create-bless-|\bblessjs\b|VesselJS/, path)
     assert.doesNotMatch(document, /classList\.add\(["']starting["']\)|Skip introduction/, path)
     assert.equal(document.includes('id="hero-frame"'), path === '/')
+    if (path === '/changelog') {
+      const versions = releases.map(release => release.version)
+      assert.ok(versions.includes(sdk.version), 'Missing release notes for the docs SDK')
+      assert.equal(new Set(versions).size, versions.length)
+      assert.deepEqual(state.data.releases.map(release => release.version), versions)
+      const entries = document.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
+      assert.equal(entries.length, releases.length)
+      for (const [i, { version, published }] of releases.entries()) {
+        const entry = entries[i]
+        assert.ok(Date.parse(published) < (i ? Date.parse(releases[i - 1].published) : Infinity), 'Newest first')
+        assert.ok(entry.includes('id="v' + version + '"') && entry.includes('href="#v' + version + '"'), version)
+        assert.ok(entry.includes('href="https://www.npmjs.com/package/vessel-react/v/' + version + '"'), version)
+        assert.ok(entry.includes('dateTime="' + published + '"'), version)
+        assert.equal(entry.includes('>Latest<'), i === 0)
+      }
+    }
     if (path === '/') {
       assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
       const { metrics, frameworks, initial } = state.data.benchmarks
@@ -471,7 +488,7 @@ try {
     ' assets including the pinned starter, and the private file exclusions')
   if (process.argv.includes('--browser')) {
     const { checkBrowser } = await import('./docs-browser.mjs')
-    await checkBrowser(origin, paths)
+    await checkBrowser(origin, paths, manifest.boot)
   }
 } finally {
   await server[Symbol.asyncDispose]()

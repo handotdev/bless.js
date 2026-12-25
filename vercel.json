@@ -39,7 +39,7 @@
       ]
     },
     {
-      "source": "/:page(example|listen|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
+      "source": "/:page(example|listen|changelog|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
       "headers": [
         { "key": "Vary", "value": "Accept" },
         { "key": "Cache-Control", "value": "no-store" }
@@ -55,12 +55,12 @@
     },
     { "source": "/", "destination": "/_pages/home.html" },
     {
-      "source": "/:page(example|listen|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
+      "source": "/:page(example|listen|changelog|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
       "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.(?:vessel|bless)\\+json" }],
       "destination": "/_pages/:page.json"
     },
     {
-      "source": "/:page(example|listen|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
+      "source": "/:page(example|listen|changelog|start|migration|routing|data|rendering|cache|debugging|deployment|benchmarks)",
       "destination": "/_pages/:page.html"
     }
   ]

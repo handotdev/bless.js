@@ -154,7 +154,7 @@ async function checkReports(page, origin) {
   }
 }
 
-export async function checkBrowser(origin, paths) {
+export async function checkBrowser(origin, paths, boot) {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome', headless: true })
   try {
     await checkHero(browser, origin, 1440, 'dark')
@@ -167,8 +167,13 @@ export async function checkBrowser(origin, paths) {
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
     const startedOn = new WeakMap()
+    let redirectingBookmark = null
     page.on('request', req => startedOn.set(req, page.url()))
     page.on('requestfailed', req => {
+      // The inline /start bookmark redirect can cancel its own boot script.
+      // The destination still has to hydrate using the same script below.
+      if (startedOn.get(req) === redirectingBookmark && req.url() === origin + boot &&
+          req.failure().errorText === 'net::ERR_ABORTED') return
       errors.push(`${req.url()} ${req.failure().errorText} (from ${startedOn.get(req)} to ${page.url()})`)
     })
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
@@ -251,7 +256,8 @@ export async function checkBrowser(origin, paths) {
       ['a.next', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
       ['a.next', '/data', 'Data & privacy'],
-      ['#topbar .brand', '/', /Full-stack React\. Built for speed\./]
+      ['#topbar .brand', '/', /Full-stack React\. Built for speed\./],
+      ['#topbar a[href="/changelog"]', '/changelog', 'Changelog']
     ]) {
       const [response] = await Promise.all([
         page.waitForResponse(r => r.url() === origin + path && r.request().headers().accept === 'application/vnd.vessel+json'),
@@ -272,6 +278,18 @@ export async function checkBrowser(origin, paths) {
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
+    assert.equal(await page.locator('#topbar [aria-current="page"]').innerText(), 'Changelog')
+    const release = page.locator('main article').nth(1)
+    const anchor = await release.getAttribute('id')
+    await release.locator('h2 a').click()
+    await page.waitForURL(origin + '/changelog#' + anchor)
+    assert.equal(await page.locator('article:target').getAttribute('id'), anchor)
+    await page.waitForFunction(() => {
+      const heading = document.querySelector('article:target h2').getBoundingClientRect()
+      return heading.top >= 0 && heading.bottom <= innerHeight
+    })
+    assert.equal(await page.evaluate(() => window.guideSession), token)
+    await page.waitForLoadState('networkidle')
     await page.goto(origin + '/from-next')
     await page.waitForURL(origin + '/migration#nextjs')
     await page.locator('html[data-bless-ready="true"] #nextjs').waitFor()
@@ -283,14 +301,16 @@ export async function checkBrowser(origin, paths) {
       routes: '/routing', loaders: '/data#loaders', debugging: '/debugging',
       runtime: '/deployment#part-2', standalone: '/deployment#part-4'
     })) {
+      redirectingBookmark = target.startsWith('/start#') ? null : origin + '/start#' + hash
       await page.goto(origin + '/docs#' + hash, { waitUntil: 'commit' })
       await page.waitForURL(origin + target)
       await page.locator('html[data-bless-ready="true"] main h1').waitFor()
+      redirectingBookmark = null
       const id = target.split('#')[1]
       if (id) assert.equal(await page.locator('#' + id).count(), 1, hash)
     }
     await checkReports(page, origin)
     assert.deepEqual(errors, [])
-    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated five links without reloading`)
+    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated to guides and releases without reloading`)
   } finally { await browser.close() }
 }

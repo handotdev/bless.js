@@ -3,6 +3,7 @@
 import { checkDocsSdk, docs as src, vessel as bin } from './docs-sdk.mjs'
 import './docs-sync.mjs'
 import { chapters } from '../examples/docs/lib/contents.ts'
+import { releases } from '../examples/docs/lib/releases.server.ts'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync, symlinkSync } from 'node:fs'
 import { join,dirname } from 'node:path'
@@ -246,7 +247,7 @@ async function site(engine) {
     await clean('/')
     assert.equal(await tab.locator('#home canvas.hero').count(),1)
     assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
-    assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','GitHub','Back to top'])
+    assert.deepEqual(await tab.locator('#resources nav a').allTextContents(),['Documentation','Changelog','GitHub','Back to top'])
     await shot('guide')
     const token=await tab.evaluate(()=>window.guideSession=Math.random())
     await tab.locator('#heroStart-Terminal').click()
@@ -383,11 +384,24 @@ async function site(engine) {
     }
     await tab.waitForURL(server.url+'/')
     assert.equal(await tab.evaluate(()=>window.guideSession),guideToken)
+    await tab.locator('#topbar a[href="/changelog"]').click()
+    await tab.waitForURL(server.url+'/changelog')
+    await clean('/changelog')
+    assert.deepEqual(await tab.locator('main article').evaluateAll(items=>items.map(item=>item.id)),releases.map(r=>'v'+r.version))
+    await shot('changelog')
+    await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
+    await tab.waitForURL(server.url+'/')
     for (const width of [390,320]) {
       await tab.setViewportSize({width,height:844})
       await clean('/ · '+width)
       await checkCharts(tab,trials)
       if(width===390) await shot('guide-mobile')
+      await tab.locator('#navToggle').click()
+      await tab.locator('#phoneNav a[href="/changelog"]').click()
+      await tab.waitForURL(server.url+'/changelog')
+      await tab.getByRole('heading',{level:1,name:'Changelog'}).waitFor()
+      await clean('/changelog · '+width)
+      if(width===390) await shot('changelog-mobile')
       await tab.locator('#navToggle').click()
       await tab.locator('#phoneNav a[href="/start"]').click()
       await tab.waitForURL(server.url+'/start')
@@ -420,11 +434,18 @@ async function site(engine) {
     }
     assert.deepEqual(issues,[])
     const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:844}})
-    for (const path of ['','docs','example',...sections,'listen']) {
+    for (const path of ['','docs','example','changelog',...sections,'listen']) {
       const r=await plain.goto(server.url+'/'+path)
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
-      if(path==='') await checkCharts(plain,trials)
+      if(path==='') {
+        await checkCharts(plain,trials)
+        assert.ok(await plain.locator('#resources a[href="/changelog"]').isVisible())
+      }
+      if(path==='changelog') {
+        assert.equal(await plain.locator('main article').count(),releases.length)
+        assert.ok(await plain.locator('main article').last().isVisible())
+      }
       if(path==='migration') {
         for(const {id,prompt} of prompts) assert.ok((await plain.locator('#'+id).textContent()).includes(prompt))
         assert.equal(await plain.locator('article a[href="/migration.md"]').count(),1)
@@ -433,7 +454,7 @@ async function site(engine) {
     }
     assert.equal((await plain.goto(server.url+'/unknown')).status(),404)
     await plain.close()
-    check(engine+' served the live example and all '+sections.length+' guides with hydration, keyboard navigation, mobile layout and JS-off reads')
+    check(engine+' served the live example, changelog and all '+sections.length+' guides with hydration, keyboard navigation, mobile layout and JS-off reads')
   } finally { await tab.close(); await server.stop() }
 }
 try {

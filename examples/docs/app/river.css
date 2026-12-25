@@ -79,6 +79,8 @@
   fill: currentColor;
 }
 #top #topbar a:hover,
+#top #topbar a[aria-current="page"],
+#top #phoneNav a[aria-current="page"],
 #top #resources a:hover {
   color: var(--rv-accent);
 }
@@ -909,6 +911,12 @@
   }
 }
 @media (max-width: 420px) {
+  #top #resources nav {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 6px 32px;
+    justify-items: start;
+  }
   .river .starter code {
     font-size: 12px;
   }

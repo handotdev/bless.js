@@ -4,7 +4,7 @@ import { Mark, Sun, Moon, Menu } from "./icons"
 import { CopyAction } from "./copy-action"
 import { Artwork } from "./artwork"
 import { Theme } from "./theme"
-import { command } from "../lib/contents"
+import { changelog, command } from "../lib/contents"
 
 export const github = "https://github.com/handotdev/vessel.js"
 export const siteName = "Vessel"
@@ -31,11 +31,13 @@ function Brand() {
     </Link>
   )
 }
-function Links() {
+function Links({ current }: { current?: string }) {
   return (
     <>
       <Link href="/start">Documentation</Link>
-      <a href="/#example">Example</a>
+      <Link href={changelog.path} aria-current={current === changelog.path ? "page" : undefined}>
+        {changelog.title}
+      </Link>
       <a href="/#benchmarks">Benchmarks</a>
       <a href={github} target="_blank" rel="noreferrer">
         GitHub
@@ -43,7 +45,7 @@ function Links() {
     </>
   )
 }
-export function Header() {
+export function Header({ current }: { current?: string }) {
   const { dark, toggle } = useContext(Theme)
   const [open, setOpen] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
@@ -82,7 +84,7 @@ export function Header() {
     >
       <nav aria-label="Primary" id="topbar">
         <Brand />
-        <Links />
+        <Links current={current} />
         <button
           id="theme"
           onClick={toggle}
@@ -104,7 +106,7 @@ export function Header() {
         </button>
       </nav>
       <nav id="phoneNav" aria-label="Mobile" hidden={!open}>
-        <Links />
+        <Links current={current} />
       </nav>
     </header>
   )
@@ -115,6 +117,7 @@ export function FooterLinks() {
       <Brand />
       <nav aria-label="Footer">
         <Link href="/start">Documentation</Link>
+        <Link href={changelog.path}>{changelog.title}</Link>
         <a href={github} target="_blank" rel="noreferrer">
           GitHub
         </a>
@@ -124,12 +127,12 @@ export function FooterLinks() {
   )
 }
 
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, current }: { children: ReactNode; current?: string }) {
   return (
     <Site>
       <div className="innerPage">
         <Artwork kind="benchmark" />
-        <Header />
+        <Header current={current} />
         <div id="content" tabIndex={-1}>
           {children}
         </div>

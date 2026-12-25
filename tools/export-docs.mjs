@@ -4,11 +4,11 @@ import { build as buildApp, serve } from '../tests/support.mjs'
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { checkDocsSdk, docs, version, vessel } from './docs-sdk.mjs'
-import { chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
+import { changelog, chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
 
 const build = join(docs, '.vessel/build')
 const dist = join(docs, 'dist')
-const pages = ['/', '/example', '/listen']
+const pages = ['/', '/example', '/listen', changelog.path]
 const guides = chapters.map(chapter => chapter.path)
 const publicPaths = [...pages, ...guides]
 const navigation = 'application/vnd.vessel+json'
