@@ -3,16 +3,24 @@ import { join, relative, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 
 export const hash = input => createHash('sha256').update(input).digest('hex').slice(0, 16)
+
+// The experimental embedded runtime has a separate router baked into its host.
+export function checkStandaloneRoutes(manifest) {
+  if (manifest.routing || manifest.routes.some(route => route.special || route.pattern.includes('[...')))
+    throw Error('Standalone executables do not support routing configuration, custom errors or catch-all routes yet. Use npm run build and npm start.')
+}
+
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
-const isParameter = segment => /^\[[A-Za-z_][A-Za-z0-9_]*\]$/.test(segment)
-const signature = path => path.replace(/\[[^/]*?\]/g, '[]')
+const parameter = /^\[(\.\.\.)?([A-Za-z_][A-Za-z0-9_]*)\]$/
+const signature = path => path.replace(/\[(\.\.\.)?[^/]*?\]/g, '[$1]')
+const rank = segment => segment.startsWith('[...') ? 2 : segment.startsWith('[') ? 1 : 0
 
 export function byPrecedence(a, b) {
   const aa = a.pattern.split('/'), bb = b.pattern.split('/')
   for (let i = 1; i < Math.min(aa.length, bb.length); i++) {
-    const difference = Number(isParameter(aa[i])) - Number(isParameter(bb[i]))
+    const difference = rank(aa[i]) - rank(bb[i])
     if (difference) return difference
-    if (!isParameter(aa[i]) && aa[i] !== bb[i]) return compare(aa[i], bb[i])
+    if (!rank(aa[i]) && aa[i] !== bb[i]) return compare(aa[i], bb[i])
   }
   return aa.length - bb.length || compare(a.pattern, b.pattern)
 }
@@ -49,22 +57,28 @@ export function discover(root) {
   for (const file of app) {
     const parts = file.split('/')
     const leaf = parts.pop()
-    if (leaf !== 'page.tsx' && leaf !== 'route.ts') continue
+    const special = parts.length === 1 && (leaf === '404.tsx' || leaf === 'error.tsx') ? leaf.slice(0, -4) : null
+    if (!special && leaf !== 'page.tsx' && leaf !== 'route.ts') continue
     const kind = leaf === 'route.ts' ? 'api' : 'page'
     const segments = parts.slice(1)
     const params = new Set()
-    for (const part of segments) {
-      if (isParameter(part)) {
-        if (params.has(part)) throw new Error(`Duplicate parameter ${part} in ${file}. Give each parameter a unique name.`)
-        params.add(part)
+    for (const [i, part] of segments.entries()) {
+      const match = parameter.exec(part)
+      if (match) {
+        const [, rest, name] = match
+        if (rest && i !== segments.length - 1)
+          throw new Error(`Catch-all ${part} in ${file} must be the last segment. Move it to the end of the route.`)
+        if (params.has(name)) throw new Error(`Duplicate parameter ${part} in ${file}. Give each parameter a unique name.`)
+        params.add(name)
       } else if (!/^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/.test(part)) {
-        throw new Error(`Invalid segment "${part}" in ${file}. Use a literal like records or a single parameter like [slug].`)
+        throw new Error(`Invalid segment "${part}" in ${file}. Use a literal like records, a parameter like [slug], or a final [...slug].`)
       }
     }
-    const pattern = '/' + segments.join('/')
-    reserve(pattern, file)
+    const pattern = special ? '/_bless/' + special : '/' + segments.join('/')
+    if (!special) reserve(pattern, file)
     const ancestors = parts.map((_, i) => parts.slice(0, i + 1).join('/') + '/layout.tsx')
-    routes.push({ id: 'r' + hash(file), file, kind, pattern, layouts: kind === 'page' ? ancestors.filter(file => layouts.has(file)) : [] })
+    routes.push({ id: 'r' + hash(file), file, kind, pattern, ...(special && { special }),
+      layouts: kind === 'page' ? ancestors.filter(file => layouts.has(file)) : [] })
   }
   if (!routes.length) throw new Error('No routes found. Create app/page.tsx with a default React component, then try again.')
   const publicFiles = files(root, 'public').map(file => {

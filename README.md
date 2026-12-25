@@ -165,6 +165,10 @@ export function GET(request: Request) {
 | [`app/page.tsx`](examples/shop/app/page.tsx) | A default React component for `/`. Add `load` when you need server data. |
 | [`app/layout.tsx`](examples/shop/app/layout.tsx) | A shared wrapper around `children`. It stays mounted across `Link` navigation. |
 | [`app/records/[slug]/page.tsx`](examples/shop/app/records/%5Bslug%5D/page.tsx) | A dynamic segment. `LoadContext<"slug">` types its name. |
+| `app/docs/[...slug]/page.tsx` | One or more segments. `LoadContext<never, "slug">` gives you a string array. |
+| `app/404.tsx` | A custom page for unmatched URLs and pages whose loader throws a 404. |
+| `app/error.tsx` | A recovery page for server errors and client render failures. |
+| `vessel.config.json` | Redirects and trailing slash preferences for the whole app. |
 | [`lib/catalog.server.ts`](examples/shop/lib/catalog.server.ts) | Private code for loaders and API handlers. |
 | [`public/`](examples/shop/public/) | Static files served at the URL root. Import CSS and `*.module.css` from components. |
 
@@ -173,6 +177,54 @@ For missing data, use `throw new Response(null, { status: 404 })`. Redirect with
 Data is fresh by default. For public results only, add `export const cache = { seconds: 60 } as const` to a page. The process shares data by route and full URL. Cookies, authorization and private requests bypass sharing. Use `invalidate()` from `"vessel-react/server"` after a write to clear the process cache. [How reuse works](ARCHITECTURE.md#one-data-policy)
 
 </details>
+
+### Prerender a static site
+
+Use the SDK from this checkout with `npm run create -- my-app`. Inside the app, `npm run export` runs `vessel export`, checks types, and writes the public site to `dist/`. Fixed pages without loaders work immediately. For a fixed page with public data, add `export const prerender = true`. Its loader runs at export time. All returned data appears in the HTML.
+
+For a dynamic route, export the paths to generate. For example, save this as `app/docs/[...slug]/page.tsx`. The checkout starter uses `"vesseljs"` for imports and the npm starter uses `"vessel-react"`.
+
+```tsx
+import type { LoadContext, PageProps } from "vesseljs"
+
+export function generateStaticParams() {
+  return [{ slug: ["intro"] }, { slug: ["guides", "routing"] }]
+}
+
+export function load({ params }: LoadContext<never, "slug">) {
+  return { title: params.slug.join(" / ") }
+}
+
+export default function Guide({ data }: PageProps<typeof load>) {
+  return <h1>{data.title}</h1>
+}
+```
+
+The exporter writes `dist/docs/intro/index.html` and `dist/docs/guides/routing/index.html`. A single `[slug]` takes a string such as `{ slug: "intro" }`. The function can return an array or a promise of one. Return decoded values. A duplicate, unsafe or shadowed path fails the export and preserves the previous output.
+
+For a feed, use `app/rss.xml/route.ts` with `export const prerender = true` and a single `GET` returning status 200. Only `Content-Type` is accepted on that response. The static host determines the served MIME type. Set `VESSEL_ORIGIN=https://example.com` to give build-time requests a public origin. It defaults to `http://localhost`.
+
+Use a server for per-request data, cookies, writes, response headers or dynamic URLs that cannot be enumerated. Exported pages hydrate and use ordinary document navigation. Only `dist/` is public. Configured error pages become `404.html` and `500.html`. Configure the static host to serve these files with the right statuses, handle redirects and enforce slash preferences.
+
+### Configure routing
+
+A literal wins over `[slug]`, which wins over a terminal `[...slug]` at the same position. A catch-all requires at least one segment. Add a sibling `page.tsx` to match the parent path. Both custom error files use the root layout and receive `{ data: { status, title, detail } }` through `ErrorPageProps`. They take no loader. Exception messages and stacks stay private.
+
+Put optional rules in `vessel.config.json` beside `package.json`.
+
+```json
+{
+  "trailingSlash": "never",
+  "redirects": [
+    { "source": "/old/[...slug]", "destination": "/docs/[...slug]", "permanent": true },
+    { "source": "/interviews", "destination": "/#interviews" }
+  ]
+}
+```
+
+The first matching rule runs before slash normalization and route selection. A temporary redirect sends 307 and a permanent one sends 308. Incoming query strings survive. Destinations may also use a fixed HTTP or HTTPS origin. The default `"ignore"` accepts either slash form. `"never"` removes a final slash and `"always"` adds one to paths without an extension. Both use 308 and leave the root and framework assets alone.
+
+The ordinary Blood and Node servers support these rules. The experimental standalone executable currently rejects custom error pages, catch-all routes and routing configuration. [Routing internals and limits](ARCHITECTURE.md#matching-rules)
 
 ### Run a local production build
 

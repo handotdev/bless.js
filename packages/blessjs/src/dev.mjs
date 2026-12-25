@@ -202,7 +202,7 @@ export async function development(root, directory, onBuild) {
         // events and unknown events recheck the entire tree.
         if (!file || event!=='change' || name==='public') return schedule()
         const path = join(name,file)
-        if (name==='app' && /\/(?:(?:page|layout)\.tsx|route\.ts)$/.test(path) && !known.has(path)) return schedule()
+        if (name==='app' && /\/(?:(?:page|layout|404|error)\.tsx|route\.ts)$/.test(path) && !known.has(path)) return schedule()
         try { schedule(!lstatSync(join(root,path)).isFile()) }
         catch { schedule() }
       }))
@@ -224,7 +224,7 @@ export async function development(root, directory, onBuild) {
       if (file.includes('/') || file.endsWith('.tsbuildinfo')) return
       if (scripts.duplicate(file)) return
       if (event === 'rename') attach()
-      if (rootInputs.has(file)) return schedule(false)
+      if (file === 'vessel.config.json' || rootInputs.has(file)) return schedule(false)
       if (file.startsWith('.')) return
       // An unresolved or malformed new input is absent from the last good
       // graph. Retry on creation and correction, but never watch output logs.

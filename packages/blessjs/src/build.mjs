@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
+import { readRouting } from './routing-config.mjs'
 import { discover, hash } from './routes.mjs'
 import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
@@ -111,6 +112,7 @@ function graph(root, metafile) {
 }
 
 function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior, pending) {
+  const routing = readRouting(root)
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
@@ -130,12 +132,13 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => name === 'load' || name === 'cache'))
-        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load and cache directly in the page.`)
+      if (browser.outputs[file].exports.some(name => ['load','cache','generateStaticParams','prerender'].includes(name)))
+        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
     if (!policy) throw new Error(`Could not analyze ${route.file}. Keep route files inside app/.`)
     route.loader = policy.loader
+    if (route.special && route.loader) throw new Error(`${route.file} receives error data directly. Remove its load function.`)
     route.seconds = policy.seconds ?? null
     const all = clientGraph.closure([boot, ...entries]).filter(js)
     const used = new Set(clientGraph.inputs(files, true))
@@ -165,7 +168,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     return url(indexName)
   }
   const primary = partition([
-    ...routes.map(r => ({ pattern:r.pattern, modules:r.browser?.modules ?? (r.kind==='page' ? [] : undefined) })),
+    ...routes.filter(r=>!r.special).map(r => ({ pattern:r.pattern, modules:r.browser?.modules ?? (r.kind==='page' ? [] : undefined) })),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
   ],emitIndex)
   const sections = primary.filter(entry=>entry.prefix)
@@ -185,9 +188,9 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   }
 
   const id = dev ? hash(`${Date.now()}-${performance.now()}`) :
-    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes,a.digest])]))
+    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes,a.digest]), ...(routing ? [routing] : [])]))
   compareBuilds(prior,routes,byURL)
-  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index:indexURL, sections, routes, assets }
+  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index:indexURL, sections, routes, assets, routing }
   if (!dev) Object.defineProperty(build, 'browserInputs', { value: Object.keys(browser.inputs) })
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
   if (memory) Object.defineProperty(build, 'memory', { value: memory })
@@ -231,7 +234,7 @@ export function compiler(root, dir, dev = false, prior) {
       // immediately and compile the home page plus routes used this session.
       const pending = new Set()
       if (dev && active && manifest.routes.length>32) {
-        for (const route of manifest.routes.slice(1)) if (!active.has(route.file)) pending.add(route.file)
+        for (const route of manifest.routes.slice(1)) if (!route.special && !active.has(route.file)) pending.add(route.file)
       }
       const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])

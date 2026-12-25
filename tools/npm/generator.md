@@ -12,7 +12,7 @@ If the app doesn’t open automatically, use the address printed in your termina
 
 Omit the directory for a prompt or use `.` inside an empty folder. Use `--yes` for the default name, `--no-install` to write the project without downloading dependencies, or `--offline` to install from a populated npm cache. For a fully offline run, the generator must also be cached.
 
-To publish the starter, import the Git repository in Vercel and choose the folder containing the generated `package.json` as the project root. The included `vercel.json` runs `npm run export` and publishes `dist/`. You can also run that command locally. Use `npm run build` and `npm start` on a Node.js host for dynamic routes, loaders or APIs.
+To publish the starter, import the Git repository in Vercel and choose the folder containing the generated `package.json` as the project root. The included `vercel.json` runs `npm run export` and publishes `dist/`. You can also run that command locally. Use `generateStaticParams()` to enumerate dynamic paths and `export const prerender = true` to opt public fixed-page loaders into static export. Use `npm run build` and `npm start` for per-request data and writes.
 
 This alpha includes native listeners for Apple silicon and glibc Linux on ARM64 and x64. Other platforms can try `npm run dev -- --engine node`. Standalone deployment is experimental.
 

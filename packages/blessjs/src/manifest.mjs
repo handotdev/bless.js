@@ -41,12 +41,33 @@ export function readBuild(directory) {
 // The private TSV contains no JS module paths. Only literal prebuilt public
 // files can be served directly by the native listener.
 export function writeNativeRoutes(file, directory, manifest, prior) {
-  const lines = manifest.routes.map(r => [r.id, r.kind, r.pattern])
+  const catchAll = manifest.routes.some(r => r.pattern.includes('[...'))
+  const fallback = catchAll || manifest.routing || manifest.routes.some(r => r.special === '404')
+  const lines = []
+  for (const route of manifest.routes) {
+    if (route.special) continue
+    // Older listeners treat [...slug] as a single segment. A competing
+    // dynamic route might win incorrectly, so JS must recheck either winner.
+    const id = catchAll && route.pattern.includes('[') ? '__router' : route.id
+    lines.push([id, route.kind, route.pattern])
+  }
+  if (fallback) {
+    if (!manifest.routes.some(r => r.pattern === '/')) lines.push(['__router', 'page', '/'])
+    // Current source accepts the first row for any depth. The remaining
+    // rows let already-distributed, fixed-depth listeners forward misses.
+    lines.push(['__router', 'page', '/[...path]'])
+    let pattern = '/[p0]'
+    for (let i = 1; i < 128; i++) {
+      pattern += '/[p' + i + ']'
+      lines.push(['__router', 'page', pattern])
+    }
+  }
   if (manifest.dev) lines.push(['__dev', 'dev', '/_bless/dev'], ['__assets', 'asset', '/_bless/*'])
   for (const asset of manifest.assets) {
     if (manifest.dev && asset.kind === 'asset') continue
     const line = [asset.kind === 'asset' ? '__assets' : '__public', asset.kind, asset.path]
-    if (!manifest.dev && asset.bytes <= 2 * 1024 * 1024) {
+    // A direct reply would bypass configured redirects and slash handling.
+    if (!manifest.dev && !(manifest.routing && asset.kind === 'public') && asset.bytes <= 2 * 1024 * 1024) {
       line.push(join(directory, asset.file), asset.type, asset.cache)
       if (asset.compressed) line.push(join(directory, asset.compressed))
     }

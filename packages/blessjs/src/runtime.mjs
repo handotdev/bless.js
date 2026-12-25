@@ -10,6 +10,8 @@ import { htmlDocument, json, methodError, navigation, outgoing, problem, send, w
 import { serialize } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { publicOrigin } from './origin.mjs'
+import { problemDetails } from './document.mjs'
+import { routeRedirect } from './routing-config.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_BODY = 1024 * 1024
@@ -50,6 +52,7 @@ function apiMethods(module) {
 function appState(directory, manifest, engine, metadata) {
   const match = router(manifest.routes)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
+  const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node')
   if (manifest.memory) {
     manifest.memory.activate()
@@ -61,10 +64,10 @@ function appState(directory, manifest, engine, metadata) {
   }
   const cache = new DataCache()
   const log = traceLog(metadata, manifest.id)
-  const origin = publicOrigin(process.env.BLESS_ORIGIN)
+  const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN)
   const modules = new Map()
   function select(req, path) {
-    if (engine === 'node') return match(path)
+    if (engine === 'node' || req.headers['x-bless-route'] === '__router') return match(path)
     // Blood has selected the winner. Validate the chosen pattern and extract
     // parameters without running a second routing competition.
     const route = byId.get(req.headers['x-bless-route'])
@@ -78,7 +81,30 @@ function appState(directory, manifest, engine, metadata) {
     }
     return modules.get(route.id)
   }
-  return { manifest, cache, log, select, assets, loadModules, origin }
+  return { manifest, cache, log, select, assets, loadModules, origin, special }
+}
+
+// Error pages receive only public, status-based details. Avoid running the
+// failed loader again and fall back to the built-in UI if a layout fails.
+async function pageFailure(app, req, res, status, changes, hint) {
+  const route = app.special.get(status === 404 ? '404' : 'error')
+  const watch = changes?.id
+  if (!route || (status !== 404 && status < 500) || !['GET','HEAD'].includes(req.method))
+    return problem(req, res, status, hint, watch)
+  const { manifest } = app
+  manifest.memory?.begin()
+  try {
+    const components = await app.loadModules(route)
+    const data = problemDetails(status)
+    const snapshot = { build: manifest.id, route: route.browser, index: manifest.index, edit: watch, data }
+    const markup = renderToString(pageTree(components, data))
+    if (res.headersSent || res.destroyed) return
+    res.setHeader('Cache-Control', 'private, no-store')
+    if (navigation(req)) return json(req, res, status, snapshot)
+    return send(req, res, status, htmlDocument(markup, JSON.stringify(snapshot), manifest, route))
+  } catch {
+    return problem(req, res, status, hint, watch)
+  } finally { manifest.memory?.end() }
 }
 
 export function startRuntime({ directory, manifest, engine, changes, metadata = directory }) {
@@ -148,6 +174,21 @@ async function handle(req, res, current, engine, signal, changes, observation) {
   if (!path) return problem(req, res, 400)
   if (changes && path === '/_bless/dev') return changes.poll(req, res)
   if (changes?.error && !path.startsWith('/_bless/')) return problem(req, res, 500, changes.error, changes.id)
+  if (app.manifest.routing) {
+    const redirect = routeRedirect(app.manifest.routing, req.url, path)
+    if (redirect) {
+      // A cross-origin fetch redirect may be blocked by CORS. Hand the URL
+      // to the browser for a full document navigation in that case.
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Vary', 'Accept')
+      if (req.method === 'GET' && navigation(req)) {
+        res.setHeader('X-Bless-Redirect', '1')
+        return json(req, res, 200, { redirect: redirect.location })
+      }
+      res.writeHead(redirect.status, { Location: redirect.location })
+      return res.end()
+    }
+  }
   const asset = app.assets.get(path)
   if (asset) {
     if (engine === 'blood' && !['__assets','__public'].includes(req.headers['x-bless-route'])) return problem(req,res,404)
@@ -155,7 +196,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     return serveStatic(req, res, asset)
   }
   let match = app.select(req, path)
-  if (!match) return problem(req, res, 404)
+  if (!match) return pageFailure(app, req, res, 404, changes)
   const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
   let compilation
   if (match.route.pending) {
@@ -164,7 +205,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     signal.throwIfAborted()
     app = current()
     match = app.select(req,path)
-    if (!match) return problem(req,res,404)
+    if (!match) return pageFailure(app, req, res, 404, changes)
     if (changes.error || match.route.pending) return problem(req,res,500,changes.error || undefined,changes.id)
     compilation = roundMs(performance.now()-before)
   }
@@ -261,6 +302,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
     const info = { build: manifest.id, route: route.browser, index: manifest.index }
+    if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
     if (changes) info.edit = changes.id
     const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
@@ -305,6 +347,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       console.error(`Bless · ${hint}`)
     }
     stopped(status)
+    if (route.kind === 'page') return await pageFailure(app, req, res, status, changes, manifest.dev ? hint : undefined)
     return problem(req, res, status, manifest.dev ? hint : undefined, manifest.dev ? changes?.id : undefined)
   } finally { manifest.memory?.end() }
 }

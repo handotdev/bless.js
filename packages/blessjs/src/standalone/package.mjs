@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { crc32 } from 'node:zlib'
 import { closeSync, openSync, readSync, copyFileSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, chmodSync, writeFileSync } from 'node:fs'
 import { buildApp } from '../build.mjs'
+import { checkStandaloneRoutes } from '../routes.mjs'
 import { bundle, diagnoseBundle } from './bundle.mjs'
 
 const targets = ['darwin-arm64', 'linux-arm64', 'linux-x64']
@@ -14,6 +15,7 @@ const sha256 = data => createHash('sha256').update(data).digest('hex')
 // Append length-prefixed, NUL-terminated items to the reusable native host.
 // The NUL is for the engine's source reader. It is never part of an HTTP reply.
 function contents(dir, manifest, app, info, nativeLicenses) {
+  checkStandaloneRoutes(manifest)
   const notices = [nativeLicenses,...app.notices.map(n=>`${n.name} ${n.version} (${n.license})\n${n.text}`)].join('\n\n')
   const items = [null, Buffer.from(app.source), Buffer.from(notices), null]
   const lines = manifest.routes.map(r=>[r.id,r.kind,r.pattern])

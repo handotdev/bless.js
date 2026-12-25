@@ -2,7 +2,7 @@ import { parse } from '@babel/parser'
 import traverseModule from '@babel/traverse'
 
 const traverse = traverseModule.default
-const reserved = new Set(['load', 'cache'])
+const reserved = new Set(['load', 'cache', 'generateStaticParams', 'prerender'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false
@@ -68,7 +68,7 @@ export function splitPage(source, filename = 'page.tsx') {
       for (const item of decl.declarations) {
         units.add(item)
         if (named && item.id.type !== 'Identifier' && reservedBinding(item.id))
-          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ...')
+          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and separate declarations for static exports.')
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
@@ -130,7 +130,7 @@ export function splitPage(source, filename = 'page.tsx') {
   const client = closure(clientRoots, edges)
   for (const node of server) {
     if (client.has(node) && serverRoots.has(node)) {
-      fail(node, 'A browser expression uses load or cache. Read the result from PageProps data instead.')
+      fail(node, 'A browser expression uses load, cache, prerender or generateStaticParams. Read the result from PageProps data instead.')
     }
     if (!client.has(node)) remove.add(node)
   }

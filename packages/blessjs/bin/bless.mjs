@@ -6,6 +6,7 @@ const help = `✦ Bless · React framework, built with Blood
 
   bless dev                       Edit a local app with React refresh
   bless build                     Check types and build for production
+  bless export                    Prerender public pages into dist/
   bless build --standalone        Package an executable in dist/ (optional --target darwin-arm64|linux-arm64|linux-x64)
   bless start                     Serve a completed build
   bless explain /path [--json]    Inspect a build and its last local trace
@@ -24,7 +25,7 @@ async function main() {
   const root = process.cwd()
   if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
     throw new Error('Use bless build --standalone [--target PLATFORM].')
-  if (!['dev','build','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
+  if (!['dev','build','export','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
   if (command === 'explain') {
     if (args.length !== 1) throw new Error('Provide a path. For example, bless explain /records/blue-hour')
     const { explain } = await import('../src/explain.mjs')
@@ -32,6 +33,14 @@ async function main() {
   }
   if (args.length || values.json) throw new Error(`Unexpected argument for bless ${command}. Run bless --help.`)
   process.env.NODE_ENV = command === 'dev' ? 'development' : 'production'
+  if (command === 'export') {
+    if (values.port || values.host || values.engine) throw new Error('Static export does not start a listener.')
+    const { exportSite } = await import('../src/export.mjs')
+    const { pages, endpoints, warnings } = await exportSite(root)
+    for (const warning of warnings) console.warn(warning)
+    console.log(`✦ Bless · Exported ${pages} static ${pages === 1 ? 'page' : 'pages'} and ${endpoints} endpoints to dist/`)
+    return
+  }
   if (command === 'build') {
     if (values.standalone) {
       if (values.engine || values.host || values.port)

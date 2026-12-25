@@ -37,13 +37,14 @@ const pages: Record<string,Section[]> = {
   ],
   "/routing":[
     { title:"Match the file", paths:[
-      ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"]
+      ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"], ["app/docs/[...parts]/page.tsx","/docs/guide/links"]
     ], text:[
       "Export a React component as the default from `page.tsx`. Each folder under `app` adds a URL segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
-      "Literal segments win before parameters. Two patterns that differ only by the parameter name conflict. Move one under another literal path. A public file wins over a dynamic route."
+      "In the checkout SDK, a final `[...parts]` captures one or more segments. Use `LoadContext<never, \"parts\">` for the docs example. The value of `params.parts` is a string array. Add a separate page for the parent URL.",
+      "At each position a literal wins before a single parameter, then a catch-all. Two patterns that differ only by the parameter name conflict. Move one under another literal path. A public file wins over a dynamic route."
     ] },
     { title:"Read the URL once", text:[
-      "One trailing slash is optional. Repeated slashes, dot segments, invalid escapes, backslashes and encoded slashes are refused. The matcher decodes each segment once. Browsers may normalize a URL before sending it.",
+      "One trailing slash is optional by default. Repeated slashes, dot segments, invalid escapes, backslashes and encoded slashes are refused. The matcher decodes each segment once. Browsers may normalize a URL before sending it.",
       "Query strings do not choose a file. Read them through `new URL(request.url).searchParams`. Use `history.replaceState(history.state, \"\", url)` to keep a local filter shareable without dropping the current history identifier."
     ] },
     { title:"Keep a layout", text:[
@@ -55,7 +56,11 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.api,"app/api/records/route.ts")] },
     { title:"Style the page", text:[
       "Import plain CSS in a layout, or import a `*.module.css` file and use its class names on the component. Link a file in `public/` from the root. The URL of `public/mark.svg` is `/mark.svg`. Only put files there that everyone may read."
-    ] }
+    ] },
+    { id:"redirects", title:"Set redirects and error pages", text:[
+      "The checkout SDK reads `vessel.config.json` beside `package.json`. The first redirect that matches takes precedence over slash preferences, public files and pages. The query string survives. Set `permanent` to true for 308 or omit it for 307. The `trailingSlash` setting accepts `always`, `never` or the default `ignore`.",
+      "Use `app/404.tsx` for missing pages and `app/error.tsx` for unexpected page failures. Each exports a default component receiving `ErrorPageProps`. Read `data.status`, `data.title` and `data.detail`. The root layout wraps the component. Leave out `load`. These routing features require a regular server or static export. A static host manages redirects, slash rules and error statuses."
+    ], examples:[code(JSON.stringify({trailingSlash:"never",redirects:[{source:"/old/[...slug]",destination:"/docs/[...slug]",permanent:true}]},null,2),"vessel.config.json")] }
   ],
   "/data":[
     { id:"loaders", title:"Run a server loader", text:[
@@ -123,11 +128,11 @@ const pages: Record<string,Section[]> = {
   "/deployment":[
     { title:"Choose a host", text:[
       "For the starter and other fixed pages, import your Git repository into [Vercel](#vercel) or [export a static site](#export) for [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
-      "For dynamic routes like `/weather/[city]`, per-request loaders or API handlers, run a Node.js service on [Render](#render) or [Railway](#railway). Push your app and `package-lock.json` to GitHub. Set the service root to the folder containing `package.json`.",
+      "For unbounded dynamic routes, per-request loaders or writes, run a Node.js service on [Render](#render) or [Railway](#railway). Push your app and `package-lock.json` to GitHub. Set the service root to the folder containing `package.json`.",
       "Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic."
     ] },
     { id:"vercel", title:"Vercel", text:[
-      "Push your app to GitHub with `package-lock.json`, `scripts/export.mjs` and `vercel.json`. If the last two files are missing, follow the [older starter setup](#export) first.",
+      "Push your app to GitHub with `package-lock.json` and `vercel.json`. Include `scripts/export.mjs` if your export command uses it. If the app lacks an export command, follow the [older starter setup](#export) first.",
       "In [Vercel](https://vercel.com/new), import the repository. Set Root Directory to the folder containing the app’s `package.json` and `vercel.json`. Use `.` if they’re at the repository root or `my-app` if you committed the whole folder.",
       "Choose Other if asked for a framework and leave the build and output overrides off. Select Deploy. The [project configuration](https://vercel.com/docs/project-configuration/vercel-json) runs `npm run export` and publishes `dist/` on each deployment. Open the URL, click Add a star and refresh.",
       "Ready but seeing a 404? Check Root Directory under Settings → Build and Deployment. Choosing `my-app/public` publishes just the source assets, such as the star icon. Change it to `my-app` and redeploy. Look for `index.html` and `_bless/` in the deployment’s static assets.",
@@ -135,10 +140,12 @@ const pages: Record<string,Section[]> = {
     ], examples:[shell("npx vercel@latest deploy")],
       after:"The CLI publishes a new project’s first deployment to production. Later deployments are previews by default. For a production update, use `--prod` and select your existing project." },
     { id:"export", title:"Export a static site", text:[
-      "Run the command below from the app folder to render fixed pages into `dist/`. Vercel Git imports run it for you. The usual `npm run build` creates the private server build in `.vessel/build/` for `npm start`.",
-      "Older starters such as 0.2.0-alpha.2 need a one-time setup. [Download the static export files](/vessel-static-export.zip) and unzip them into your app, beside `package.json`. You should see `scripts/export.mjs` and `vercel.json`. If you already have a Vercel configuration, merge the settings into it. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
+      "Run the command below from the app folder to render public pages into `dist/`. The usual `npm run build` creates the private server build in `.vessel/build/` for `npm start`.",
+      "The checkout starter runs `vessel export`. Fixed pages without loaders export automatically. Add `export const prerender = true` to a fixed page with a public loader. For a dynamic page, return the paths to build with `export function generateStaticParams() { return [{ slug: \"blue-hour\" }] }`. Use a non-empty string array for a catch-all. Build-time data appears in the HTML.",
+      "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` to supply a public origin for build-time requests. Exported pages hydrate in place and use ordinary links between documents.",
+      "The older starter script supports fixed pages without loaders. Starters such as 0.2.0-alpha.2 need a one-time setup. [Download the static export files](/vessel-static-export.zip) and unzip them into your app, beside `package.json`. You should see `scripts/export.mjs` and `vercel.json`. If you already have a Vercel configuration, merge the settings into it. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
     ], examples:[shell("npm run export")],
-      after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. If a route uses a parameter, a loader or an API handler, the export stops and names the route. Use [a server](#render) for that app." },
+      after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. Use [a server](#render) for data that depends on the visitor or request." },
     { id:"netlify", title:"Netlify", text:[
       "Open [Netlify Drop](https://app.netlify.com/drop) and drag in the [exported folder](#export). Open the assigned `.netlify.app` URL and try the theme switch.",
       "To update the same site, run `npm run export` again. Open the project’s Deploys page and drop the new `dist` folder into the [manual deploy area](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)."

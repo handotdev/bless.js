@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { json, print, replace, text } from '../../standalone/vessel/shared.mjs'
+import { stageFramework } from './stage-framework.mjs'
 
 function entrypoint(source, dest) {
   copyFileSync(join(import.meta.dirname, source), dest)
@@ -16,6 +17,7 @@ export function stageInstaller(dest) {
 }
 
 export function stageCli(sdk) {
+  stageFramework(sdk)
   entrypoint('vessel.mjs', join(sdk, 'bin/vessel.mjs'))
   const serve = join(sdk, 'src/serve.mjs')
   // Only reached after the active listener has resolved the port, pending
@@ -50,8 +52,10 @@ ${transform.trimEnd().replace(/^/gm, '  ')}
 
   const standalone = join(sdk, 'src/standalone/package.mjs')
   const report = '    const count = result.routes === 1'
-  writeFileSync(standalone, "import { out as terminal } from '../../bin/terminal.mjs'\n" +
-    replace(text(standalone), report, '    if (terminal.interactive) return { ...result, dataHint }\n' + report))
+  const contents = 'function contents(dir, manifest, app, info, nativeLicenses) {'
+  const host = replace(text(standalone), contents, contents + '\n  checkStandaloneRoutes(manifest)')
+  writeFileSync(standalone, "import { checkStandaloneRoutes } from '../routes.mjs'\nimport { out as terminal } from '../../bin/terminal.mjs'\n" +
+    replace(host, report, '    if (terminal.interactive) return { ...result, dataHint }\n' + report))
 }
 
 // The checkout installer pins a file dependency rather than a registry URL.

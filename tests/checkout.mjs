@@ -1,6 +1,7 @@
 // Verify the Git distribution without using the optional local binaries,
 // a compiler cache, the registry or the multi-gigabyte test archive.
 import assert from 'node:assert/strict'
+import {frameworkFiles} from '../tools/npm/stage-framework.mjs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
@@ -40,8 +41,11 @@ try{
       assert.equal(lock.integrity,'sha512-'+createHash('sha512').update(readFileSync(file)).digest('base64'))
       assert.equal(lock.version,sdkVersion)
       execFileSync('tar',['-xzf',file,'-C',app])
-      assert.deepEqual(files(sdk),[...Object.keys(runtime.members),'bin/terminal.mjs'].sort())
-      const hooks=new Set(['src/serve.mjs','src/dev.mjs','src/compile-plugins.mjs','src/standalone/package.mjs'])
+      const staged=frameworkFiles.map(file=>'src/'+file)
+      assert.deepEqual(files(sdk),[...new Set([...Object.keys(runtime.members),'bin/terminal.mjs',...staged])].sort())
+      const hooks=new Set(['src/serve.mjs','src/compile-plugins.mjs','src/standalone/package.mjs',...staged])
+      for (const file of ['export.mjs','routing-config.mjs','routes.mjs','match.mjs','split.mjs'])
+        assert.equal(digest(join(sdk,'src',file)),digest(join(root,'packages/blessjs/src',file)),file)
       for(const [path,sha] of Object.entries(runtime.members)){
         if(path==='bin/vessel.mjs'||hooks.has(path))continue
         assert.equal(digest(join(sdk,path)),sha,path)
@@ -59,8 +63,9 @@ try{
       if(legacy)execFileSync('tar',['-xzf',join(root,'artifacts',publicRelease.generator.file),'-C',temp,'package/template'])
       const template=legacy?join(temp,'package/template'):join(root,'tools/npm/template')
       if(!legacy){
-        assert.equal(json(join(app,'package.json')).scripts.export,'node scripts/export.mjs')
-        for(const file of ['vercel.json','scripts/export.mjs'])assert.equal(digest(join(app,file)),digest(join(template,file)))
+        assert.equal(json(join(app,'package.json')).scripts.export,'vessel export')
+        assert.equal(digest(join(app,'vercel.json')),digest(join(template,'vercel.json')))
+        assert(!existsSync(join(app,'scripts/export.mjs')))
       }
       for(const group of ['app','lib','public']){
         const source=join(template,group),out=join(app,group)

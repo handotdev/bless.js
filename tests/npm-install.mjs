@@ -106,6 +106,7 @@ try {
   await run('npx', ['--yes', generator.name + '@latest', 'my-app'], home)
   for (const { name, filename } of [generator, framework]) assert(fetched.has('/' + name + '/-/' + filename), name)
   const pkg = json(join(app, 'package.json'))
+  assert.equal(pkg.scripts.export, 'vessel export')
   assert.equal(pkg.dependencies[framework.name], version)
   assert.equal(json(join(app, 'package-lock.json')).packages['node_modules/' + framework.name].integrity, framework.integrity)
   assert.ok(!existsSync(join(app, 'vendor')))
@@ -161,6 +162,39 @@ try {
   mkdirSync(route, { recursive: true })
   writeFileSync(join(route, 'page.tsx'), snippet)
   await assert.rejects(exportSite(), error => /hello\/\[name\].*dynamic route.*npm start/i.test(error.stderr))
+  writeFileSync(join(route, 'page.tsx'), snippet + '\nexport const generateStaticParams = () => [{ name: "Emi" }]\n')
+  const guide = join(app, 'app/docs/[...parts]')
+  mkdirSync(guide, { recursive: true })
+  writeFileSync(join(guide, 'page.tsx'), `
+    import type { LoadContext, PageProps } from "${framework.name}"
+    export function generateStaticParams() { return [{ parts: ["one", "two"] }] }
+    export function load({ params }: LoadContext<never, "parts">) { return params.parts.join("/") }
+    export default function Page({data}: PageProps<typeof load>) { return <h1>{data}</h1> }
+  `)
+  writeFileSync(join(app, 'app/404.tsx'), 'export default () => <h1>Custom missing page</h1>')
+  writeFileSync(join(app, 'vessel.config.json'), JSON.stringify({redirects:[{source:'/old',destination:'/hello/Emi'}]}))
+  assert.match((await exportSite()).stderr, /redirects/)
+  assert.match(text(join(dist, 'hello/Emi/index.html')), /Hello, (?:<!-- -->)?Emi/)
+  assert.match(text(join(dist, 'docs/one/two/index.html')), /<h1>one\/two<\/h1>/)
+  assert.match(text(join(dist, '404.html')), /Custom missing page/)
+  const client = json(join(app, '.vessel/build/manifest.json')).boot
+  assert.match(text(join(dist, client)), /X-Bless-Redirect/i)
+  const packed = await serve(app, { bin, mode: 'start', engine: 'blood', env })
+  try {
+    const headers = { Accept: 'application/vnd.vessel+json' }
+    const moved = await packed.get('/old?q=1', { headers, redirect: 'manual' })
+    assert.equal(moved.headers.get('x-bless-redirect'), '1')
+    assert.deepEqual(await moved.json(), {redirect:'/hello/Emi?q=1'})
+    const guideData = await packed.get('/docs/a/b/c', { headers })
+    assert.equal((await guideData.json()).data, 'a/b/c')
+    const missing = await packed.get('/nothing/here')
+    assert.equal(missing.status, 404)
+    assert.match(await missing.text(), /Custom missing page/)
+  } finally { await packed.stop() }
+  rmSync(guide, { recursive: true })
+  rmSync(join(app, 'app/404.tsx'))
+  rmSync(join(app, 'vessel.config.json'))
+  writeFileSync(join(route, 'page.tsx'), snippet)
   await run('npm', ['run', 'check'], app)
   // Simulate an interactive terminal while capturing the real CLI's output.
   // Intercept desktop commands so this test never opens a browser window.

@@ -246,6 +246,22 @@ test('split uses lexical scope, follows aliases and removes private transitive i
   assert.match(result.code, /import type/)
 })
 
+test('static path generation and opt-in flags stay on the server', () => {
+  const split = splitPage(`
+    import { paths } from './content.server'
+    const build = () => paths().map(slug => ({ slug }))
+    export { build as generateStaticParams }
+    export const prerender = true, title = "Posts"
+    export default function Page() { return <h1>{title}</h1> }
+  `)
+  assert.deepEqual(split.exports, ['generateStaticParams', 'prerender'])
+  assert.doesNotMatch(split.code, /paths|content\.server|build|prerender|generateStaticParams/)
+  assert.match(split.code, /export const title/)
+  const direct = splitPage("export { prerender, generateStaticParams } from './posts.server'; export default () => null")
+  assert.doesNotMatch(direct.code, /posts\.server|prerender|generateStaticParams/)
+  assert.throws(() => splitPage('export const generateStaticParams = () => []; export default () => generateStaticParams()'), /browser expression/)
+})
+
 test('aliases, mixed declarations, named re-export and side-effect imports have explicit behavior', () => {
   assert.doesNotMatch(splitPage("export {read as load} from './catalog.server'; export default ()=>null").code, /catalog|load/)
   const mixed = splitPage(`

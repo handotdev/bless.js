@@ -11,14 +11,18 @@ let index, indexURL, active, serial = 0, pageKey = 0
 let current = history.state?.__blessID ?? 0
 let activePath = location.pathname
 let next = Math.max(Date.now(), current)
-history.scrollRestoration = 'manual'
-history.replaceState({ ...history.state, __blessID: current }, '')
+// A static host only has HTML. Let the browser follow links and restore
+// scroll positions without first asking that host for a JSON snapshot.
+if (!initial.static) {
+  history.scrollRestoration = 'manual'
+  history.replaceState({ ...history.state, __blessID: current }, '')
+}
 
 function remember() {
   if (positions.size >= 100 && !positions.has(current)) positions.delete(positions.keys().next().value)
   positions.set(current, [scrollX, scrollY])
 }
-window.addEventListener('scroll', remember, { passive: true })
+if (!initial.static) window.addEventListener('scroll', remember, { passive: true })
 
 function Failure({ status, title, detail }) {
   return h('main', { role: 'alert', style: { maxWidth: 600, margin: '12vh auto', padding: '0 24px', fontFamily: 'system-ui' } },
@@ -29,18 +33,32 @@ function Failure({ status, title, detail }) {
 }
 
 class Boundary extends Component {
-  state = { failed: false }
+  state = { failed: false, fallback: null }
   static getDerivedStateFromError() { return { failed: true } }
+  async componentDidCatch() {
+    const { sequence, errorRoute } = this.props
+    if (!errorRoute) return
+    try {
+      const [fallback] = await Promise.all([loadModules(errorRoute), styles(errorRoute.css)])
+      if (this.props.sequence === sequence) this.setState({ fallback })
+    } catch { /* Keep the built-in failure page if the fallback cannot load. */ }
+  }
   componentDidUpdate(prev) {
-    if (prev.sequence !== this.props.sequence && this.state.failed) this.setState({ failed: false })
+    if (prev.sequence !== this.props.sequence && this.state.failed) this.setState({ failed: false, fallback: null })
   }
   render() {
+    if (this.state.fallback) {
+      return h(Screen, {
+        parts: this.state.fallback, css: this.props.errorRoute.css, sequence: this.props.sequence,
+        data: { status: 500, title: 'Something went wrong', detail: 'This page could not be loaded. Try again or go home.' }
+      })
+    }
     if (this.state.failed) return h(Failure, { status: 500, title: 'This page could not be displayed', detail: 'Try again or return home.' })
     return this.props.children
   }
 }
 
-function Screen({ parts, data, error, sequence, reset, move, css }) {
+function Screen({ parts, data, error, errorRoute, sequence, reset, move, css }) {
   useLayoutEffect(() => {
     document.documentElement.dataset.blessReady = 'true'
     for (const link of document.querySelectorAll('link[data-bless-css]')) {
@@ -67,7 +85,7 @@ function Screen({ parts, data, error, sequence, reset, move, css }) {
   }, [sequence])
   let content = error ? h(Failure, error) : h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
-  return h(Boundary, { sequence }, content)
+  return h(Boundary, { sequence, errorRoute }, content)
 }
 
 async function fetchIndex(url) {
@@ -107,9 +125,9 @@ async function styles(css) {
 let shown = initial
 let parts = await loadModules(initial.route)
 const root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css
+  parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute
 }))
-readIndex(initial.index)
+if (!initial.static) readIndex(initial.index)
 
 // Warm only a section's immutable URL map on intent. Never run a loader or
 // import a prospective page just because the pointer crossed a link.
@@ -119,8 +137,10 @@ function anticipate(event) {
   const path = pathname(anchor.pathname)
   if (path) void readIndex(shown.index).then(match=>match?.(path))
 }
-document.addEventListener('pointerover', anticipate)
-document.addEventListener('focusin', anticipate)
+if (!initial.static) {
+  document.addEventListener('pointerover', anticipate)
+  document.addEventListener('focusin', anticipate)
+}
 
 function enter(url, mode) {
   if (mode === 'refresh') return null
@@ -170,6 +190,15 @@ async function navigate(url, mode = 'push') {
       error = { status: response.status, title: response.status === 404 ? 'Page not found' : 'Request failed', detail: 'Check this address or return home.' }
     } else {
       snapshot = await response.json()
+      if (response.headers.get('X-Bless-Redirect') === '1' && typeof snapshot.redirect === 'string') {
+        const target = new URL(snapshot.redirect, location.href)
+        if (!['http:', 'https:'].includes(target.protocol)) throw Error()
+        if (!signal.aborted) {
+          if (mode === 'push') location.assign(target)
+          else location.replace(target)
+        }
+        return
+      }
       error = snapshot.error
       if (!error && !snapshot.route) { if (!signal.aborted) location.assign(dest); return }
     }
@@ -195,12 +224,12 @@ async function navigate(url, mode = 'push') {
   // chunk. Reconcile registered families before mounting the new page too.
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
-  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css })
+  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css, errorRoute: shown.errorRoute })
   if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform(() => root.render(screen))
   else root.render(screen)
 }
 
-document.addEventListener('click', event => {
+if (!initial.static) document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return
   const anchor = event.target.closest?.('a[data-bless-link]')
   if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return
@@ -209,7 +238,7 @@ document.addEventListener('click', event => {
   event.preventDefault()
   void navigate(url)
 })
-window.addEventListener('popstate', event => {
+if (!initial.static) window.addEventListener('popstate', event => {
   // Native hash links (including skip links) can dispatch popstate; they
   // already scroll and focus without running the loader or changing pages.
   const id = event.state?.__blessID
