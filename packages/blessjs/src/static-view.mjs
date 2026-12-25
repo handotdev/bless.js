@@ -16,6 +16,7 @@ const literal = value => ['StringLiteral', 'NumericLiteral', 'BooleanLiteral', '
 
 const controls = new Set('button input label textarea select option optgroup output datalist fieldset legend'.split(' '))
 const binary = new Set(['===','!==','==','!=','>','>=','<','<=','+','-','*','/','%','&&','||','??'])
+const textMethods = new Set(['trim','trimStart','trimEnd','toLowerCase','toUpperCase'])
 const inert = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type)
 const safeKey = node => node.type === 'Identifier' && !['constructor','prototype','__proto__'].includes(node.name)
 
@@ -39,6 +40,17 @@ function expression(node, names) {
     case 'Identifier': return names.has(node.name)
     case 'MemberExpression': case 'OptionalMemberExpression':
       return (node.computed ? node.property.type === 'NumericLiteral' : safeKey(node.property)) && expression(node.object,names)
+    case 'CallExpression': case 'OptionalCallExpression': {
+      // A validated JSON value cannot supply its own executable method.
+      // Admit only fixed, locale-independent formatting on proven inputs.
+      const {callee, arguments:args} = node
+      if (!['MemberExpression','OptionalMemberExpression'].includes(callee.type) ||
+          callee.computed || callee.property.type !== 'Identifier') return false
+      const method = callee.property.name
+      const fixed = method === 'toFixed' && (!args.length || (args.length === 1 &&
+        args[0].type === 'NumericLiteral' && Number.isInteger(args[0].value) && args[0].value <= 100))
+      return (fixed || (!args.length && textMethods.has(method))) && expression(callee.object,names)
+    }
     case 'TSAsExpression': case 'TSSatisfiesExpression': case 'TSNonNullExpression':
       return expression(node.expression, names)
     case 'TemplateLiteral': return node.expressions.every(part => expression(part, names))
