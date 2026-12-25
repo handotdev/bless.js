@@ -103,8 +103,10 @@ for (const [kind, path, file] of [
 // Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
 function matches(source, path) {
-  if (source === '/' || source === archiveRoot) return path === source
-  if (source === archiveRoot + '/:path*') return path === archiveRoot || path.startsWith(archiveRoot + '/')
+  if (source === '/' || source === archiveRoot || source === archiveRoot + '/') return path === source
+  // Vercel matches the bare path and nonempty segments here, but skips a lone trailing slash.
+  if (source === archiveRoot + '/:path*') return path === archiveRoot ||
+    (path.startsWith(archiveRoot + '/') && path.length > archiveRoot.length + 1)
   assert.match(source, /^\/:page\([a-z|-]+\)$/)
   return new RegExp('^' + source.replace(':page', '') + '$').test(path)
 }
@@ -115,8 +117,8 @@ const server = createServer((req, res) => {
   for (const rule of config.headers) {
     if (matches(rule.source, path)) for (const { key, value } of rule.headers) res.setHeader(key, value)
   }
-  let target = path
-  if (!files.has(path)) {
+  let target = path.endsWith('/') && files.has(path + 'index.html') ? path + 'index.html' : path
+  if (!files.has(target)) {
     const rewrite = config.rewrites.find(rule => matches(rule.source, path) &&
       (!rule.has || rule.has.every(({ type, key, value }) =>
         type === 'header' && new RegExp('^' + value + '$').test(req.headers[key] ?? ''))))
@@ -135,7 +137,7 @@ try {
   const oldDocs = await fetch(origin + '/docs', { redirect: 'manual' })
   assert.equal(oldDocs.status, 308)
   assert.equal(oldDocs.headers.get('location'), '/start')
-  for (const path of [archiveRoot, ...snapshots]) {
+  for (const path of [archiveRoot, archiveRoot + '/', ...snapshots]) {
     const response = await get(path)
     assert.equal(response.status, 200, path)
     assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive', path)
@@ -143,7 +145,8 @@ try {
     const text = await response.text()
     assert.doesNotMatch(text, /\/Users\/|\/private\/tmp\/|\.work\/|"argv"\s*:/, path)
     if (path.endsWith('.json')) JSON.parse(text)
-    if (path !== archiveRoot && !path.endsWith('.html')) continue
+    if (path === archiveRoot + '/') assert.equal(text, readFileSync(join(dist, path, 'index.html'), 'utf8'))
+    if (path !== archiveRoot && !path.endsWith('/') && !path.endsWith('.html')) continue
     assert.match(text, /<meta name="robots" content="noindex,nofollow,noarchive">/, path)
     for (const [, href] of text.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const url = new URL(href, origin + path)
