@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DataCache } from '../packages/blessjs/src/cache.mjs'
-import { serialize, escapeJSON } from '../packages/blessjs/src/serialize.mjs'
+import { dataSnapshot, serialize, escapeJSON } from '../packages/blessjs/src/serialize.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const url = 'http://localhost/records/blue-hour'
@@ -76,6 +76,60 @@ test('JSON validation reports the full error path only for invalid values', () =
   const cycle = { rows:[] }
   cycle.rows.push(cycle)
   assert.throws(()=>serialize(cycle),/cycle at data\.rows\[0\]\./)
+})
+
+test('render data is a detached, ordinary JSON tree and matches the bytes in the response',()=>{
+  const nested=Object.assign(Object.create(null),{id:2})
+  const input=JSON.parse('{"__proto__":{"secret":"label"},"constructor":"name","hasOwnProperty":false}')
+  input.rows=[nested,nested]
+  const {json,data}=dataSnapshot(input)
+  assert.deepEqual(data,JSON.parse(json))
+  assert.equal(Object.getPrototypeOf(data),Object.prototype)
+  assert.equal(Object.getPrototypeOf(data.rows),Array.prototype)
+  assert.equal(Object.getPrototypeOf(data.rows[0]),Object.prototype)
+  assert.equal(data.secret,undefined)
+  assert.equal(data.__proto__.secret,'label')
+  data.rows[0].id=99
+  assert.equal(nested.id,2)
+  assert.equal(input.rows[1].id,2)
+  assert.equal(data.rows[1].id,2)
+  assert.equal(JSON.parse(json).rows[0].id,2)
+})
+
+test('inherited hooks and setters never run while preparing a response',()=>{
+  const value=JSON.parse('{"rows":[{"privateLabel":"title"}]}')
+  let calls=0, snapshot
+  const fail=()=>{ calls++; throw new Error('inherited property read') }
+  const hook={get:fail,configurable:true}
+  try {
+    Object.defineProperty(Array.prototype,'toJSON',hook)
+    Object.defineProperty(Object.prototype,'toJSON',hook)
+    Object.defineProperty(Object.prototype,'privateLabel',{get:fail,set:fail,configurable:true})
+    snapshot=dataSnapshot(value)
+  } finally {
+    delete Array.prototype.toJSON
+    delete Object.prototype.toJSON
+    delete Object.prototype.privateLabel
+  }
+  assert.equal(calls,0)
+  assert.deepEqual(snapshot,{json:JSON.stringify(value),data:value})
+})
+
+test('a descriptor that installs a later JSON hook cannot change a validated sibling',()=>{
+  let calls=0, snapshot
+  const row=new Proxy({last:0},{
+    getOwnPropertyDescriptor(target,key) {
+      Object.defineProperty(Object.prototype,'toJSON',{
+        configurable:true,value(){ calls++; return 'unexpected' }
+      })
+      return Object.getOwnPropertyDescriptor(target,key)
+    }
+  })
+  try { snapshot=dataSnapshot([{label:'before'},row]) }
+  finally { delete Object.prototype.toJSON }
+  assert.equal(calls,0)
+  assert.equal(snapshot.json,'[{"label":"before"},{"last":0}]')
+  assert.deepEqual(snapshot.data,JSON.parse(snapshot.json))
 })
 
 test('public cache coalesces 32 observers, respects full keys, bypasses identity and expires', async () => {

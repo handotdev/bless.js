@@ -9,7 +9,7 @@ import { renderWidgets } from './widget-server.mjs'
 import { pathname, parameters, router } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
 import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
-import { serialize } from './serialize.mjs'
+import { dataSnapshot } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { publicOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { problemDetails } from './document.mjs'
@@ -336,7 +336,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       request = result.request
     }
     const status = submission?.feedback ? 422 : 200
-    let dataJSON = 'null'
+    let dataJSON = 'null', ownData
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
@@ -345,7 +345,10 @@ async function handle(req, res, current, engine, signal, changes, observation) {
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
-        return { json: serialize(data), headers }
+        // A coalesced read must give every observer its own object graph.
+        const result = dataSnapshot(data)
+        if (!shared) ownData = result.data
+        return { json:result.json, headers }
       })
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before
@@ -357,15 +360,15 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
-    const actionData = submission?.feedback && JSON.parse(submission.feedback)
+    const feedback = submission?.feedback
     const navigate = navigation(req)
     let snapshot
     if (navigate || (route.js.length && !route.browser.islands)) {
       const info = { build:manifest.id, route:route.browser, index:manifest.index }
       if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
       if (changes) info.edit = changes.id
-      if (actionData) info.actionData = actionData
-      snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
+      snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON +
+        (feedback ? ',"actionData":' + feedback + '}' : '}')
       if (navigate) {
         record(status)
         traced.reply = { ...json(req, res, status, snapshot), dataBytes }
@@ -374,7 +377,8 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     }
     phase = 'render'
     const before = phaseStart = performance.now()
-    const data = JSON.parse(dataJSON)
+    const data = ownData === undefined ? JSON.parse(dataJSON) : ownData
+    const actionData = submission?.actionData
     const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
     const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
     const html = htmlDocument(markup, view ? view.state : snapshot, manifest, route)

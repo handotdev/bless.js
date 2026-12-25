@@ -1,4 +1,4 @@
-import { serialize } from './serialize.mjs'
+import { dataSnapshot } from './serialize.mjs'
 
 // Both servers use the same contract, including native forms submitted before
 // the browser runtime starts. An explicit public origin wins over Host at the
@@ -60,12 +60,11 @@ export async function runAction(action, request, params, cache, enhanced = false
     result = error
   }
   if (result !== undefined && !(result instanceof Response)) {
-    const feedback = serialize(result)
-    const data = JSON.parse(feedback)
+    const {json:feedback,data} = dataSnapshot(result)
     if (!data || !Object.hasOwn(data,'error') || typeof data.error !== 'string' || !data.error)
       throw new TypeError('Return { error: "..." } for invalid fields or nothing on success.')
     request.signal.throwIfAborted()
-    return { headers, feedback, request:loaderRequest(request) }
+    return { headers, feedback, actionData:data, request:loaderRequest(request) }
   }
   if (result instanceof Response) {
     if (result.status >= 400) throw result

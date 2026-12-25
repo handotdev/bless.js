@@ -85,6 +85,20 @@ export function interactiveForms(app, sdk) {
         <Link href="/">Shelf</Link>
       </main>
     }`)
+  // Deliberately mutate the render input. The two siblings, the loader's
+  // original object, other responses and the hydration bytes must not alias.
+  put('app/isolation/page.tsx',`
+    import type {PageProps} from 'blessjs'
+    const original={n:1}
+    export const cache = { seconds:60 } as const
+    export async function load() {
+      await new Promise(resolve=>setTimeout(resolve,20))
+      return {left:original,right:original}
+    }
+    export default function Isolation({data}:PageProps<typeof load>){
+      const prior=data.left.n++
+      return <h1>{[prior,data.left.n,data.right.n].join('/')}</h1>
+    }`)
   put('app/total/page.tsx',`
     import {titles} from '../../lib/notes.server'
     import type {PageProps} from 'blessjs'
@@ -108,6 +122,23 @@ export async function checkPosts(server, packed, cache=true) {
   const accept = packed ? 'application/vnd.vessel+json' : 'application/vnd.bless+json'
   const post=(intent,title,path=route,extra={})=>server.get(path,{method:'POST',redirect:'manual',
     headers:{origin:server.url,...extra},body:new URLSearchParams([['intent',intent],['title',title],['tag','a'],['tag','b']])})
+  if (cache) {
+    const read=async headers=>{
+      const response=await server.get('/isolation',{headers})
+      const body=await response.text()
+      assert.equal(response.status,200)
+      assert.match(body,/<h1>1\/2\/1<\/h1>/)
+      const state=JSON.parse(body.match(/<script id="__bless" type="application\/json">([^<]*)<\/script>/)[1])
+      assert.deepEqual(state.data,{left:{n:1},right:{n:1}})
+      return response.headers.get('x-bless-cache')
+    }
+    const shared=await Promise.all(Array.from({length:8},()=>read({})))
+    assert.equal(shared.filter(v=>v==='miss').length,1)
+    assert(shared.every(v=>['miss','hit','coalesced'].includes(v)))
+    assert.equal(await read({cookie:'owner=a'}),'bypass')
+    assert.equal(await read({cookie:'owner=b'}),'bypass')
+    assert.equal(await read({}),'hit')
+  }
   const denied = await post('write','wrong','/total')
   assert.equal(denied.status,405)
   assert(!denied.headers.get('allow').includes('POST'))

@@ -7,7 +7,7 @@ import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
 import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
 import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
-import { serialize } from '../serialize.mjs'
+import { dataSnapshot } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
 import { native } from './web-base.mjs'
 import { databaseFailure } from './db-errors.mjs'
@@ -279,7 +279,7 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
       call.time('load', before)
       return call.respond(result)
     }
-    let dataJSON = 'null', headers, submission
+    let dataJSON = 'null', ownData, headers, submission
     if (call.method === 'POST') {
       const before = native.now()
       call.phase = 'api'
@@ -302,7 +302,10 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
         const data = await page.load({params, request:loaderRequest, headers})
         native.executing?.(call.id)
         call.phase = 'serialization'
-        return {json:serialize(data), headers}
+        // A coalesced read must give every observer its own object graph.
+        const result = dataSnapshot(data)
+        if (!shared) ownData = result.data
+        return { json:result.json, headers }
       }
       // Without an explicit shared policy the request always owns its data.
       // The loader stays asynchronous. Skip cache keys and two promise layers.
@@ -332,7 +335,7 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
     const before = native.now()
     call.phase = 'render'
     native.executing?.(call.id)
-    const data = JSON.parse(dataJSON), actionData = feedback && JSON.parse(feedback)
+    const data = ownData === undefined ? JSON.parse(dataJSON) : ownData, actionData = submission?.actionData
     const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
     const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
     const output = template.document(markup, view ? view.state : snapshot)
