@@ -71,6 +71,8 @@ function fileIdentity(file, bytes) {
   return identity(stat)
 }
 
+const preloadLimit = 2 * 1024 * 1024
+
 export function staticStore(directory, entries, preload, production = preload) {
   let budget = 32 * 1024 * 1024
   const table = new Map()
@@ -82,7 +84,7 @@ export function staticStore(directory, entries, preload, production = preload) {
       slot.identity = fileIdentity(file, entry.bytes)
       if (slot.zipped) slot.gzipIdentity = fileIdentity(slot.zipped, entry.gzip)
     }
-    if (preload && entry.bytes <= 2 * 1024 * 1024 && budget >= bytes) {
+    if (preload && entry.bytes <= preloadLimit && budget >= bytes) {
       slot.raw = readFileSync(file)
       if (slot.zipped) slot.gz = readFileSync(slot.zipped)
       budget -= bytes
@@ -115,13 +117,17 @@ function matches(value, tag) {
   return hit
 }
 
+// Reduce filesystem round trips for large files. Only 16 streams can use
+// the wider read window at once. Other downloads start immediately.
+let wideReads = 0
+
 export async function serveStatic(req, res, entry) {
   const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
   const bytes = gzip ? entry.gzip : entry.bytes
   const body = gzip ? entry.gz : entry.raw
   // Check the opened descriptor before sending headers. Preloaded bytes are
   // already tied to this build. Never reopen a verified pathname for streaming.
-  let handle
+  let handle, wide = false
   if (!body) {
     try {
       const file = gzip ? entry.zipped : entry.file
@@ -155,6 +161,15 @@ export async function serveStatic(req, res, entry) {
     res.setHeader('Content-Length', bytes)
     if (req.method === 'HEAD' || !bytes) return res.end()
     if (body) return res.end(body)
-    await pipeline(handle.createReadStream({ end: bytes - 1 }), res)
-  } finally { await handle?.close() }
+    const options = { end: bytes - 1 }
+    if (bytes > preloadLimit && wideReads < 16) {
+      wide = true
+      wideReads++
+      options.highWaterMark = 256 * 1024
+    }
+    await pipeline(handle.createReadStream(options), res)
+  } finally {
+    if (wide) wideReads--
+    await handle?.close()
+  }
 }

@@ -79,6 +79,51 @@ async function readAsset(entry, headers = {}, method = 'GET') {
   return { status:res.statusCode, fields, body:Buffer.concat(chunks) }
 }
 
+test('large file read windows are bounded and return after a cancelled or completed stream', async t => {
+  const root = fixture(t), file = 'public/library.bin'
+  const bytes = Buffer.alloc(2 * 1024 * 1024 + 37, 77)
+  writeFileSync(join(root, file), bytes)
+  const meta = inventory('/library.bin', 'public', file, root, false)
+  const entry = staticStore(root, [meta], true).get(meta.path)
+  assert.equal(entry.raw, undefined)
+  const held = []
+  function hold() {
+    let ready, release, windowSize
+    const started = new Promise(resolve => { ready = resolve })
+    const res = new Writable({
+      highWaterMark: 1,
+      write(chunk, encoding, done) {
+        if (release) return done()
+        release = done
+        ready(windowSize)
+      }
+    })
+    res.once('pipe', source => { windowSize = source.readableHighWaterMark })
+    res.setHeader = () => {}
+    const finished = serveStatic({ method: 'GET', headers: {} }, res, entry)
+    held.push({ res, finished, resume: () => release() })
+    return Promise.race([started, finished.then(() => assert.fail('Expected a held write'))])
+  }
+  try {
+    for (let i = 0; i < 16; i++) assert.equal(await hold(), 256 * 1024)
+    assert.ok(await hold() < 256 * 1024)
+    held[0].res.destroy(new Error('cancelled'))
+    await assert.rejects(held[0].finished, /cancelled/)
+    assert.equal(await hold(), 256 * 1024)
+    held[1].resume()
+    await held[1].finished
+    assert.equal(await hold(), 256 * 1024)
+  } finally {
+    for (const { res } of held) res.destroy()
+    await Promise.allSettled(held.map(item => item.finished))
+  }
+  const full = await readAsset(entry)
+  assert.deepEqual(full.body, bytes)
+  const tag = full.fields.get('etag')
+  assert.ok(tag)
+  assert.equal((await readAsset(entry, { 'if-none-match': tag })).status, 304)
+})
+
 test('public revalidation handles lists, weak comparison, coding and strong preconditions', async t => {
   const root = fixture(t), file = 'public/file.txt'
   const bytes = Buffer.alloc(4096,97)
