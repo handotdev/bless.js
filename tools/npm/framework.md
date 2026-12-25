@@ -4,7 +4,7 @@ Vessel is a React framework built with Blood. Use one file-based router and writ
 
 ## Start a project
 
-Use Node.js 22.18+ and npm 10+.
+Use a patched Node.js release (22.24.0 or newer) and npm 10+.
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -58,7 +58,7 @@ export default function Page() {
 }
 ```
 
-The compiler checks the whole layout chain. Literal JSX, plain CSS imports and layouts that just wrap `children` can qualify. Loaders, hooks, components such as `Link`, event handlers, executable imports, custom JSX runtimes and expressions the compiler cannot prove safe keep React hydration. Use `"use client"` at the top of a file to explicitly keep hydration.
+The compiler checks the whole layout chain. Literal JSX, plain CSS imports, simple expressions over loader data and ordinary HTML forms can qualify. Hooks, components such as `Link`, event handlers, executable imports, custom JSX runtimes and expressions the compiler cannot prove safe keep React hydration. Use `"use client"` at the top of a file to explicitly keep hydration.
 
 Check a built route with `npm run explain -- /`. An HTML-only route has zero initial JS. A mixed app still keeps its navigation modules so a link from an interactive page can transition without a reload. Development always includes React Refresh.
 
@@ -80,3 +80,16 @@ npm run build -- --standalone --target linux-x64 --offline
 The other targets are `linux-arm64` and `darwin-arm64`. Build for macOS on a Mac with `codesign`. Omit `--target` to use the current machine. Set `VESSEL_RUNTIME_CACHE` to share a persistent cache between build jobs. The default is `$XDG_CACHE_HOME/vessel/runtimes` or `~/.cache/vessel/runtimes`. The executable needs neither the cache nor npm to serve requests.
 
 See [Vessel](https://vesseljs.com) for more.
+
+## Before you deploy
+
+- Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
+- Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
+- For a server build, set `VESSEL_ORIGIN` to the exact public HTTPS origin. Terminate TLS at a trusted proxy, validate the hostname and replace incoming forwarding headers. Keep Blood and standalone listeners on a trusted network.
+- Set a referrer policy and test a content security policy for your app at the proxy. Check the [deployment guide](https://vesseljs.com/deployment) before exposing a service.
+
+## Server and browser code
+
+Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader, action or route handler. Read private environment variables there. The browser compiler allows the build mode in `process.env.NODE_ENV` and rejects direct access to private environment values in application modules. The compiler cannot identify arbitrary secrets written as plain text.
+
+Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. Treat the full return values of loaders and validation errors as public to the requesting browser.

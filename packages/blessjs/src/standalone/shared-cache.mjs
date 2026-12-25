@@ -25,7 +25,7 @@ export class SharedDataCache {
     const { signal } = request
     const { native } = this
     const fresh = async () => ({ ...await run(signal, false), decision: seconds ? 'bypass' : 'fresh' })
-    if (!seconds || privacyReason(request.headers)) return fresh()
+    if (!seconds || privacyReason(request.headers, request.method)) return fresh()
     signal.throwIfAborted()
     const claim = native.claim(key)
     if (typeof claim === 'string') return { json: claim, decision: 'hit' }

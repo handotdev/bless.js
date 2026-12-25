@@ -150,6 +150,15 @@
   letter-spacing: -0.052em;
   text-wrap: pretty;
 }
+.manual section > h3 {
+  margin: 32px 0 0;
+  scroll-margin-top: 32px;
+  font: 530 24px/1.3 Sora, sans-serif;
+  letter-spacing: -0.035em;
+}
+.manual section > h3 + p {
+  margin-top: 10px;
+}
 .manual section > p {
   margin-top: 18px;
   font-size: 17.5px;
@@ -160,6 +169,80 @@
 }
 .manual .listing {
   margin-top: 24px;
+}
+.migrationPrompt {
+  margin-top: 22px;
+  background: var(--code);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.promptTools, .promptTools button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.promptTools {
+  padding: 12px 16px 12px 22px;
+  border-bottom: 1px solid var(--rule);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.promptTools > span, .promptTools a {
+  font: 470 14px/1.5 Inter, sans-serif;
+  color: var(--muted);
+}
+.promptTools a {
+  color: var(--accent);
+}
+.promptTools button {
+  min-height: 44px;
+  min-width: 211px;
+  justify-content: center;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--button);
+  font: 600 14px/1.4 Inter, sans-serif;
+}
+.promptTools button:hover {
+  filter: brightness(1.08);
+}
+.promptTools svg {
+  width: 18px;
+  height: 18px;
+}
+.promptBody {
+  font: 440 15px/1.6 Inter, sans-serif;
+  color: var(--body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  padding: 20px 22px;
+}
+.promptBody textarea {
+  resize: vertical;
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  outline-color: var(--accent);
+  padding: 12px;
+  margin-top: 12px;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .promptTools {
+    padding: 8px 14px 14px;
+    gap: 6px;
+  }
+  .promptTools button {
+    width: 100%;
+    min-width: 0;
+  }
+  .promptTools > span, .promptTools a {
+    padding-block: 8px;
+  }
+  .promptBody {
+    padding-inline: 14px;
+  }
 }
 .manual .listing pre {
   padding: 19px 23px;

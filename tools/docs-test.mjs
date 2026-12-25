@@ -5,7 +5,7 @@ import './docs-sync.mjs'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
 import { join,dirname } from 'node:path'
-import { root,evidence,build,serve,json,text,watchErrors,explain,digest } from '../tests/support.mjs'
+import { root,evidence,build,serve,json,text,watchErrors,explain,digest,eventually } from '../tests/support.mjs'
 import assert from 'node:assert/strict'
 
 const out=join(evidence,'docs')
@@ -17,7 +17,7 @@ const axe=join(root,'node_modules/axe-core/axe.min.js')
 const audit=existsSync(axe)
 assert.ok(audit,'Run npm ci from the repository to install the pinned accessibility engine.')
 const report={start:new Date(),engines:['blood','node'],audit:audit?'axe-core 4.14.1':'unavailable',checks:[],screenshots:[],issues:[],passed:false}
-const sections=['start','routing','data','cache','debugging','deployment','benchmarks','from-next']
+const sections=['start','migration','routing','data','cache','debugging','deployment','benchmarks']
 const check=(name,extra={})=>{report.checks.push({name,...extra});console.log('  ✓ '+name)}
 const files=json(join(src,'lib/snippets.json'))
 function put(file,contents) {
@@ -92,11 +92,13 @@ async function checkCharts(tab,{metrics,frameworks,headline}) {
   const charts=section.locator('.trial:visible')
   assert.equal(metrics.length,13)
   assert.deepEqual(await charts.evaluateAll(rows=>rows.map(row=>row.dataset.metric)),metrics.map(m=>m.key))
-  const values=metrics.flatMap(m=>m.values.map(({value})=>format(value,m.precision)+' '+m.unit))
-  const versions=metrics.flatMap(m=>m.values.map(({id})=>'v'+frameworks[id].version))
+  // The homepage shows one React Router series. Only the full report compares both adapters.
+  const rows=metrics.flatMap(m=>m.values
+    .filter(row=>row.id!=='router' || !m.values.some(r=>r.id==='router-node'))
+    .map(({id,value,version})=>({version:'v'+(version??frameworks[id].version), value:format(value,m.precision)+' '+m.unit})))
   const codes=await charts.locator('.result code:visible').allTextContents()
-  assert.deepEqual(codes.map(s=>s.trim().replace(/\s+/g,' ')),values)
-  assert.deepEqual(await charts.locator('.result small:visible').allTextContents(),versions)
+  assert.deepEqual(codes.map(s=>s.trim().replace(/\s+/g,' ')),rows.map(r=>r.value))
+  assert.deepEqual(await charts.locator('.result small:visible').allTextContents(),rows.map(r=>r.version))
   const colors=await charts.locator('.result:not([data-series="vessel"]) b').evaluateAll(
     bars=>bars.map(b=>getComputedStyle(b).backgroundColor))
   assert.deepEqual(new Set(colors),new Set(['rgb(149, 135, 144)']))
@@ -162,6 +164,34 @@ async function site(engine) {
     await tab.screenshot({path:join(out,name+'.jpg'),quality:94,scale:'css',animations:'disabled'})
     report.screenshots.push(name+'.jpg')
   }
+  // Exercise the real copy handler without touching the system clipboard.
+  const checkPrompts=async (prompts,denied=false)=>{
+    await tab.evaluate(blocked=>{
+      window.copied=null
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        async writeText(value) {
+          if(blocked) throw new DOMException('Clipboard blocked','NotAllowedError')
+          window.copied=value
+        }
+      }})
+    },denied)
+    assert.equal(await tab.locator('article select, article [role="combobox"]').count(),0)
+    for(const {id,prompt} of prompts) {
+      const section=tab.locator('#'+id)
+      const label=id==='agent'?'Migration prompt':'Follow-up prompt'
+      await section.getByRole('button',{name:'Copy '+label.toLowerCase(),exact:true}).press('Enter')
+      if(denied) {
+        const manual=section.getByRole('textbox',{name:label,exact:true})
+        await manual.waitFor()
+        assert.equal(await manual.inputValue(),prompt)
+        await eventually(()=>manual.evaluate(el=>el===document.activeElement &&
+          el.selectionStart===0 && el.selectionEnd===el.value.length))
+      } else {
+        await section.getByText('Copied',{exact:true}).waitFor()
+        assert.equal(await tab.evaluate(()=>window.copied),prompt)
+      }
+    }
+  }
   const checkHome=async()=>assert.deepEqual(await tab.evaluate(()=>
     ['#home header','#home h1','#heroStart'].filter(selector=>{
       const el=document.querySelector(selector)
@@ -204,6 +234,15 @@ async function site(engine) {
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
     await checkCharts(tab,trials)
+    const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.bless+json'}})
+    assert.equal(migration.status(),200)
+    const prompts=(await migration.json()).data.sections.filter(s=>s.prompt)
+    assert.deepEqual(prompts.map(s=>s.id),['agent','continue'])
+    const markdown=await tab.request.get(server.url+'/migration.md')
+    assert.equal(markdown.status(),200)
+    assert.match(markdown.headers()['content-type'],/^text\/markdown\b/)
+    const instructions=await markdown.text()
+    for(const {prompt} of prompts) assert.ok(instructions.includes(prompt))
     await tab.getByRole('link',{name:'Read the docs'}).click()
     await tab.waitForURL(server.url+'/start')
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
@@ -215,6 +254,16 @@ async function site(engine) {
     assert.equal(await tab.evaluate(()=>window.guideSession),token)
     await tab.goto(server.url+'/example')
     await clean('/example')
+    const previous=await server.get('/from-next',{redirect:'manual'})
+    assert.equal(previous.status,308)
+    assert.equal(previous.headers.get('location'),'/migration#nextjs')
+    const migrated=await tab.goto(server.url+'/from-next')
+    assert.equal(migrated.status(),200)
+    await tab.waitForURL(server.url+'/migration#nextjs')
+    await tab.locator('#frameworks #nextjs').waitFor()
+    await tab.getByRole('heading',{level:1,name:'Migration'}).waitFor()
+    assert.equal(await tab.locator('a[href*="/from-next"]').count(),0)
+    check(engine+' redirected the former Next.js guide to its migration section')
     await tab.goto(server.url+'/listen')
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     const guideToken=await tab.evaluate(()=>window.guideSession=Math.random())
@@ -237,6 +286,15 @@ async function site(engine) {
         assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
         await shot('quick-start')
         assert.equal(await tab.locator('.terminal').first().locator('pre').innerText(),'npx create-vessel-app@latest my-app\ncd my-app\nnpm run dev')
+      }
+      if(path==='migration') {
+        await tab.getByRole('heading',{name:'Migration',level:1}).waitFor()
+        const notes=tab.locator('#frameworks')
+        assert.equal(await notes.locator('a[href="/routing#catch-all"]').count(),1)
+        const details=await notes.innerText()
+        for(const part of ['[[...slug]]','route.ts','generateStaticParams()']) assert.ok(details.includes(part),part)
+        await checkPrompts(prompts)
+        check(engine+' copied the migration and follow-up prompts without a framework selector')
       }
       if(path==='data') assert.equal(await tab.locator('#part-3 pre').innerText(),files.crate)
       if(path==='benchmarks') {
@@ -293,6 +351,10 @@ async function site(engine) {
       await clean('/start · '+width)
       await tab.evaluate(()=>window.scrollTo(0,0))
       if(width===390) await shot('start-mobile')
+      await tab.locator('aside a[href="/migration"]').click()
+      await tab.waitForURL(server.url+'/migration')
+      await checkPrompts(prompts,true)
+      await clean('/migration · manual copy · '+width)
       await tab.locator('aside a[href="/cache"]').click()
       await tab.getByRole('heading',{level:1,name:'Caching'}).waitFor()
       await tab.locator('header').getByRole('link',{name:'Vessel home'}).click()
@@ -305,11 +367,15 @@ async function site(engine) {
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
       if(path==='') await checkCharts(plain,trials)
+      if(path==='migration') {
+        for(const {id,prompt} of prompts) assert.ok((await plain.locator('#'+id).textContent()).includes(prompt))
+        assert.equal(await plain.locator('article a[href="/migration.md"]').count(),1)
+      }
       assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path)
     }
     assert.equal((await plain.goto(server.url+'/unknown')).status(),404)
     await plain.close()
-    check(engine+' served the live example and all eight guides with hydration, keyboard navigation, mobile layout and JS-off reads')
+    check(engine+' served the live example and all '+sections.length+' guides with hydration, keyboard navigation, mobile layout and JS-off reads')
   } finally { await tab.close(); await server.stop() }
 }
 try {

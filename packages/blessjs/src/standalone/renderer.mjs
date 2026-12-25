@@ -3,11 +3,11 @@
 import './globals.mjs'
 import { renderToString } from 'react-dom/server.edge'
 import { SharedDataCache } from './shared-cache.mjs'
-import { DataCache } from '../cache.mjs'
+import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
 import { runAction } from '../action.mjs'
 import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
-import { publicOrigin } from '../origin.mjs'
+import { publicOrigin, transportOnly, validAuthority } from '../origin.mjs'
 import { serialize } from '../serialize.mjs'
 import { pageTree } from '../tree.mjs'
 import { native } from './web-base.mjs'
@@ -34,7 +34,7 @@ function filter(headers, incoming = false) {
   for (const [key, value] of headers) {
     const name = key.toLowerCase()
     if (skip.has(name) || name.startsWith('x-bless-') ||
-      (incoming && (name === 'forwarded' || name === 'x-real-ip' || name.startsWith('x-forwarded-')))) continue
+      (incoming && transportOnly(name))) continue
     // Node's HTTP parser joins split Cookie lines with semicolons. A comma
     // would turn the second cookie into part of the preceding value.
     if (incoming && name === 'cookie') {
@@ -65,7 +65,9 @@ function requestHref(origin, target) {
 function incoming(call, target, pairs, body, origin) {
   const headers = new Headers(filter(pairs, true))
   const host = headers.get('host') ?? 'localhost'
-  if (!/^(?:\[[0-9a-f:]+\]|[a-z0-9._-]+)(?::\d{1,5})?$/i.test(host)) throw new TypeError('Invalid host.')
+  if (!validAuthority(host)) throw new TypeError('Invalid host.')
+  if (origin) headers.set('host', origin.slice(origin.indexOf('//') + 2))
+  call.private = hasCredentials(headers)
   call.navigation = ['application/vnd.vessel+json','application/vnd.bless+json'].includes(headers.get('accept'))
   return new Request(requestHref(origin ?? 'http://' + host, target), {
     [transportHeaders]:true, headers, method:call.method, signal:call.controller.signal,
@@ -118,9 +120,12 @@ class Call {
       pairs = [['cache-control','private, no-store'], ['content-type',type], ['vary','Accept, Accept-Encoding']]
     } else {
       headers = new Headers(source)
+      if (type || !this.api || this.private || headers.has('set-cookie')) {
+        for (const name of [...headers.keys()]) if (isSharedCacheHeader(name)) headers.delete(name)
+        headers.set('cache-control', 'private, no-store')
+      }
       if (type) {
         headers.set('content-type', type)
-        headers.set('cache-control', 'private, no-store')
         headers.append('vary', 'Accept, Accept-Encoding')
       }
       if (!headers.has('cache-control')) headers.set('cache-control','no-store')

@@ -3,6 +3,8 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { page as recordPage } from '../bench/fixture.mjs'
+import { migrationSections } from '../examples/docs/lib/migration.ts'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
 const root = 'examples/docs/lib/'
@@ -58,8 +60,11 @@ const readme = read('README.md')
 const fence = (language,n=1) => readme.split('```'+language+'\n')[n].split('```')[0].trimEnd()
 assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Keep the README SQLite example identical to the tested sample')
 // The site and the benchmark fixture still build against the archived workspace SDK.
-const published = path => read(path).trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
+const publishedSource = source => source.trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
+const published = path => publishedSource(read(path))
 const snippets = {
+  nextRecord:recordPage({ next:true }).trimEnd(),
+  vesselRecord:publishedSource(recordPage({ next:false })),
   player:published('examples/docs/app/listen/page.tsx'),
   weather:fence('tsx',2),api:fence('ts'),hello:read('examples/docs/samples/hello.tsx').trimEnd(),page:published('tests/fixture/app/page.tsx'),
   crate:read('examples/docs/samples/crate.tsx').trimEnd(),
@@ -70,4 +75,24 @@ for (const [name,data] of Object.entries({'numbers.json':metrics,'trials.json':t
   if (write) writeFileSync(root+name,JSON.stringify(data,null,2)+'\n')
   assert.deepEqual(get(root+name),data,'Documentation drift in '+name+'. Run node tools/docs-sync.mjs --write after verifying the source.')
 }
-console.log('  ✓ Source listings, README examples and measured numbers match '+label)
+// The Markdown handoff must work outside the site, without a browser or JavaScript.
+const blocks = ['# Migrate a React app to Vessel', '[Interactive guide](https://vesseljs.com/migration)']
+const absoluteLinks = line => line.replaceAll('](/', '](https://vesseljs.com/').replaceAll('](#', '](https://vesseljs.com/migration#')
+for (const section of migrationSections(snippets)) {
+  if (section.id === 'agent') {
+    blocks.push('## Migration prompt', '```text\n' + section.prompt + '\n```')
+    continue
+  }
+  blocks.push('## ' + section.title, ...section.text.map(absoluteLinks))
+  for (const topic of section.topics ?? []) blocks.push('### ' + topic.title, ...topic.text.map(absoluteLinks))
+  if (section.prompt) blocks.push('```text\n' + section.prompt + '\n```')
+  for (const example of section.examples ?? []) {
+    if (!example.terminal) blocks.push('### ' + example.file)
+    blocks.push('```' + (example.terminal ? 'sh' : 'tsx') + '\n' + example.source + '\n```')
+  }
+}
+const migration = 'examples/docs/public/migration.md'
+const markdown = blocks.join('\n\n') + '\n'
+if (write) writeFileSync(migration, markdown)
+assert.equal(read(migration), markdown, 'Regenerate migration.md with node tools/docs-sync.mjs --write')
+console.log('  ✓ Source listings, migration guide, README examples and measured numbers match '+label)

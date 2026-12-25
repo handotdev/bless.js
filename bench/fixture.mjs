@@ -20,7 +20,7 @@ export const wave = [
   '</g><text x="50" y="830" font-size="58">Listening room</text></svg>\n'
 ].join("\n")
 
-function page({ next, slug, cached = false, base = "../../" }) {
+export function page({ next, slug, cached = false, base = "../../" }) {
   const path = slug ? JSON.stringify(slug) : next ? "(await params).slug" : "params.slug"
   const imports = `import { readRecord } from "${base}catalog.server"
 import View from "${base}view"

@@ -20,7 +20,9 @@ const navigation = 'application/vnd.bless+json'
 const starter = json(join(root, 'artifacts/manifest.json')).generator
 assert.equal(command, 'npx create-vessel-app@latest my-app')
 assert.equal(quickStart, command + '\ncd my-app\nnpm run dev')
-assert.equal(new Set(paths).size, 11)
+assert.equal(new Set(paths).size, paths.length)
+assert.deepEqual(chapters.slice(0, 2).map(c => c.path), ['/start', '/migration'])
+assert.ok(!paths.includes('/from-next'))
 
 // Keep the headline and the landing page medians tied to the downloadable rounds.
 const report = json(join(dist, 'benchmarks.json'))
@@ -89,10 +91,12 @@ for (const asset of manifest.assets) checkAsset(asset)
 const archiveRoot = '/benchmark-reports'
 const snapshots = reportFiles.map(file => archiveRoot + '/' + file)
 assert.deepEqual(files, new Set([...pages, ...manifest.assets.map(a => a.path), ...snapshots]))
+for (const ext of ['html', 'json']) assert.ok(!files.has('/_pages/from-next.' + ext))
 for (const [kind, path, file] of [
   ['asset', '/_bless/app-AK6NODTM.js', 'server/page.mjs'],
   ['asset', '/_bless/manifest.json', 'client/manifest.json'],
   ['asset', '/_bless/../manifest.json', 'client/../manifest.json'],
+  ['public', '/private.md', 'public/private.md'],
   ['public', '/private.server.ts', 'public/private.server.ts'],
   ['public', '/type/inter-LICENSE.txt', 'public/../requests.json'],
   ['public', '/river/demo.js', 'public/river/demo.js'],
@@ -103,7 +107,7 @@ for (const [kind, path, file] of [
 // Exercise the source patterns and ordered Accept conditions used by vercel.json.
 // A preview is still needed to verify CDN behavior.
 function matches(source, path) {
-  if (source === '/' || source === archiveRoot || source === archiveRoot + '/') return path === source
+  if (source === '/' || source === '/migration.md' || source === archiveRoot || source === archiveRoot + '/') return path === source
   // Vercel matches the bare path and nonempty segments here, but skips a lone trailing slash.
   if (source === archiveRoot + '/:path*') return path === archiveRoot ||
     (path.startsWith(archiveRoot + '/') && path.length > archiveRoot.length + 1)
@@ -125,7 +129,7 @@ const server = createServer((req, res) => {
     if (rewrite) target = rewrite.destination.replace(':page', path.slice(1))
   }
   if (!files.has(target)) return res.writeHead(404).end()
-  res.setHeader('Content-Type', mime(target))
+  if (!res.hasHeader('Content-Type')) res.setHeader('Content-Type', mime(target))
   res.end(readFileSync(join(dist, target)))
 })
 
@@ -134,9 +138,25 @@ try {
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
   const get = (path, accept = '*/*') => fetch(origin + path, { headers: { accept }, redirect: 'error' })
-  const oldDocs = await fetch(origin + '/docs', { redirect: 'manual' })
-  assert.equal(oldDocs.status, 308)
-  assert.equal(oldDocs.headers.get('location'), '/start')
+  for (const [source, destination] of [['/docs', '/start'], ['/from-next', '/migration#nextjs']]) {
+    const old = await fetch(origin + source, { redirect: 'manual' })
+    assert.equal(old.status, 308, source)
+    assert.equal(old.headers.get('location'), destination, source)
+    assert.ok(!config.rewrites.some(rule => matches(rule.source, source)), source)
+  }
+  const markdownPath = '/migration.md'
+  assert.ok(manifest.assets.some(a => a.kind === 'public' && a.path === markdownPath))
+  assert.match(mime(markdownPath), /^text\/markdown\b/)
+  const headers = config.headers.filter(rule => matches(rule.source, markdownPath)).flatMap(rule => rule.headers)
+  assert.match(headers.find(h => h.key.toLowerCase() === 'content-type')?.value, /^text\/markdown\b/)
+  const markdown = await get(markdownPath, 'text/markdown')
+  assert.equal(markdown.status, 200)
+  assert.match(markdown.headers.get('content-type'), /^text\/markdown\b/)
+  const instructions = await markdown.text()
+  assert.match(instructions, /^# .+/)
+  assert.match(instructions, /https:\/\/vesseljs\.com\/migration(?:[)\s]|$)/)
+  assert.doesNotMatch(instructions, /\/from-next\b/)
+  assert.doesNotMatch(instructions, /<!doctype html|<script id="__bless"/i)
   for (const path of [archiveRoot, archiveRoot + '/', ...snapshots]) {
     const response = await get(path)
     assert.equal(response.status, 200, path)
@@ -170,6 +190,7 @@ try {
     assert.match(html.headers.get('content-type'), /^text\/html\b/)
     assert.match(data.headers.get('content-type'), /^application\/json\b/)
     const document = await html.text()
+    assert.doesNotMatch(document, /\/from-next\b/, path)
     assert.equal(html.headers.has('x-robots-tag'), false, path)
     assert.ok(!document.includes(archiveRoot), 'Listed report archive on ' + path)
     const state = await data.json()
@@ -224,6 +245,37 @@ try {
     if (path === '/start') {
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
+    }
+    if (path === '/migration') {
+      assert.equal(state.data.title, 'Migration')
+      const { prompt } = state.data.sections[0]
+      assert.ok(state.data.sections.every(s => !('frameworks' in s)))
+      assert.doesNotMatch(document, /<select\b|aria-label="Current framework"/)
+      assert.ok(prompt.includes('https://vesseljs.com/migration.md'))
+      assert.match(prompt, /Detect the framework and router/i)
+      assert.match(prompt, /\bone read-only route\b/i)
+      for (const part of ['vessel-react', 'npm run check', 'npm run build']) assert.ok(prompt.includes(part), part)
+      assert.ok(instructions.includes(prompt), 'The Markdown guide and clipboard prompt differ')
+      const followUp = state.data.sections.find(s => s.id === 'continue').prompt
+      assert.notEqual(followUp, prompt)
+      assert.ok(instructions.includes(followUp))
+      assert.match(document, /rel="alternate" type="text\/markdown" href="\/migration\.md"/)
+      const notes = state.data.sections.find(s => s.id === 'frameworks')
+      assert.equal(notes.title, 'Framework notes')
+      assert.deepEqual(notes.topics.map(t => t.title), ['Next.js', 'React Router or Remix', 'TanStack Start', 'React SPA'])
+      for (const { id, title } of notes.topics) {
+        assert.ok(document.includes('id="' + id + '"'), id)
+        assert.ok(instructions.includes(title), title)
+      }
+      const nextjs = notes.topics.find(t => t.id === 'nextjs')
+      assert.equal(nextjs.title, 'Next.js')
+      for (const part of ['[[...slug]]', 'route.ts', 'generateStaticParams()', '/routing#catch-all']) {
+        assert.ok(nextjs.text.some(line => line.includes(part)), part)
+        assert.ok(instructions.includes(part), part)
+      }
+      assert.ok(instructions.includes('https://vesseljs.com/routing#catch-all'))
+      assert.doesNotMatch(instructions, /\]\(\//, 'Links must work outside the docs site')
+      assert.ok(document.includes('href="/migration.md"'))
     }
     assert.ok(!document.includes('href="/docs'), 'Old docs link on ' + path)
     if (path === '/data') assert.ok(document.includes('href="/record-picker.zip"'))

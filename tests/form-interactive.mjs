@@ -48,6 +48,8 @@ export function interactiveForms(app, sdk) {
     }
     export async function action({params,formData,request,headers}:ActionContext<'slug'>) {
       if (request.method !== 'POST') throw Error('wrong method')
+      headers.set('CDN-Cache-Control','public')
+      headers.set('Vercel-CDN-Cache-Control','public')
       if (formData.get('intent')==='go') return new Response(null, {status:303,headers:{location:'/studio/end?ok=1'}})
       if (formData.get('intent')==='private') throw new Response('${marker}',{status:401})
       if (formData.get('intent')==='fail') throw Error('${marker}')
@@ -128,6 +130,11 @@ export async function checkPosts(server, packed, cache=true) {
   await total(0,'miss')
   await total(0,'hit')
   const saved = await post('write','A+B & C')
+  for (const response of [invalid,saved]) {
+    assert.equal(response.headers.get('cache-control'),'private, no-store')
+    assert.equal(response.headers.get('cdn-cache-control'),null)
+    assert.equal(response.headers.get('vercel-cdn-cache-control'),null)
+  }
   assert.equal(saved.status,303)
   assert.equal(saved.headers.get('location'),route)
   assert.equal(saved.headers.getSetCookie().length,2)

@@ -2,11 +2,17 @@ import { readFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
 import { transform as transformCSS } from 'lightningcss'
-import { parsePage, splitPage } from './split.mjs'
+import { checkBrowserGlobals, parsePage, splitPage } from './split.mjs'
 import { staticView } from './static-view.mjs'
 import { hash } from './routes.mjs'
 
-const serverOnly = /(?:^|[./])server(?:\.[a-z0-9]+)?(?:[?#].*)?$|(?:^|\/)route\.ts(?:[?#].*)?$/
+// Apply the same convention to imports, their resolved targets and public
+// assets. An explicit .server directory is private. A /server URL is legal.
+export function serverOnly(path) {
+  const file = path.split(/[?#]/, 1)[0]
+  return /\.server(?:\/|$)|(?:^|[./])server(?:\.[^/]+)?$|(?:^|\/)route\.ts$/i.test(file) ||
+    /\.env(?:\.[^/]+)?$|\.(?:key|pem|p12|pfx)$|(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/i.test(file)
+}
 const application = path => !path.includes('/node_modules/')
 const local = (root, path) => path.startsWith(root + sep) && !path.includes('/node_modules/')
 const codeFile = /\.[cm]?[jt]sx?$/
@@ -52,7 +58,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path
-      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly.test(name)) && application(args.importer))
+      if ((isBuiltin(name) || name === 'blessjs/server' || serverOnly(name)) && application(args.importer))
         return importError(root, args, parents, name)
       if (!application(args.importer) || !codeFile.test(args.importer) || name.startsWith('bless-style:')) return
       if (['react','react-dom','react/jsx-runtime','react/jsx-dev-runtime','blessjs'].includes(name)) return
@@ -67,17 +73,16 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       const result = await build.resolve(name, { kind: args.kind, importer: args.importer, resolveDir: args.resolveDir,
         namespace: args.namespace, pluginData: { blessResolving: true } })
       if (result.errors.length) return { errors: [{ text: `Cannot resolve "${name}" from ${relative(root, args.importer)}. Check the path or install the dependency in this project.` }] }
-      if (serverOnly.test(result.path)) return importError(root, args, parents, relative(root, result.path))
+      if (serverOnly(relative(root, result.path))) return importError(root, args, parents, relative(root, result.path))
       if (!parents.has(result.path)) parents.set(result.path, args.importer)
       return { path: result.path, external: result.external, sideEffects: result.sideEffects, namespace: result.namespace, suffix: result.suffix }
     })
-    build.onLoad({ filter: /(?:\.[cm]?[jt]sx?$|[./]server\.)/, namespace:'file' }, ({ path }) => {
+    build.onLoad({ filter: /.*/, namespace:'file' }, ({ path }) => {
       // Check the final physical path, including symlinks, workspace packages
       // and imports reached through a shared module outside the app directory.
-      if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
-      if (!local(root, path) || !codeFile.test(path)) return
       const file = relative(root, path)
-      if (!dev && !pageFiles.has(file) && !layoutFiles.has(file)) return
+      if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
+      if (!application(path) || !codeFile.test(path)) return
       const original = readFileSync(path, 'utf8')
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
@@ -95,10 +100,11 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
           const action = split.exports.includes('action')
           const html = !dev && staticView(contents === original ? ast : parsePage(contents, file), false, {loader,action})
           policies.set(file, { loader, action, seconds: split.seconds, html })
-        } else if (!dev) {
+        } else if (!dev && layoutFiles.has(file)) {
           policies.set(file, { html: staticView(parsePage(original, file), true) })
         }
-        if (dev && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
+        checkBrowserGlobals(contents, file)
+        if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       } catch (error) {
         if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
         const { line, column } = error.loc

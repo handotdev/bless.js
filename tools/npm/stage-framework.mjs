@@ -1,13 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { sourceFile } from '../../standalone/vessel/product.mjs'
 
 // The registry and the local generator start from a checksum-verified SDK.
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
-  'action.mjs', 'form-page.mjs', 'tree.mjs', 'standalone/renderer.mjs',
-  'build.mjs', 'client.mjs', 'compile-plugins.mjs', 'dev.mjs', 'document.mjs',
-  'explain.mjs', 'export.mjs', 'index.d.ts', 'static-view.mjs',
+  'action.mjs', 'form-page.mjs', 'tree.mjs', 'explain.mjs', 'static-view.mjs',
+  'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
+  'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
+  'serialize.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
 ]
 
@@ -30,8 +32,9 @@ export function stageFramework(sdk) {
     if (file === 'explain.mjs') code = code.replaceAll('.bless', '.vessel')
       .replaceAll('bless build', 'vessel build').replace('✦ Bless', '✦ Vessel')
       .replace('BLESS_TRACE_FILE', 'VESSEL_TRACE_FILE')
-    if (file === 'manifest.mjs') code = code.replaceAll("'.bless'", "'.vessel'")
-      .replaceAll('bless build', 'vessel build').replaceAll('Bless version', 'Vessel version')
+    // The workspace renderer already uses the standalone request optimizations.
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs'].includes(file))
+      code = sourceFile('src/' + file, code)
     if (file === 'runtime.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'").replace('✦ Bless', '✦ Vessel')
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')

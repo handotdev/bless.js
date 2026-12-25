@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { root, json, digest, eventually, watchErrors } from '../tests/support.mjs'
+import { root, json, digest, text, eventually, watchErrors } from '../tests/support.mjs'
 
 const inventory = json(join(root,'artifacts/manifest.json'))
 for (const pkg of [inventory.framework,inventory.generator]) assert.equal(digest(join(root,'artifacts',pkg.file)),pkg.sha256)
-const base = 'node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e'
+const base = 'node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e'
+assert.ok(text(join(root,'Dockerfile')).split('\n').includes('FROM '+base+' AS base'), 'Unexpected shop base image')
 const name = 'bless-runout:'+inventory.framework.sha256.slice(0,12)
 mkdirSync(join(root,'.work'),{recursive:true})
 const output = process.argv.includes('--record') ? join(root,'evidence') : mkdtempSync(join(root,'.work/docker-run-'))
@@ -49,6 +50,7 @@ try {
   assert.equal(sha,inventory.native.find(f=>f.file==='bless-linux-arm64').sha256)
   const envFacts = JSON.parse(inside('node','-e',`console.log(JSON.stringify({uid:process.getuid(),version:process.version,
     absent:['app','lib','public','node_modules/typescript','node_modules/@types/react','vendor'].every(f=>!require('node:fs').existsSync(f))}))`))
+  assert.equal(envFacts.version, 'v'+base.slice('node:'.length,base.indexOf('-bookworm')))
   assert.notEqual(envFacts.uid,0)
   assert.ok(envFacts.absent)
   report.inside = envFacts
