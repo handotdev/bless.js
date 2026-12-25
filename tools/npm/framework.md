@@ -40,7 +40,49 @@ export default function Page({ data }: PageProps<typeof load>) {
 }
 ```
 
-The browser receives the return value of `load`. Keep credentials and private fields on the server.
+Treat the return value of `load` as visible to the requesting browser. Keep credentials and private fields on the server.
+
+## Save a preference with a form
+
+Paste this into `app/preferences/page.tsx`. It reads a cookie and saves a setting with the same URL and a single React file.
+
+```tsx
+import type { ActionContext, LoadContext, PageProps } from "vessel-react"
+
+export function load({ request }: LoadContext) {
+  const cookies = request.headers.get("cookie") ?? ""
+  return { view: /(?:^|;\s*)view=list(?:;|$)/.test(cookies) ? "list" : "grid" }
+}
+
+export function action({ formData, headers, request }: ActionContext) {
+  const values = formData.getAll("view")
+  const view = values[0]
+  if (values.length !== 1 || (view !== "list" && view !== "grid")) {
+    return { error: "Choose grid or list." }
+  }
+  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+  headers.append("Set-Cookie", `view=${view}; HttpOnly; Path=/; SameSite=Lax${secure}`)
+}
+
+export default function Page({ data, actionData }: PageProps<typeof load, typeof action>) {
+  return (
+    <main>
+      <h1>Current view: {data.view}</h1>
+      <form method="post">
+        <button name="view" value="grid">Use grid</button>
+        <button name="view" value="list">Use list</button>
+        {actionData && <p role="alert">{actionData.error}</p>}
+      </form>
+    </main>
+  )
+}
+```
+
+Both `load` and `action` run on the server. The browser handles this page even with JavaScript disabled. Success redirects with 303, so reloading reads the page again. A validation result with a nonempty `error` string renders the same page with status 422 and typed `actionData`. A custom redirect must stay on the same origin.
+
+Use a URL-encoded POST of at most 1 MiB and 4,096 fields. `formData` is a `URLSearchParams`. Handle uploads and JSON in `route.ts`. Check who is allowed to perform each operation and validate all inputs. Each action needs a same-origin `Origin` header or, when absent, a matching `Referer`. Actions require a server and cannot be statically exported.
+
+On a fully hydrated page, same-page forms also expose `pending` and preserve React state. An enhanced success with no response headers can send the fresh loader result in the POST response. Cookie changes and explicit redirects still go through the browser.
 
 ## Prerender public pages
 
@@ -60,7 +102,63 @@ Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. 
 
 Use `npm run build` and `npm start` for a production build. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. The standard server uses Node for React. Use `--engine node` with `vessel dev` or `vessel start` for direct Node serving.
 
-This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 and support a subset of Node APIs. Evaluate with trusted apps before deploying. See [Vessel](https://vesseljs.com) for more.
+## Pages that need no browser JavaScript
+
+A simple page like this ships HTML and any imported styles on a direct production visit.
+
+```tsx
+export default function Page() {
+  return <main><h1>Hello</h1><a href="/about">About</a></main>
+}
+```
+
+Vessel checks the page, its layouts and the modules they import. Ordinary HTML forms, plain CSS, simple expressions over loader data and verified React display components can ship as HTML. There is no page bundle, hydration snapshot or router on that direct visit.
+
+To add an independent control, put it alone inside an existing container. This entire example goes in one page.
+
+```tsx
+import { useState } from "react"
+
+function Vote() {
+  const [count, setCount] = useState(0)
+  return <button onClick={() => setCount(count + 1)}>Votes {count}</button>
+}
+
+export default function Article() {
+  return <article><h1>Field notes</h1><aside><Vote /></aside></article>
+}
+```
+
+On a direct visit React hydrates the button in place. The article stays HTML. React and React DOM are still required for the button. Shared state, custom JSX runtimes, event handlers in the page or unknown dependencies keep full hydration. Add `"use client"` at the top of the page to explicitly keep full hydration.
+
+Use `npm run explain -- /preferences` after a build. A mixed app keeps its page modules for smooth navigation from an interactive route. Development always includes React Refresh. To enforce a limit, put the following in `vessel.config.json` and rebuild.
+
+```json
+{
+  "maxInitialJsBytes": { "*": 100000, "/preferences": 0 }
+}
+```
+
+Use an exact route pattern such as `/records/[slug]` or a single number for every page. Vessel counts the initial external JavaScript response bodies with gzip accepted. Inline data, HTML, styles, later navigation requests and lazy imports are separate.
+
+## Standalone runtime
+
+This alpha can package a Blood server, V8 and your app into one executable. It supports a subset of Node APIs. Test with trusted apps before deploying. The standard build, development and static export need no standalone download.
+
+```sh
+npm run build -- --standalone
+```
+
+The first build retrieves only the selected host through npm. Vessel checks the archive and native files and caches the host outside your project. To prepare a Linux target before going offline, run these from the app directory.
+
+```sh
+./node_modules/.bin/vessel runtime --target linux-x64
+npm run build -- --standalone --target linux-x64 --offline
+```
+
+The other targets are `linux-arm64` and `darwin-arm64`. Build for macOS on a Mac with `codesign`. Omit `--target` to use the current machine. Set `VESSEL_RUNTIME_CACHE` to share a persistent cache between build jobs. The default is `$XDG_CACHE_HOME/vessel/runtimes` or `~/.cache/vessel/runtimes`. The executable needs neither the cache nor npm to serve requests.
+
+See [Vessel](https://vesseljs.com) for more.
 
 ## Before you deploy
 
@@ -72,8 +170,8 @@ This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 a
 
 ## Server and browser code
 
-Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader or route handler. Read private environment variables there. A public icon named `server.svg` is fine. A file named `keys.server.svg` uses the private marker and stays out of `public/`.
+Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader, action or route handler. Read private environment variables there. A public icon named `server.svg` is fine. A file named `keys.server.svg` uses the private marker and stays out of `public/`.
 
 Read `import.meta.env.DEV` or `import.meta.env.PROD` for a boolean. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `"development"` during dev and `"production"` in a build. Use the fields directly. Vessel replaces these expressions at compile time and never creates a browser environment object. The compiler cannot identify arbitrary secrets written as plain text.
 
-Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. A loader's full return value is visible to its browser.
+Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. Treat the full return values of loaders and validation errors as public to the requesting browser.

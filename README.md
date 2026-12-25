@@ -265,6 +265,12 @@ Open Runout Records at the URL printed in the terminal. Search **Blue**, choose 
 
 Visit **Blue Hour** again. From another terminal at the repository root, run `npm run inspect -- /records/blue-hour`. Look for `Cookie` in the cache decision. Your session now bypasses public reuse. [Explore the shop source](examples/shop/) · [Phone view](evidence/shop/blood-phone.jpg)
 
+### Try server forms without browser JavaScript
+
+The [Side A demo](examples/delivery/) puts three pages in one app. Open the shelf to save records with JavaScript disabled, tap along with an isolated React control on the tempo page, then try live search on a fully interactive page. The compiler selects a delivery mode for each direct visit.
+
+The [server forms guide](docs/delivery.md) shows how to put `action` next to `load` and the page component, inspect the compiler's choice, and set a per-route JavaScript budget. See the [matched measurements](tools/npm/benchmarks/DELIVERY.md) for bytes, timings and tradeoffs. Try the [preferences form](https://vesseljs.com/data#forms) in an app created with `npx create-vessel-app@latest my-app`.
+
 **The docs run on Vessel too.** Run `npm run docs` at the repository root. Open [the guide](http://127.0.0.1:3100/start), try [the record picker](http://127.0.0.1:3100/example) or [explore the benchmark trials](http://127.0.0.1:3100/benchmarks#part-2).
 
 ### Build the static docs site

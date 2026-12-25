@@ -58,21 +58,37 @@ function redirect(value, index) {
   return { source: pattern, destination: origin + template, permanent }
 }
 
-// Store only JSON data in the build manifest. Never read project files on requests.
-export function readRouting(root) {
+function limits(value) {
+  if (value === undefined) return
+  const valid = bytes => Number.isSafeInteger(bytes) && bytes >= 0
+  if (valid(value)) return { '*':value }
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.keys(value).length)
+    invalid('maxInitialJsBytes must be a nonnegative integer or a nonempty map of page routes to byte limits.')
+  for (const [pattern,bytes] of Object.entries(value)) {
+    if (pattern !== '*' && (!pattern.startsWith('/') || !pathname(pattern) || pattern.includes('?') || pattern.includes('#')))
+      invalid('maxInitialJsBytes keys must be exact page patterns like "/blog/[slug]" or "*".')
+    if (!valid(bytes)) invalid(`maxInitialJsBytes for ${pattern} must be a nonnegative integer.`)
+  }
+  return value
+}
+
+// Build limits are deliberately separate from request routing. Configuring
+// a byte budget alone works with standalone and static builds.
+export function readConfig(root) {
   const path = join(root, file)
   const stat = lstatSync(path, { throwIfNoEntry: false })
-  if (!stat) return
+  if (!stat) return {}
   if (!stat.isFile()) invalid('Expected a regular file, not a directory or symlink.')
   const text = readFileSync(path, 'utf8')
   let config
   try { config = JSON.parse(text) } catch { invalid('Expected valid JSON.') }
-  keys(config, ['redirects', 'trailingSlash'], 'config')
+  keys(config, ['redirects', 'trailingSlash', 'maxInitialJsBytes'], 'config')
+  const budget = limits(config.maxInitialJsBytes)
   const { redirects = [], trailingSlash = 'ignore' } = config
   if (!['always', 'never', 'ignore'].includes(trailingSlash))
     invalid('trailingSlash must be "always", "never" or "ignore".')
   if (!Array.isArray(redirects)) invalid('redirects must be an array.')
-  if (!redirects.length && trailingSlash === 'ignore') return
+  if (!redirects.length && trailingSlash === 'ignore') return {budget}
   const rules = redirects.map(redirect)
   const seen = new Set()
   for (const { source } of rules) {
@@ -80,7 +96,11 @@ export function readRouting(root) {
     if (seen.has(shape)) invalid(`Duplicate redirect source: ${source}.`)
     seen.add(shape)
   }
-  return { redirects: rules, trailingSlash }
+  return { routing:{redirects:rules,trailingSlash}, budget }
+}
+
+export function readRouting(root) {
+  return readConfig(root).routing
 }
 
 // Compile once per build, outside the serializable manifest. Small tables

@@ -1,0 +1,593 @@
+{
+  "started": "2026-12-25T02:02:53.480Z",
+  "cpu": "Apple M4 Pro",
+  "node": "v22.18.0",
+  "platform": "darwin-arm64",
+  "study": "d563eab2977fed09d794b65a81223e1cd4026b33934bd8fffceb4c8a8cb65172",
+  "hashes": {
+    "baseline": "81e664d20992f16c4fae6000509283b51203fa3763af0840db3f3b4e7d8f3b84",
+    "candidate": "2cd09a0e7347c6f40cdd1bdcdeb20a22cd970141ce135ad0210d0ce936d65522",
+    "control": "81e664d20992f16c4fae6000509283b51203fa3763af0840db3f3b4e7d8f3b84"
+  },
+  "requests": 10000,
+  "warmup": 1500,
+  "trials": [
+    {
+      "i": 0,
+      "arm": "baseline",
+      "okPerSecond": 11520.58522,
+      "complete": {
+        "n": 10000,
+        "min": 0.04871,
+        "p50": 0.06996,
+        "p95": 0.11275,
+        "p99": 0.16742,
+        "max": 1.87667,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 0,
+      "arm": "candidate",
+      "okPerSecond": 12730.71849,
+      "complete": {
+        "n": 10000,
+        "min": 0.04821,
+        "p50": 0.0645,
+        "p95": 0.10642,
+        "p99": 0.14958,
+        "max": 1.94208,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 0,
+      "arm": "control",
+      "okPerSecond": 12618.72437,
+      "complete": {
+        "n": 10000,
+        "min": 0.04858,
+        "p50": 0.06708,
+        "p95": 0.09663,
+        "p99": 0.13304,
+        "max": 0.83963,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 1,
+      "arm": "candidate",
+      "okPerSecond": 12480.49081,
+      "complete": {
+        "n": 10000,
+        "min": 0.04904,
+        "p50": 0.06667,
+        "p95": 0.10671,
+        "p99": 0.13929,
+        "max": 0.42679,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 1,
+      "arm": "control",
+      "okPerSecond": 12798.0506,
+      "complete": {
+        "n": 10000,
+        "min": 0.049,
+        "p50": 0.06558,
+        "p95": 0.09396,
+        "p99": 0.14437,
+        "max": 1.85229,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 1,
+      "arm": "baseline",
+      "okPerSecond": 12859.55856,
+      "complete": {
+        "n": 10000,
+        "min": 0.04858,
+        "p50": 0.06558,
+        "p95": 0.09125,
+        "p99": 0.14313,
+        "max": 1.84679,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 2,
+      "arm": "control",
+      "okPerSecond": 13001.56934,
+      "complete": {
+        "n": 10000,
+        "min": 0.04858,
+        "p50": 0.06492,
+        "p95": 0.08683,
+        "p99": 0.14904,
+        "max": 1.80938,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 2,
+      "arm": "baseline",
+      "okPerSecond": 12354.24508,
+      "complete": {
+        "n": 10000,
+        "min": 0.04888,
+        "p50": 0.0675,
+        "p95": 0.10163,
+        "p99": 0.15408,
+        "max": 1.88,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 2,
+      "arm": "candidate",
+      "okPerSecond": 12419.6668,
+      "complete": {
+        "n": 10000,
+        "min": 0.049,
+        "p50": 0.06713,
+        "p95": 0.10279,
+        "p99": 0.13929,
+        "max": 1.87054,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 3,
+      "arm": "control",
+      "okPerSecond": 10586.40949,
+      "complete": {
+        "n": 10000,
+        "min": 0.04896,
+        "p50": 0.06842,
+        "p95": 0.13629,
+        "p99": 0.33788,
+        "max": 6.31237,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 3,
+      "arm": "candidate",
+      "okPerSecond": 14134.77848,
+      "complete": {
+        "n": 10000,
+        "min": 0.04717,
+        "p50": 0.05817,
+        "p95": 0.09033,
+        "p99": 0.12212,
+        "max": 2.13083,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 3,
+      "arm": "baseline",
+      "okPerSecond": 12751.30219,
+      "complete": {
+        "n": 10000,
+        "min": 0.05004,
+        "p50": 0.06525,
+        "p95": 0.09529,
+        "p99": 0.15225,
+        "max": 1.86821,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 4,
+      "arm": "baseline",
+      "okPerSecond": 12488.51447,
+      "complete": {
+        "n": 10000,
+        "min": 0.049,
+        "p50": 0.06654,
+        "p95": 0.10175,
+        "p99": 0.14742,
+        "max": 2.00742,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 4,
+      "arm": "control",
+      "okPerSecond": 13616.62485,
+      "complete": {
+        "n": 10000,
+        "min": 0.04738,
+        "p50": 0.06246,
+        "p95": 0.092,
+        "p99": 0.12438,
+        "max": 1.40008,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 4,
+      "arm": "candidate",
+      "okPerSecond": 13440.82932,
+      "complete": {
+        "n": 10000,
+        "min": 0.04788,
+        "p50": 0.06304,
+        "p95": 0.09046,
+        "p99": 0.13504,
+        "max": 1.91733,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 5,
+      "arm": "candidate",
+      "okPerSecond": 13189.07771,
+      "complete": {
+        "n": 10000,
+        "min": 0.04829,
+        "p50": 0.06413,
+        "p95": 0.08742,
+        "p99": 0.14092,
+        "max": 0.52738,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 5,
+      "arm": "baseline",
+      "okPerSecond": 14299.91799,
+      "complete": {
+        "n": 10000,
+        "min": 0.04792,
+        "p50": 0.05942,
+        "p95": 0.08596,
+        "p99": 0.1145,
+        "max": 0.5515,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 5,
+      "arm": "control",
+      "okPerSecond": 13759.63111,
+      "complete": {
+        "n": 10000,
+        "min": 0.0475,
+        "p50": 0.05983,
+        "p95": 0.09563,
+        "p99": 0.12521,
+        "max": 1.23921,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 6,
+      "arm": "baseline",
+      "okPerSecond": 14092.18907,
+      "complete": {
+        "n": 10000,
+        "min": 0.04729,
+        "p50": 0.05996,
+        "p95": 0.08346,
+        "p99": 0.1285,
+        "max": 0.41404,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 6,
+      "arm": "candidate",
+      "okPerSecond": 13500.86339,
+      "complete": {
+        "n": 10000,
+        "min": 0.04837,
+        "p50": 0.06279,
+        "p95": 0.085,
+        "p99": 0.13896,
+        "max": 1.95071,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 6,
+      "arm": "control",
+      "okPerSecond": 13445.7916,
+      "complete": {
+        "n": 10000,
+        "min": 0.05625,
+        "p50": 0.06292,
+        "p95": 0.08392,
+        "p99": 0.12992,
+        "max": 0.38708,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 7,
+      "arm": "candidate",
+      "okPerSecond": 14255.79077,
+      "complete": {
+        "n": 10000,
+        "min": 0.047,
+        "p50": 0.05804,
+        "p95": 0.08521,
+        "p99": 0.14767,
+        "max": 0.43579,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 7,
+      "arm": "control",
+      "okPerSecond": 14380.63076,
+      "complete": {
+        "n": 10000,
+        "min": 0.04725,
+        "p50": 0.05787,
+        "p95": 0.08262,
+        "p99": 0.15183,
+        "max": 0.44288,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 7,
+      "arm": "baseline",
+      "okPerSecond": 13298.6807,
+      "complete": {
+        "n": 10000,
+        "min": 0.048,
+        "p50": 0.06354,
+        "p95": 0.08683,
+        "p99": 0.13979,
+        "max": 1.90275,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 8,
+      "arm": "control",
+      "okPerSecond": 14507.29161,
+      "complete": {
+        "n": 10000,
+        "min": 0.04762,
+        "p50": 0.05662,
+        "p95": 0.08608,
+        "p99": 0.12287,
+        "max": 0.40417,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 8,
+      "arm": "baseline",
+      "okPerSecond": 14661.27155,
+      "complete": {
+        "n": 10000,
+        "min": 0.04733,
+        "p50": 0.0555,
+        "p95": 0.08708,
+        "p99": 0.11763,
+        "max": 1.84667,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 8,
+      "arm": "candidate",
+      "okPerSecond": 13661.84683,
+      "complete": {
+        "n": 10000,
+        "min": 0.04658,
+        "p50": 0.05933,
+        "p95": 0.09721,
+        "p99": 0.13225,
+        "max": 1.93162,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 9,
+      "arm": "control",
+      "okPerSecond": 14261.20783,
+      "complete": {
+        "n": 10000,
+        "min": 0.04696,
+        "p50": 0.05629,
+        "p95": 0.09413,
+        "p99": 0.12775,
+        "max": 1.90604,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 9,
+      "arm": "candidate",
+      "okPerSecond": 12796.38835,
+      "complete": {
+        "n": 10000,
+        "min": 0.04712,
+        "p50": 0.06517,
+        "p95": 0.09762,
+        "p99": 0.13746,
+        "max": 1.8255,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 9,
+      "arm": "baseline",
+      "okPerSecond": 13977.2693,
+      "complete": {
+        "n": 10000,
+        "min": 0.04767,
+        "p50": 0.05787,
+        "p95": 0.09367,
+        "p99": 0.11887,
+        "max": 2.13058,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 10,
+      "arm": "baseline",
+      "okPerSecond": 12504.27552,
+      "complete": {
+        "n": 10000,
+        "min": 0.04838,
+        "p50": 0.06387,
+        "p95": 0.11029,
+        "p99": 0.1495,
+        "max": 1.91387,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 10,
+      "arm": "control",
+      "okPerSecond": 7315.3117,
+      "complete": {
+        "n": 10000,
+        "min": 0.04954,
+        "p50": 0.08504,
+        "p95": 0.27292,
+        "p99": 0.63854,
+        "max": 17.4625,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 10,
+      "arm": "candidate",
+      "okPerSecond": 10079.00722,
+      "complete": {
+        "n": 10000,
+        "min": 0.04908,
+        "p50": 0.07204,
+        "p95": 0.16579,
+        "p99": 0.34287,
+        "max": 3.92037,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 11,
+      "arm": "candidate",
+      "okPerSecond": 12465.12756,
+      "complete": {
+        "n": 10000,
+        "min": 0.04821,
+        "p50": 0.06588,
+        "p95": 0.10754,
+        "p99": 0.13783,
+        "max": 2.01504,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 11,
+      "arm": "baseline",
+      "okPerSecond": 12430.72203,
+      "complete": {
+        "n": 10000,
+        "min": 0.04808,
+        "p50": 0.06683,
+        "p95": 0.10546,
+        "p99": 0.13429,
+        "max": 2.021,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    },
+    {
+      "i": 11,
+      "arm": "control",
+      "okPerSecond": 13168.7489,
+      "complete": {
+        "n": 10000,
+        "min": 0.04808,
+        "p50": 0.06092,
+        "p95": 0.10417,
+        "p99": 0.13729,
+        "max": 1.659,
+        "weakP95": false,
+        "weakP99": false
+      },
+      "failed": 0
+    }
+  ],
+  "finished": "2026-12-25T02:03:43.350Z"
+}

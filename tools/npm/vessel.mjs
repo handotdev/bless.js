@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import { clean, elapsed, err, out } from './terminal.mjs'
@@ -8,15 +8,17 @@ import { clean, elapsed, err, out } from './terminal.mjs'
 const started = performance.now()
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const root = process.cwd()
+const onDemand = existsSync(new URL('./runtimes.json', import.meta.url))
 const routes = count => count + (count === 1 ? ' route' : ' routes')
 const commands = {
+  ...(onDemand && {runtime: 'Prepare and verify a standalone runtime'}),
   dev: 'Start development with React refresh',
   build: 'Check types and build for production',
   export: 'Prerender public pages into dist/',
   start: 'Serve a production build',
   explain: 'Inspect a route and its last local request'
 }
-const labels = { dev: 'Development', build: 'Production build', export: 'Static export', start: 'Production', explain: 'Route inspection' }
+const labels = { runtime:'Standalone runtime', dev: 'Development', build: 'Production build', export: 'Static export', start: 'Production', explain: 'Route inspection' }
 let heading = false
 
 function header(label, ...details) {
@@ -33,6 +35,7 @@ function help(command) {
     ['vessel build', commands.build],
     ['vessel export', commands.export],
     ['vessel build --standalone', 'Package an executable in dist/'],
+    ...(onDemand ? [['vessel runtime', commands.runtime]] : []),
     ['vessel start', commands.start],
     ['vessel explain /path', commands.explain]
   ]
@@ -50,8 +53,9 @@ function help(command) {
       ] : [])
     ])
   }
-  if (!command || command === 'build') out.group('Standalone', [
-    ['--target <platform>', 'darwin-arm64, linux-arm64 or linux-x64']
+  if (!command || command === 'build' || command === 'runtime') out.group('Standalone', [
+    ['--target <platform>', 'darwin-arm64, linux-arm64 or linux-x64'],
+    ...(onDemand ? [['--offline', 'Use prepared or locally cached runtimes only']] : [])
   ])
   if (command === 'export') out.group('Export', [
     ['--concurrency <n>', 'Render 1 to 16 paths at a time per route (default 1)']
@@ -108,7 +112,7 @@ function routeSummary({ routes, assets }) {
   const sizes = new Map(assets.map(asset => [asset.path, asset.gzip]))
   const pages = routes.slice(0, 8).map(route => {
     const bytes = route.js?.reduce((total, path) => total + sizes.get(path), 0)
-    const size = route.kind === 'api' ? 'API' : Number.isFinite(bytes) ? (bytes / 1024).toFixed(1) + ' KiB' : '—'
+    const size = route.kind === 'api' ? 'API' : Number.isFinite(bytes) ? (bytes / 1024).toFixed(1) + ' KiB' : '-'
     return [clean(route.special ? route.file : route.pattern), size]
   })
   const pad = Math.min(48, out.width() - 18, Math.max(16, ...pages.map(([path]) => path.length + 4)))
@@ -127,7 +131,7 @@ async function build(values) {
   header(values.standalone ? 'Standalone build' : labels.build)
   if (values.standalone) {
     const { buildStandalone } = await import('../src/standalone/package.mjs')
-    const result = await buildStandalone(root, values.target)
+    const result = await buildStandalone(root, values.target, { offline: values.offline })
     if (!out.interactive) return
     out.success('Built ' + routes(result.routes), result.totalMs)
     out.write('\n' + out.rows([
@@ -175,6 +179,7 @@ async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
+    ...(onDemand && {offline: { type:'boolean' }}),
     standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' }, debug: { type: 'boolean' },
     concurrency: { type: 'string' }
   } })
@@ -182,7 +187,18 @@ async function main() {
   if (!command || command === 'help') return help()
   if (!Object.hasOwn(commands, command)) throw Error(`Unknown command "${command}". Run vessel --help.`)
   if (values.help) return help(command)
-  if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
+  if (command === 'runtime') {
+    if (args.length || Object.keys(values).some(key => !['target','offline'].includes(key)))
+      throw Error('Use vessel runtime [--target PLATFORM] [--offline].')
+    header(labels.runtime)
+    const { runtime } = await import('../src/standalone/runtime.mjs')
+    const { descriptor } = await runtime(root, values.target, { offline: values.offline })
+    const label = 'Verified ' + descriptor.target + ' runtime ' + descriptor.version
+    if (out.interactive) out.success(label, performance.now() - started)
+    else console.log('✦ Vessel · ' + label)
+    return
+  }
+  if ((values.standalone && command !== 'build') || ((values.target !== undefined || values.offline) && !values.standalone))
     throw Error('Use vessel build --standalone [--target PLATFORM].')
   if (values['no-open'] && command !== 'dev') throw Error('Use --no-open with vessel dev.')
   if (values.concurrency !== undefined && command !== 'export') throw Error('Use --concurrency with vessel export.')

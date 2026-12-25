@@ -7,7 +7,7 @@ export function loadTraversal() {
   return visit ??= require('@babel/traverse').default
 }
 
-const reserved = new Set(['load', 'cache', 'generateStaticParams', 'prerender'])
+const reserved = new Set(['load', 'action', 'cache', 'generateStaticParams', 'prerender'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false
@@ -42,6 +42,11 @@ function closure(roots, edges) {
   const reached = new Set(roots)
   for (const node of reached) for (const target of edges.get(node) ?? []) reached.add(target)
   return reached
+}
+
+export function parsePage(source, filename) {
+  return parse(source, { sourceType: 'module', sourceFilename: filename,
+    plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
 }
 
 // Only compile-time constants. Keep SSR, hydration and standalone in sync
@@ -101,45 +106,61 @@ export function checkBrowserGlobals(source, filename) {
   })
 }
 
+// A component extracted separately cannot close over the default page.
+// Look up the actual binding so aliases like SaveStory next to Story work.
+export function referencesPage(ast, page) {
+  const name = page.declaration.id?.name
+  if (!name) return false
+  const traverse = loadTraversal()
+  let used = false
+  traverse(ast, { Program(path) {
+    const binding = path.scope.getBinding(name)
+    used = !!binding?.referencePaths.some(ref =>
+      ref.node !== page && !ref.findParent(parent => parent.node === page) && !erasedType(ref))
+    path.stop()
+  } })
+  return used
+}
+
 // Split before esbuild resolves any page imports. Binding identity matters here:
 // a shadowed parameter called "load" must never pull a server import into a chunk.
-export function splitPage(source, filename = 'page.tsx') {
-  const ast = parse(source, { sourceType: 'module', sourceFilename: filename,
-    plugins: ['typescript', 'jsx', 'importAttributes'], attachComment: false })
-  // Server bindings require named exports. Keep star exports on the full
-  // validation path. Browser global and import checks run independently.
-  if (!ast.program.body.some(node => node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration'))
-    return { code: source, exports: [], seconds: undefined }
-
+export function splitPage(source, filename = 'page.tsx', ast = parsePage(source, filename)) {
+  // With no named exports there are no server roots. Avoid building a lexical
+  // scope graph for default-only pages, even if they contain interactive JSX.
+  if (!ast.program.body.some(s => s.type === 'ExportNamedDeclaration' || s.type === 'ExportAllDeclaration'))
+    return { code:source, exports:[], seconds:undefined }
+  const traverse = loadTraversal()
   const fail = (node, reason) => {
     const { line, column } = node.loc.start
-    const error = new Error(`${filename}:${line}:${column + 1} — ${reason}`)
+    const error = new Error(`${filename}:${line}:${column + 1} - ${reason}`)
     error.location = { line, column }
     throw error
   }
   const serverRoots = new Set(), clientRoots = new Set(), edges = new Map()
   const exported = new Set(), units = new Set(), remove = new Set(), edits = []
   let bindings, seconds
-  const traverse = loadTraversal()
   traverse(ast, { Program(path) { bindings = path.scope.bindings; path.stop() } })
   const bindingNode = name => bindings[name]?.path.node
   for (const statement of ast.program.body) {
     if (statement.type === 'ExportAllDeclaration' && statement.exportKind !== 'type')
-      fail(statement, 'A page cannot use export *. Name load and the browser exports separately.')
+      fail(statement, 'A page cannot use export *. Name load, action and the browser exports separately.')
     const named = statement.type === 'ExportNamedDeclaration'
     const decl = statement.declaration ?? statement
     if (named && !decl.declare && ['TSEnumDeclaration','TSModuleDeclaration'].includes(decl.type) && reserved.has(nameOf(decl.id)))
-      fail(decl,'Use an exported load function and a literal cache policy. Keep enums and namespaces under a different name.')
+      fail(decl,'Use an exported load function, an action function or a literal cache policy. Keep enums and namespaces under a different name.')
     if (decl.type === 'ImportDeclaration') {
       for (const item of decl.specifiers) units.add(item)
     } else if (decl.type === 'VariableDeclaration') {
       for (const item of decl.declarations) {
         units.add(item)
         if (named && item.id.type !== 'Identifier' && reservedBinding(item.id))
-          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and separate declarations for static exports.')
+          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and declare action() and static exports separately.')
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
+          if (item.id.name === 'action' && (decl.kind !== 'const' ||
+              !['FunctionExpression', 'ArrowFunctionExpression', 'Identifier'].includes(item.init?.type) || item.init.generator))
+            fail(item, 'Declare export async function action(context) or export const action = ... with a function.')
           if (item.id.name === 'cache') {
             let value = item.init
             while (['TSAsExpression','TSSatisfiesExpression'].includes(value?.type)) value = value.expression
@@ -157,6 +178,8 @@ export function splitPage(source, filename = 'page.tsx') {
       units.add(decl)
       if (named && reserved.has(decl.id?.name)) {
         if (decl.id.name === 'cache') fail(decl,'Declare export const cache = { seconds: 60 } directly in this page.')
+        if (decl.id.name === 'action' && (decl.type !== 'FunctionDeclaration' || decl.generator))
+          fail(decl, 'Declare action as a function that handles form submissions.')
         if (decl.type === 'ClassDeclaration') fail(decl,'Use an exported load function for data, with a default React component.')
         exported.add(decl.id.name)
         serverRoots.add(decl)
@@ -198,6 +221,7 @@ export function splitPage(source, filename = 'page.tsx') {
   const client = closure(clientRoots, edges)
   for (const node of server) {
     if (client.has(node) && serverRoots.has(node)) {
+      if (exported.has('action')) fail(node, 'A browser expression uses a server export. Use <form method="post"> for action() and read the result through page props.')
       fail(node, 'A browser expression uses load, cache, prerender or generateStaticParams. Read the result from PageProps data instead.')
     }
     if (!client.has(node)) remove.add(node)

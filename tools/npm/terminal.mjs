@@ -60,7 +60,7 @@ export function terminal(stream = process.stdout, env = process.env) {
   function error(message, label = 'Error') {
     const lines = String(message).split('\n').map(clean)
     const summary = lines.shift()
-    const at = summary.match(/^(.+:\d+:\d+) — (.+)$/)
+    const at = summary.match(/^(.+:\d+:\d+) [-\u2014] (.+)$/)
     if (at) {
       write('  ' + rose('× ' + label) + '  ' + bold(at[2]))
       write('    ' + muted(at[1]))

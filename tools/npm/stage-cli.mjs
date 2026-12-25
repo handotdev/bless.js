@@ -16,7 +16,7 @@ export function stageInstaller(dest) {
   entrypoint('create.mjs', dest)
 }
 
-export function stageCli(sdk) {
+export function stageCli(sdk, { live = false } = {}) {
   stageFramework(sdk)
   entrypoint('vessel.mjs', join(sdk, 'bin/vessel.mjs'))
   const serve = join(sdk, 'src/serve.mjs')
@@ -27,12 +27,14 @@ export function stageCli(sdk) {
 
   const dev = join(sdk, 'src/dev.mjs')
   let source = replace(text(dev),
-    'changes.notify(next.id)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)',
-    'const recovered = !!changes.error\n          changes.notify(next.id)\n          updated(Math.round(performance.now() - start), recovered)')
+    "changes.notify(next.id, [], inspect ? undefined : next)\n          console.log(`  Updated in ${Math.round(performance.now() - start)} ms`)",
+    "const recovered = !!changes.error\n          changes.notify(next.id, [], inspect ? undefined : next)\n          updated(Math.round(performance.now() - start), recovered)")
   source = replace(source, 'console.error(`  ${message}`)',
     "if (err.interactive) err.error(message, 'Build failed')\n        else console.error(`  ${message}`)")
   writeFileSync(dev, "import { updated, err } from '../bin/terminal.mjs'\n" + source)
 
+  // The current standalone SDK already has the terminal and routing hooks.
+  if (live) return
   const standalone = join(sdk, 'src/standalone/package.mjs')
   const report = '    const count = result.routes === 1'
   const contents = 'function contents(dir, manifest, app, info, nativeLicenses) {'
@@ -51,7 +53,7 @@ export function stageLocalCli(tmp) {
   const sdk = join(stage, 'package')
   stageCli(sdk)
   const [packed] = JSON.parse(execFileSync('npm', ['pack', '--offline', '--ignore-scripts', '--json',
-    '--pack-destination', stage], { cwd: sdk, encoding: 'utf8' }))
+    '--cache', join(stage, 'npm-cache'), '--pack-destination', stage], { cwd: sdk, encoding: 'utf8' }))
   renameSync(join(stage, packed.filename), archive)
   const file = join(runtime, 'starter-lock.json')
   const lock = json(file)

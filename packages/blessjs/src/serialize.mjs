@@ -24,16 +24,24 @@ function validatedCopy(value, records) {
     const proto = Object.getPrototypeOf(current)
     const array = Array.isArray(current)
     if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid('a class instance', depth)
-    if (Object.getOwnPropertySymbols(current).length) invalid('a symbol key', depth)
-    const names = Object.getOwnPropertyNames(current)
-    // A dense array has exactly one extra own name (length). Read every
-    // required index by descriptor, so extra keys cannot fill in holes.
+    const names = Reflect.ownKeys(current)
     const count = array ? names.length - 1 : names.length
-    if (array && Object.getOwnPropertyDescriptor(current, 'length').value !== count)
-      invalid('a sparse or extended array', depth)
+    if (array && Object.getOwnPropertyDescriptor(current,'length')?.value !== count)
+      invalid('a sparse or extended array',depth)
     const result = array ? Object.setPrototypeOf(new Array(count), null) : new Snapshot()
-    for (let i = 0; i < count; i++) {
-      const key = array ? i : names[i]
+    let index = 0
+    for (let i = 0; i < names.length; i++) {
+      let key = names[i]
+      if (typeof key !== 'string') invalid('a symbol key',depth)
+      if (array) {
+        if (key === 'length') continue
+        // A proxy may reorder its own keys. Still require a complete
+        // set of canonical indices, without asking it to enumerate twice.
+        if (key === String(index)) key = index
+        else if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= count)
+          invalid('an extended array',depth)
+        index++
+      }
       const field = Object.getOwnPropertyDescriptor(current, key)
       if (!field?.enumerable || !Object.hasOwn(field, 'value')) invalid('a non-enumerable or computed property', depth)
       const item = field.value

@@ -3,12 +3,14 @@ import { isBuiltin } from 'node:module'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
 import { styles } from '../compile-plugins.mjs'
+import { specializeDocument } from '../static-view.mjs'
 import { buildModeDefines } from '../split.mjs'
 import { discover } from '../routes.mjs'
 import { inspectSource, shims, common, shimFile } from './compiler-inputs.mjs'
 import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
+const documentModule = join(here, '../document.mjs')
 const fallback = 'For Node-only dependencies use bless build and bless start --engine node.'
 const entry = 'bless-bootstrap.mjs'
 
@@ -22,10 +24,16 @@ function bootstrap(root, manifest) {
     const imports = [...route.layouts,route.file].map(file => `import(${JSON.stringify(join(root,file))})`)
     return `${JSON.stringify(route.id)}: () => Promise.all([${imports.join(',')}])`
   })
+  // Keep unused form and widget code entirely out of the linked program,
+  // including the React imports of the optional widget renderer.
+  const features = []
+  if (routes.some(route=>route.browser?.action)) features.push(['runAction','action.mjs'])
+  if (routes.some(route=>route.browser?.islands)) features.push(['renderWidgets','widget-server.mjs'])
   return [
     `import ${JSON.stringify(join(here,'globals.mjs'))}`,
     `import { install } from ${JSON.stringify(join(here,'renderer.mjs'))}`,
-    `install(${JSON.stringify({id,index,boot,routes})}, {${modules.join(',')}})`
+    ...features.map(([name,file])=>`import { ${name} } from ${JSON.stringify(join(here,'..',file))}`),
+    `install(${JSON.stringify({id,index,boot,routes})}, {${modules.join(',')}}, {${features.map(([name])=>name).join(',')}})`
   ].join('\n')
 }
 
@@ -88,7 +96,8 @@ function runtimePlugin(root, manifest, files, parents) {
       loader:'js', resolveDir:here
     }))
     build.onLoad({ filter:/\.[cm]?[jt]sx?$/, namespace:'file' }, ({path})=>{
-      const contents = readFileSync(path,'utf8')
+      const source = readFileSync(path,'utf8')
+      const contents = path === documentModule ? specializeDocument(source, manifest.routes) : source
       try { inspectSource(root,path,contents,files) }
       catch (error) { return { errors:[{ text:error.message, location:{file:relative(root,path)} }] } }
       const loader = extname(path).slice(1).replace(/^[cm]/,'')

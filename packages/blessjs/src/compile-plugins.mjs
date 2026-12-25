@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { isBuiltin } from 'node:module'
-import { parse } from '@babel/parser'
 import { transform as transformCSS } from 'lightningcss'
-import { checkBrowserGlobals, loadTraversal, splitPage } from './split.mjs'
+import { checkBrowserGlobals, loadTraversal, parsePage, splitPage } from './split.mjs'
+import { possibleWidget, staticView } from './static-view.mjs'
+import { viewReason } from './delivery.mjs'
+import { contentPlan, widgetPlan } from './widget-plan.mjs'
 import { hash } from './routes.mjs'
 
 // Apply the same convention to imports, their resolved targets and public
@@ -32,14 +34,13 @@ function importError(root, args, parents, target) {
     const stem = at.replace(/\.[cm]?[jt]sx?$/, '')
     at = parents.get(at) ?? parents.get(stem) ?? (stem.endsWith('/index') ? parents.get(dirname(stem)) : null)
   }
-  const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load() or an API route. Pass the result through data.`
+  const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load(), action() or an API route. Pass the result through data.`
   return { errors: [{ text }] }
 }
 
 // Registers named top-level components without changing their identity or
 // wrapping functions. The signature is conservative when hook order changes.
-export function refreshSource(code, file, epoch = 0) {
-  const ast = parse(code, { sourceType: 'module', plugins: ['jsx', 'typescript'], attachComment: false })
+export function refreshSource(code, file, epoch = 0, ast = parsePage(code, file)) {
   function register(id, fn) {
     if (!id || !/^[A-Z]/.test(id.name) || !fn) return
     const signature = [...code.slice(fn.start, fn.end).matchAll(/\b(use[A-Z]\w*)\s*\(/g)].map(m => m[1]).join(',')
@@ -56,7 +57,71 @@ export function refreshSource(code, file, epoch = 0) {
   return code
 }
 
-export function clientBoundary(root, pageFiles, dev, policies, history, transformed = new Map()) {
+function analyzePage(original, file, dev, views) {
+  const ast = parsePage(original, file)
+  const split = splitPage(original, file, ast)
+  const loader = split.exports.includes('load')
+  const action = split.exports.includes('action')
+  const policy = { loader, action, seconds: split.seconds, html:false }
+  if (!dev) {
+    // Only analyze what survives the server split. Never reintroduce a
+    // loader import, its helpers, or an action in the second browser entry.
+    // Routes often have different loaders and the same remaining view.
+    // Share only syntactic proofs. Resolve the actual imports for every file.
+    const prior = views?.get(split.code)
+    if (prior && prior.loader === loader && prior.action === action)
+      return { contents:split.code, policy:{ ...prior, seconds:split.seconds } }
+    const client = split.code === original ? ast : parsePage(split.code, file)
+    policy.html = staticView(client, false, policy)
+    if (!policy.html && /<[A-Z]/.test(split.code)) {
+      policy.content = contentPlan(client,policy)
+      if (policy.content?.imports.size === 0) policy.html = true
+      else policy.widgets = widgetPlan(client,split.code,policy)
+    }
+    if (!policy.html && !policy.widgets) policy.reason = viewReason(client)
+    views?.set(split.code,policy)
+  }
+  return { contents:split.code, policy, ast:dev && original === split.code ? ast : undefined }
+}
+
+// esbuild requires all entry points up front. Reuse the split code in
+// onLoad so this costs one read and one analysis per production page.
+export function preparePages(root, routes, runtime) {
+  const pages = new Map(), entries = new Map(), sources = new Map()
+  const deferred = new Map(), views = new Map()
+  let forms = false
+  for (const route of routes) {
+    if (route.kind !== 'page') continue
+    const file = route.file
+    const original = readFileSync(resolve(root,file), 'utf8')
+    // Only forms and possible extra entry points need decisions before
+    // esbuild starts. All other pages still go through the complete split
+    // and graph checks in onLoad, in parallel with the server build. A
+    // quoted or escaped export name must never drop action support.
+    if (!/action|\\/.test(original) && !possibleWidget(original)) {
+      deferred.set(file,original)
+      continue
+    }
+    let result
+    try { result = analyzePage(original,file,false,views) }
+    catch (error) {
+      if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error
+      const { line, column } = error.loc
+      throw new Error(`${file}:${line}:${column+1} - ${error.message.replace(/ \(\d+:\d+\)$/, '')}`)
+    }
+    pages.set(file,result)
+    forms ||= result.policy.action
+    const widgets = result.policy.widgets
+    if (!widgets || route.special) continue
+    entries.set(route.id, {
+      contents:`import { hydrate as __vesselHydrate } from ${JSON.stringify(runtime)};\n${widgets.body}\n;__vesselHydrate([${widgets.order.join(',')}]);`,
+      loader:'tsx', resolveDir:dirname(resolve(root,file))
+    })
+  }
+  return { pages, forms, entries, sources, deferred, views }
+}
+
+export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared, transformed) {
   const parents = new Map()
   const seen = new Set()
   return { name: 'bless-browser', setup(build) {
@@ -70,6 +135,13 @@ export function clientBoundary(root, pageFiles, dev, policies, history, transfor
     if (dev) build.onEnd(() => {
       for (const path of transformed.keys()) if (!seen.has(path)) transformed.delete(path)
     })
+    if (prepared?.entries.size) {
+      build.onResolve({filter:/^vessel-widget:/}, args => {
+        const id = args.path.slice('vessel-widget:'.length)
+        if (args.kind === 'entry-point' && prepared.entries.has(id)) return {namespace:'vessel-widget',path:id}
+      })
+      build.onLoad({namespace:'vessel-widget',filter:/.*/}, ({path}) => prepared.entries.get(path))
+    }
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
       const name = args.path
@@ -96,9 +168,10 @@ export function clientBoundary(root, pageFiles, dev, policies, history, transfor
       // Check the final physical path, including symlinks, workspace packages
       // and imports reached through a shared module outside the app directory.
       const file = relative(root, path)
-      if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load() or a route.ts handler.`)
+      if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
       if (!application(path) || !codeFile.test(path)) return
-      const original = readFileSync(path, 'utf8')
+      const planned = prepared?.pages.get(file)
+      const original = planned?.contents ?? prepared?.deferred.get(file) ?? readFileSync(path, 'utf8')
       if (dev) seen.add(path)
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
@@ -107,15 +180,21 @@ export function clientBoundary(root, pageFiles, dev, policies, history, transfor
         if (prior.policy) policies.set(file, prior.policy)
         return prior.result
       }
-      let contents = original, policy
+      let contents = original, ast, policy
       try {
         if (pageFiles.has(file)) {
-          const split = splitPage(contents, file)
-          contents = split.code
-          policy = { loader: split.exports.includes('load'), seconds: split.seconds }
-        }
+          const page = planned ?? analyzePage(original,file,dev,prepared?.views)
+          contents = page.contents
+          ast = page.ast
+          policy = page.policy
+        } else if (!dev && layoutFiles.has(file)) {
+          ast = parsePage(original,file)
+          const html = staticView(ast,true)
+          const content = !html && /<[A-Z]/.test(original) ? contentPlan(ast,{},true) : undefined
+          policy = { html, content, reason:html ? undefined : viewReason(ast,true) }
+        } else if (prepared && local(root,path) && /\.[jt]sx$/.test(file)) prepared.sources.set(file,original)
         checkBrowserGlobals(contents, file)
-        if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
+        if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
       } catch (error) {
         // Give esbuild the app location instead of the parser's own throw site.
         if (error.code !== 'BABEL_PARSER_SYNTAX_ERROR' || !error.loc) throw error

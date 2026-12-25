@@ -17,10 +17,16 @@ function compilerIssue(text = '') {
       'Check the import path or install the missing dependency.')
   if (text.startsWith('Server-only dependency') || text.includes(' belongs on the server.'))
     return issue('SERVER_ONLY_IMPORT', 'Server-only import', 'Browser code depends on a module that can only run on the server.',
-      'Move server-only code into load() or a route handler. Pass the result through data.')
+      'Move server-only code into load(), action() or a route handler. Return only browser-safe data.')
   if (text.startsWith('No matching export'))
     return issue('MISSING_EXPORT', 'Export not found', 'An import requests a name that the module does not export.',
       'Check the spelling and whether the export is named or default.')
+  if (text.includes('A browser expression uses a server export.'))
+    return issue('SERVER_ONLY_BINDING', 'Server export used in the browser', 'A component is reading a server export directly.',
+      'Submit a form with method="post" to run action(). Read the validation result from actionData.')
+  if (text.includes('Declare export async function action(context)'))
+    return issue('INVALID_SERVER_EXPORT', 'Invalid form action', 'The action export must be a function.',
+      'Declare export async function action(context) in your page.')
   if (text.includes('A browser expression uses load, cache, prerender or generateStaticParams.'))
     return issue('SERVER_ONLY_BINDING', 'Server export used in the browser', 'A component is reading a server export directly.',
       'Return the value from load() and read it from the data prop.')
@@ -29,7 +35,7 @@ function compilerIssue(text = '') {
       'Export load() and declare a cache object with an integer seconds value from 1 to 86400.')
   if (text.includes('Declare load and cache directly, outside destructuring.'))
     return issue('INVALID_SERVER_EXPORT', 'Invalid server export', 'Vessel cannot separate a destructured server export from browser code.',
-      'Declare load and cache as separate exports.')
+      'Declare load, action and cache as separate exports.')
   if (/^(Expected corresponding JSX|Unterminated JSX|Unexpected closing)/.test(text))
     return issue('SYNTAX_ERROR', 'Unclosed JSX tag', 'The opening and closing tags do not match.',
       'Close nested tags in reverse order or use a self-closing tag.')

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { launch } from './service.mjs'
+import { cloneTestHost } from '../../tests/clone-test-host.mjs'
 import { current, digest, json, make, targets } from '../vessel/shared.mjs'
 import { releasePath, unpack } from '../production/release.mjs'
 
@@ -27,6 +28,10 @@ before(()=>{
   const dir=distribution.work=mkdtempSync(join(workspace,'checkout-cli-'))
   const tool=unpack(join(current,generator.name),generator,make(join(dir,'installer')))
   const sdk=unpack(join(tool,'runtime/vesseljs.tgz'),framework,make(join(dir,'sdk')))
+  // Both archives and every member have been checked. The CLI only needs
+  // the unpacked SDK while signing and replacing the test executable.
+  rmSync(join(dir,'installer'),{recursive:true})
+  for(const target of targets) cloneTestHost(join(sdk,'bin/standalone',target,'vessel'),target)
   symlinkSync(sdk,join(make(join(dir,'node_modules')),'vesseljs'))
   distribution.cli=join(sdk,'bin/vessel.mjs')
 })

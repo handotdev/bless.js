@@ -1,5 +1,6 @@
 // Exercise the real npm entry point before publishing, without a registry
-// account or a pre-existing npx cache. Only the two release tarballs are new.
+// account or a pre-existing npx cache. Use local archives for the SDK,
+// generator and optional standalone build targets.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -9,6 +10,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { addViews, checkViews, checkAllStatic } from './npm-static.mjs'
+import { checkRuntimes } from './npm-runtimes.mjs'
+import { localRegistry } from './npm-registry.mjs'
 import { addProfile, addDatabaseCheck, checkNavigations, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
@@ -16,11 +20,10 @@ import { digest, eventually, json, root, serve, text } from './support.mjs'
 
 const release = join(root, '.work/npm-release')
 const { version, generator, framework } = json(join(release, 'manifest.json'))
-const cache = process.env.npm_config_cache || join(root, '.work/npm')
 const home = realpathSync(mkdtempSync(join(tmpdir(), 'vessel-npm-')))
 const app = join(home, 'my-app')
 const dist = join(app, 'dist')
-const metadata = new Map(), archives = new Map(), fetched = new Set()
+let registry
 
 // Check every published file, including any stale chunks or private server files.
 function checkExport(greeting, pages = []) {
@@ -55,58 +58,17 @@ async function checkStaticSite(types, checkStarter) {
   } finally { await server[Symbol.asyncDispose]() }
 }
 
-// Mirror the dependency tarballs from the checkout's npm ci by content hash.
-// npm still verifies the lockfile and installs everything into a fresh tree.
-function mirrorDependencies() {
-  for (const { resolved, integrity } of Object.values(json(join(app, 'package-lock.json')).packages)) {
-    if (!resolved || !integrity?.startsWith('sha512-')) continue
-    const path = new URL(resolved).pathname
-    if (archives.has(path)) continue
-    const hash = Buffer.from(integrity.slice(7), 'base64').toString('hex')
-    archives.set(path, join(cache, '_cacache/content-v2/sha512', hash.slice(0, 2), hash.slice(2, 4), hash.slice(4)))
-  }
-}
-
-const registry = createServer((req, res) => {
-  const path = decodeURIComponent(req.url.split('?')[0])
-  if (req.method !== 'GET') return res.writeHead(405).end()
-  if (metadata.has(path)) return res.writeHead(200, { 'content-type': 'application/json' }).end(metadata.get(path))
-  if (!archives.has(path) && existsSync(join(app, 'package-lock.json'))) mirrorDependencies()
-  const file = archives.get(path)
-  if (!file || !existsSync(file)) {
-    console.error('Missing local package', path, '· run npm ci in the checkout to prime the cache.')
-    return res.writeHead(404).end()
-  }
-  fetched.add(path)
-  createReadStream(file).pipe(res)
-})
-
 try {
-  registry.listen(0, '127.0.0.1')
-  await once(registry, 'listening')
-  const origin = 'http://127.0.0.1:' + registry.address().port
-  for (const { name, filename, integrity } of [generator, framework]) {
+  for (const { filename } of [generator, framework]) {
     const file = join(release, filename)
     const pkg = JSON.parse(execFileSync('tar', ['-xOzf', file, 'package/package.json']))
-    assert.equal(pkg.name, name)
-    assert.equal(pkg.version, version)
     assert.equal(pkg.license, 'MIT')
     assert.equal(execFileSync('tar', ['-xOzf', file, 'package/LICENSE'], { encoding: 'utf8' }), text(join(root, 'LICENSE')))
-    assert.ok(!pkg.private)
-    const path = '/' + name + '/-/' + filename
-    archives.set(path, file)
-    pkg.dist = { integrity, tarball: origin + path }
-    metadata.set('/' + name, JSON.stringify({ name, 'dist-tags': { latest: version }, versions: { [version]: pkg } }))
   }
-  const env = {
-    PATH: process.env.PATH.split(':').filter(p => !p.includes('node_modules')).join(':'), HOME: home,
-    // A regression that ignores the configured registry must not contact npm.
-    HTTPS_PROXY: 'http://127.0.0.1:1', HTTP_PROXY: 'http://127.0.0.1:1', NO_PROXY: '127.0.0.1',
-    npm_config_registry: origin, npm_config_cache: join(home, 'cache'), npm_config_userconfig: '/dev/null',
-    npm_config_globalconfig: join(home, 'global.npmrc'), npm_config_fetch_retries: '0',
-    npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false'
-  }
-  const run = (cmd, args, cwd) => promisify(execFile)(cmd, args, { cwd, env, timeout: 90000 })
+  const mirror = await localRegistry(release, home, app)
+  registry = mirror.registry
+  const { env, fetched } = mirror
+  const run = (cmd, args, cwd, settings = env) => promisify(execFile)(cmd, args, { cwd, env:settings, timeout: 90000 })
   await run('npx', ['--yes', generator.name + '@latest', 'my-app'], home)
   for (const { name, filename } of [generator, framework]) assert(fetched.has('/' + name + '/-/' + filename), name)
   const pkg = json(join(app, 'package.json'))
@@ -151,6 +113,7 @@ try {
   await exportSite()
   const types = checkExport('Welcome', ['/docs/about'])
   assert.match(text(join(dist, 'docs/about/index.html')), /<h1>About Vessel<\/h1>/)
+  assert.doesNotMatch(text(join(dist, 'docs/about/index.html')), /<script|modulepreload/)
   if (checkStarter) await checkStaticSite(types, checkStarter)
   writeFileSync(page, original)
   const before = digest(join(dist, 'index.html'))
@@ -199,6 +162,7 @@ try {
   assert.match(text(join(dist, 'hello/Emi/index.html')), /Hello, (?:<!-- -->)?Emi/)
   assert.match(text(join(dist, 'docs/one/two/index.html')), /<h1>one\/two<\/h1>/)
   assert.match(text(join(dist, '404.html')), /Custom missing page/)
+  assert.doesNotMatch(text(join(dist, '404.html')), /<script|modulepreload/)
   const client = json(join(app, '.vessel/build/manifest.json')).boot
   assert.match(text(join(dist, client)), /X-Bless-Redirect/i)
   const packed = await serve(app, { bin, mode: 'start', engine: 'blood', env })
@@ -217,6 +181,7 @@ try {
   rmSync(join(app, 'app/404.tsx'))
   rmSync(join(app, 'vessel.config.json'))
   writeFileSync(join(route, 'page.tsx'), snippet)
+  addViews(app)
   await run('npm', ['run', 'check'], app)
   // Simulate an interactive terminal while capturing the real CLI's output.
   // Intercept desktop commands so this test never opens a browser window.
@@ -332,7 +297,7 @@ try {
     if (mode === 'start' && engine === 'blood') {
       addProfile(app, framework.name)
       const build = await invoke('build')
-      assert.match(build.stdout, /Built 3 routes/)
+      assert.match(build.stdout, /Built 7 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
       assert.match(build.stdout, /\/hello\/\[name\]/)
       assert.doesNotMatch(build.stdout, /NaN/)
@@ -347,7 +312,12 @@ try {
       const response = await server.get('/')
       assert.equal(response.status, 200)
       assert.match(await response.text(), /Add a star/)
+      await checkViews(server, mode === 'dev')
       if (checkStarter) await checkStarter(server.url)
+      if (checkStarter && mode === 'dev' && engine === 'blood') {
+        const { checkRefresh } = await import('./npm-refresh.mjs')
+        await checkRefresh(app, server)
+      }
       await checkGreeting(server)
       if (mode === 'start') {
         await checkProfile(server.url)
@@ -422,8 +392,15 @@ try {
     assert.equal((await failed.get('/')).status, 200)
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
+  // These belong to this disposable test home. Start the standalone
+  // phase without the starter export or the npm download cache.
+  rmSync(dist, { recursive: true })
+  rmSync(join(home, 'cache'), { recursive: true, force: true })
+  const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })
+  terminal.VESSEL_RUNTIME_CACHE = runtimeCache
+  await invoke('runtime','--offline')
   addDatabaseCheck(app)
-  await invoke('build', '--standalone')
+  await invoke('build', '--standalone', '--offline')
   const report = json(join(app, '.vessel/build/standalone.json'))
   assert.equal(report.version, version)
   assert.equal(report.target, process.platform + '-' + process.arch)
@@ -434,14 +411,16 @@ try {
   const standalone = await launch(executable, { cwd: home, env: deployment })
   try {
     await checkGreeting(standalone)
+    await checkViews(standalone)
     await checkProfile(standalone.url)
     const baseline = json(join(root, 'standalone/production/packages/manifest.json'))
     await checkDatabase(standalone, baseline.hosts[report.target])
     if (checkStarter) await checkStarter(standalone.url)
   } finally { await standalone.stop() }
+  await checkAllStatic({ app, bin, env, cache:runtimeCache, run })
   console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
 } finally {
-  registry.close()
-  registry.closeAllConnections()
+  registry?.close()
+  registry?.closeAllConnections()
   rmSync(home, { recursive: true, force: true })
 }

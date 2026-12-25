@@ -167,7 +167,7 @@ test('reserved destructuring is diagnosed before a private value can become a pu
      '[, load]', '[...load]', '{ x, ...cache }', '{ cache }']) {
     const source = `export const ${pattern} = getPrivate("${marker}")\nexport default () => null`
     assert.throws(()=>splitPage(source,'app/page.tsx'),error=>{
-      assert.match(error.message,/app\/page\.tsx:1:\d+ — Declare load and cache directly/)
+      assert.match(error.message,/app\/page\.tsx:1:\d+ - Declare load and cache directly/)
       assert.match(error.message,/export const load/)
       assert.ok(!error.message.includes(marker))
       return true
@@ -230,6 +230,8 @@ test('explain and browser index select public files and API routes before a para
   put('public/mark.svg','<svg/>')
   put('app/[slug]/page.tsx','export const load = () => 42; export default () => <h1>Page</h1>')
   put('app/check/route.ts','export const GET = () => new Response("ok")')
+  // Keep a browser index while the dynamic page qualifies for HTML.
+  put('app/counter/page.tsx','export default () => <button onClick={()=>alert(1)}>Open</button>')
   const folder = join(dir,'.bless/build')
   const c = compiler(dir,folder)
   t.after(()=>c.dispose())

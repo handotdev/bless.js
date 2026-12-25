@@ -3,7 +3,9 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
+import { runAction } from './action.mjs'
 import { pageTree } from './tree.mjs'
+import { renderWidgets } from './widget-server.mjs'
 import { pathname, parameters, serverRouter } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
 import {
@@ -27,7 +29,8 @@ const compress = compressionBudget()
 async function toRequest(req, signal, configured, route) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
-  if (route.kind === 'page' && !route.loader) {
+  const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
+  if (pageRead && !route.loader) {
     // A component cannot observe a Request. Still reject authorities that
     // pass the HTTP grammar but fail URL parsing, just as Request would.
     if (!URL.canParse(url)) throw new Response(null, { status: 400 })
@@ -54,7 +57,7 @@ async function toRequest(req, signal, configured, route) {
   try {
     // The cache needs a canonical URL, normalized headers and cancellation.
     // Construct the Web Request only if this read actually runs a loader.
-    if (route.kind === 'page' && route.seconds)
+    if (pageRead && route.seconds)
       return { url: new URL(url).href, method: req.method, headers, signal }
     return new Request(url, { method: req.method, headers, body, signal })
   } catch { throw new Response(null, { status: 400 }) }
@@ -100,7 +103,8 @@ function appState(directory, manifest, engine, metadata) {
     }
     return modules.get(route.id)
   }
-  return { manifest, cache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
+  const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
+  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
 }
 
 // Error pages receive only public, status-based details. Avoid running the
@@ -306,15 +310,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     record(status, phase)
   }
   observation.stopped = stopped
-  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) {
+  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method) &&
+      !(route.browser.action && req.method === 'POST')) {
     reuse = {decision:'none',reason:'method not allowed'}
     record(405)
-    return methodError(req,res,['GET','HEAD'])
+    return methodError(req,res,route.browser.action ? ['GET','HEAD','POST'] : ['GET','HEAD'])
   }
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route)])
+    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route)])
+    let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
     const page = components.at(-1)
@@ -347,30 +353,52 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       return await webResponse(req, res, result, record)
     }
     const wantsJSON = navigation(req)
-    let dataJSON = 'null', renderData, entry
+    let submission
+    if (req.method === 'POST') {
+      phase = 'action()'
+      phaseStart = performance.now()
+      const result = await runAction(page.action, request, params, app.actionCache, wantsJSON)
+      loadMs = performance.now() - phaseStart
+      signal.throwIfAborted()
+      reuse = { decision:'none', reason:'form submission' }
+      if (!result.request) {
+        outgoing(res, result.headers)
+        res.setHeader('Cache-Control', 'private, no-store')
+        record(303)
+        res.writeHead(303).end()
+        return
+      }
+      submission = result
+      request = result.request
+    }
+    const status = submission?.feedback ? 422 : 200
+    let dataJSON = 'null', ownData, entry
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
-      const result = await app.cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
-        const headers = new Headers()
+      const result = await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, async (workSignal, shared) => {
+        const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
-          route.seconds ? new Request(request.url, request) : request
+          route.seconds && !submission ? new Request(request.url, request) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
+        // A coalesced read must give every observer its own object graph.
         const encoded = encodeLoader(data, !shared && !wantsJSON)
-        renderData = encoded.data
-        return { json: encoded.json, headers }
+        ownData = encoded.data
+        return { json:encoded.json, headers }
       })
       signal.throwIfAborted()
-      loadMs = performance.now() - before
+      loadMs = (loadMs ?? 0) + performance.now() - before
       dataJSON = result.json
       if (!manifest.dev && !changes) entry = result.entry
       reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
-    }
+    } else if (submission) outgoing(res, submission.headers)
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
+    const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
+    const feedback = submission?.feedback
     // Only immutable build metadata and asset tags are reusable. In dev
     // the edit id can change independently of the current route.
     let template = app.templates.get(route.id)
@@ -378,14 +406,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       template = preparePage(manifest, route, { errorRoute: app.special.get('error')?.browser, edit: changes?.id })
       if (!changes) app.templates.set(route.id, template)
     }
-    const snapshot = template.prefix + dataJSON + '}'
-    const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
+    const snapshot = (wantsJSON || (route.js.length && !route.browser.islands)) &&
+      template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
     let text = snapshot
     if (!wantsJSON) {
       phase = 'render'
       const before = phaseStart = performance.now()
-      const markup = renderToString(pageTree(components, renderData === undefined ? JSON.parse(dataJSON) : renderData))
-      text = template.document(markup, snapshot)
+      const data = ownData === undefined ? JSON.parse(dataJSON) : ownData
+      const actionData = submission?.actionData
+      const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
+      const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
+      text = template.document(markup, view ? view.state : snapshot)
       renderMs = performance.now() - before
     }
     phase = 'compression'
@@ -394,8 +425,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     const encoded = body instanceof Promise ? await body : body
     if (signal.aborted || res.destroyed || res.writableEnded) return
     const encodingMs = encoded.encoding === 'gzip' ? roundMs(performance.now() - phaseStart) : undefined
-    record(200)
-    traced.reply = { ...sendBody(req, res, 200, encoded, wantsJSON), dataBytes }
+    record(status)
+    traced.reply = { ...sendBody(req, res, status, encoded, wantsJSON), dataBytes }
     if (encodingMs !== undefined) {
       traced.timings.encode = encodingMs
       traced.reply.reusedGzip = !!encoded.reused

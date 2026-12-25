@@ -135,11 +135,12 @@ export function problem(req, res, status, hint, devId, overlay) {
   const issues = devId && overlay?.issues?.length ? overlay.issues : undefined
   if (navigation(req)) return json(req, res, status, { error, issues })
   if (issues && overlay.boot) {
-    const state = escapeJSON(JSON.stringify({ static: true, edit: devId, issues }))
+    const state = escapeJSON(JSON.stringify({ static: true, edit: devId, issues, submitted: req.method === 'POST' || undefined }))
     const scripts = `<script id="__bless" type="application/json">${state}</script><script type="module" src="${escapeHTML(overlay.boot)}"></script>`
     return send(req, res, status, problemDocument(error, scripts))
   }
-  const watch = devId ? `<script type="module">const id=${escapeJSON(JSON.stringify(devId))},url='/_bless/dev?since='+encodeURIComponent(id);fetch(url).then(r=>r.json()).then(function check(x){if(x.closed)return;if(x.id!==id)location.reload();else fetch(url).then(r=>r.json()).then(check)}).catch(()=>{})</script>` : ''
+  const recover = req.method === 'POST' ? 'location.replace(location.origin+location.pathname+location.search)' : 'location.reload()'
+  const watch = devId ? `<script type="module">const id=${escapeJSON(JSON.stringify(devId))},url='/_bless/dev?since='+encodeURIComponent(id);fetch(url).then(r=>r.json()).then(function check(x){if(x.closed)return;if(x.id!==id)${recover};else fetch(url).then(r=>r.json()).then(check)}).catch(()=>{})</script>` : ''
   send(req, res, status, problemDocument(error, watch))
 }
 

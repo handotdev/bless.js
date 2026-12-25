@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { testSDK } from './test-sdk.mjs'
 import { build, eventually, json, root, serve, text, watchErrors } from './support.mjs'
 
 const app = `import { useState } from "react"
@@ -23,7 +24,7 @@ export default function Page() { return <h1>Recovered</h1> }`
 const button = (target, name) => target.getByRole('button', { name, exact: true })
 const dialog = page => page.getByRole('dialog')
 const ready = page => page.locator('html[data-bless-ready="true"]').waitFor()
-const guard = /PRIVATE_LOADER_MESSAGE|PRIVATE_QUERY|file:\/\//
+const guard = /PRIVATE_LOADER_MESSAGE|PRIVATE_ACTION_MESSAGE|PRIVATE_DRAFT|PRIVATE_QUERY|file:\/\//
 
 async function tab(browser, denied = false) {
   const page = await browser.newPage({
@@ -52,12 +53,71 @@ async function copy(page, name = 'Copy error') {
   return details
 }
 
-async function development(browser, dir, engine) {
+const vote = `export function action() { throw Error("PRIVATE_ACTION_MESSAGE") }
+export default function Vote() {
+  return <form method="post"><h1>Choose</h1>
+    <input name="title" aria-label="Title" /><button>Choose</button>
+  </form>
+}`
+
+async function actionRecovery(browser, dir, server) {
+  const page = await tab(browser)
+  const phone = await tab(browser)
+  const file = join(dir,'app/vote/page.tsx')
+  const errors = [watchErrors(page), watchErrors(phone)]
+  const requests = []
+  const url = server.url + '/vote?token=PRIVATE_QUERY'
+  try {
+    for (const view of [page,phone]) {
+      await view.goto(url)
+      await ready(view)
+      view.on('request', r => {
+        if (r.url() === url) requests.push([view === phone ? 'native' : 'enhanced',r.method()])
+      })
+      await view.getByLabel('Title').fill('PRIVATE_DRAFT')
+    }
+    // A failed enhanced action should leave uncontrolled values and focus intact.
+    const response = page.waitForResponse(r => r.url() === url && r.request().method() === 'POST')
+    await button(page,'Choose').click()
+    const result = await response
+    assert.equal(result.status(), 500)
+    assert.doesNotMatch(await result.text(), guard)
+    assert.match(await copy(page), /action\(\) failed[\s\S]*app\/vote\/page\.tsx|app\/vote\/page\.tsx[\s\S]*action\(\) failed/)
+    await page.keyboard.press('Escape')
+    await eventually(() => button(page,'Choose').evaluate(el => document.activeElement === el))
+    assert.equal(await page.getByLabel('Title').inputValue(),'PRIVATE_DRAFT')
+    // Bypass the submit event, as with a native submission before hydration.
+    const failed = phone.waitForResponse(r => r.url() === url && r.request().method() === 'POST')
+    await phone.locator('form').evaluate(form => form.submit())
+    const native = await failed
+    assert.equal(native.status(),500)
+    assert.doesNotMatch(await native.text(), guard)
+    await dialog(phone).waitFor()
+    assert.match(await copy(phone), /Form action failed/)
+    const recovered = phone.waitForResponse(r => r.url() === url && r.request().isNavigationRequest())
+    writeFileSync(file, vote.replace('throw Error("PRIVATE_ACTION_MESSAGE")','return').replace('>Choose</h1>', '>Fixed</h1>'))
+    const document = await recovered
+    assert.equal(document.request().method(),'GET')
+    assert.equal(document.status(),200)
+    for (const view of [page,phone]) {
+      await view.getByRole('heading',{name:'Fixed'}).waitFor()
+      await view.locator('#__bless_issue').waitFor({state:'detached'})
+    }
+    assert.deepEqual(requests.filter(([,method]) => method === 'POST'),[['enhanced','POST'],['native','POST']])
+    assert.equal(await page.getByLabel('Title').inputValue(),'PRIVATE_DRAFT')
+    assert.deepEqual(errors.flat(),[])
+  } finally {
+    await Promise.all([page.close(),phone.close()])
+  }
+}
+
+async function development(browser, dir, engine, bin) {
   const edit = contents => writeFileSync(join(dir, 'app/page.tsx'), contents)
   const editLoader = contents => writeFileSync(join(dir, 'app/failure/page.tsx'), contents)
   edit(broken)
   editLoader(loader)
-  const server = await serve(dir, { engine, mode: 'dev' })
+  writeFileSync(join(dir,'app/vote/page.tsx'), vote)
+  const server = await serve(dir, { engine, mode: 'dev', bin })
   const page = await tab(browser)
   const phone = await tab(browser, true)
   const errors = watchErrors(page)
@@ -160,18 +220,20 @@ async function development(browser, dir, engine) {
     assert.doesNotMatch(report, /secret\.js|private\/server/)
     assert.equal(await dialog(page).locator('img').count(), 0)
     assert.equal(await button(dialog(page), 'Copy location').count(), 0)
+    await actionRecovery(browser, dir, server)
   } finally {
     await Promise.all([page.close(), phone.close(), server.stop()])
   }
 }
 
-async function production(browser, dir) {
-  build(dir)
-  const manifest = json(join(dir, '.bless/build/manifest.json'))
+async function production(browser, dir, bin) {
+  build(dir, process.env, bin)
+  const output = bin ? '.vessel/build' : '.bless/build'
+  const manifest = json(join(dir, output, 'manifest.json'))
   for (const asset of manifest.assets) {
-    if (asset.path.endsWith('.js')) assert.doesNotMatch(text(join(dir, '.bless/build', asset.file)), /__bless_issue|Copy error|Show errors/)
+    if (asset.path.endsWith('.js')) assert.doesNotMatch(text(join(dir, output, asset.file)), /__bless_issue|Copy error|Show errors/)
   }
-  const server = await serve(dir, { engine: 'node' })
+  const server = await serve(dir, { engine: 'node', bin })
   try {
     const page = await tab(browser)
     const failure = await page.goto(server.url + '/failure')
@@ -191,9 +253,12 @@ try {
   writeFileSync(join(dir, 'app/failure/page.tsx'), loader)
   writeFileSync(join(dir, 'tsconfig.json'), text(join(root, 'tests/fixture/tsconfig.json')))
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
-  await production(browser, dir)
-  for (const engine of ['node', 'blood']) await development(browser, dir, engine)
-  console.log('Verified dev dialogs, clipboard fallback, focus, draft recovery and production exclusion')
+  const bin = process.argv.includes('--packed') ? testSDK(dir) : undefined
+  mkdirSync(join(dir,'app/vote'))
+  writeFileSync(join(dir,'app/vote/page.tsx'), vote)
+  await production(browser, dir, bin)
+  for (const engine of ['node', 'blood']) await development(browser, dir, engine, bin)
+  console.log('Verified dev dialogs, clipboard fallback, focus, draft recovery, safe action recovery and production exclusion')
 } finally {
   await browser?.close()
   rmSync(dir, { recursive: true, force: true })

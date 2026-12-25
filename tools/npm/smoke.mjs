@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { launch } from '../../standalone/tests/service.mjs'
 import { eventually, execute, json, root, serve } from '../../tests/support.mjs'
 
 const { version, framework, generator } = json(join(root, '.work/npm-release/manifest.json'))
@@ -63,6 +64,16 @@ try {
       return response.ok && (await response.text()).includes('<main>Vessel refreshed</main>')
     }, 15000)
   } finally { await server.stop() }
+  execute(bin, ['runtime'], app, env)
+  execute(bin, ['build', '--standalone', '--offline'], app, { ...env, npm_config_offline:'true' })
+  const executable = await launch(join(app,'dist/my-app'), {cwd:home})
+  try {
+    const response = await executable.get('/')
+    assert.equal(response.status,200)
+    const html = await response.text()
+    assert.match(html,/<main>Vessel refreshed<\/main>/)
+    assert.doesNotMatch(html,/<script|modulepreload/)
+  } finally { await executable.stop() }
   console.log('Verified public npm install, CLI, type check, build and live refresh for Vessel ' + version)
 } finally {
   rmSync(home, { recursive: true, force: true })

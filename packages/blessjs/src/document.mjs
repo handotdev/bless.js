@@ -17,12 +17,13 @@ function assetURL(path) {
   return escapeHTML(path)
 }
 
-// All renderers can reuse the static asset tags for a warm route.
+// The embedded runtime can reuse the static asset tags for a warm route.
 // React metadata, body markup and the hydration snapshot remain per request.
 export function prepareDocument(manifest, route) {
-  const boot = assetURL(manifest.boot)
   const css = route.browser.css.map(path => `<link rel="stylesheet" data-bless-css href="${assetURL(path)}">`).join('')
-  const preload = route.js.filter(path => path !== manifest.boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
+  const boot = route.browser.islands ? route.js[0] : manifest.boot
+  const preload = route.js.filter(path => path !== boot).map(path => `<link rel="modulepreload" href="${assetURL(path)}">`).join('')
+  const scripts = route.js.length ? preload + `<script src="${assetURL(boot)}" type="module"></script>` : ''
   return (markup, state) => {
     let head = ''
     // React 19 places hoistable metadata at the start of the SSR fragment.
@@ -30,15 +31,20 @@ export function prepareDocument(manifest, route) {
       head = tags
       return ''
     })
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${preload}<script src="${boot}" type="module"></script></head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
+    if (!route.js.length)
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}</head><body><div id="bless">${markup}</div></body></html>`
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${head}${css}${scripts}</head><body><div id="bless">${markup}</div><script id="__bless" type="application/json">${escapeJSON(state)}</script></body></html>`
   }
 }
 
 const messages = {
   400: ['Invalid URL', 'Check the address and try again.'],
+  401: ['Sign in required', 'Sign in and open this page again.'],
+  403: ['Access denied', 'Check your permissions and open this page directly on the site.'],
   404: ['Page not found', 'This address does not match an available page.'],
   405: ['Method not allowed', 'Use one of the methods listed in the Allow header.'],
   413: ['Request too large', 'Send a request smaller than one MiB.'],
+  415: ['Unsupported form format', 'Use a standard URL-encoded HTML form.'],
   500: ['Something went wrong', 'This page could not be loaded. Try again or go home.'],
   503: ['Temporarily busy', 'Try again in a moment.'],
   504: ['Request timed out', 'The server took too long to respond.']

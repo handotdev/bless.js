@@ -1,6 +1,7 @@
 import { Component, createElement as h, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { Link } from './index.mjs'
+import { FormPage } from './form-page.mjs'
 import { pathname } from './match.mjs'
 import { navigationIndex } from './nav-index.mjs'
 import { createOverlay } from './dev-overlay.mjs'
@@ -52,8 +53,9 @@ class Boundary extends Component {
   render() {
     if (this.state.fallback) {
       return h(Screen, {
-        parts: this.state.fallback, css: this.props.errorRoute.css, sequence: this.props.sequence,
-        data: { status: 500, title: 'Something went wrong', detail: 'This page could not be loaded. Try again or go home.' }
+        parts: this.state.fallback, sequence: this.props.sequence,
+        state: { route: this.props.errorRoute,
+          data: { status: 500, title: 'Something went wrong', detail: 'This page could not be loaded. Try again or go home.' } }
       })
     }
     if (this.state.failed) return h(Failure, { status: 500, title: 'This page could not be displayed', detail: 'Try again or return home.' })
@@ -61,11 +63,12 @@ class Boundary extends Component {
   }
 }
 
-function Screen({ parts, data, error, errorRoute, sequence, reset, move, css }) {
+function Screen({ parts, state, error, sequence, reset, move }) {
+  const { data, route, errorRoute } = state
   useLayoutEffect(() => {
     document.documentElement.dataset.blessReady = 'true'
     for (const link of document.querySelectorAll('link[data-bless-css]')) {
-      if (css.includes(link.getAttribute('href'))) link.media = 'all'
+      if (route.css.includes(link.getAttribute('href'))) link.media = 'all'
       else link.remove()
     }
     document.querySelector('title[data-bless-fallback]')?.remove()
@@ -86,7 +89,9 @@ function Screen({ parts, data, error, errorRoute, sequence, reset, move, css }) 
     if (target) target.scrollIntoView()
     else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
   }, [sequence])
-  let content = error ? h(Failure, error) : h(parts.at(-1).default, { data, key: reset })
+  let content = error ? h(Failure, error) :
+    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData, navigate, key:reset }) :
+      h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
   return h(Boundary, { sequence, errorRoute }, content)
 }
@@ -133,7 +138,7 @@ if (initial.route) {
   try {
     parts = await loadModules(initial.route)
     root = hydrateRoot(document.getElementById('bless'), h(Screen, {
-      parts, data: initial.data, sequence: 0, reset: 0, css: initial.route.css, errorRoute: initial.errorRoute
+      parts, state: initial, sequence: 0, reset: 0
     }), __BLESS_DEV__ ? {
       onRecoverableError(error) {
         console.error(error)
@@ -174,7 +179,7 @@ function enter(url, mode) {
   return [0,0]
 }
 
-async function navigate(url, mode = 'push') {
+async function navigate(url, mode = 'push', body) {
   active?.abort()
   active = new AbortController()
   const { signal } = active
@@ -183,11 +188,11 @@ async function navigate(url, mode = 'push') {
   main.setAttribute('aria-busy', 'true')
   let error, nextParts, snapshot, dest = url
   try {
-    const match = await readIndex(shown.index)
+    const match = __VESSEL_FORMS__ && body ? null : await readIndex(shown.index)
     if (signal.aborted) return
     const path = pathname(url.pathname)
     const result = path ? await match?.(path) : undefined
-    const route = result?.route
+    const route = __VESSEL_FORMS__ && body ? shown.route : result?.route
     if (signal.aborted) return
     if ((result === undefined && mode !== 'refresh') || (route && !route.modules)) {
       // A public file or API route can shadow a dynamic page. Hand it to
@@ -196,7 +201,9 @@ async function navigate(url, mode = 'push') {
       else location.replace(url)
       return
     }
-    const data = fetch(url, { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' })
+    const init = { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' }
+    if (__VESSEL_FORMS__ && body) Object.assign(init, { method:'POST', body })
+    const data = fetch(url, init)
     const prediction = route && loadModules(route).catch(() => null)
     // Start downloads on a real visit. Only the authoritative snapshot below
     // can activate these links. A failed prediction can be retried there.
@@ -204,6 +211,7 @@ async function navigate(url, mode = 'push') {
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)
+      if (__VESSEL_FORMS__ && body && (dest.pathname !== url.pathname || dest.search !== url.search)) mode = 'push'
       if (dest.origin !== location.origin) { if (!signal.aborted) location.assign(dest); return }
     }
     if (!response.headers.get('content-type')?.includes('application/json')) {
@@ -236,7 +244,9 @@ async function navigate(url, mode = 'push') {
       overlay.report(cause)
       return
     }
-    error = { status: 'Offline', title: 'Could not open this page', detail: 'Check your connection and try again.' }
+    error = __VESSEL_FORMS__ && body
+      ? { status:'Offline', title:'Could not confirm your submission', detail:'Check the page before submitting again.' }
+      : { status:'Offline', title:'Could not open this page', detail:'Check your connection and try again.' }
   } finally {
     if (!signal.aborted) main.removeAttribute('aria-busy')
   }
@@ -244,7 +254,7 @@ async function navigate(url, mode = 'push') {
   if (__BLESS_DEV__) {
     overlay.show(snapshot?.issues)
     // Keep the last successful render and any unsaved form state on a bad edit.
-    if (mode === 'refresh' && snapshot?.issues?.length) return
+    if ((mode === 'refresh' || body) && snapshot?.issues?.length) return
   }
   if (!error) {
     shown = snapshot
@@ -255,7 +265,7 @@ async function navigate(url, mode = 'push') {
   // chunk. Reconcile registered families before mounting the new page too.
   const move = enter(dest, mode)
   if (mode !== 'refresh') pageKey++
-  const screen = h(Screen, { parts, data: shown.data, error, sequence, reset: pageKey, move, css: shown.route.css, errorRoute: shown.errorRoute })
+  const screen = h(Screen, { parts, state:shown, error, sequence, reset:pageKey, move })
   if (__BLESS_DEV__ && !error) globalThis.__blessRefresh.perform(() => root.render(screen))
   else root.render(screen)
 }
@@ -288,19 +298,39 @@ if (!initial.static) window.addEventListener('popstate', event => {
 })
 
 if (__BLESS_DEV__) {
+  // Update the existing predictor for a plain edit to the page still on
+  // screen. Never predict a different route, activation or structural change.
+  // navigate() still fetches the loader, applies redirects and verifies the
+  // authoritative module list before committing code and data together.
+  async function predict(shown, hint, readIndex) {
+    const path = pathname(location.pathname)
+    if (!path || !hint || hint.id !== shown.route.id) return
+    const lookup = await readIndex(shown.index)
+    const hit = await lookup?.(path)
+    if (hit?.route?.pattern === shown.route.pattern) hit.route.modules = hint.modules
+  }
+
   async function watch() {
     let id = initial.edit ?? initial.build
     while (true) {
       try {
-        const response = await fetch('/_bless/dev?since=' + id)
+        const route = shown.route?.id ?? ''
+        const response = await fetch('/_bless/dev?since=' + id + '&route=' + encodeURIComponent(route))
         const event = await response.json()
         overlay.watch(!event.closed)
         if (event.closed) return
         if (event.id === id) continue
         id = event.id
         if (event.issues?.length) overlay.show(event.issues)
-        else if (!root) { location.reload(); return }
-        else await navigate(new URL(location.href), 'refresh').catch(error => overlay.report(error))
+        else if (!root) {
+          // Recover with a GET even if the failed document came from a native POST.
+          if (initial.submitted) location.replace(location.origin + location.pathname + location.search)
+          else location.reload()
+          return
+        } else {
+          await predict(shown, event.hint, readIndex)
+          await navigate(new URL(location.href), 'refresh').catch(error => overlay.report(error))
+        }
       } catch {
         overlay.watch(false)
         await new Promise(resolve => setTimeout(resolve, 500))

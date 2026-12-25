@@ -1,18 +1,38 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parse } from '@babel/parser'
 import { sourceFile } from '../../standalone/vessel/product.mjs'
 
 // The registry and the local generator start from a checksum-verified SDK.
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
+  'delivery.mjs', 'widget-plan.mjs', 'widget-server.mjs', 'widget-client.mjs',
+  'action.mjs', 'form-page.mjs', 'tree.mjs', 'static-view.mjs',
   'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
-  'dev.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
+  'dev.mjs', 'dev-entry.mjs', 'dev-browser-issue.mjs', 'dev-diagnostics.mjs', 'dev-issues.mjs',
   'dev-outputs.mjs', 'dev-overlay.mjs', 'dev-overlay-styles.mjs', 'explain.mjs',
   'document.mjs', 'export.mjs', 'footprint.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
   'serialize.mjs', 'standalone/bundle.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'serve.mjs', 'split.mjs', 'trace.mjs'
 ]
+
+// Keep locations stable for diagnostics. Only drop standalone explanations
+// from the npm copy of our own modules. A parser distinguishes source comments
+// from template contents, regular expressions and embedded programs.
+export function packagedSource(code) {
+  const { comments } = parse(code, { sourceType:'module', attachComment:false })
+  if (comments.some(c => /copyright|licen[cs]e|spdx|all rights reserved|@preserve|^!/i.test(c.value))) return code
+  let cursor = 0, out = ''
+  for (const comment of comments) {
+    if (comment.type !== 'CommentLine' || !/^ [a-z]/i.test(comment.value) || /[@#]/.test(comment.value)) continue
+    const from = comment.start - comment.loc.start.column
+    if (code.slice(from, comment.start).trim()) continue
+    out += code.slice(cursor, from)
+    cursor = comment.end
+  }
+  return out + code.slice(cursor)
+}
 
 export function stageFramework(sdk) {
   const { name } = JSON.parse(readFileSync(join(sdk, 'package.json'), 'utf8'))
@@ -20,6 +40,19 @@ export function stageFramework(sdk) {
   for (const file of frameworkFiles) {
     const dest = join(sdk, 'src', file)
     let code = readFileSync(join(import.meta.dirname, '../../packages/blessjs/src', file), 'utf8')
+    if (file === 'standalone/bundle.mjs') {
+      // The registry and the local installer use different optimized
+      // resolvers. Keep each one's exact linker, sharing only the entry
+      // that imports the renderer features the app actually uses.
+      const entry = /^function bootstrap\(root, manifest\) \{[\s\S]*?^\}/m
+      const release = readFileSync(dest, 'utf8')
+      if (!entry.test(code) || !entry.test(release)) throw Error('Review the standalone entry point.')
+      const bootstrap = code.match(entry)[0]
+      const define = `'process.env.NODE_ENV':'"production"'`
+      if (!release.includes(define)) throw Error('Review standalone build mode defines.')
+      code = "import { buildModeDefines } from '../split.mjs'\n" +
+        release.replace(entry, () => bootstrap).replace(define,'...buildModeDefines(false)')
+    }
     if (file === 'build.mjs') {
       // Retain the release SDK's parallel standalone linker and publish step.
       const marker = 'export async function buildApp('
@@ -30,14 +63,13 @@ export function stageFramework(sdk) {
     }
     if (file === 'compile-plugins.mjs' || file === 'footprint.mjs') code = code.replaceAll("'blessjs/", "'" + name + "/")
       .replaceAll("'blessjs'", "'" + name + "'")
-    // Keep the same public names, navigation types and embedded renderer
-    // optimizations as the archived SDK when replacing its source modules.
-    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'serve.mjs', 'explain.mjs',
-      'standalone/bundle.mjs', 'standalone/renderer.mjs'].includes(file))
+    // The workspace renderer already uses the standalone request optimizations.
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'serve.mjs', 'explain.mjs'].includes(file))
       code = sourceFile('src/' + file, code)
-    if (file === 'runtime.mjs') code = code.replace('Bless ·', 'Vessel ·')
+    if (file === 'runtime.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'")
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')
+    if (name === 'vessel-react' && file.endsWith('.mjs')) code = packagedSource(code)
     writeFileSync(dest, code)
   }
 }

@@ -11,6 +11,7 @@ import { serverRouter } from './match.mjs'
 import { publicOrigin } from './origin.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
+import { renderWidgets } from './widget-server.mjs'
 
 const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
 
@@ -65,6 +66,8 @@ async function parameters(route, page) {
     if (page.prerender !== true || typeof page.GET !== 'function' ||
         ['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].some(method => method in page))
       unsupported(route, 'API handler', 'Export only GET and set export const prerender = true for a public static response.')
+  } else if (route.browser?.action || typeof page.action === 'function') {
+    unsupported(route, 'server action', 'An action() needs a server to receive POST requests.')
   } else if (page.prerender === false) {
     unsupported(route, 'prerender disabled', 'Only public pages can be exported.')
   }
@@ -133,7 +136,11 @@ async function render(template, route, modules, path, request, params) {
     checkHeaders(path, headers, false)
     snapshot = encodeLoader(value, true)
   }
-  const state = template.prefix + snapshot.json + '}'
+  if (route.browser.islands) {
+    const { markup, state } = renderWidgets(modules,snapshot.data,undefined,route.browser.islands,renderToString)
+    return template.document(markup, state)
+  }
+  const state = route.js.length && template.prefix + snapshot.json + '}'
   return template.document(renderToString(pageTree(modules, snapshot.data)), state)
 }
 

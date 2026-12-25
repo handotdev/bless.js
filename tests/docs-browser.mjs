@@ -54,8 +54,8 @@ async function checkDocsLayout(page, path) {
 }
 
 // Delay the external modules so hydration cannot hide a blank first frame.
-async function checkHero(browser, origin, width, theme) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+async function checkHero(browser, origin, width, theme, deviceScaleFactor = 1) {
+  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor, reducedMotion: 'reduce' })
   await page.addInitScript(value => localStorage.setItem('bless-theme', value), theme)
   const gate = Promise.withResolvers()
   await page.route('**/*.js', async route => {
@@ -71,15 +71,28 @@ async function checkHero(browser, origin, width, theme) {
       if (document.documentElement.dataset.blessReady || !pixels.some((v, i) => i % 4 !== 3 && v > 200)) {
         throw new Error('Missing first hero frame before hydration')
       }
-      return canvas.toDataURL()
+      const resets = []
+      const observer = new MutationObserver(events => resets.push(...events.map(e => e.attributeName)))
+      observer.observe(canvas, { attributes: true, attributeFilter: ['width','height'] })
+      return { canvas, url: canvas.toDataURL(), observer, resets }
     })
     gate.resolve()
     await page.locator('html[data-bless-ready="true"]').waitFor()
     const unchanged = await page.evaluate(async first => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      return document.querySelector('canvas.hero').toDataURL() === first
+      first.observer.disconnect()
+      const canvas = document.querySelector('canvas.hero')
+      return canvas === first.canvas && canvas.toDataURL() === first.url
     }, frame)
     assert.ok(unchanged, 'Hero changed during hydration in ' + theme + ' mode')
+    assert.deepEqual(await frame.evaluate(first => first.resets), [], 'Still frame was redrawn during hydration')
+    await page.keyboard.press('t')
+    await page.waitForFunction(first => first.canvas.toDataURL() !== first.url, frame, { timeout: 5000 })
+    await page.setViewportSize({ width: width - 40, height: 900 })
+    await page.waitForFunction(first => first.canvas.width === Math.round(innerWidth * Math.min(devicePixelRatio, 3)), frame, { timeout: 5000 })
+    const still = await page.evaluateHandle(() => document.querySelector('canvas.hero').toDataURL())
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForFunction(value => document.querySelector('canvas.hero').toDataURL() !== value, still, { timeout: 5000 })
   } finally {
     gate.resolve()
     await page.close()
@@ -146,13 +159,18 @@ export async function checkBrowser(origin, paths) {
   try {
     await checkHero(browser, origin, 1440, 'dark')
     await checkHero(browser, origin, 390, 'light')
+    await checkHero(browser, origin, 390, 'dark', 2)
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     page.setDefaultTimeout(10000)
     await page.route(url => url.origin !== origin, route => route.abort())
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
-    page.on('requestfailed', req => errors.push(req.url() + ' ' + req.failure().errorText))
+    const startedOn = new WeakMap()
+    page.on('request', req => startedOn.set(req, page.url()))
+    page.on('requestfailed', req => {
+      errors.push(`${req.url()} ${req.failure().errorText} (from ${startedOn.get(req)} to ${page.url()})`)
+    })
     page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()) })
     async function checkBrand(path) {
       assert.equal(await page.locator('head link[rel="canonical"]').getAttribute('href'), 'https://vesseljs.com' + path)

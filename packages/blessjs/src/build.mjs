@@ -1,17 +1,19 @@
-import { existsSync, mkdirSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, renameSync, rmSync, mkdtempSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
-import { readRouting } from './routing-config.mjs'
+import { readConfig } from './routing-config.mjs'
 import { discover, hash } from './routes.mjs'
 import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
 import { compareBuilds, contributorIndex } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
-import { clientBoundary, serverOnly, styles } from './compile-plugins.mjs'
+import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
+import { delivery, checkBudgets } from './delivery.mjs'
+import { contentVerifier, verifiedWidgets } from './widget-plan.mjs'
 import { buildModeDefines } from './split.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
@@ -22,7 +24,7 @@ const unique = values => [...new Set(values)]
 export function diagnostic(error) {
   if (!error.errors) return error.message
   return error.errors.slice(0, 4).map(({ location, text }) => {
-    const at = location ? `${location.file}:${location.line}:${location.column + 1} — ` : ''
+    const at = location ? `${location.file}:${location.line}:${location.column + 1} - ` : ''
     const fix = text.startsWith('Could not resolve') ? '. Check the path or install the dependency in this project.' : ''
     return at + text + fix
   }).join('\n')
@@ -32,7 +34,12 @@ function typeCheck(root) {
   if (!existsSync(join(root, 'tsconfig.json'))) throw new Error('Add a strict tsconfig.json to your project. See the starter for a working example.')
   const require = createRequire(join(root, 'package.json'))
   let cli
-  try { cli = require.resolve('typescript/bin/tsc') } catch {
+  try {
+    // Use the application's installed CLI. The native TypeScript 7 package
+    // exports its package metadata but keeps the bin path private.
+    const pkg = require.resolve('typescript/package.json')
+    cli = resolve(dirname(pkg), require(pkg).bin.tsc)
+  } catch {
     throw new Error('TypeScript is missing. Install typescript and React types as development dependencies.')
   }
   const start = performance.now()
@@ -50,17 +57,22 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies, allRoutes, history, transformed) {
+function options(root, directory, routes, dev, policies, allRoutes, history, prepared, transformed) {
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
+  if (prepared) for (const id of prepared.entries.keys()) client['islands-' + id] = 'vessel-widget:' + id
   // A component may import from another page, even one that hasn't been
   // visited. Its server exports still have to be removed before resolution.
+  const layouts = new Set()
   const pages = new Set(allRoutes.filter(r=>r.kind==='page').map(r=>r.file))
   for (const route of routes) {
     server[route.id] = route.file
     if (route.kind === 'page') {
       client[route.id] = route.file
-      for (const file of route.layouts) server['l' + hash(file)] = client['l' + hash(file)] = file
+      for (const file of route.layouts) {
+        layouts.add(file)
+        server['l' + hash(file)] = client['l' + hash(file)] = file
+      }
     }
   }
   const base = {
@@ -77,8 +89,8 @@ function options(root, directory, routes, dev, policies, allRoutes, history, tra
       ...base, platform: 'browser', target: 'es2022', minify: !dev,
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
-      define: { ...base.define, __BLESS_DEV__: String(dev) },
-      plugins: [clientBoundary(root, pages, dev, policies, history, transformed), styles(root, true)]
+      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms) },
+      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
@@ -93,12 +105,12 @@ function graph(root, metafile) {
   for (const [file, output] of Object.entries(metafile.outputs)) {
     if (output.entryPoint) entries.set(relative(root, resolve(root, output.entryPoint)), file)
   }
-  const closure = files => {
+  const closure = (files, dynamic = false) => {
     const reached = new Set(files)
     for (const file of reached) {
       const info = metafile.outputs[file]
       if (!info) continue
-      for (const dep of info.imports) if (!dep.external && dep.kind !== 'dynamic-import') reached.add(dep.path)
+      for (const dep of info.imports) if (!dep.external && (dynamic || dep.kind !== 'dynamic-import')) reached.add(dep.path)
     }
     return [...reached]
   }
@@ -114,15 +126,50 @@ function graph(root, metafile) {
   return { entries, closure, inputs }
 }
 
-function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior, pending) {
-  const routing = readRouting(root)
+function assemble(root, dir, manifest, dev, policies, browser, node, memory, prior, pending, prepared) {
+  const { routing, budget } = readConfig(root)
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
   const contributors = contributorIndex(browser)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
   const url = file => clientPrefix + basename(file)
   const fromOutput = file => relative(dir, resolve(root, file))
-  const assets = Object.keys(browser.outputs).map(file => memory ? memory.asset(url(file), fromOutput(file)) : inventory(url(file), 'asset', fromOutput(file), dir, dev))
+  // Keep client modules in mixed apps for incoming Link navigations. In a
+  // wholly static site no browser can initiate one, so don't compress, ship
+  // or serve the bootstrap, any generated modules, or the navigation index.
+  const html = new Set(), islands = new Map(), plain = new Set()
+  if (!dev) {
+    const verify = contentVerifier(browser.inputs,prepared.sources)
+    for (const [file,policy] of policies) if (verify(file,policy)) plain.add(file)
+  }
+  if (!dev) for (const route of manifest.routes) {
+    if (route.kind !== 'page' || !route.layouts.every(file=>plain.has(file))) continue
+    const policy = policies.get(route.file)
+    if (plain.has(route.file)) html.add(route.file)
+    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources)) {
+      const entry = clientGraph.entries.get('vessel-widget:' + route.id)
+      if (entry) islands.set(route.file,entry)
+    }
+  }
+  const needsClient = dev || manifest.routes.some(route => route.kind === 'page' && !html.has(route.file) && !islands.has(route.file))
+  let outputs = Object.keys(browser.outputs)
+  if (!needsClient || prepared?.entries.size) {
+    // Keep exactly the executable graph for direct visits and any incoming
+    // soft navigations, including dynamically imported application code.
+    const roots = [...islands.values()]
+    if (needsClient) {
+      roots.push(boot)
+      for (const route of manifest.routes) if (route.kind === 'page')
+        for (const file of [...route.layouts,route.file]) roots.push(clientGraph.entries.get(file))
+    }
+    const keep = new Set(clientGraph.closure(roots,true))
+    outputs = outputs.filter(file => {
+      if (!js(file) || keep.has(file)) return true
+      rmSync(join(dir,fromOutput(file)))
+      return false
+    })
+  }
+  const assets = outputs.map(file => memory ? memory.asset(url(file), fromOutput(file)) : inventory(url(file), 'asset', fromOutput(file), dir, dev))
   const byURL = new Map(assets.map(asset => [asset.path, asset]))
   const routes = manifest.routes.map(original => {
     if (pending.has(original.file)) return { ...original, pending:true }
@@ -136,23 +183,36 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => ['load','cache','generateStaticParams','prerender'].includes(name)))
-        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, cache, prerender and generateStaticParams directly in the page.`)
+      if (browser.outputs[file].exports.some(name => ['load','action','cache','generateStaticParams','prerender'].includes(name)))
+        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, action, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
     if (!policy) throw new Error(`Could not analyze ${route.file}. Keep route files inside app/.`)
     route.loader = policy.loader
     if (route.special && route.loader) throw new Error(`${route.file} receives error data directly. Remove its load function.`)
+    if (route.special && policy.action) throw new Error(`${route.file} cannot handle form submissions. Move action() to a page.`)
     route.seconds = policy.seconds ?? null
-    const all = clientGraph.closure([boot, ...entries]).filter(js)
+    const island = islands.get(route.file)
+    const all = html.has(route.file) ? [] : clientGraph.closure(island ? [island] : [boot, ...entries]).filter(js)
     const used = new Set(clientGraph.inputs(files, true))
     route.serverOnly = route.serverOnly.filter(path => !used.has(path)).sort()
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
-    route.browser = { id: route.id, pattern: route.pattern, modules: entries.map(url), css }
+    route.browser = { id: route.id, pattern: route.pattern, modules: needsClient ? entries.map(url) : [], css }
+    if (policy.action) route.browser.action = true
+    if (island) {
+      route.widgets = policy.widgets.order
+      route.browser.islands = route.widgets.length
+    }
     route.js = all.map(url)
-    route.contributors = contributors(all, files)
+    if (!dev) route.delivery = delivery(route,policies,plain)
+    route.contributors = all.length ? contributors(all, files) : []
+    if (island) for (const item of route.contributors) if (item.file === 'vessel-widget:' + route.id) {
+      item.file = route.file
+      item.chain = [route.file]
+    }
     return route
   })
+  if (budget && !dev) checkBudgets(routes,byURL,budget)
   const users = new Map()
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
@@ -173,17 +233,18 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     }
     return url(indexName)
   }
-  const primary = partition([
+  const primary = needsClient ? partition([
     ...routes.filter(r => !r.special).map(route => {
       const modules = route.browser?.modules ?? (route.kind === 'page' ? [] : undefined)
       const css = route.browser?.css.filter(href => !commonCSS.includes(href))
       return { pattern: route.pattern, modules, css: css?.length ? css : undefined }
     }),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
-  ],emitIndex)
+  ],emitIndex) : []
   const sections = primary.filter(entry=>entry.prefix)
   const index = JSON.stringify(primary)
-  const indexURL = emitIndex(index)
+  const indexURL = needsClient ? emitIndex(index) : null
+  const bootstrap = needsClient ? url(boot) : null
   for (const { file, path } of manifest.publicFiles) {
     if (dev) {
       // The public input tree was checked during discovery. Keep its bytes
@@ -198,9 +259,9 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   }
 
   const id = dev ? hash(`${Date.now()}-${performance.now()}`) :
-    hash(JSON.stringify([routes.map(r => r.server), url(boot), index, assets.map(a => [a.path,a.bytes,a.digest]), ...(routing ? [routing] : [])]))
+    hash(JSON.stringify([routes.map(r => r.server), bootstrap, index, assets.map(a => [a.path,a.bytes,a.digest]), ...(routing ? [routing] : [])]))
   compareBuilds(prior,routes,byURL)
-  const build = { version: 1, footprint:1, id, dev, boot: url(boot), index:indexURL, sections, routes, assets, routing }
+  const build = { version: 1, footprint:1, id, dev, boot: bootstrap, index:indexURL, sections, routes, assets, routing }
   if (!dev) Object.defineProperty(build, 'browserInputs', { value: Object.keys(browser.inputs) })
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(build, null, dev ? 0 : 2) + '\n', { mode: 0o600 })
   if (memory) Object.defineProperty(build, 'memory', { value: memory })
@@ -265,11 +326,16 @@ export function compiler(root, dir, dev = false, prior) {
         for (const route of manifest.routes.slice(1)) if (!route.special && !active.has(route.file)) pending.add(route.file)
       }
       const selected = pending.size ? manifest.routes.filter(r=>!pending.has(r.file)) : manifest.routes
+      // The release linker starts type checking in a separate promise.
+      // Yield to the event loop so that it can spawn before synchronous
+      // analysis, even on a project with hundreds of widget entries.
+      if (!dev) await new Promise(resolve=>setImmediate(resolve))
+      const prepared = dev ? null : preparePages(root,selected,join(source,'widget-client.mjs'))
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
-      if (key !== next || !contexts) {
+      if (!dev || key !== next || !contexts) {
         await dispose()
         policies.clear()
-        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, transformed)
+        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, prepared, transformed)
         if (dev) {
           if (!runtime) bootstrap = {
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
@@ -305,7 +371,7 @@ export function compiler(root, dir, dev = false, prior) {
       }
       const memory = dev && devOutputs(root, dir, results.map(r => r.value), sizes, materialized)
       sizes = memory?.sizes
-      const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior,pending)
+      const nextBuild = assemble(root, dir, manifest, dev, policies, results[0].value.metafile, results[1].value.metafile, memory, prior,pending,prepared)
       // Exclude non-enumerable buffers and release the previous graph.
       prior = { ...nextBuild }
       return nextBuild

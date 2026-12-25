@@ -8,7 +8,7 @@ import { inspectTrace } from './trace.mjs'
 import { packaged, lastObservation } from './standalone/inspect.mjs'
 
 const bytes = n => n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B'
-const ms = n => n == null ? '—' : n.toFixed(3) + ' ms'
+const ms = n => n == null ? '-' : n.toFixed(3) + ' ms'
 const sum = (entries, key) => entries.reduce((total, e) => total + e[key], 0)
 
 function selectedDirectory(root) {
@@ -68,12 +68,15 @@ export function describe(root, target) {
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
     precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
-    serverOnly: route.serverOnly, loader: !!route.loader,
+    serverOnly: route.serverOnly, loader: !!route.loader, action: !!route.browser?.action,
     browser: {
+      mode:route.delivery?.mode ?? (route.kind==='api' ? 'none' : chunks.length ? 'full' : 'html'),
+      reason:route.delivery?.reason ?? (build.dev && route.kind==='page' ? 'Development includes React Refresh' : null),
+      widgets:route.widgets ?? [], maxInitialJsBytes:route.maxInitialJsBytes ?? null,
       chunks, css: route.browser?.css ?? [], gzipBytes: sum(chunks, 'gzip'), wireBytesWithGzip: sum(chunks, 'wireWithGzip'),
       pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? [],
       change: route.change ?? null,
-      index: route.kind === 'page' && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
+      index: chunks.length && !route.browser?.islands && index ? { url:index.path, bytes:index.bytes, gzip:index.gzip ?? null,
         wireBytesWithGzip:index.compressed ? index.gzip : index.bytes,
         deferred:{ count:deferred.length, wireBytesWithGzip:sum(deferred,'wireBytesWithGzip'),
           forPath:deferred.find(row=>row.prefix===section(path)) ?? null } } : null
@@ -111,8 +114,16 @@ export function formatExplanation({ build: b, observed: t }) {
   ].join('\n')
   if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
   if (b.pending) return [...lines,'','UNCOMPILED  ·  Visit this route in dev or run bless build. No request was sent.'].join('\n')
-  if (b.loader || b.serverOnly.length) lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...b.serverOnly].join('  '))
+  if (b.loader || b.action || b.serverOnly.length)
+    lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...(b.action ? ['action() · POST'] : []), ...b.serverOnly].join('  '))
   const browser = b.browser
+  if (b.kind === 'page' && !browser.chunks.length)
+    lines.push(`  Initial  HTML only · 0 B JS · ${browser.css.length} CSS`)
+  if (browser.mode === 'islands')
+    lines.push('  Hydrate  ' + browser.widgets.join(' · ') + ' only')
+  else if (browser.mode === 'full' && browser.reason) lines.push('  Hydrate  Full page · ' + browser.reason)
+  if (browser.maxInitialJsBytes != null)
+    lines.push(`  Budget   ${browser.wireBytesWithGzip} / ${browser.maxInitialJsBytes} B initial JS with gzip accepted`)
   if (browser.chunks.length) {
     lines.push(`  Initial  ${bytes(browser.gzipBytes)} JS gzip · ${bytes(browser.pageOnlyGzipBytes)} page-only · ${browser.css.length} CSS`)
     let row = '  Chunks  '
@@ -154,9 +165,9 @@ export function formatExplanation({ build: b, observed: t }) {
       `  Setup    ${ms(m.modules)}   Load     ${ms(m.load)}   Render   ${ms(m.render)}`,
       ...(m.encode != null ? [`  Gzip     ${ms(m.encode)} after handler · ${t.reply?.reusedGzip ? 'reused public bytes' : 'compressed this response'}`] : []),
       '  Handler includes setup, load or cache wait, and render. Do not add the rows.',
-      t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. — means unavailable.' :
-      t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. — means unavailable.' :
-        '  Routing is inside the Node handler. No private hop. — means unavailable.')
+      t.engine === 'standalone' ? '  Ingress includes queue time. Timings end before the response is sent. - means unavailable.' :
+      t.engine === 'blood' ? '  Ingress ends at Node. Return transfer is unmeasured. - means unavailable.' :
+        '  Routing is inside the Node handler. No private hop. - means unavailable.')
   }
   return lines.join('\n')
 }

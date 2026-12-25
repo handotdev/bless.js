@@ -1,0 +1,80 @@
+* { box-sizing: border-box }
+:root { --paper: #f7f5ec; --ink: #22211d; --line: #d6d2c6; --orange: #ed5129; --accent: #a53014 }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Helvetica Neue", Arial, sans-serif }
+a { color: inherit; text-underline-offset: .2em }
+a:hover { color: var(--accent) }
+:focus-visible { outline: 3px solid #255eb7; outline-offset: 4px }
+.frame { min-height: 100svh; display: flex; flex-direction: column; max-width: 1260px; margin: auto; padding: 0 5% }
+header, nav, .brand, .imprint, .edition, footer { display: flex; align-items: center; justify-content: space-between }
+header { border-bottom: 1px solid var(--line); padding: 24px 0 }
+header a { text-decoration: none }
+.brand { gap: 10px; font-size: 27px; font-weight: 750; letter-spacing: -.065em }
+.brand i { width: 31px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--paper) 5%, var(--orange) 7% 33%, var(--ink) 35%) }
+nav { font-size: 15px; font-weight: 500; gap: clamp(20px, 3.2vw, 44px) }
+nav a { padding-block: 5px; border-bottom: 2px solid transparent }
+.frame:has(#title) nav a[href="/"], .frame:has(.meter) nav a[href="/tempo"], .frame:has(#query) nav a[href="/search"] { border-color: var(--orange) }
+.spread { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; flex: 1; gap: 8%; padding-block: 70px }
+.page { padding-block: 22px }
+h1 { font: 400 clamp(50px, 5.7vw, 78px)/1.01 Georgia, serif; letter-spacing: -.065em; margin: 0 0 42px }
+h2, label { font-size: 15px; font-weight: 550; letter-spacing: -.015em }
+h2 { margin: 38px 0 10px }
+p { max-width: 40ch; margin: 0 0 20px; color: #59564c }
+form > div, .actions { display: flex; gap: 10px; margin-top: 9px }
+input, button { font: inherit; color: inherit; font-size: 16px; border-radius: 7px; border: 1px solid #b8b6ab; padding: 13px 16px }
+input { background: #fffef9; flex: 1; min-width: 0 }
+button { font-weight: 550; cursor: pointer; background: var(--ink); border-color: transparent; color: white; padding-inline: 24px }
+button:hover:enabled { background: #49463c }
+button:active:enabled { transform: translateY(1px) }
+button:disabled { opacity: .6; cursor: default }
+ul { margin: 0 0 20px; padding: 0; border-top: 1px solid var(--line) }
+li { list-style: none; display: flex; gap: 12px; align-items: center; padding-block: 14px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+li::before { content: ""; flex: 0 0 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, var(--paper) 7%, var(--orange) 9% 32%, var(--ink) 34%) }
+li form { margin-left: auto }
+li button, .actions button + button { padding: 5px 0; color: var(--accent); font-size: 14px; background: transparent }
+li button:hover:enabled, .actions button + button:hover:enabled { background: transparent; text-decoration: underline }
+[role="alert"] { color: var(--accent); margin-top: .65em }
+.meter output { font: 450 62px/1.25 Georgia, serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums }
+.meter small, .imprint span, .edition span, footer b { font: 500 12px/1.2 ui-monospace, "Courier New", monospace; letter-spacing: .05em }
+.actions { gap: 22px }
+.actions button:first-child { background: var(--accent); touch-action: manipulation }
+footer { border-top: 1px solid var(--line); padding-block: 23px 30px; font-size: 14px; gap: 24px }
+footer p { display: none; margin: 0; max-width: none }
+footer b { color: var(--accent); text-transform: uppercase; margin-right: 18px }
+footer span { white-space: nowrap; font-size: 13px }
+.frame:has(#title) .native, .frame:has(.meter) .isolated, .frame:has(#query) .interactive { display: block }
+
+/* A sleeve and its record. The artwork is all CSS. */
+.cover { width: 100%; aspect-ratio: 1.25; position: relative; transform: rotate(-6deg) }
+.sleeve, .vinyl { position: absolute; aspect-ratio: 1; box-shadow: 0 2px 4px #3f281932, 0 16px 26px -9px #4d321b40 }
+.vinyl { width: 70%; right: 0; top: 7%; border-radius: 50%; border: 3px solid #171612; background: repeating-radial-gradient(circle, #141411 0 1px, #24241f 1px 2px, #1a1a16 2px 3px) }
+.vinyl::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 2%, #fff2 15%, transparent 22% 40%, #fff1 47%, transparent 53% 80%, #fff2 90%, transparent) }
+.vinyl span { position: absolute; inset: 33%; background: radial-gradient(circle, var(--paper) 4%, var(--orange) 5%); border-radius: 50%; border: 5px solid var(--ink) }
+.sleeve { width: 73%; left: 1.5%; top: 5%; background: var(--orange); overflow: hidden; display: grid; grid-template-rows: 15% 62% 23%; container-type: inline-size; border-radius: 2px }
+.imprint, .edition { padding-inline: 6%; color: #211f18 }
+.imprint b { font-size: 6cqw; font-weight: 900; letter-spacing: -.09em }
+.imprint span, .edition span { font-size: 3cqw }
+.edition strong { font-size: 21cqw; line-height: 1; letter-spacing: -.062em; font-weight: 650; margin-left: -.05em; padding-bottom: .12em }
+.edition span { text-align: right; align-self: center }
+.waves { margin-inline: 6%; position: relative; overflow: hidden; background: repeating-radial-gradient(ellipse 62% 103% at 50% 100%, #201f18 0 5.3%, #fdf0c8 5.6% 10.7%) }
+.waves::after { content: ""; position: absolute; inset: 0 0 0 50%; background: repeating-radial-gradient(ellipse 124% 103% at 0% 0%, #fdf0c8 0 5.3%, #201f18 5.6% 10.7%) }
+@media (max-width: 840px) {
+  .frame { padding-inline: 6% }
+  .spread { width: min(100%, 540px); margin: auto; grid-template-columns: 1fr; flex: none; gap: 30px; padding-block: 46px }
+  .page { padding-block: 0 }
+  h1 { margin-bottom: 28px }
+  .cover { width: min(88%, 400px); margin-inline: auto }
+  footer { align-items: flex-start; flex-direction: column; gap: 14px }
+  footer b { display: block; margin-bottom: 6px }
+}
+@media (max-width: 520px) {
+  header { padding: 16px 0 }
+  .brand { font-size: 22px; gap: 7px }
+  .brand i { width: 24px }
+  nav { gap: 16px; font-size: 14px }
+  input, button { padding: 12px 14px }
+  h1 { font-size: clamp(40px, 12vw, 60px) }
+}
+@media (max-width: 360px) {
+  nav { font-size: 13px; gap: 10px }
+  .brand { font-size: 20px }
+}

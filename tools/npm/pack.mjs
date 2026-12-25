@@ -1,12 +1,14 @@
 // Package the verified SDK for npm without changing archived runtime inputs.
-// Both registry packages are built offline. This script never publishes.
+// All registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { precheck } from './precheck.mjs'
+import { packRuntimes } from './runtime-pack.mjs'
 import { stageCli, stageInstaller } from './stage-cli.mjs'
 import { afterglow } from '../../standalone/vessel/create.mjs'
-import { artifacts, digest, files, json, print, replace, root, text } from '../../standalone/vessel/shared.mjs'
+import { artifacts, digest, files, json, print, root, text } from '../../standalone/vessel/shared.mjs'
 
 const sdkName = 'vessel-react'
 const cliName = 'create-vessel-app'
@@ -14,7 +16,7 @@ const output = join(root, '.work/npm-release')
 const current = join(root, 'standalone/production/packages')
 const source = existsSync(current) ? current : join(artifacts, 'packages')
 const release = json(join(source, 'manifest.json'))
-const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.5'
+const version = process.env.VESSEL_NPM_VERSION ?? '0.2.0-alpha.7'
 assert.match(version, /^0\.2\.0-alpha\.[1-9]\d*$/, 'Expected VESSEL_NPM_VERSION=0.2.0-alpha.N')
 const save = (file, value) => writeFileSync(file, print(value))
 mkdirSync(output, { recursive: true })
@@ -32,19 +34,20 @@ function unpack(file, item, folder) {
   return dir
 }
 
-function pack(dir, dest = output) {
-  copyFileSync(join(root, 'LICENSE'), join(dir, 'LICENSE'))
+function pack(dir, expected = version, dest = output) {
+  // Local packing keys npm cache entries by the disposable staging path.
+  // Keep those duplicate tarballs out of the user's dependency cache.
   const [info] = JSON.parse(execFileSync('npm', [
-    'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', stage
+    'pack', '--offline', '--ignore-scripts', '--cache', join(stage, 'npm-cache'), '--json', '--pack-destination', stage
   ], { cwd: dir, encoding: 'utf8' }))
   const { name, filename, integrity, size } = info
-  assert.equal(info.version, version)
+  assert.equal(info.version, expected)
   assert.deepEqual(info.files.map(entry => entry.path).sort(), files(dir))
   assert(!info.files.some(({ path }) => /(^|\/)(\.env|\.npmrc|node_modules|\.git|\.work)(\/|$)/.test(path)))
   mkdirSync(dest, { recursive: true })
   renameSync(join(stage, filename), join(dest, filename))
-  console.log(name + '@' + version + ' · ' + size.toLocaleString('en-US') + ' bytes')
-  return { name, filename, integrity, size }
+  console.log(name + '@' + expected + ' · ' + size.toLocaleString('en-US') + ' bytes')
+  return { name, version: expected, filename, integrity, size }
 }
 
 // Change module specifiers and framework labels only in the distribution.
@@ -69,13 +72,16 @@ try {
   save(join(sdk, 'package.json'), pkg)
   for (const file of files(join(sdk, 'src'))) renameImports(join(sdk, 'src', file))
   copyFileSync(join(import.meta.dirname, 'framework.md'), join(sdk, 'README.md'))
-  stageCli(sdk)
-  // CLI releases reuse the verified native hosts. Check their original version
-  // without changing the descriptors or the npm version in build reports.
-  const standalone = join(sdk, 'src/standalone/package.mjs')
-  writeFileSync(standalone, replace(text(standalone), 'descriptor.version !== version',
-    'descriptor.version !== ' + JSON.stringify(release.version)))
+  // Unchanged modules and native inputs are inherited from the verified
+  // distribution. Authored SDK changes live in sdk/ and take precedence.
+  cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
+  stageCli(sdk, { live:true })
+  await precheck(sdk)
+  const runtimes = packRuntimes(sdk, stage, pkg, release, pack)
+  // Native runtime archives retain their own versioned license notices.
+  copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
   const framework = pack(sdk)
+  assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
 
   const template = join(cli, 'template')
   afterglow(template)
@@ -98,10 +104,24 @@ try {
   lock.packages['node_modules/' + sdkName] = pin
   pin.resolved = `https://registry.npmjs.org/${sdkName}/-/${framework.filename}`
   pin.integrity = framework.integrity
+  // The starter gets a pinned native TypeScript CLI. Existing apps keep
+  // their own TypeScript version, with no compiler dependency on the SDK.
+  const compiler = json(join(import.meta.dirname, 'typescript/package-lock.json')).packages
+  const ts = compiler['node_modules/typescript']
+  assert.equal(ts.version, compiler[''].devDependencies.typescript)
+  assert.equal(app.devDependencies.typescript, lock.packages[''].devDependencies.typescript)
+  for (const [path, item] of Object.entries(compiler)) {
+    if (!path) continue
+    assert(path === 'node_modules/typescript' || path.startsWith('node_modules/@typescript/typescript-'))
+    assert(item.dev && item.version === ts.version && item.integrity.startsWith('sha512-'))
+    lock.packages[path] = item
+  }
+  app.devDependencies.typescript = lock.packages[''].devDependencies.typescript = ts.version
   save(appFile, app)
   save(lockfile, lock)
   renameImports(join(template, 'tsconfig.json'))
-  copyFileSync(join(import.meta.dirname, 'app.md'), join(template, 'README.md'))
+  writeFileSync(join(template, 'README.md'), text(join(import.meta.dirname,'app.md')) + '\n' +
+    text(join(import.meta.dirname,'app-runtime.md')))
   copyFileSync(join(import.meta.dirname, 'app-agents.md'), join(template, 'AGENTS.md'))
 
   // Registry installs use an ordinary dependency and integrity-pinned lock.
@@ -117,9 +137,10 @@ try {
   }
   save(join(cli, 'package.json'), tool)
   copyFileSync(join(import.meta.dirname, 'generator.md'), join(cli, 'README.md'))
+  copyFileSync(join(root, 'LICENSE'), join(cli, 'LICENSE'))
   const generator = pack(cli)
   assert(generator.size < 1024 * 1024, 'The public installer should never bundle the SDK')
-  save(join(output, 'manifest.json'), { version, framework, generator })
+  save(join(output, 'manifest.json'), { version, framework, generator, runtimes })
 
   if (process.argv.includes('--preview')) {
     // A private single-file preview also works before the first npm publish.
@@ -130,8 +151,17 @@ try {
     save(appFile, app)
     save(lockfile, lock)
     save(join(cli, 'package.json'), { ...tool, private: true })
-    writeFileSync(join(template, 'README.md'), '\nKeep `vendor/vessel-react.tgz` with this preview app.\n', { flag: 'a' })
-    pack(cli, join(output, 'preview'))
+    const preview = join(output,'preview')
+    const readme = join(template,'README.md')
+    const body = text(readme)
+    writeFileSync(readme, body + '\nKeep `vendor/vessel-react.tgz` with this preview app. Before the runtime archives are public, copy the selected runtime tarball to `vendor/` before running `vessel runtime --offline`.\n')
+    const compact = pack(cli, version, join(preview,'compact'))
+    assert(compact.size < 1_000_000, 'The compact installer and SDK together should stay below 1 MB')
+    for (const { filename } of Object.values(runtimes))
+      copyFileSync(join(output, filename), join(vendor, filename))
+    writeFileSync(readme, body + '\nKeep `vendor/` with this preview app, including the offline runtime archives.\n')
+    const bundled = pack(cli, version, preview)
+    save(join(preview,'manifest.json'),{version, compact, bundled})
   }
 } finally {
   rmSync(stage, { recursive: true, force: true })

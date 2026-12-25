@@ -91,6 +91,11 @@ export function sourceLocation(root, dir, outputs, inputs) {
 }
 
 export const failureDetails = {
+  'action()': {
+    title: 'Form action failed',
+    message: 'action() failed while processing the submission.',
+    hint: 'Return nothing, an error object, or a redirect Response from action(). Check the saved state before retrying.'
+  },
   'load()': {
     title: 'Loader error',
     message: 'load() failed while preparing page data.',

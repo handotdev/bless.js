@@ -25,6 +25,19 @@ test('build issues report multiple locations and keep old dev tabs working witho
   assert.doesNotMatch(JSON.stringify(issues), /private|Marker/)
 })
 
+test('failed form exports and browser references get actionable, private suggestions', () => {
+  const errors = [
+    {text:'app/page.tsx:4 A browser expression uses a server export. Private identifier'},
+    {text:'app/page.tsx:5 Declare export async function action(context) or export const action = ... with a function.'}
+  ]
+  const [binding, declaration] = buildIssues({errors},known)
+  assert.equal(binding.code,'SERVER_ONLY_BINDING')
+  assert.match(binding.hint,/method="post".*actionData/)
+  assert.equal(declaration.code,'INVALID_SERVER_EXPORT')
+  assert.match(declaration.hint,/action\(context\)/)
+  assert.doesNotMatch(JSON.stringify(binding),/Private identifier/)
+})
+
 test('private, absolute and unfamiliar locations and arbitrary compiler output stay in the terminal', () => {
   const paths = ['/private/app/page.tsx', '../app/page.tsx', 'app/../page.tsx', 'app/foo.server/page.tsx',
     'app/api/route.ts', 'app/private/page.tsx', 'app/page.tsx?private', 'app/page.tsx\nprivate']

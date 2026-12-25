@@ -44,15 +44,39 @@ function filter(headers, incoming = false) {
   return pairs
 }
 
+// The HTTP transport has already checked that target is an absolute path.
+// Reuse only the last canonical origin. Every other byte of the request
+// still belongs to this request. The general parser handles dot segments,
+// unusual characters, backslashes, escapes needing normalization and Unicode.
+let previousOrigin, normalizedOrigin, validatedHost
+function requestHref(origin, target) {
+  if (!target.startsWith('/') || /[^A-Za-z0-9_~%!?&$()*+,=:@\/;-]|%2e/i.test(target))
+    return new URL(origin + target).href
+  if (origin !== previousOrigin) {
+    const value = new URL(origin).origin
+    if (origin.length > 300) return value + target
+    previousOrigin = origin
+    normalizedOrigin = value
+  }
+  return normalizedOrigin + target
+}
+
 function incoming(call, target, pairs, body, configured) {
   const headers = new Headers(filter(pairs, true))
   const host = headers.get('host') ?? 'localhost'
-  if (!validAuthority(host)) throw new TypeError('Invalid host.')
+  // Reuse only the grammar check for an identical Host. Never retain an
+  // incoming request, credentials or an invalid authority between calls.
+  if (host !== validatedHost) {
+    if (!validAuthority(host)) throw new TypeError('Invalid host.')
+    validatedHost = host
+  }
   const origin = configured?.origin
   if (configured) headers.set('host', configured.host)
-  call.private = hasCredentials(headers)
-  call.navigation = headers.get('accept') === 'application/vnd.bless+json'
-  return new Request((origin ?? 'http://' + host) + target, {
+  // Every page is already private. Only API response policy needs a
+  // credential check here. The loader cache has its own eligibility check.
+  if (call.api) call.private = hasCredentials(headers)
+  call.navigation = ['application/vnd.vessel+json','application/vnd.bless+json'].includes(headers.get('accept'))
+  return new Request(requestHref(origin ?? 'http://' + host, target), {
     [transportHeaders]:true, headers, method:call.method, signal:call.controller.signal,
     body:call.method === 'HEAD' || call.method === 'GET' || !body?.length ? null : body
   })
@@ -103,7 +127,7 @@ class Call {
       pairs = [['cache-control','private, no-store'], ['content-type',type], ['vary','Accept, Accept-Encoding']]
     } else {
       headers = new Headers(source)
-      if (type || this.private || headers.has('set-cookie')) {
+      if (type || !this.api || this.private || headers.has('set-cookie')) {
         for (const name of [...headers.keys()]) if (isSharedCacheHeader(name)) headers.delete(name)
         headers.set('cache-control', 'private, no-store')
       }
@@ -114,7 +138,12 @@ class Call {
       if (!headers.has('cache-control')) headers.set('cache-control','no-store')
     }
     this.time('handler', this.begin)
-    const timing = Object.entries(this.timings).map(([key, ms]) => key + ';dur=' + ms).join(', ')
+    const { modules, load, render, handler } = this.timings
+    let timing = ''
+    if (modules !== undefined) timing += 'modules;dur=' + modules + ', '
+    if (load !== undefined) timing += 'load;dur=' + load + ', '
+    if (render !== undefined) timing += 'render;dur=' + render + ', '
+    timing += 'handler;dur=' + handler
     if (headers) {
       headers.set('server-timing', timing)
       pairs = filter(headers)
@@ -195,15 +224,16 @@ class Call {
   }
 }
 
-export function install(manifest, modules) {
+export function install(manifest, modules, {runAction,renderWidgets} = {}) {
   let origin
-  try { origin = requestOrigin(native.env('BLESS_ORIGIN')) }
+  try { origin = requestOrigin(native.env('VESSEL_ORIGIN') ?? native.env('BLESS_ORIGIN')) }
   catch (error) { native.log(error.message); throw error }
   const routes = new Map(manifest.routes.map(route => [route.id, route]))
   const imported = new Map()
   const templates = new Map()
   const active = new Map()
   const cache = native.workers > 1 ? new SharedDataCache(native) : new DataCache()
+  const actionCache = runAction && manifest.routes.some(route=>route.seconds) ? cache : null
   globalThis[Symbol.for('bless.invalidate')] = () => cache.clear()
 
   function release(call) {
@@ -250,26 +280,44 @@ export function install(manifest, modules) {
       call.time('load', before)
       return call.respond(result)
     }
-    let dataJSON = 'null', headers, renderData
+    let dataJSON = 'null', ownData, headers, submission
+    if (call.method === 'POST') {
+      const before = native.now()
+      call.phase = 'api'
+      native.executing?.(call.id)
+      const result = await runAction(page.action, request, params, actionCache, call.navigation)
+      signal.throwIfAborted()
+      call.time('load', before)
+      if (!result.request) return call.send(303, null, result.headers)
+      submission = result
+      headers = result.headers
+      request = result.request
+    }
     if (route.loader) {
       const before = native.now()
       call.phase = 'load'
-      const result = await cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
-        const headers = new Headers()
+      const read = async (workSignal, shared) => {
+        const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request, {method:'GET', headers:[], signal:workSignal}) : request
         native.executing?.(call.id)
         const data = await page.load({params, request:loaderRequest, headers})
         native.executing?.(call.id)
         call.phase = 'serialization'
+        // A coalesced read must give every observer its own object graph.
         const encoded = encodeLoader(data, !shared && !call.navigation)
-        renderData = encoded.data
-        return {json:encoded.json, headers}
-      })
+        ownData = encoded.data
+        return { json:encoded.json, headers }
+      }
+      // Without an explicit shared policy the request always owns its data.
+      // The loader stays asynchronous. Skip cache keys and two promise layers.
+      const result = route.seconds && !submission
+        ? await cache.read(route.id + ' ' + request.url, route.seconds, request, read)
+        : await read(signal, false)
       signal.throwIfAborted()
       call.time('load', before)
       dataJSON = result.json
       headers = result.headers
-      call.cache = result.decision
+      call.cache = route.seconds && !submission ? result.decision : 'fresh'
     }
     let template = templates.get(route.id)
     if (!template) {
@@ -280,15 +328,20 @@ export function install(manifest, modules) {
       }
       templates.set(route.id, template)
     }
-    const snapshot = template.prefix + dataJSON + '}'
-    if (call.navigation) return call.send(200, snapshot, headers, json)
+    const feedback = submission?.feedback
+    const status = feedback ? 422 : 200
+    const snapshot = (call.navigation || (route.js.length && !route.browser.islands)) &&
+      template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
+    if (call.navigation) return call.send(status, snapshot, headers, json)
     const before = native.now()
     call.phase = 'render'
     native.executing?.(call.id)
-    const markup = renderToString(pageTree(components, renderData === undefined ? JSON.parse(dataJSON) : renderData))
-    const output = template.document(markup, snapshot)
+    const data = ownData === undefined ? JSON.parse(dataJSON) : ownData, actionData = submission?.actionData
+    const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
+    const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
+    const output = template.document(markup, view ? view.state : snapshot)
     call.time('render', before)
-    call.send(200, output, headers, html)
+    call.send(status, output, headers, html)
   }
 
   globalThis.__blessDispatch = async (id, routeId, method, target, pairs, body) => {
@@ -302,8 +355,9 @@ export function install(manifest, modules) {
     let request
     try { request = incoming(call, target, pairs, body, origin) }
     catch { return call.problem(400) }
-    if (route.kind === 'page' && method !== 'GET' && method !== 'HEAD')
-      return call.problem(405, {allow:'GET, HEAD'})
+    if (route.kind === 'page' && method !== 'GET' && method !== 'HEAD' &&
+        !(route.browser?.action && method === 'POST'))
+      return call.problem(405, {allow:route.browser?.action ? 'GET, HEAD, POST' : 'GET, HEAD'})
     active.set(id, call)
     try {
       try {

@@ -16,6 +16,7 @@ function route(app, path, contents) {
 
 export function addProfile(app, sdk) {
   route(app, 'profile', `
+    "use client"
     import type { LoadContext, PageProps } from "${sdk}"
     export const cache = { seconds: 60 } as const
     export function load({ request, headers }: LoadContext) {

@@ -29,7 +29,8 @@ test('static files share the server tree, data and assets but no private modules
     trailingSlash: 'always', redirects: [{ source: '/previous', destination: '/' }]
   }))
   put('public/icon.svg', '<svg/>')
-  put('app/layout.tsx', 'export default ({ children }: { children: React.ReactNode }) => <main>{children}</main>')
+  // This case checks the hydration payload, including escaping and error metadata.
+  put('app/layout.tsx', '"use client"; export default ({ children }: { children: React.ReactNode }) => <main>{children}</main>')
   put('app/page.tsx', `
     import type { PageProps } from 'blessjs'
     export const prerender = true
@@ -102,6 +103,21 @@ test('static files share the server tree, data and assets but no private modules
   assert.ok(!existsSync(join(dist, 'manifest.json')))
 })
 
+test('pure data renders export the visible markup without a snapshot or script assets', async t => {
+  const { dir, put, dist } = site(t)
+  put('app/page.tsx', `
+    export const prerender = true
+    export function load() { return { name:'Record <3', unused:'omitted-data' } }
+    export default ({data}: {data: ReturnType<typeof load>}) => <h1>{data.name}</h1>`)
+  const {manifest} = await exportSite(dir)
+  const html = text(join(dist, 'index.html'))
+  assert.match(html, /<h1>Record &lt;3<\/h1>/)
+  assert.doesNotMatch(html, /omitted-data|<script|modulepreload/)
+  assert.equal(manifest.boot, null)
+  assert.equal(manifest.index, null)
+  assert(!manifest.assets.some(a=>a.path.endsWith('.js')))
+})
+
 test('runtime-only loaders and unsafe responses fail before replacing the previous export', async t => {
   const { dir, put, dist } = site(t)
   await exportSite(dir)
@@ -147,14 +163,16 @@ test('static export defaults to serial paths and only overlaps the requested num
       active--
       return { id: params.id, peak }
     }
-    export default function Book({data}: PageProps<typeof load>) { return <p>{data.id}</p> }
+    export default function Book({data}: PageProps<typeof load>) { return <p data-peak={data.peak}>{data.id}</p> }
   `)
   for (const concurrency of [undefined, '3', 16]) {
     const result = await exportSite(dir, { concurrency })
     assert.equal(result.pages, 9)
     for (let id = 0; id < 8; id++) {
       const html = text(join(dist, 'books/' + id + '/index.html'))
-      assert.deepEqual(snapshot(html).data, { id: String(id), peak: Math.min(8, Number(concurrency ?? 1)) })
+      const peak = Math.min(8, Number(concurrency ?? 1))
+      assert.ok(html.includes(`<p data-peak="${peak}">${id}</p>`))
+      assert.doesNotMatch(html, /<script/)
     }
   }
 })
