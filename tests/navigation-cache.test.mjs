@@ -1,17 +1,60 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
 import { DataCache } from '../packages/blessjs/src/cache.mjs'
-import { json } from '../packages/blessjs/src/responses.mjs'
+import { compressionBudget, prepareBody, sendBody } from '../packages/blessjs/src/responses.mjs'
 
 const url = 'https://example.test/shop'
+
+test('large gzip jobs overlap within input and job limits, then return to the direct path', async () => {
+  const req = { headers: { 'accept-encoding': 'gzip' } }
+  const text = 'Café '.repeat(32768)
+  const size = Buffer.byteLength(text)
+  for (const compress of [compressionBudget(2), compressionBudget(24, size)]) {
+    const prepare = () => prepareBody(req, text, { compress })
+    const first = prepare()
+    assert.equal(first.encoding, 'gzip')
+    const pending = prepare()
+    assert.ok(pending instanceof Promise)
+    const fallback = prepare()
+    assert.deepEqual(fallback, first)
+    const result = await pending
+    assert.deepEqual(result, first)
+    assert.equal(result.decodedBytes, size)
+    assert.equal(gunzipSync(result.body).toString(), text)
+    await nextTurn()
+    assert.deepEqual(prepare(), first)
+    assert.ok(await prepare())
+  }
+})
+
+test('small, non-gzip and already shared responses do not queue additional compression', async () => {
+  const text = 'big'.repeat(65536)
+  const req = { headers: { 'accept-encoding': 'gzip' } }
+  const compress = compressionBudget()
+  assert.equal(prepareBody(req, 'small', { compress }).encoding, 'identity')
+  assert.equal(prepareBody(req, text, { compress }).encoding, 'gzip')
+  assert.equal(prepareBody(req, 'a'.repeat(8192), { compress }).encoding, 'gzip')
+  assert.equal(prepareBody({ headers: {} }, text, { compress }).encoding, 'identity')
+  const cache = new DataCache()
+  const { entry } = await cache.read(url, 60, new Request(url), () => ({ json: JSON.stringify(text) }))
+  const once = prepareBody(req, entry.json, { cache, entry, compress })
+  assert.equal(once.encoding, 'gzip')
+  const hit = prepareBody(req, entry.json, { cache, entry, compress })
+  assert.equal(hit.body, cache.compressed.get(entry).body)
+  assert.equal(hit.decodedBytes, once.decodedBytes)
+  assert.deepEqual(Buffer.from(hit.body), once.body)
+})
 const read = (cache, label, headers, outgoing) => cache.read(url, 1, new Request(url, { headers }),
   () => ({ json: JSON.stringify(label.repeat(2048)), headers: outgoing }))
 
 function send(cache, result, encoding = 'gzip') {
   const headers = new Headers()
   const snapshot = '{"build":"v1","data":' + result.json + '}'
-  const stats = json({ method: 'GET', headers: { 'accept-encoding': encoding } }, {
+  const req = { method: 'GET', headers: { 'accept-encoding': encoding } }
+  const encoded = prepareBody(req, snapshot, { cache, entry: result.entry })
+  const stats = sendBody(req, {
     setHeader: (name, value) => headers.set(name, value),
     getHeader: name => headers.get(name),
     hasHeader: name => headers.has(name),
@@ -20,7 +63,7 @@ function send(cache, result, encoding = 'gzip') {
       const decoded = headers.has('content-encoding') ? gunzipSync(body) : body
       assert.equal(decoded.toString(), snapshot)
     }
-  }, 200, snapshot, cache, result.entry)
+  }, 200, encoded, true)
   assert.equal(headers.get('vary'), 'Accept, Accept-Encoding')
   assert.equal(headers.get('content-type'), 'application/json; charset=utf-8')
   assert.equal(stats.bodyBytes, Number(headers.get('content-length')))

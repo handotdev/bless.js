@@ -6,7 +6,9 @@ import { DataCache } from './cache.mjs'
 import { pageTree } from './tree.mjs'
 import { pathname, parameters, serverRouter } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
-import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
+import {
+  compressionBudget, htmlDocument, json, methodError, navigation, outgoing, prepareBody, problem, send, sendBody, webResponse
+} from './responses.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
@@ -19,6 +21,7 @@ const MAX_TARGET = 8192
 const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
+const compress = compressionBudget()
 
 async function toRequest(req, signal, configured, route) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
@@ -286,7 +289,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     const elapsed = performance.now() - phaseStart
     if (phase === 'import') moduleMs ??= elapsed
     else if (phase === 'render') renderMs ??= elapsed
-    else loadMs ??= elapsed
+    else if (phase !== 'compression') loadMs ??= elapsed
     record(status, phase)
   }
   observation.stopped = stopped
@@ -364,18 +367,20 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     }
     const snapshot = template.prefix + dataJSON + '}'
     const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
-    if (wantsJSON) {
-      record(200)
-      traced.reply = { ...json(req, res, 200, snapshot, app.cache, entry), dataBytes }
-      return
+    let text = snapshot
+    if (!wantsJSON) {
+      phase = 'render'
+      const before = phaseStart = performance.now()
+      const markup = renderToString(pageTree(components, renderData === undefined ? JSON.parse(dataJSON) : renderData))
+      text = template.document(markup, snapshot)
+      renderMs = performance.now() - before
     }
-    phase = 'render'
-    const before = phaseStart = performance.now()
-    const markup = renderToString(pageTree(components, renderData === undefined ? JSON.parse(dataJSON) : renderData))
-    const html = template.document(markup, snapshot)
-    renderMs = performance.now() - before
+    phase = 'compression'
+    const body = prepareBody(req, text, { cache: app.cache, entry: wantsJSON ? entry : undefined, compress })
+    const encoded = body instanceof Promise ? await body : body
+    if (signal.aborted || res.destroyed || res.writableEnded) return
     record(200)
-    traced.reply = { ...send(req, res, 200, html), dataBytes }
+    traced.reply = { ...sendBody(req, res, 200, encoded, wantsJSON), dataBytes }
   } catch (error) {
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
@@ -398,7 +403,8 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       const help = phase === 'data validation' ? 'Return only plain JSON values. Check for Date, undefined, cycles or class instances.' :
         phase === 'load()' ? 'Check the data source and return a JSON value. Throw a Response for an expected HTTP status.' :
         phase === 'API handler' ? 'Check the method and return a Web Response.' :
-        phase === 'API response' ? 'Check the response stream and handle errors while producing bytes.' :
+            phase === 'API response' ? 'Check the response stream and handle errors while producing bytes.' :
+              phase === 'compression' ? 'Check the response size and available memory.' :
         phase === 'import' ? 'Check the server imports and installed dependencies.' : 'Check the component and the shape of data.'
       // Never interpolate exception messages, request parameters or stack traces.
       hint = `${route.file} — ${phase} failed. ${help}`
