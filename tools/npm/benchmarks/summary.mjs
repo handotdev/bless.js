@@ -17,6 +17,13 @@ function compare(rows, value) {
   return {baseline:median(a.map(value)), candidate:median(b.map(value)), pairedRatio:median(ratios),
     pairs:a.length, lower:ratios.filter(r=>r<1).length}
 }
+export function firstInstall(data) {
+  assert(data.finished && data.rows.length === data.rounds * 2)
+  const result = {}
+  for (const phase of ['install','build','elapsed']) result[phase] = compare(data.rows, row=>row[phase])
+  return result
+}
+
 export function summarize(data) {
   const result = {}
   const {build,edit,http} = data
@@ -51,7 +58,7 @@ export function summarize(data) {
 if (process.argv[1] === import.meta.filename) {
   const data = json(process.argv[2])
   assert(data.finished,'Incomplete comparison')
-  const summary = summarize(data)
-  assert.deepEqual(data.summary,summary)
+  const summary = data.transfers ? firstInstall(data) : summarize(data)
+  if (!data.transfers) assert.deepEqual(data.summary,summary)
   console.log(JSON.stringify(summary,null,2))
 }

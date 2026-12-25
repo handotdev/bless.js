@@ -117,7 +117,7 @@ export function prepare(dir, arm, old, pages = 100, baseline = original) {
 // The standalone payload starts with a length-prefixed route table and
 // server program. Inspect them directly after timing. Version metadata and
 // the macOS code signature legitimately differ between releases.
-function program(exe, start) {
+export function program(exe, start) {
   const fd = openSync(exe, 'r')
   const word = Buffer.alloc(4)
   function item() {
