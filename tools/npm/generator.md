@@ -12,7 +12,7 @@ If the app doesn’t open automatically, use the address printed in your termina
 
 Omit the directory for a prompt or use `.` inside an empty folder. Use `--yes` for the default name, `--no-install` to write the project without downloading dependencies, or `--offline` to install from a populated npm cache. For a fully offline run, the generator must also be cached.
 
-For server rendering on Vercel, commit the generated `Dockerfile.vercel`, ignore files and lockfile alongside your code. Import the repository, choose the folder containing `package.json` as the root and use the Container preset. The [Container runtime](https://vercel.com/docs/functions/runtimes/container) is in beta. The starter builds a standalone Blood + V8 server for pages, loaders and API routes.
+For server rendering on Vercel, commit the generated `Dockerfile.vercel`, ignore files and lockfile alongside your code. Import the repository, choose the folder containing `package.json` as the root and use the Container preset. The [Container runtime](https://vercel.com/docs/functions/runtimes/container) is in beta. The starter deploys the same Blood + Node.js server as `npm run build` and `npm start`, including production dependencies.
 
 For static hosting, `npm run export` writes `dist/`. Use `generateStaticParams()` to enumerate dynamic paths and `export const prerender = true` for public fixed-page loaders. See [Deployment](https://vesseljs.com/deployment) for hosting options and standalone limits.
 

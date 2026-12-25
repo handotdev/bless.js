@@ -16,6 +16,8 @@ bash .github/scripts/audit-release.sh
 
 `npm run test:npm` runs `npm run prime:npm` to fetch the starter's locked compiler into the same npm cache, packs both previews and tests the private and public install paths. With a primed cache, set `npm_config_offline=true` for the top-level command. The public install test uses only its own loopback registry.
 
+With Docker running, use `node tests/starter-container.mjs` after packing the previews. It builds the generated Dockerfile, runs a non-root server on an isolated network, checks a React page and a catch-all SQLite API, and verifies shutdown. The build needs the pinned base image and public npm dependencies.
+
 For release version selection and npm dry runs without publishing, use `node tools/npm/release.mjs prepare`. This reads public registry metadata.
 
 The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. It builds the npm tarballs offline. Keep the historical archives and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.

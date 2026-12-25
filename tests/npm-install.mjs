@@ -88,12 +88,14 @@ try {
   }
   const dockerfile = text(join(app, 'Dockerfile.vercel'))
   const buildImage = text(join(root, 'Dockerfile')).match(/^FROM (node:\S+@sha256:[a-f0-9]{64}) AS base$/m)[1]
-  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS build'))
+  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS base'))
   assert.match(dockerfile, /^RUN npm ci .*--ignore-scripts(?: |$)/m)
   assert.match(dockerfile, /^USER 65532:65532$/m)
-  assert.ok(dockerfile.includes('npm run build -- --standalone'))
-  assert.ok(dockerfile.includes("require('./.vessel/build/standalone.json').output"))
-  assert.ok(dockerfile.includes('ENTRYPOINT ["/app/server", "--host", "0.0.0.0"]'))
+  assert.match(dockerfile, /^RUN npm run build && npm prune --omit=dev .*--ignore-scripts/m)
+  assert.doesNotMatch(dockerfile, /--standalone/)
+  assert.match(dockerfile, /COPY --from=build \/app\/node_modules\//)
+  assert.match(dockerfile, /--chown=65532:65532 \/app\/\.vessel\/build\//)
+  assert.ok(dockerfile.includes('ENTRYPOINT ["node", "node_modules/.bin/vessel", "start", "--host", "0.0.0.0"]'))
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
   async function checkGreeting(server) {

@@ -6,9 +6,9 @@ Run `npm run dev`. Vessel prints the local URL and opens it in your browser when
 
 Commit your app with `Dockerfile.vercel`, `.dockerignore`, `.vercelignore` and `package-lock.json`. Import the repository in [Vercel](https://vercel.com/new). Set **Root Directory** to the folder containing `package.json`. Use the **Container** preset, leave the build and output overrides off, and select **Deploy**.
 
-Vercel builds a standalone executable with `npm run build -- --standalone`. Blood serves HTTP and embedded V8 runs React, loaders and API routes on each request. The container serves on port 80 by default. Use Vercel environment variables for secrets and external storage for persistent data.
+The container runs the regular `npm run build` and `vessel start` server. Blood handles HTTP. Node.js runs React, loaders, actions and API routes with your production dependencies. The container serves on port 80 by default. Use Vercel environment variables for secrets and external storage for persistent data.
 
-The [Vercel Container runtime](https://vercel.com/docs/functions/runtimes/container) is in beta. Vessel standalone is experimental. For native Node addons, unsupported Node APIs, catch-all routes, custom error pages or routing configuration, [run a Node server](https://vesseljs.com/deployment#render).
+The [Vercel Container runtime](https://vercel.com/docs/functions/runtimes/container) is in beta. Set `VESSEL_ORIGIN` to your public HTTPS origin for same-origin forms. Keep packages imported at runtime in `dependencies`. The image includes the build and production dependencies. Copy any other files your app reads at runtime into the final stage.
 
 ## Export a static site
 
