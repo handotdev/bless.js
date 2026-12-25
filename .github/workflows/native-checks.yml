@@ -45,4 +45,5 @@ jobs:
       - run: node -e "require('node:assert/strict').equal(process.arch, 'arm64')"
       - run: npm ci --ignore-scripts --include=dev --include=optional
       - run: npm run --if-present prime:npm
+      - run: node standalone/tests/payload-sanitizer.mjs
       - run: node tests/npm-install.mjs

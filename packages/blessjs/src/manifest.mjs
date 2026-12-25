@@ -33,8 +33,26 @@ export function pinBuild(from, to, top = true) {
 export function readBuild(directory) {
   const file = join(directory, 'manifest.json')
   if (!existsSync(file)) throw new Error('No production build here. Run bless build from your app directory first.')
+  if (!lstatSync(file).isFile()) throw new Error('Expected a regular build manifest.')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   if (manifest.version !== 1) throw new Error('This build uses a different Bless version. Run bless build again.')
+  // Validate references before either the native asset table or the JS
+  // renderer can use them. A release must keep each file in its own tree.
+  function checkFile(file, root) {
+    if (typeof file !== 'string' || !file.startsWith(root + '/') || /[\\\x00-\x1f\x7f]/.test(file) ||
+        file.split('/').some(part => !part || part === '.' || part === '..'))
+      throw new Error('Invalid ' + root + ' file in build manifest. Run bless build again.')
+  }
+  for (const asset of manifest.assets) {
+    if (asset.kind !== 'public' && asset.kind !== 'asset') throw new Error('Unknown asset kind in build manifest.')
+    checkFile(asset.file, asset.kind === 'public' ? 'public' : 'client')
+    if (asset.compressed != null && asset.compressed !== asset.file + '.bless-gzip')
+      throw new Error('Invalid compressed file in build manifest.')
+  }
+  for (const route of manifest.routes) {
+    if (manifest.dev && route.pending) continue
+    for (const module of route.server) checkFile(module, 'server')
+  }
   return manifest
 }
 

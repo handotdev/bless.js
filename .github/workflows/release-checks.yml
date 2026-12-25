@@ -37,6 +37,9 @@ jobs:
       - run: npm run check:production
       - run: npm run pack:npm
       - run: bash .github/scripts/audit-release.sh
+      - name: Check native dependencies against OSV
+        run: node .github/scripts/native-inventory.mjs --audit > .work/npm-release/native-advisories.json
+      - run: node standalone/tests/payload-sanitizer.mjs
       - run: node tests/npm-install.mjs --browser
       - id: receipt
         run: node .github/scripts/release-receipt.mjs record
@@ -47,6 +50,7 @@ jobs:
           path: |
             .work/npm-release/manifest.json
             .work/npm-release/receipt.json
+            .work/npm-release/native-advisories.json
             .work/npm-release/*.tgz
           include-hidden-files: true
           if-no-files-found: error

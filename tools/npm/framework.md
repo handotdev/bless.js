@@ -56,3 +56,9 @@ This is an alpha. Standalone builds (`npm run build -- --standalone`) embed V8 a
 - Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
 - For a server build, set `VESSEL_ORIGIN` to the exact public HTTPS origin. Terminate TLS at a trusted proxy, validate the hostname and replace incoming forwarding headers. Keep Blood and standalone listeners on a trusted network.
 - Set a referrer policy and test a content security policy for your app at the proxy. Check the [deployment guide](https://vesseljs.com/deployment) before exposing a service.
+
+## Server and browser code
+
+Keep private modules in a `.server/` directory or name them `*.server.ts`. Import them only from a server loader or route handler. Read private environment variables there. The browser compiler allows the build mode in `process.env.NODE_ENV` and rejects direct access to private environment values in application modules. The compiler cannot identify arbitrary secrets written as plain text.
+
+Only opt a loader into caching when its result is public. Anonymous GETs can share a result. Cookies, authorization, custom headers and HEAD requests bypass sharing. Page responses and personalized APIs stay private even if the application supplies a CDN cache override. A loader's full return value is visible to its browser.

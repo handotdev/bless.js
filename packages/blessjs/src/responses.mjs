@@ -1,13 +1,16 @@
 import { gzipSync } from 'node:zlib'
 import { acceptsGzip } from './assets.mjs'
+import { hasCredentials, isSharedCacheHeader } from './cache.mjs'
+import { escapeJSON } from './serialize.mjs'
 import { problemDetails, problemDocument } from './document.mjs'
 
 const ignored = new Set(['connection', 'content-length', 'transfer-encoding', 'keep-alive', 'te', 'trailer', 'upgrade'])
 export const navigation = req => req.headers.accept === 'application/vnd.bless+json'
 
-export function outgoing(res, headers) {
+export function outgoing(res, headers, allowCachePolicy = false) {
   if (!headers) return
   for (const [key, value] of headers) {
+    if (!allowCachePolicy && isSharedCacheHeader(key)) continue
     if (!ignored.has(key) && key !== 'set-cookie' && !key.startsWith('x-bless-')) res.setHeader(key, value)
   }
   const cookies = headers.getSetCookie()
@@ -42,8 +45,10 @@ export async function webResponse(req, res, response, record) {
   if (!(response instanceof Response)) throw new TypeError('An API handler must return a Response.')
   const commit = () => {
     res.statusCode = response.status
-    outgoing(res, response.headers)
-    if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
+    const personal = hasCredentials(req.headers) || response.headers.has('set-cookie')
+    outgoing(res, response.headers, !personal)
+    if (personal) res.setHeader('Cache-Control', 'private, no-store')
+    else if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-store')
     record(response.status)
   }
   if (!response.body || req.method === 'HEAD') {
@@ -91,7 +96,7 @@ export function problem(req, res, status, hint, devId) {
   if (res.headersSent) return res.destroy()
   const error = problemDetails(status, hint)
   if (navigation(req)) return json(req, res, status, { error })
-  const watch = devId ? `<script type="module">fetch('/_bless/dev?since=${devId}').then(r=>r.json()).then(function check(x){if(x.closed)return;if(x.id!=='${devId}')location.reload();else fetch('/_bless/dev?since=${devId}').then(r=>r.json()).then(check)}).catch(()=>{})</script>` : ''
+  const watch = devId ? `<script type="module">const id=${escapeJSON(JSON.stringify(devId))},url='/_bless/dev?since='+encodeURIComponent(id);fetch(url).then(r=>r.json()).then(function check(x){if(x.closed)return;if(x.id!==id)location.reload();else fetch(url).then(r=>r.json()).then(check)}).catch(()=>{})</script>` : ''
   send(req, res, status, problemDocument(error, watch))
 }
 

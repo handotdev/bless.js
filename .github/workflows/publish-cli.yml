@@ -8,6 +8,9 @@ on:
       - package-lock.json
       - packages/blessjs/src/**
       - standalone/vessel/product.mjs
+      - standalone/vessel/pipeline.mjs
+      - standalone/vessel/render.mjs
+      - standalone/vessel/request-path.mjs
       - tools/npm/**
       - '!tools/npm/README.md'
       - '!tools/npm/releases/**'
@@ -61,6 +64,9 @@ jobs:
           printf 'Vessel %s\n\nSource commit `%s`\n\nManifest SHA-256 (base64) `%s`\n' \
             "$VERSION" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
       - run: bash .github/scripts/audit-release.sh
+      - name: Check native dependencies against OSV
+        run: node .github/scripts/native-inventory.mjs --audit > .work/npm-release/native-advisories.json
+      - run: node standalone/tests/payload-sanitizer.mjs
       - run: node tests/npm-install.mjs --browser
       - id: receipt
         run: node .github/scripts/release-receipt.mjs record
@@ -79,7 +85,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vessel-inputs-${{ steps.pack.outputs.version }}-${{ github.run_attempt }}
-          path: .work/npm-release/receipt.json
+          path: |
+            .work/npm-release/receipt.json
+            .work/npm-release/native-advisories.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90

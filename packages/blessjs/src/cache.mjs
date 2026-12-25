@@ -6,11 +6,27 @@ const anonymous = new Set([
   'referer','priority','dnt','sec-gpc','upgrade-insecure-requests','sec-ch-ua','sec-ch-ua-mobile',
   'sec-ch-ua-platform','sec-fetch-dest','sec-fetch-mode','sec-fetch-site','sec-fetch-user'
 ])
-export function privacyReason(headers) {
+
+// Cookie and authorization fields are private even when their value is empty.
+// The direct HTTP adapter uses lowercase keys. Fetch and standalone use Headers.
+export function hasCredentials(headers) {
+  const has = name => typeof headers.has === 'function' ? headers.has(name) : Object.hasOwn(headers, name)
+  return has('cookie') || has('authorization') || has('proxy-authorization')
+}
+
+// CDN policies can take precedence over Cache-Control. They must never make
+// a private representation public, even when set by an application loader.
+export function isSharedCacheHeader(name) {
+  return name === 'cache-control' || name === 'surrogate-control' ||
+    name === 'cdn-cache-control' || name.endsWith('-cdn-cache-control')
+}
+
+export function privacyReason(headers, method = 'GET') {
+  if (method !== 'GET') return 'non-GET request'
   if (headers.has('cookie')) return 'Cookie'
   if (headers.has('authorization') || headers.has('proxy-authorization')) return 'Authorization'
   if (headers.has('range')) return 'Range'
-  if (/\b(?:no-cache|no-store|max-age\s*=\s*0)\b/i.test(headers.get('cache-control') || '') ||
+  if (/\b(?:private|no-cache|no-store|max-age\s*=\s*"?0+)\b/i.test(headers.get('cache-control') || '') ||
       /\bno-cache\b/i.test(headers.get('pragma') || '')) return 'request cache control'
   // Identity conventions are open-ended. A header outside this small set
   // always takes the private path, regardless of its name or prefix.
@@ -64,7 +80,7 @@ export class DataCache {
     const signal = request.signal
     const fresh = async reason => ({ ...await run(signal, false), decision: seconds ? 'bypass' : 'fresh', reason })
     if (!seconds) return fresh('no shared policy')
-    const privateReason = privacyReason(request.headers)
+    const privateReason = privacyReason(request.headers, request.method)
     if (privateReason) return fresh(privateReason)
     signal.throwIfAborted()
     const hit = this.entries.get(key)

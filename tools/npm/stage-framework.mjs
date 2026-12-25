@@ -1,15 +1,20 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { sourceFile } from '../../standalone/vessel/product.mjs'
 
 // The registry and the local generator start from a checksum-verified SDK.
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
-  'build.mjs', 'client.mjs', 'dev.mjs', 'export.mjs', 'index.d.ts',
+  'assets.mjs', 'build.mjs', 'cache.mjs', 'client.mjs', 'compile-plugins.mjs',
+  'dev.mjs', 'document.mjs', 'export.mjs', 'index.d.ts', 'origin.mjs', 'responses.mjs',
+  'serialize.mjs', 'standalone/renderer.mjs', 'standalone/shared-cache.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
 ]
 
 export function stageFramework(sdk) {
+  const { name } = JSON.parse(readFileSync(join(sdk, 'package.json'), 'utf8'))
+  if (!['vesseljs','vessel-react'].includes(name)) throw Error('Unrecognized Vessel SDK package.')
   for (const file of frameworkFiles) {
     const dest = join(sdk, 'src', file)
     let code = readFileSync(join(import.meta.dirname, '../../packages/blessjs/src', file), 'utf8')
@@ -21,8 +26,12 @@ export function stageFramework(sdk) {
       code = code.slice(0, code.indexOf(marker)) + release.slice(release.indexOf(marker))
       code = code.replaceAll('.bless-gzip', '.vessel-gzip')
     }
-    if (file === 'manifest.mjs') code = code.replaceAll("'.bless'", "'.vessel'")
-      .replaceAll('bless build', 'vessel build').replaceAll('Bless version', 'Vessel version')
+    if (file === 'compile-plugins.mjs') code = code.replaceAll("'blessjs/", "'" + name + "/")
+      .replaceAll("'blessjs'", "'" + name + "'")
+    // Keep the same public names, navigation types and embedded renderer
+    // optimizations as the archived SDK when replacing its source modules.
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'standalone/renderer.mjs'].includes(file))
+      code = sourceFile('src/' + file, code)
     if (file === 'runtime.mjs') code = code.replace('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'").replace('✦ Bless', '✦ Vessel')
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')

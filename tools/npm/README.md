@@ -42,3 +42,9 @@ For a private single-file installer, use `npm run pack:npm -- --preview`. Copy t
 ## Historical release
 
 The [alpha.2 inventory](releases/0.2.0-alpha.2.json) records the original public packages. To reproduce them, check out `v0.2.0-alpha.2`, install the locked dependencies, run `npm run pack:npm` and compare `.work/npm-release/manifest.json` to that inventory.
+
+## Security checks for packaged releases
+
+Each platform installs the same two archives, serves the same test application and checks anonymous and signed-in responses. The fixture uses synthetic data and is never published. The archive reader also runs 16 open, read and close cycles with UndefinedBehaviorSanitizer on all three hosts and AddressSanitizer on Linux. This covers the C payload reader. It does not instrument the whole V8 binary.
+
+The [native inventory](../../.github/scripts/native-inventory.mjs) checks recorded host descriptors and queries OSV for upstream tags, pinned commits and Rust crates. A failed lookup or an unreviewed match blocks release. Five SQLite 3.55.0 records specifically concern optional FTS5. Only the three reviewed binary hashes qualify for conditional handling. Before publication each standalone executable must report that FTS5 is absent and dynamic extension loading is disabled. The [weekly check](../../.github/workflows/native-advisories.yml) monitors those public identifiers independently. Keep reviewing Blood, native forks and build flags separately because public advisory coverage varies.

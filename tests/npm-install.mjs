@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { addProfile, addDatabaseCheck, checkProfile, checkDatabase } from './packed-privacy.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
@@ -250,8 +251,9 @@ try {
   for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
     // Both production engines must serve the same build.
     if (mode === 'start' && engine === 'blood') {
+      addProfile(app, framework.name)
       const build = await invoke('build')
-      assert.match(build.stdout, /Built 2 routes/)
+      assert.match(build.stdout, /Built 3 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
       assert.match(build.stdout, /\/hello\/\[name\]/)
       assert.doesNotMatch(build.stdout, /NaN/)
@@ -268,6 +270,7 @@ try {
       assert.match(await response.text(), /Add a star/)
       if (checkStarter) await checkStarter(server.url)
       await checkGreeting(server)
+      if (mode === 'start') await checkProfile(server.url)
       // Traces are flushed asynchronously. Both production engines reuse the
       // same build, so a trace from the previous engine cannot satisfy this check.
       const report = await eventually(async () => {
@@ -307,6 +310,7 @@ try {
     assert.equal((await failed.get('/')).status, 200)
     assert.equal(text(visits), expected + failed.url + '\n')
   } finally { await failed.stop() }
+  addDatabaseCheck(app)
   await invoke('build', '--standalone')
   const report = json(join(app, '.vessel/build/standalone.json'))
   assert.equal(report.version, version)
@@ -317,6 +321,9 @@ try {
   const standalone = await launch(executable, { cwd: home })
   try {
     await checkGreeting(standalone)
+    await checkProfile(standalone.url)
+    const baseline = json(join(root, 'standalone/production/packages/manifest.json'))
+    await checkDatabase(standalone, baseline.hosts[report.target])
     if (checkStarter) await checkStarter(standalone.url)
   } finally { await standalone.stop() }
   console.log('Verified npx, locked install, static export, standalone, type check, browser launch, refresh and production with ' + framework.name + '@' + version)
