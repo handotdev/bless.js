@@ -65,6 +65,8 @@ async function parameters(route, page) {
     if (page.prerender !== true || typeof page.GET !== 'function' ||
         ['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].some(method => method in page))
       unsupported(route, 'API handler', 'Export only GET and set export const prerender = true for a public static response.')
+  } else if (route.browser?.action || typeof page.action === 'function') {
+    unsupported(route, 'server action', 'An action() needs a server to receive POST requests.')
   } else if (page.prerender === false) {
     unsupported(route, 'prerender disabled', 'Only public pages can be exported.')
   }

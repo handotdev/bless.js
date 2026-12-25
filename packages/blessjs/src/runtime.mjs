@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { DataCache } from './cache.mjs'
+import { runAction } from './action.mjs'
 import { pageTree } from './tree.mjs'
 import { pathname, parameters, router } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
@@ -241,15 +242,17 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     record(status, phase)
   }
   observation.stopped = stopped
-  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method)) {
+  if (route.kind === 'page' && !['GET','HEAD'].includes(req.method) &&
+      !(route.browser.action && req.method === 'POST')) {
     reuse = {decision:'none',reason:'method not allowed'}
     record(405)
-    return methodError(req,res,['GET','HEAD'])
+    return methodError(req,res,route.browser.action ? ['GET','HEAD','POST'] : ['GET','HEAD'])
   }
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, request] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
+    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
+    let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
     const page = components.at(-1)
@@ -281,43 +284,62 @@ async function handle(req, res, current, engine, signal, changes, observation) {
       phase = 'API response'
       return await webResponse(req, res, result, record)
     }
+    let validation
+    if (req.method === 'POST') {
+      phase = 'action()'
+      phaseStart = performance.now()
+      const result = await runAction(page.action, request, params, app.cache)
+      loadMs = performance.now() - phaseStart
+      signal.throwIfAborted()
+      reuse = { decision:'none', reason:'form submission' }
+      if (!result.feedback) {
+        outgoing(res, result.headers)
+        record(303)
+        res.writeHead(303).end()
+        return
+      }
+      validation = result
+      request = validation.request
+    }
+    const status = validation ? 422 : 200
     let dataJSON = 'null'
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
-      const result = await app.cache.read(route.id + ' ' + request.url, route.seconds, request, async (workSignal, shared) => {
-        const headers = new Headers()
+      const result = await app.cache.read(route.id + ' ' + request.url, validation ? null : route.seconds, request, async (workSignal, shared) => {
+        const headers = validation?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
         return { json: serialize(data), headers }
       })
       signal.throwIfAborted()
-      loadMs = performance.now() - before
+      loadMs = (loadMs ?? 0) + performance.now() - before
       dataJSON = result.json
       reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
-    }
+    } else if (validation) outgoing(res, validation.headers)
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
     const info = { build: manifest.id, route: route.browser, index: manifest.index }
     if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
     if (changes) info.edit = changes.id
+    if (validation) info.actionData = JSON.parse(validation.feedback)
     const snapshot = JSON.stringify(info).slice(0, -1) + ',"data":' + dataJSON + '}'
     const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
     if (navigation(req)) {
-      record(200)
-      traced.reply = { ...json(req, res, 200, snapshot), dataBytes }
+      record(status)
+      traced.reply = { ...json(req, res, status, snapshot), dataBytes }
       return
     }
     phase = 'render'
     const before = phaseStart = performance.now()
-    const markup = renderToString(pageTree(components, JSON.parse(dataJSON)))
+    const markup = renderToString(pageTree(components, JSON.parse(dataJSON), info.actionData))
     const html = htmlDocument(markup, snapshot, manifest, route)
     renderMs = performance.now() - before
-    record(200)
-    traced.reply = { ...send(req, res, 200, html), dataBytes }
+    record(status)
+    traced.reply = { ...send(req, res, status, html), dataBytes }
   } catch (error) {
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return
@@ -339,6 +361,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     if (status >= 500) {
       const help = phase === 'data validation' ? 'Return only plain JSON values. Check for Date, undefined, cycles or class instances.' :
         phase === 'load()' ? 'Check the data source and return a JSON value. Throw a Response for an expected HTTP status.' :
+        phase === 'action()' ? 'Return nothing, an error object, or a redirect Response from action().' :
         phase === 'API handler' ? 'Check the method and return a Web Response.' :
         phase === 'API response' ? 'Check the response stream and handle errors while producing bytes.' :
         phase === 'import' ? 'Check the server imports and installed dependencies.' : 'Check the component and the shape of data.'

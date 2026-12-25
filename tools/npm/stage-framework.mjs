@@ -5,6 +5,7 @@ import { join } from 'node:path'
 // Stage the same framework sources that the workspace tests exercise, only
 // adapting the public product name. Keep the original native ABI and assets.
 export const frameworkFiles = [
+  'action.mjs', 'tree.mjs', 'standalone/renderer.mjs',
   'build.mjs', 'client.mjs', 'compile-plugins.mjs', 'dev.mjs', 'document.mjs',
   'explain.mjs', 'export.mjs', 'index.d.ts', 'static-view.mjs',
   'manifest.mjs', 'match.mjs', 'routes.mjs', 'routing-config.mjs', 'runtime.mjs', 'split.mjs'
@@ -31,7 +32,7 @@ export function stageFramework(sdk) {
       .replace('BLESS_TRACE_FILE', 'VESSEL_TRACE_FILE')
     if (file === 'manifest.mjs') code = code.replaceAll("'.bless'", "'.vessel'")
       .replaceAll('bless build', 'vessel build').replaceAll('Bless version', 'Vessel version')
-    if (file === 'runtime.mjs') code = code.replace('Bless ·', 'Vessel ·')
+    if (file === 'runtime.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'").replace('✦ Bless', '✦ Vessel')
       .replace('application/vnd.bless+json', 'application/vnd.vessel+json')
     writeFileSync(dest, code)

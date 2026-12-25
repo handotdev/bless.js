@@ -21,7 +21,7 @@ function importError(root, args, parents, target) {
     const stem = at.replace(/\.[cm]?[jt]sx?$/, '')
     at = parents.get(at) ?? parents.get(stem) ?? (stem.endsWith('/index') ? parents.get(dirname(stem)) : null)
   }
-  const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load() or an API route. Pass the result through data.`
+  const text = `Server-only dependency reached browser code. ${chain.join(' → ')}. Move the import and its use into load(), action() or an API route. Pass the result through data.`
   return { errors: [{ text }] }
 }
 
@@ -74,7 +74,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
     build.onLoad({ filter: /(?:\.[cm]?[jt]sx?$|[./]server\.)/, namespace:'file' }, ({ path }) => {
       // Check the final physical path, including symlinks, workspace packages
       // and imports reached through a shared module outside the app directory.
-      if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load() or a route.ts handler.`)
+      if (serverOnly.test(path)) throw new Error(`${relative(root, path)} belongs on the server. Import it only from load(), action() or a route.ts handler.`)
       if (!local(root, path) || !codeFile.test(path)) return
       const file = relative(root, path)
       if (!dev && !pageFiles.has(file) && !layoutFiles.has(file)) return
@@ -93,7 +93,7 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
           // Static path enumeration runs only on the server. Prove the JSX
           // that would actually reach the browser, retaining all side effects.
           const html = !dev && !loader && staticView(contents === original ? ast : parsePage(contents, file))
-          policies.set(file, { loader, seconds: split.seconds, html })
+          policies.set(file, { loader, action: split.exports.includes('action'), seconds: split.seconds, html })
         } else if (!dev) {
           policies.set(file, { html: staticView(parsePage(original, file), true) })
         }

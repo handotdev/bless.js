@@ -6,10 +6,19 @@ export type LoadContext<Key extends string = never, Rest extends string = never>
   request: Request
   headers: Headers
 }
+/** A same-origin POST from a standard HTML form. Repeated names are preserved. */
+export type ActionContext<Key extends string = never, Rest extends string = never> = LoadContext<Key, Rest> & {
+  formData: URLSearchParams
+}
 export type ErrorPageProps = {
   data: { status: number; title: string; detail: string }
 }
-export type PageProps<Loader extends (...args: never[]) => unknown> = {
-  data: Awaited<ReturnType<Loader>>
-}
+type PageFunction = (...args: never[]) => unknown
+export type PageProps<Loader extends PageFunction | undefined = undefined, Action extends PageFunction = never> = {
+  data: Loader extends PageFunction ? Awaited<ReturnType<Loader>> : null
+} & ([Action] extends [never] ? {} : {
+  /** Present only on the response to a form that needs correction. */
+  actionData?: Exclude<Awaited<ReturnType<Action>>, void | Response>
+  pending: boolean
+})
 export function Link(props: ComponentPropsWithRef<'a'> & { href: string }): ReactElement

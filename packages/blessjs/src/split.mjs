@@ -2,7 +2,7 @@ import { parse } from '@babel/parser'
 import { createRequire } from 'node:module'
 
 let traverse
-const reserved = new Set(['load', 'cache', 'generateStaticParams', 'prerender'])
+const reserved = new Set(['load', 'action', 'cache', 'generateStaticParams', 'prerender'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false
@@ -65,21 +65,24 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   const bindingNode = name => bindings[name]?.path.node
   for (const statement of ast.program.body) {
     if (statement.type === 'ExportAllDeclaration' && statement.exportKind !== 'type')
-      fail(statement, 'A page cannot use export *. Name load and the browser exports separately.')
+      fail(statement, 'A page cannot use export *. Name load, action and the browser exports separately.')
     const named = statement.type === 'ExportNamedDeclaration'
     const decl = statement.declaration ?? statement
     if (named && !decl.declare && ['TSEnumDeclaration','TSModuleDeclaration'].includes(decl.type) && reserved.has(nameOf(decl.id)))
-      fail(decl,'Use an exported load function and a literal cache policy. Keep enums and namespaces under a different name.')
+      fail(decl,'Use an exported load function, an action function or a literal cache policy. Keep enums and namespaces under a different name.')
     if (decl.type === 'ImportDeclaration') {
       for (const item of decl.specifiers) units.add(item)
     } else if (decl.type === 'VariableDeclaration') {
       for (const item of decl.declarations) {
         units.add(item)
         if (named && item.id.type !== 'Identifier' && reservedBinding(item.id))
-          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and separate declarations for static exports.')
+          fail(item, 'Declare load and cache directly, outside destructuring. Use export const load = async () => ... and declare action() and static exports separately.')
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
+          if (item.id.name === 'action' && (decl.kind !== 'const' ||
+              !['FunctionExpression', 'ArrowFunctionExpression', 'Identifier'].includes(item.init?.type) || item.init.generator))
+            fail(item, 'Declare export async function action(context) or export const action = ... with a function.')
           if (item.id.name === 'cache') {
             let value = item.init
             while (['TSAsExpression','TSSatisfiesExpression'].includes(value?.type)) value = value.expression
@@ -97,6 +100,8 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
       units.add(decl)
       if (named && reserved.has(decl.id?.name)) {
         if (decl.id.name === 'cache') fail(decl,'Declare export const cache = { seconds: 60 } directly in this page.')
+        if (decl.id.name === 'action' && (decl.type !== 'FunctionDeclaration' || decl.generator))
+          fail(decl, 'Declare action as a function that handles form submissions.')
         if (decl.type === 'ClassDeclaration') fail(decl,'Use an exported load function for data, with a default React component.')
         exported.add(decl.id.name)
         serverRoots.add(decl)
@@ -138,6 +143,7 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   const client = closure(clientRoots, edges)
   for (const node of server) {
     if (client.has(node) && serverRoots.has(node)) {
+      if (exported.has('action')) fail(node, 'A browser expression uses a server export. Use <form method="post"> for action() and read the result through page props.')
       fail(node, 'A browser expression uses load, cache, prerender or generateStaticParams. Read the result from PageProps data instead.')
     }
     if (!client.has(node)) remove.add(node)

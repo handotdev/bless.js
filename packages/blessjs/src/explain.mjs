@@ -63,7 +63,7 @@ export function describe(root, target) {
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
     precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
-    serverOnly: route.serverOnly, loader: !!route.loader,
+    serverOnly: route.serverOnly, loader: !!route.loader, action: !!route.browser?.action,
     browser: {
       chunks, css: route.browser?.css ?? [], gzipBytes: sum(chunks, 'gzip'), wireBytesWithGzip: sum(chunks, 'wireWithGzip'),
       pageOnlyGzipBytes: sum(exclusive, 'gzip'), contributors: route.contributors ?? [],
@@ -106,7 +106,8 @@ export function formatExplanation({ build: b, observed: t }) {
   ].join('\n')
   if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
   if (b.pending) return [...lines,'','UNCOMPILED  ·  Visit this route in dev or run bless build. No request was sent.'].join('\n')
-  if (b.loader || b.serverOnly.length) lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...b.serverOnly].join('  '))
+  if (b.loader || b.action || b.serverOnly.length)
+    lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...(b.action ? ['action() · POST'] : []), ...b.serverOnly].join('  '))
   const browser = b.browser
   if (b.kind === 'page' && !browser.chunks.length)
     lines.push(`  Initial  HTML only · 0 B JS · ${browser.css.length} CSS`)

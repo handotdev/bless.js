@@ -155,19 +155,21 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => ['load','cache','generateStaticParams','prerender'].includes(name)))
-        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, cache, prerender and generateStaticParams directly in the page.`)
+      if (browser.outputs[file].exports.some(name => ['load','action','cache','generateStaticParams','prerender'].includes(name)))
+        throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, action, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
     if (!policy) throw new Error(`Could not analyze ${route.file}. Keep route files inside app/.`)
     route.loader = policy.loader
     if (route.special && route.loader) throw new Error(`${route.file} receives error data directly. Remove its load function.`)
+    if (route.special && policy.action) throw new Error(`${route.file} cannot handle form submissions. Move action() to a page.`)
     route.seconds = policy.seconds ?? null
     const all = html.has(route.file) ? [] : clientGraph.closure([boot, ...entries]).filter(js)
     const used = new Set(clientGraph.inputs(files, true))
     route.serverOnly = route.serverOnly.filter(path => !used.has(path)).sort()
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
     route.browser = { id: route.id, pattern: route.pattern, modules: needsClient ? entries.map(url) : [], css }
+    if (policy.action) route.browser.action = true
     route.js = all.map(url)
     route.contributors = all.length ? contributors(browser,all,files) : []
     return route
