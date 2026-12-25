@@ -99,6 +99,9 @@ export async function checkBrowser(origin, paths) {
         await page.keyboard.press('Escape')
       }
       if (path === '/deployment') {
+        assert.equal(await page.locator('#export pre').innerText(), 'npm run export')
+        assert.match(await page.locator('#vercel').innerText(), /Root Directory.*package\.json/)
+        assert.match(await page.locator('#cloudflare-pages pre').innerText(), /pages deploy \.\/dist$/)
         for (const id of ['export', 'vercel', 'netlify', 'cloudflare-pages', 'render', 'railway']) {
           const heading = await page.locator('section#' + id + ' h2').innerText()
           assert.equal(await page.locator(`.outline a[href="#${id}"]`).innerText(), heading)

@@ -28,7 +28,7 @@ const pages: Record<string,Section[]> = {
     { title:"Run a production build", anchor:"production", text:[
       "Stop the dev server with Ctrl-C. Build the app and serve it locally using the server you selected above. If port 3000 is busy, use `npm start -- --port 3001` or `npm start -- --engine node --port 3001`."
     ], examples:[{...shell("npm run build\nnpm start"), engine:true}],
-      after:"Keep the alpha server on loopback while testing. See [Deployment](/deployment) for hosting, the Blood runtime and standalone builds." },
+      after:"The server build lives in `.vessel/build/`. For a static starter without the weather route, use `npm run export` to write `dist/`. See [Deployment](/deployment) for setup, hosting and standalone builds." },
     { title:"Installation options", anchor:"installation", text:[
       "Run `npx create-vessel-app@latest .` inside an empty directory to use it directly. Skip `cd my-app` in that case. Omit the directory to enter a name at the prompt, or run `npx create-vessel-app@latest --yes` to use `my-vessel-app`.",
       "Add `--no-install` to write the project files now and install later. Run `npm ci` inside the new project when you are ready. This also works if installation failed after the files were created.",
@@ -122,33 +122,30 @@ const pages: Record<string,Section[]> = {
   ],
   "/deployment":[
     { title:"Choose a host", text:[
-      "For the single-page starter, [export the homepage](#export) and upload it to [Vercel](#vercel), [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
+      "For the starter and other fixed pages, import your Git repository into [Vercel](#vercel) or [export a static site](#export) for [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
       "For dynamic routes like `/weather/[city]`, per-request loaders or API handlers, run a Node.js service on [Render](#render) or [Railway](#railway). Push your app and `package-lock.json` to GitHub. Set the service root to the folder containing `package.json`.",
       "Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic."
     ] },
-    { id:"export", title:"Export the starter", text:[
-      "This example captures only the public `/` page of the Vessel 0.2.0 alpha starter. Any loader data in that page becomes public and stays fixed until you export again. Never upload the whole `.vessel` directory. It contains server code and request traces.",
-      "Open two terminals in `my-app` on macOS or Linux. In the first, build the app and wait for the production server to print its URL. In the second, save the HTML and browser assets to a fresh `site` folder. Move any previous `site` folder aside first."
-    ], examples:[
-      shell("npm run build && npm start -- --engine node --port 4173", "Terminal 1"),
-      shell(`mkdir site &&
-  cp -R public/. site/ &&
-  mkdir site/_bless &&
-  cp .vessel/build/client/*.{js,css,json} site/_bless/ &&
-  curl -fsS http://127.0.0.1:4173/ -o site/index.html`, "Terminal 2 · Bash or Zsh")
-    ], after:"Check that `site/index.html` and `site/_bless/` exist. Stop the server with Ctrl-C, then upload just `site` using one of the examples below." },
     { id:"vercel", title:"Vercel", text:[
-      "Drag the [exported folder](#export) onto [Vercel Drop](https://vercel.com/drop) or run the command below from `my-app`. Sign in and create a project for `site`. Choose Other if prompted for a framework.",
-      "The [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) publishes the first deployment to production. Later deployments are previews by default. To publish an update, add `--prod` and link the new export to the existing project when prompted."
-    ], examples:[shell("npx vercel@latest deploy ./site")],
-      after:"Open the returned URL, click Add a star and refresh. If styles are missing or the button does nothing, check that the upload included `_bless` alongside `index.html`." },
+      "Push your app to GitHub with `package-lock.json`, `scripts/export.mjs` and `vercel.json`. If the last two files are missing, follow the [older starter setup](#export) first.",
+      "In [Vercel](https://vercel.com/new), import the repository. Set Root Directory to the folder containing the app’s `package.json` and `vercel.json`. Use `.` if they’re at the repository root or `my-app` if you committed the whole folder.",
+      "Choose Other if asked for a framework and leave the build and output overrides off. Select Deploy. The [project configuration](https://vercel.com/docs/project-configuration/vercel-json) runs `npm run export` and publishes `dist/` on each deployment. Open the URL, click Add a star and refresh.",
+      "Ready but seeing a 404? Check Root Directory under Settings → Build and Deployment. Choosing `my-app/public` publishes just the source assets, such as the star icon. Change it to `my-app` and redeploy. Look for `index.html` and `_bless/` in the deployment’s static assets.",
+      "To deploy without Git, run the [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) from the folder with `vercel.json`. You can also drag the [exported folder](#export) onto [Vercel Drop](https://vercel.com/drop)."
+    ], examples:[shell("npx vercel@latest deploy")],
+      after:"The CLI publishes a new project’s first deployment to production. Later deployments are previews by default. For a production update, use `--prod` and select your existing project." },
+    { id:"export", title:"Export a static site", text:[
+      "Run the command below from the app folder to render fixed pages into `dist/`. Vercel Git imports run it for you. The usual `npm run build` creates the private server build in `.vessel/build/` for `npm start`.",
+      "Older starters such as 0.2.0-alpha.2 need a one-time setup. Copy `scripts/export.mjs` and `vercel.json` from the [starter template](https://github.com/handotdev/vessel.js/tree/main/tools/npm/template) into the same paths in your app. Add `\"export\": \"node scripts/export.mjs\"` inside `scripts` in `package.json`. Commit these changes with your source."
+    ], examples:[shell("npm run export")],
+      after:"Check for `dist/index.html` and `dist/_bless/`. Upload only `dist/` to a static host. Keep both `dist/` and `.vessel/` out of Git. If a route uses a parameter, a loader or an API handler, the export stops and names the route. Use [a server](#render) for that app." },
     { id:"netlify", title:"Netlify", text:[
       "Open [Netlify Drop](https://app.netlify.com/drop) and drag in the [exported folder](#export). Open the assigned `.netlify.app` URL and try the theme switch.",
-      "To update the same site, rebuild and export again. Open the project’s Deploys page and drop the new `site` folder into the [manual deploy area](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)."
+      "To update the same site, run `npm run export` again. Open the project’s Deploys page and drop the new `dist` folder into the [manual deploy area](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)."
     ] },
     { id:"cloudflare-pages", title:"Cloudflare Pages", text:[
       "Run these commands from `my-app` after [exporting the starter](#export). Choose a project name and production branch when Wrangler prompts you. Run the deploy command from that branch."
-    ], examples:[shell("npx wrangler login\nnpx wrangler pages project create\nnpx wrangler pages deploy ./site")],
+    ], examples:[shell("npx wrangler login\nnpx wrangler pages project create\nnpx wrangler pages deploy ./dist")],
       after:"Visit the `.pages.dev` URL. Repeat the last command after each export. If you later want Git integration, create a new Pages project. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) projects can’t switch to Git." },
     { id:"render", title:"Render", text:[
       "Create a [Web Service](https://render.com/docs/web-services) and connect your GitHub repository. Select Node and use Node.js 22.18 or later. Enter the commands below in the build and start fields. The build includes TypeScript from the starter’s development dependencies."
