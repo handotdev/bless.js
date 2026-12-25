@@ -36,8 +36,10 @@ function unpack(file, item, folder) {
 }
 
 function pack(dir, expected = version, dest = output) {
+  // Local packing keys npm cache entries by the disposable staging path.
+  // Keep those duplicate tarballs out of the user's dependency cache.
   const [info] = JSON.parse(execFileSync('npm', [
-    'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', stage
+    'pack', '--offline', '--ignore-scripts', '--cache', join(stage, 'npm-cache'), '--json', '--pack-destination', stage
   ], { cwd: dir, encoding: 'utf8' }))
   const { name, filename, integrity, size } = info
   assert.equal(info.version, expected)
