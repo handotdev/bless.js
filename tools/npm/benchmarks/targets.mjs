@@ -15,13 +15,14 @@ const directory = join(root,'.work','target-'+label)
 mkdirSync(directory)
 const temp = realpathSync(mkdtempSync(join(tmpdir(),'vessel-target-')))
 try {
-  const {app,exe,run,bin} = prepare(temp,'candidate')
+  const {app,exe,run,bin} = prepare(temp,'candidate',{prefetch:false})
   mkdirSync(join(app,'app/plain'))
   writeFileSync(join(app,'app/plain/page.tsx'),'export default function Page(){ return <h1>Hello</h1> }')
   for (const target of ['linux-arm64','linux-x64']) {
     const {filename} = runtimes[target]
     copyFileSync(join(release,filename),join(app,'vendor',filename))
     run(process.execPath,[bin,'build','--standalone','--offline','--target',target])
+    rmSync(join(app,'vendor',filename))
     const report = json(join(app,'.vessel/build/standalone.json'))
     assert.equal(report.version,version)
     assert.equal(report.target,target)

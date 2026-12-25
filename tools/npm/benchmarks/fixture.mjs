@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, constants, copyFileSync, existsSync, openSync, readSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, closeSync, constants, copyFileSync, existsSync, openSync, readSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { bench, generate, root } from '../../../bench/fixture.mjs'
 import { round } from '../../../bench/http.mjs'
@@ -51,7 +51,25 @@ function installedBytes(app, cache, pin) {
   return bytes
 }
 
-export function prepare(dir, arm, old, pages = 100, baseline = original) {
+// When disk space is tight a benchmark may reuse physical storage for
+// identical hosts. Only the fresh, temporary install is touched. Both arms
+// still use regular private files and the installation timer is over.
+function shareStorage(file, platform) {
+  const base = process.env.VESSEL_BENCH_HOSTS
+  if (!base) return
+  const sha = json(join(root,'standalone/production/packages/manifest.json')).hosts[platform].sha256
+  assert.equal(digest(file),sha)
+  const clone = file+'.clone'
+  const original = join(resolve(base),platform,'vessel')
+  assert(!existsSync(clone))
+  if (process.platform === 'darwin') execFileSync('/bin/cp',['-c',original,clone])
+  else copyFileSync(original,clone,constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE_FORCE)
+  assert.equal(digest(clone),sha)
+  chmodSync(clone,statSync(file).mode & 0o777)
+  renameSync(clone,file)
+}
+
+export function prepare(dir, arm, { old, pages = 100, baseline = original, prefetch = true } = {}) {
   const info = json(join(release, 'manifest.json'))
   const pin = arm === 'baseline' ? { ...baseline.framework, version:baseline.version } : info.framework
   const sdk = arm === 'baseline' ? resolve(old) : join(release, pin.filename)
@@ -93,7 +111,11 @@ export function prepare(dir, arm, old, pages = 100, baseline = original) {
   const versions = Object.fromEntries(['react','react-dom','typescript','esbuild'].map(name=>[name,resolved(name).version]))
   const details = { version:pin.version, bytes:pin.size, integrity:pin.integrity, installMs:install.ms, versions }
   details.dependencyBytes = installedBytes(app,env.npm_config_cache,pin)
-  if (arm !== 'baseline') {
+  if (arm === 'baseline' && process.env.VESSEL_BENCH_HOSTS) {
+    const dir = join(app,'node_modules/vessel-react/bin/standalone')
+    for (const t of Object.keys(info.runtimes)) shareStorage(join(dir,t,'vessel'),t)
+  }
+  if (arm !== 'baseline' && prefetch) {
     // Simulate a preloaded npm mirror with an integrity-pinned archive. No
     // network time is estimated. Measure this one-off cost separately.
     const runtime = info.runtimes[target]
@@ -102,6 +124,7 @@ export function prepare(dir, arm, old, pages = 100, baseline = original) {
     details.prefetchMs = timed(()=>run(process.execPath,[bin,'runtime','--offline'])).ms
     details.runtimeBytes = runtime.size
     rmSync(vendor)
+    shareStorage(join(env.VESSEL_RUNTIME_CACHE,target+'-'+runtime.descriptor,'vessel'),target)
   }
   details.fixture = generate('bless',pages,app)
   for (const file of readdirSync(join(app,'app'),{recursive:true})) {

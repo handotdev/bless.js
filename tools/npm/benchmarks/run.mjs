@@ -25,7 +25,7 @@ const smoke = mode === 'smoke'
 const rounds = smoke ? 1 : 12
 const options = { pages:100, rounds, requests:smoke?250:10000, warmup:smoke?50:1500, edits:smoke?3:10 }
 const report = {
-  mode, reference:prior.revision ?? prior.version, started:new Date(), node:process.version, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),
+  mode, clonedHosts:!!process.env.VESSEL_BENCH_HOSTS, reference:prior.revision ?? prior.version, started:new Date(), node:process.version, npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),
   platform:process.platform+'-'+process.arch, os:release(), cpu:cpus()[0].model, options,
   inputs:{}, build:[], http:[], edit:[], wire:{}
 }
@@ -90,7 +90,7 @@ async function serveTrial(arm,i) {
 
 try {
   for (const arm of order(0)) {
-    const job = prepare(join(tmp,arm),arm,old,options.pages,prior)
+    const job = prepare(join(tmp,arm),arm,{old,pages:options.pages,baseline:prior})
     report.inputs[arm] = job.details
     jobs[arm] = job
     save()

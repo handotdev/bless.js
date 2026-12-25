@@ -33,7 +33,7 @@ function keep(arm, job, sha) {
 try {
   for (const arm of ['baseline','candidate']) {
     const dir = join(temp,arm+'-project')
-    const job = prepare(dir,arm,old,study.options.pages,prior)
+    const job = prepare(dir,arm,{old,pages:study.options.pages,baseline:prior})
     assert.equal(job.details.integrity,study.inputs[arm].integrity)
     const result = build(job)
     assert.equal(result.sha256,study.inputs[arm].exe)

@@ -1,63 +1,79 @@
 # Vessel lightweight preview
 
-The npm SDK shrank **98.46%**. The default starter needs **66.86% fewer compressed dependency bytes** on this Mac. A plain JSX page sent zero JavaScript. The 100-page interactive app compiled to the **same executable bytes** when given the same version label. The first standalone build now needs one external runtime, which can be prefetched.
+The framework archive fell from 56.76 MB to **884 KB**. Creating a new app requested **66% fewer package bytes**. Including one standalone macOS runtime, the total was still **43% smaller**. All 24 fresh installations produced the same signed starter executable.
 
-This is a local comparison with the published `0.2.0-alpha.2` packages. The preview label `0.2.0-alpha.6` identifies a local build. Use [the package integrities](results/packages.json) to identify the exact bytes. See [reproduction steps and measurement definitions](README.md).
+This compares [main at `02b108e`](results/main-packages.json) with [the local preview](results/matched-packages.json) on an Apple M4 Pro. Both packages use the same local label, `0.2.0-alpha.6`. The recorded SHA-512 values identify the builds. Both use React 19.3.1 and esbuild 0.28.2. The new starter uses TypeScript 7.1.2 in place of 6.0.3. Existing projects can keep their installed compiler. See [reproduction steps](README.md) and [the earlier alpha.2 comparison](ALPHA2.md).
 
-## What a new app downloads
+## What a developer downloads
 
-| Compressed bytes | Alpha.2 | Preview |
+| Compressed bytes | Main | Preview |
 | --- | ---: | ---: |
-| Installer alone | 71,478 | 77,668 |
-| `vessel-react` alone | 56,748,171 | 874,051 |
-| Unique installed archives on Apple silicon including the SDK, React, TypeScript and other dependencies | 73,473,105 | 24,349,638 |
-| Same archives plus one standalone target for this Mac | 73,473,105 | 41,643,054 |
-| JavaScript on a direct production visit to `<h1>Hello</h1>` | 72,551 | 0 |
+| `create-vessel-app` | 74,643 | 77,093 |
+| `vessel-react` | 56,761,934 | 883,934 |
+| Fresh starter, all requested tarballs | 74,023,293 | 24,898,396 |
+| Fresh starter plus the first standalone Mac build | 74,023,293 | 42,191,812 |
 
-The installer is counted separately. Neither the starter nor the executable is under 1 MB. Both ordinary Blood and standalone delivered the literal page as 189 bytes of uncompressed HTML, down from 627. Pages with loaders, hooks, an interactive layout or code the compiler cannot prove safe keep hydration. The seven initial JavaScript files on the interactive test route matched byte for byte.
+[The local registry](results/first.json) counted every requested tarball, including the generator and optional packages requested by npm. The separate [100-page comparison](results/matched.json) sums only the unique archives in the installed dependency tree, excluding the installer. Those totals were 73,486,868 and 24,359,521 bytes.
 
-The optional runtime costs 17.29 MB for macOS ARM64, 18.89 MB for Linux ARM64 or 19.71 MB for Linux x64. In the final run, offline preparation from a local Mac archive into an empty runtime cache took 935 ms once. It took 543 ms in the earlier run. An online first build also pays for network transfer. Prefetch in CI to move this cost outside the build. The default starter uses TypeScript 7.1.2. Existing apps can stay on their own compiler.
+Development, static export and the ordinary Blood server need no extra host. The first standalone build fetches one reusable archive. It costs 17.29 MB for Apple silicon, 18.89 MB for Linux ARM64 or 19.71 MB for Linux x64. To move that cost outside a timed build, use [runtime prefetch](../README.md#first-standalone-build). The executable includes the engine and requires no network access or npm installation to start.
 
-## 100-page builds and browser edits
+## First run in a fresh directory
 
-[Final study](results/final.json) on an Apple M4 Pro with Node.js 22.18.0, npm 10.9.3 and Chrome 159. The 96 builds included strict type checks, linking and signing with a prepared runtime. Each build row shows a median of 12 rounds per arm.
+Each pair ran the ordinary `npx` installer followed by `npm run build -- --standalone` with fresh npm and runtime caches. A loopback registry isolated package transfer and installation from external network conditions. Timings below are medians of 12 runs per build. They include all rounds, with launch order reversed every round.
 
-| Elapsed time | Alpha.2 | Preview | Faster preview rounds |
+| Step | Main | Preview | Faster preview rounds |
 | --- | ---: | ---: | ---: |
-| Clean standalone build | 1,520 ms | 1,214 ms | 10/12 |
-| Unchanged build | 1,429 ms | 1,292 ms | 9/12 |
-| Shared view edited | 1,510 ms | 1,271 ms | 11/12 |
-| Original restored | 1,398 ms | 1,282 ms | 9/12 |
+| Create and install | 3.00 s | 1.72 s | 9/12 |
+| First standalone build | 2.45 s | 2.48 s | 6/12 |
+| Full sequence | 5.77 s | 4.16 s | 9/12 |
 
-Chrome preserved the document, counter and search state across 480 saves. Each cell below covers 120 edits. The stopwatch includes two browser animation frames after the DOM changed. The DOM estimates are timing bounds, measured separately.
+The combined median improved 28%. The first build by itself was slightly slower at the median. The total is measured per trial before taking the median, so the two step medians need not add up to it. All three browser scripts, the server code, routing table and entire signed starter matched. Internet transfer rates, disk activity and runtime cache state will affect real installations.
 
-| Development timing | Alpha.2 | Preview |
-| --- | ---: | ---: |
-| Fixed intervals, median edit to paint | 44.77 ms | 44.66 ms |
-| Fixed intervals, p95 | 61.96 ms | 61.85 ms |
-| Varied intervals, median edit to paint | 50.16 ms | 49.33 ms |
-| Varied intervals, p95 | 67.65 ms | 73.81 ms |
-| Varied intervals, median DOM bounds | 21.70–23.19 ms | 18.86–20.41 ms |
+## 100-page standalone builds
 
-The DOM moved earlier, but median paint time barely changed. The varied-interval tail was worse and has a small sample. Neither the 16 ms paint goal nor the 500 ms clean build goal was met.
+The [paired study](results/matched.json) compiled the same Listening Room application with 100 pages and one API route. Each arm ran on Node.js 22.18.0 and npm 10.9.3 with the Mac runtime ready. Each clean trial started without previous build output. Timings include npm startup, strict type checking, bundling, linking, signing and verification.
+
+| Median elapsed time | Main | Preview | Faster preview rounds |
+| --- | ---: | ---: | ---: |
+| Clean | 1,643 ms | 1,210 ms | 12/12 |
+| Unchanged | 1,862 ms | 1,408 ms | 10/12 |
+| Shared view edited | 1,812 ms | 1,493 ms | 11/12 |
+| Original restored | 1,807 ms | 1,512 ms | 11/12 |
+
+The clean medians differ by 26%. Comparing each round with its paired baseline first gives a median time reduction of 32%. The 500 ms goal remains open. Preparing the runtime from an already available local archive took 1.30 seconds once, outside these 96 builds. The fresh-install experiment above includes first-use preparation.
+
+Disk space was tight on this Mac. One earlier comparison stopped during baseline signing. The completed study used private filesystem clones of the same verified host files after installation. All twelve pairs count, including two baseline builds above five seconds. System load varied substantially, so compare arms within this run.
 
 ## Fresh server rendering
 
-All 480,000 timed requests in the final study passed response and freshness checks. At 32 clients the median throughput was effectively level. The one-client result was 5.1% lower.
+All 480,000 timed loopback requests passed freshness and content checks. Each block warmed up for 1,500 requests, then timed 10,000 requests. The table shows medians from twelve blocks per arm at each client count. Latencies are medians of per-block 95th percentiles.
 
-| Standalone loopback | Alpha.2 | Preview |
+| Standalone server | Main | Preview |
 | --- | ---: | ---: |
-| 1 client, requests/s | 14,733 | 13,977 |
-| 1 client, p95 completion | 77.0 µs | 80.6 µs |
-| 32 clients, requests/s | 40,076 | 40,285 |
-| 32 clients, p95 completion | 1.369 ms | 1.362 ms |
+| 1 client, requests/s | 12,345 | 12,582 |
+| 1 client, p95 completion | 105.0 µs | 98.3 µs |
+| 32 clients, requests/s | 38,794 | 38,493 |
+| 32 clients, p95 completion | 1.394 ms | 1.390 ms |
 
-The host, routing table, embedded server and interactive JS have identical SHA-256 hashes across the two builds. The standalone files both occupy 48,561,584 bytes. Rebuilding the candidate in an isolated project with only the SDK package version set to alpha.2 produced the same SHA-256 for the entire signed executable as the published baseline build.
+The clean and restored executables in both arms had the same SHA-256, `4aaf952cdbcb083b1c642c44cb6c4f0df923da1df7e5ed49e4cd1fb7c3be79ca`. Each signed executable was 48,562,976 bytes. The host, server program, route table and seven interactive JavaScript files also matched individually. At 32 clients, each arm won six rounds and the median paired throughput ratio was 1.001. Treat small timing differences between these identical executables as run-to-run variation.
 
-The [one-client crossover](results/control.json) checked another 360,000 fresh requests. All passed. Each of six launch orders ran twice. Median throughput was 12,805 requests/s for alpha.2, 12,993 for the preview and 13,307 for the byte-identical control. The preview and the control each beat the baseline in 6 of 12 rounds. The median of the preview's paired ratios was 0.987. The earlier 5% gap did not reproduce consistently. A small regression remains possible. There is no sound basis to claim a server speedup.
+## Browser delivery and editing
 
-## Earlier run and limits
+Chrome 159 recorded 72,791 encoded JavaScript bytes on a production visit to a literal `<h1>Hello</h1>` page with the original SDK. It recorded **no scripts and zero JS bytes** with the preview. The HTML fell from 627 to 189 uncompressed bytes. Both the ordinary Blood server and the standalone executable passed this check.
 
-The [initial study](results/initial.json) used [an earlier candidate](results/initial-packages.json) with a small HTML rendering branch still in the embedded program. Its clean build medians were 1,150 and 869 ms. Its one-client medians were 14,394 and 13,890 requests/s. Its 32-client medians were 40,038 and 40,185 requests/s. Fixed-interval paint was 44.80 and 44.81 ms. Varied-interval paint was 49.63 and 45.81 ms.
+Only proven literal JSX and compatible layouts qualify. Stylesheets, metadata and plain links still work. Loaders, hooks, explicit client directives, interactive layouts and uncertain code retain hydration. Mixed sites retain the modules needed for incoming client navigation. Development keeps hot reload.
 
-The laptop was discharging and the two runs had different system loads. Compare paired arms within a run. This result supports a smaller default install and faster prepared builds on this machine. It cannot rank Vessel against other frameworks, predict a cold network install or establish native Linux x64 performance.
+Each timing row below covers 120 edits per arm. The stopwatch runs from file write to the second animation frame following the DOM change. All 480 edits preserved the original document, counter, query and search result.
+
+| Edit to paint | Main | Preview |
+| --- | ---: | ---: |
+| Fixed pause, median | 28.19 ms | 27.99 ms |
+| Fixed pause, p95 | 44.50 ms | 43.58 ms |
+| Varied pauses, median | 33.26 ms | 29.89 ms |
+| Varied pauses, p95 | 46.76 ms | 45.54 ms |
+
+The fixed-pause median barely moved. With varied pauses, median paint improved about 10%. In that schedule, the median DOM update fell between 20.23 and 21.59 ms on main and between 18.85 and 20.21 ms on the preview. The 16 ms paint goal remains open. Display scheduling affects these timings and the p95 estimates use small samples.
+
+## Scope
+
+The two application fixtures demonstrate identical interactive output on this Mac. Other applications still need testing, especially those with custom loaders, layouts or dependencies. The comparison does not establish a ranking against other frameworks. Local Linux x64 runs use translation on Apple silicon. Use the [native verification instructions](README.md#linux-checks) before making a native x64 claim.
