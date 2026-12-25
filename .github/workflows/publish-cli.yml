@@ -77,6 +77,7 @@ jobs:
       - run: node tests/stream-pages.mjs --browser
       - run: node tests/forms.mjs --packed --browser
       - run: node tests/shop-actions.mjs --packed --browser
+      - run: node tests/rollout.mjs
       - id: receipt
         run: node .github/scripts/release-receipt.mjs record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

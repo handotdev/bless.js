@@ -1,0 +1,175 @@
+// Serve two separately compiled releases at one origin. Keep immutable
+// assets from both builds available, as a deployment with a CDN would.
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, request } from 'node:http'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { testBrowser } from './release-browser.mjs'
+import { build, eventually, json, root, serve, watchErrors } from './support.mjs'
+import { testSDK } from './test-sdk.mjs'
+
+const home = mkdtempSync(join(root, '.work/rollout-'))
+const assets = new Map()
+function release(version) {
+  const dir = join(home, version)
+  const app = join(dir, 'app')
+  mkdirSync(app, { recursive:true })
+  const bin = testSDK(dir)
+  copyFileSync(join(root, 'tests/fixture/tsconfig.json'), join(dir, 'tsconfig.json'))
+  writeFileSync(join(app, 'store.server.ts'), `
+    import { DatabaseSync } from 'node:sqlite'
+    import { setTimeout as wait } from 'node:timers/promises'
+    import { onShutdown } from 'vessel-react/server'
+    const db = new DatabaseSync(process.env.TEST_DATABASE!)
+    onShutdown(() => { db.close(); console.log('Closed store ${version}') })
+    function account(request: Request) {
+      const session = request.headers.get('cookie')
+      if (session === 'session=first') return 1
+      if (session === 'session=second') return 2
+      throw new Response(null, {status:401})
+    }
+    export function read(request: Request) {
+      return db.prepare('SELECT revision FROM records WHERE id=?').get(account(request)) as {revision:number}
+    }
+    export async function save(request: Request, revision: string) {
+      const id = account(request)
+      if (id === 2) {
+        console.log('Write in flight')
+        await wait(350, undefined, {signal:request.signal})
+      }
+      return db.prepare('UPDATE records SET revision=revision+1 WHERE id=? AND revision=?')
+        .run(id, revision).changes
+    }
+  `)
+  writeFileSync(join(app, 'page.tsx'), `
+    import { useHydrated, type ActionContext, type PageProps, type LoadContext } from 'vessel-react'
+    import { read, save } from './store.server'
+    export function load({ request }: LoadContext) { return read(request) }
+    export async function action({ request, formData }: ActionContext) {
+      if (!await save(request, String(formData.get('revision')))) return { error: 'Already updated' }
+    }
+    export default function Editor({ data, actionData }: PageProps<typeof load, typeof action>) {
+      const ready = useHydrated()
+      return <main>
+        <h1>Editor ${version}</h1><output>{data.revision}</output>
+        <form method="post">
+          <input type="hidden" name="revision" value={data.revision} />
+          <button disabled={!ready}>Save</button>
+        </form>
+        {actionData && <p role="alert">{actionData.error}</p>}
+        <a href="/?review=1">Review</a>
+      </main>
+    }
+  `)
+  if (version === 'B') {
+    // A new page changes the shared module graph across releases.
+    mkdirSync(join(app, 'help'))
+    writeFileSync(join(app, 'help/page.tsx'), `
+      import { useHydrated } from 'vessel-react'
+      export default function Page() { return <button disabled={!useHydrated()}>Help</button> }
+    `)
+  }
+  build(dir, process.env, bin)
+  const out = join(dir, '.vessel/build')
+  for (const asset of json(join(out, 'manifest.json')).assets) {
+    if (asset.kind !== 'asset') continue
+    const bytes = readFileSync(join(out, asset.file))
+    if (assets.has(asset.path)) assert.deepEqual(bytes, assets.get(asset.path).bytes)
+    assets.set(asset.path, { type:asset.type, bytes })
+  }
+  return {dir, bin}
+}
+
+async function check(browser, engine, releases) {
+  let upstream, posts = 0
+  const proxy = createServer((req, res) => {
+    const asset = assets.get(req.url)
+    if (asset) return res.writeHead(200, {'Content-Type':asset.type}).end(asset.bytes)
+    if (req.method === 'POST') posts++
+    const call = request(upstream.url, {method:req.method, path:req.url, headers:req.headers}, response => {
+      res.writeHead(response.statusCode, response.headers)
+      response.pipe(res)
+    })
+    call.on('error', error => res.destroy(error))
+    req.pipe(call)
+  })
+  const file = join(home, engine + '.sqlite')
+  const db = new DatabaseSync(file)
+  db.exec('CREATE TABLE records(id INTEGER PRIMARY KEY, revision INTEGER); INSERT INTO records VALUES(1,0),(2,7)')
+  const servers = []
+  const context = await browser.newContext()
+  try {
+    proxy.listen(0, '127.0.0.1')
+    await once(proxy, 'listening')
+    const url = 'http://127.0.0.1:' + proxy.address().port
+    const env = { ...process.env, VESSEL_ORIGIN:url, VESSEL_ACCESS_LOG:'json', TEST_DATABASE:file }
+    const start = async version => {
+      const {dir, bin} = releases[version]
+      const server = await serve(dir, {engine, bin, env})
+      servers.push(server)
+      return server
+    }
+    const post = (session, revision) => fetch(url, {
+      method:'POST', redirect:'manual', body:new URLSearchParams({revision}),
+      headers:{origin:url, ...(session && {cookie:'session=' + session})}
+    })
+    const original = await start('A')
+    upstream = original
+    assert.equal((await post('', '0')).status, 401)
+    await context.addCookies([{ name:'session', value:'first', url, httpOnly:true }])
+    const page = await context.newPage()
+    const errors = watchErrors(page)
+    page.setDefaultTimeout(8000)
+    async function ready(version, revision) {
+      await page.getByRole('heading', {name:'Editor ' + version}).waitFor()
+      await page.locator('button:enabled').waitFor()
+      assert.equal(await page.locator('output').textContent(), revision)
+      assert.deepEqual(errors, [])
+    }
+    await page.goto(url)
+    await ready('A', '0')
+    const next = await start('B')
+    upstream = next
+    await original.stop()
+    assert.match(original.logs(), /Closed store A/)
+    await page.getByRole('button', {name:'Save'}).click()
+    await ready('B', '1')
+    assert.equal(posts, 2)
+    assert.equal((await post('first', '0')).status, 422)
+    const other = await fetch(url, {headers:{cookie:'session=second',accept:'application/vnd.vessel+json'}})
+    assert.match(other.headers.get('cache-control'), /private, no-store/)
+    assert.deepEqual((await other.json()).data, {revision:7})
+    const rollback = await start('A')
+    const saving = post('second', '7')
+    await eventually(() => next.logs().includes('Write in flight'))
+    upstream = rollback
+    const [saved] = await Promise.all([saving, next.stop()])
+    assert.equal(saved.status, 303)
+    assert.match(next.logs(), /Closed store B/)
+    assert.doesNotMatch(next.logs(), /session=first|session=second|shutdown callback failed/i)
+    await page.getByRole('link', {name:'Review'}).click()
+    await ready('A', '1')
+    assert.equal(new URL(page.url()).search, '?review=1')
+    assert.equal(posts, 4)
+    assert.deepEqual(db.prepare('SELECT revision FROM records ORDER BY id').all().map(r => r.revision), [1,8])
+    console.log(engine, 'verified upgrade and rollback, one write from an old tab, stale retry, isolation, in-flight save and cleanup')
+  } finally {
+    await context.close()
+    await Promise.all(servers.map(server => server.stop()))
+    proxy.closeAllConnections()
+    await proxy[Symbol.asyncDispose]()
+    db.close()
+  }
+}
+
+let browser
+try {
+  const releases = {A:release('A'), B:release('B')}
+  browser = await testBrowser()
+  for (const engine of ['blood','node']) await check(browser, engine, releases)
+} finally {
+  await browser?.close()
+  rmSync(home, {recursive:true, force:true})
+}

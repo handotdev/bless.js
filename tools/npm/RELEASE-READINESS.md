@@ -42,10 +42,11 @@ node tests/uploads.mjs --browser
 node tests/stream-pages.mjs --browser
 node tests/forms.mjs --packed --browser
 node tests/shop-actions.mjs --packed --browser
+node tests/rollout.mjs
 node tools/docs-test.mjs --packed
 ```
 
-- Repeat the upload and streaming browser checks with `VESSEL_TEST_BROWSER=firefox` and `VESSEL_TEST_BROWSER=webkit` where the matching Playwright browsers are installed.
+- Repeat the upload, streaming and rollout browser checks with `VESSEL_TEST_BROWSER=firefox` and `VESSEL_TEST_BROWSER=webkit` where the matching Playwright browsers are installed. The rollout test uses a local HTTP proxy, two separately compiled versions, SQLite and fixture sessions. It keeps hashed assets from both builds available.
 - With Docker running, use `node tests/starter-container.mjs` for the generated image. Run `node tests/linux-runtime.mjs` with both architectures of the pinned image available locally. It disables pulls and network access. `VESSEL_TEST_IMAGE` can select another installed test image. Record the actual version and any emulation.
 - Keep the commit, manifest, receipt, audit output, platform, proxy settings and redacted canary results together. Never publish the private installers.
 
