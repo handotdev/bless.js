@@ -10,7 +10,7 @@ import { htmlDocument, json, methodError, navigation, outgoing, problem, send, w
 import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
-import { prepareDocument, problemDetails } from './document.mjs'
+import { preparePage, problemDetails } from './document.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
@@ -359,10 +359,7 @@ async function handle(req, res, current, engine, signal, changes, observation) {
     // the edit id can change independently of the current route.
     let template = app.templates.get(route.id)
     if (!template) {
-      const info = { build: manifest.id, route: route.browser, index: manifest.index }
-      if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
-      if (changes) info.edit = changes.id
-      template = { prefix: JSON.stringify(info).slice(0, -1) + ',"data":', document: prepareDocument(manifest, route) }
+      template = preparePage(manifest, route, { errorRoute: app.special.get('error')?.browser, edit: changes?.id })
       if (!changes) app.templates.set(route.id, template)
     }
     const snapshot = template.prefix + dataJSON + '}'

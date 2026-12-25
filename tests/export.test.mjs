@@ -44,11 +44,15 @@ test('static files share the server tree, data and assets but no private modules
     import type { LoadContext, PageProps } from 'blessjs'
     import { slugs } from '../../../lib/paths.server'
     import './post.css'
+    const tags = ['archive']
     export async function generateStaticParams() { return slugs.map(slug => ({ slug })) }
     export function load({params, request}: LoadContext<'slug'>) {
-      return { slug: params.slug, url: request.url }
+      return { slug: params.slug, url: request.url, tags }
     }
-    export default function Post({data}: PageProps<typeof load>) { return <h1>{data.slug}</h1> }
+    export default function Post({data}: PageProps<typeof load>) {
+      data.tags.push('rendered')
+      return <h1>{data.slug}</h1>
+    }
   `)
   put('app/posts/[slug]/post.css', 'h1 { font-weight: 500 }')
   put('app/docs/[lang]/[...parts]/page.tsx', `
@@ -80,7 +84,11 @@ test('static files share the server tree, data and assets but no private modules
   assert.equal(snapshot(home).errorRoute.pattern, '/_bless/error')
   const post = text(join(dist, 'posts/café au lait/index.html'))
   assert.match(post, /<h1>café au lait<\/h1>/)
-  assert.deepEqual(snapshot(post).data, { slug: 'café au lait', url: 'https://archive.example/posts/caf%C3%A9%20au%20lait/' })
+  assert.deepEqual(snapshot(post).data, {
+    slug: 'café au lait', url: 'https://archive.example/posts/caf%C3%A9%20au%20lait/', tags: ['archive']
+  })
+  assert.deepEqual(snapshot(text(join(dist, 'posts/two/index.html'))).data.tags, ['archive'])
+  assert.equal(snapshot(text(join(dist, '500.html'))).errorRoute, undefined)
   assert.ok(post.includes(snapshot(post).route.css[0]))
   assert.deepEqual(snapshot(text(join(dist, 'docs/en/one/two/index.html'))).data, {lang:'en', parts:['one','two']})
   for (const status of [404, 500]) assert.ok(text(join(dist, status + '.html')).includes(`<main><p>${status}</p></main>`))

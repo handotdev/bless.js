@@ -6,10 +6,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { buildApp } from './build.mjs'
-import { htmlDocument, problemDetails } from './document.mjs'
-import { router } from './match.mjs'
+import { preparePage, problemDetails } from './document.mjs'
+import { serverRouter } from './match.mjs'
 import { publicOrigin } from './origin.mjs'
-import { serialize } from './serialize.mjs'
+import { encodeLoader } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
 
 const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
@@ -114,7 +114,7 @@ function checkHeaders(path, headers, endpoint) {
   }
 }
 
-async function render(manifest, route, modules, path, request, params) {
+async function render(template, route, modules, path, request, params) {
   const page = modules.at(-1)
   if (route.kind === 'api') {
     const response = await page.GET(request, { params })
@@ -123,17 +123,18 @@ async function render(manifest, route, modules, path, request, params) {
     checkHeaders(path, response.headers, true)
     return new Uint8Array(await response.arrayBuffer())
   }
-  let data = null
-  if (route.special) data = problemDetails(route.special === '404' ? 404 : 500)
-  else if (route.loader) {
+  let snapshot = { data: null, json: 'null' }
+  if (route.special) {
+    const data = problemDetails(route.special === '404' ? 404 : 500)
+    snapshot = { data, json: JSON.stringify(data) }
+  } else if (route.loader) {
     const headers = new Headers()
     const value = await page.load({ params, request, headers })
     checkHeaders(path, headers, false)
-    data = JSON.parse(serialize(value))
+    snapshot = encodeLoader(value, true)
   }
-  const errorRoute = route.special ? undefined : manifest.routes.find(r => r.special === 'error')?.browser
-  const state = JSON.stringify({ build: manifest.id, route: route.browser, index: manifest.index, static: true, errorRoute, data })
-  return htmlDocument(renderToString(pageTree(modules, data)), state, manifest, route)
+  const state = template.prefix + snapshot.json + '}'
+  return template.document(renderToString(pageTree(modules, snapshot.data)), state)
 }
 
 export async function exportSite(root) {
@@ -151,7 +152,8 @@ export async function exportSite(root) {
       if (routing?.redirects?.length) warnings.push('Configure redirects on your static host. HTML files cannot issue HTTP redirects.')
       const slash = routing?.trailingSlash
       if (slash && slash !== 'ignore') warnings.push(`Configure trailingSlash "${slash}" on your static host to match the build.`)
-      const match = router(routes)
+      const match = serverRouter(routes)
+      const errorRoute = routes.find(route => route.special === 'error')?.browser
       const paths = new Set()
       stage = mkdtempSync(join(dirname(build), 'export-'))
       for (const { kind, file, path } of assets) {
@@ -166,6 +168,9 @@ export async function exportSite(root) {
       for (const route of routes) {
         const modules = await Promise.all(route.server.map(file => import(pathToFileURL(join(build, file)))))
         const records = await parameters(route, modules.at(-1))
+        const template = route.kind === 'page' && preparePage(manifest, route, {
+          static: true, errorRoute: route.special ? undefined : errorRoute
+        })
         for (const params of records) {
           const path = destination(route, params)
           if (paths.has(path) || (!route.special && match(path)?.route !== route))
@@ -177,7 +182,7 @@ export async function exportSite(root) {
           const trailing = slash === 'always' && path !== '/' && !/\.[^/]+$/.test(path)
           const url = path.split('/').map(encodeURIComponent).join('/') + (trailing ? '/' : '')
           const request = new Request(origin + url)
-          const content = await render(manifest, route, modules, path, request, params).catch(error => {
+          const content = await render(template, route, modules, path, request, params).catch(error => {
             if (error instanceof Response)
               throw Error(`Cannot export ${path}. ${route.file} threw an HTTP ${error.status} response. Only successful public output can be prerendered.`)
             throw error
