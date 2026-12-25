@@ -48,11 +48,11 @@ export default function Chapter({data}:PageProps<typeof load>) {
       <div className="guideTitle">
         <h1 id={data.path==="/start"?"start":undefined}>{data.title}</h1>
         <a href={data.path+".md"} type="text/markdown"
-          aria-label={data.path==="/start" ? "Agent guide for Quick start" : "Read "+data.title+" as Markdown"}>
+          aria-label={"Read "+data.title+" as Markdown"}>
           <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
             <path d="M3 1.5h6l4 4v9H3zM9 1.5v4h4M5.5 8h5m-5 3h5"/>
           </svg>
-          {data.path==="/start" ? "Agent guide" : "Markdown"}
+          Markdown
         </a>
       </div>
       <p className="lead">{data.hint}</p>

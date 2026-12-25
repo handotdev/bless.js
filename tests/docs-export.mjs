@@ -543,7 +543,9 @@ try {
     }
     if (path === '/start') {
       assert.match(document, /rel="alternate" type="text\/markdown" href="\/start\.md"/)
-      assert.ok(document.includes('aria-label="Agent guide for Quick start"'))
+      assert.ok(document.includes('aria-label="Read Quick start as Markdown"'))
+      const markdownLink = document.match(/<a href="\/start\.md"[^>]*>(.*?)<\/a>/s)
+      assert.equal(markdownLink?.[1].replace(/<[^>]+>/g, '').trim(), 'Markdown')
       assert.ok(document.includes('href="/data#load-and-action"'))
       assert.ok(startText.includes('https://vesseljs.com/data#load-and-action'))
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
