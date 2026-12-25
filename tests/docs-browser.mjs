@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { studies } from '../examples/docs/lib/studies.ts'
 import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 
 async function checkOutline(page) {
@@ -34,6 +35,44 @@ async function checkOutline(page) {
   await page.setViewportSize(viewport)
 }
 
+async function checkGuideMenus(page, origin) {
+  const initial = page.viewportSize()
+  await page.locator('a.next').click()
+  await page.waitForURL(origin + '/routing')
+  await page.locator('a.back').click()
+  await page.waitForURL(origin + '/start')
+  await page.setViewportSize({ width: 320, height: 700 })
+  assert.ok(await page.locator('#part-1 pre').evaluate(el => el.scrollWidth <= el.clientWidth))
+  const menus = page.locator('.guideMenus')
+  const picker = menus.locator('.guidePicker summary')
+  const outline = menus.locator('details:last-child summary')
+  await picker.press('Enter')
+  assert.equal(await menus.locator('.guides a:visible').count(), chapters.length)
+  assert.equal(await menus.locator('.guides [aria-current]').getAttribute('href'), '/start')
+  await page.keyboard.press('Escape')
+  assert.equal(await menus.locator('details[open]').count(), 0)
+  assert.ok(await picker.evaluate(button => document.activeElement === button))
+  await outline.click()
+  await menus.locator('a[href="#upgrade"]').click()
+  await page.waitForURL(origin + '/start#upgrade')
+  assert.equal(await menus.locator('details[open]').count(), 0)
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#upgrade h2').getBoundingClientRect()
+    return heading.top >= document.querySelector('.guideMenus').getBoundingClientRect().bottom &&
+      heading.bottom <= innerHeight
+  })
+  await picker.click()
+  await menus.locator('a[href="/data"]').click()
+  await page.waitForURL(origin + '/data')
+  await page.locator('#load-and-action').waitFor()
+  assert.equal(await menus.locator('details[open]').count(), 0)
+  await page.setViewportSize({width: 960, height: 700})
+  assert.ok(await picker.isHidden())
+  assert.ok(await outline.isVisible())
+  assert.equal(await page.locator('aside [aria-current]').getAttribute('href'), '/data')
+  await page.setViewportSize(initial)
+}
+
 async function checkDocsLayout(page, path) {
   const initial = page.viewportSize()
   for (const width of [390, 820, 1024, 1101, 1440]) {
@@ -44,7 +83,8 @@ async function checkDocsLayout(page, path) {
       const outline = rect('main .outline')
       const right = outline?.width ? outline : rect('main article')
       const matches = (a, b) => Math.abs(a - b) < 1
-      return matches(rect('main aside').left, rect('#topbar .brand').left) &&
+      const sidebar = rect('main aside')
+      return matches((sidebar.width ? sidebar : rect('.guideMenus')).left, rect('#topbar .brand').left) &&
         matches(right.right, header.right) &&
         document.documentElement.scrollWidth <= innerWidth
     })
@@ -106,6 +146,66 @@ async function checkEmbeddedFonts(page) {
     requests: performance.getEntriesByType('resource').filter(entry => entry.name.includes('.woff2')).map(entry => entry.name)
   }))
   assert.deepEqual(fonts, { loaded: ['Inter', 'Paper Mono', 'Sora'], requests: [] }, page.url())
+}
+
+async function checkBenchmarks(page, origin) {
+  await page.goto(origin + '/')
+  await page.locator('html[data-bless-ready=true]').waitFor()
+  const home = page.locator('#benchmarks')
+  assert.equal(await home.locator('.trial').count(), 5)
+  const token = await page.evaluate(() => window.benchmarkSession = Math.random())
+  await home.getByRole('link', { name: 'See all benchmarks' }).click()
+  await page.waitForURL(origin + '/benchmarks')
+  await page.getByRole('heading', { level: 1, name: 'Benchmarks' }).waitFor()
+  assert.equal(await page.locator('main nav, main [role="tablist"]').count(), 0)
+  assert.equal(await page.locator('main .trial:visible').count(), 15)
+  assert.equal(await page.locator('#topbar [aria-current]').innerText(), 'Benchmarks')
+  for (const { path, topic, download } of studies) {
+    await page.locator('#history a[href="' + path + '"]').click()
+    await page.waitForURL(origin + path)
+    await page.getByRole('heading', { level: 1, name: topic }).waitFor()
+    assert.equal(await page.locator('main a[download]').first().getAttribute('href'), download)
+    assert.equal(await page.evaluate(() => window.benchmarkSession), token)
+    if (path === '/benchmarks/alpha-15') {
+      const cloud = page.getByRole('combobox', { name: 'Server group' })
+      assert.equal(await page.locator('#cloud td').nth(1).innerText(), '2.58')
+      await cloud.selectOption('A-arm64')
+      assert.match(await page.locator('#cloud .footnote').innerText(), /AWS · ARM64 · 9 pairs/)
+      await page.getByRole('combobox', { name: 'Workload' }).selectOption('linux-shop')
+      assert.equal(await page.locator('#server .workload tbody tr').count(), 7)
+      assert.equal(await page.locator('#server .workload td').nth(1).innerText(), '2.35')
+      await page.getByRole('combobox', { name: 'Results' }).selectOption('16')
+      await page.locator('#server details > summary').first().click()
+      assert.equal(await page.getByRole('button', { name: 'Round 16' }).getAttribute('aria-pressed'), 'true')
+    }
+    await page.locator('.studyBack').click()
+    await page.waitForURL(origin + '/benchmarks#history')
+    await page.waitForFunction(() => {
+      const rect = document.getElementById('history').getBoundingClientRect()
+      return rect.top >= 0 && rect.top < innerHeight
+    })
+  }
+  await page.locator('.benchmarkDownloads a[href="/#benchmarks"]').click()
+  await page.waitForURL(origin + '/#benchmarks')
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#benchmarks h2')?.getBoundingClientRect()
+    return heading && heading.top >= 0 && heading.bottom <= innerHeight
+  })
+  // Let the homepage icons finish loading before the next direct navigation.
+  await page.waitForLoadState('networkidle')
+  assert.equal(await page.evaluate(() => window.benchmarkSession), token)
+  await page.goto(origin + '/benchmarks#part-1')
+  await page.locator('html[data-bless-ready=true] details#part-1[open] td').first().waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#navToggle').click()
+  await page.locator('#phoneNav a[href="/start"]').click()
+  await page.waitForURL(origin + '/start')
+  await page.locator('#navToggle').click()
+  await page.locator('#phoneNav a[href="/benchmarks"]').click()
+  await page.waitForURL(origin + '/benchmarks')
+  assert.equal(await page.locator('#phoneNav [aria-current]').textContent(), 'Benchmarks')
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.waitForLoadState('networkidle')
 }
 
 async function checkReports(page, origin) {
@@ -183,8 +283,14 @@ export async function checkBrowser(origin, paths, boot) {
       assert.equal(await page.locator('head meta[name="twitter:title"]').getAttribute('content'), await page.title())
       const labels = page.locator('#topbar .brand, #resources .brand, .madeWith strong')
       assert.deepEqual(await labels.allTextContents(), ['Vessel', 'Vessel', 'Vessel'], path)
-      const active = chapters.some(c => c.path === path) ? ['Documentation'] : path === '/changelog' ? ['Changelog'] : []
+      const active = chapters.some(c => c.path === path) ? ['Documentation']
+        : path.startsWith('/benchmarks') ? ['Benchmarks'] : path === '/changelog' ? ['Changelog'] : []
       for (const menu of ['#topbar', '#phoneNav']) {
+        assert.deepEqual(await page.locator(menu + ' a:not(.brand)').evaluateAll(links =>
+          links.map(a => [a.textContent, a.getAttribute('href')])), [
+          ['Documentation', '/start'], ['Benchmarks', '/benchmarks'], ['Changelog', '/changelog'],
+          ['GitHub', 'https://github.com/handotdev/vessel.js']
+        ], path)
         assert.deepEqual(await page.locator(menu + ' [aria-current="page"]').allTextContents(), active, path)
       }
       const github = page.locator('nav a[href^="https://github.com/"]')
@@ -211,7 +317,8 @@ export async function checkBrowser(origin, paths, boot) {
       assert.equal(await page.locator('.guideBar, [aria-label="Search guides"], dialog[aria-label="Find a guide"]').count(), 0, path)
       if (['/start', '/migration', '/deployment'].includes(path)) await checkDocsLayout(page, path)
       if (path === '/cache') await checkOutline(page)
-      if (path === '/' || path === '/benchmarks') {
+      if (path === '/' || path.startsWith('/benchmarks')) {
+        await page.locator('main details').evaluateAll(details => details.forEach(d => { d.open = true }))
         const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
           const logo = row.querySelector('.frameworkLogo[aria-hidden="true"]')
@@ -226,6 +333,8 @@ export async function checkBrowser(origin, paths, boot) {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)
         assert.equal(await page.locator('aside nav[aria-label="Guide"] a').count(), chapters.length)
         assert.equal(await page.locator('#part-1 a[href="/migration"]').count(), 1)
+        assert.equal(await page.locator('a.next').getAttribute('href'), '/routing')
+        assert.ok(await page.locator('#part-1 pre').evaluate(el => el.scrollWidth <= el.clientWidth))
       }
       if (path === '/deployment') {
         assert.equal(await page.locator('#export pre').innerText(), 'npm run export')
@@ -267,9 +376,9 @@ export async function checkBrowser(origin, paths, boot) {
     const token = await page.evaluate(() => window.guideSession = Math.random())
     for (const [selector, path, heading] of [
       ['.readDocs', '/start', 'Quick start'],
-      ['a.next', '/migration', 'Migration'],
+      ['#part-1 a[href="/migration"]', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
-      ['a.next', '/data', 'Data & privacy'],
+      ['a.next', '/data', 'Data & forms'],
       ['#topbar .brand', '/', 'The fastest React framework'],
       ['#topbar a[href="/changelog"]', '/changelog', 'Changelog']
     ]) {
@@ -287,7 +396,7 @@ export async function checkBrowser(origin, paths, boot) {
         await page.locator('#part-1').getByRole('button', { name: 'Node.js', exact: true }).click()
         assert.equal(await steps.innerText(), quickStart + ' -- --engine node')
         assert.match(await page.locator('#part-5 pre').innerText(), /npm start -- --engine node$/)
-        await page.locator('#part-5').getByRole('button', { name: 'Blood', exact: true }).click()
+        await page.locator('#part-5').getByRole('button', { name: 'Default', exact: true }).click()
         assert.equal(await steps.innerText(), quickStart)
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
@@ -327,6 +436,10 @@ export async function checkBrowser(origin, paths, boot) {
       const id = target.split('#')[1]
       if (id) assert.equal(await page.locator('#' + id).count(), 1, hash)
     }
+    await page.goto(origin + '/start')
+    await page.locator('html[data-bless-ready="true"]').waitFor()
+    await checkGuideMenus(page, origin)
+    await checkBenchmarks(page, origin)
     await checkReports(page, origin)
     assert.deepEqual(errors, [])
     console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated to guides and releases without reloading`)

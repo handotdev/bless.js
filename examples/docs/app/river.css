@@ -153,7 +153,8 @@
   display: inline-block;
   margin-top: 22px;
 }
-.river .drawing {
+.river .drawing,
+.trials .lead .drawing {
   display: block;
   position: absolute;
   pointer-events: none;
@@ -274,13 +275,15 @@
   font-weight: 430;
   color: var(--rv-faint);
 }
-.river h3 {
+.river h3,
+.benchmarkPage h3 {
   margin: 0;
   font: 535 20px/25px Sora;
   letter-spacing: -0.043em;
 }
 .river article p,
-.river .trial p {
+.trials .lead p,
+.trials .trial p {
   margin: 4px 0 0;
   color: var(--rv-body);
   font: 440 15px/21px Inter;
@@ -389,9 +392,10 @@
   background: #ff879322;
 }
 .river #benchmarks {
-  padding: 54px 0 92px;
+  padding: 42px 0 64px;
 }
-.river #benchmarks canvas {
+.trials .lead canvas {
+  inset: 0;
   z-index: -2;
   width: 100%;
   height: 100%;
@@ -400,7 +404,7 @@
 .trials {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px 48px;
+  gap: 34px 48px;
 }
 .trials .lead {
   grid-column: 1/-1;
@@ -408,7 +412,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 48px;
   align-items: center;
-  padding: 32px;
+  padding: 28px 32px;
   min-height: 226px;
   background: radial-gradient(ellipse at 38% 65%, #8d0b26, #420f20 42%, #210e17 75%);
 }
@@ -419,27 +423,30 @@
   display: block;
   margin: 0 0 14px -0.04em;
 }
-.river .benchmarkGroup {
+.benchmarkHeading {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  margin: 32px 0;
-  padding: 12px 0;
-  font: 520 15px/22px Inter;
-  letter-spacing: -0.02em;
-  color: var(--rv-body);
-  border-bottom: 1px solid var(--rv-rule);
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 26px;
 }
-.river .benchmarkGroup a {
-  color: var(--rv-accent);
+.river .benchmarkHeading h2 {
+  margin: 0;
 }
-.river .benchmarkNote {
-  margin: 32px 0 0;
-  font-size: 14px;
+.benchmarkHeading p {
+  font: 460 14px/20px Inter;
   color: var(--rv-body);
+  margin: 0;
+}
+.benchmarkHeading .mac {
+  width: 16px;
+  height: 17px;
+  vertical-align: -3px;
+  margin-right: 6px;
 }
 .trials .trial p {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 .frameworkLabel {
   display: inline-flex;
@@ -484,7 +491,7 @@
   align-items: center;
   grid-template-columns: 165px minmax(0, 1fr) 92px;
   gap: 14px;
-  min-height: 52px;
+  min-height: 46px;
 }
 .trials .result span {
   font-size: 14px;
@@ -530,20 +537,22 @@
   display: flex;
   align-items: center;
   gap: 16px 23px;
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 27px;
+  padding-top: 21px;
   border-top: 1px solid var(--rv-rule);
   font-size: 14px;
   color: var(--rv-body);
 }
-.method span {
+.method > span {
   margin-right: auto;
 }
-.mac {
-  width: 22px;
-  height: 24px;
-  margin: 0 9px;
-  vertical-align: -1px;
+.river .method a {
+  font-size: 15px;
+}
+.river .method a span {
+  display: inline-block;
+  font: 400 18px/20px Inter;
+  margin-left: 5px;
 }
 .river .afterglow {
   position: relative;
@@ -650,9 +659,6 @@
 .river .starter .prompt {
   cursor: text;
 }
-.river #benchmarks canvas {
-  inset: 0;
-}
 .river .method {
   flex-wrap: wrap;
 }
@@ -731,14 +737,13 @@
     width: 59%;
   }
 
-  .river .trials {
+  .trials {
     grid-template-columns: 1fr;
   }
   .trials .lead {
-    grid-template-columns: 40fr 60fr;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
   }
-  .river #features h2 > span,
-  .river #benchmarks h2 > span {
+  .river #features h2 > span {
     text-wrap: balance;
   }
   #top .madeWith {
@@ -780,12 +785,12 @@
   }
   .trials .lead {
     grid-template-columns: 100%;
-    gap: 30px;
+    gap: 18px;
   }
   .trials .lead:before {
     background: linear-gradient(#210e1788, #210e1766 38%, #210e17f5 65%);
   }
-  .river .method span {
+  .river .method > span {
     width: 100%;
   }
   .river .afterglow {
@@ -872,14 +877,17 @@
     white-space: nowrap;
     letter-spacing: -0.04em;
   }
-  .river #benchmarks h2 > span {
-    margin-top: 6px;
-    font-size: 20px;
-    line-height: 1.35;
+  .benchmarkHeading {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 21px;
   }
-  .river .benchmarkGroup {
-    margin: 22px 0;
-    font-size: 14px;
+  .benchmarkHeading p {
+    font-size: 13px;
+  }
+  .river .method {
+    gap: 13px;
+    padding-top: 17px;
   }
   .river .afterglow {
     margin-top: -22px;
@@ -933,21 +941,26 @@
   .trials .result {
     grid-template-columns: minmax(0,1fr) auto;
     gap: 6px;
-    margin: 16px 0;
+    margin: 10px 0;
   }
   .trials .result span {
     white-space: normal;
   }
   .trials .result small {
     display: inline-block;
-    margin: 0 0 0 3px;
+    margin: 0 0 0 5px;
+    font-size: 11px;
+  }
+  .trials .lead .result small {
+    display: block;
+    margin: 0;
   }
   .trials .result i {
     grid-row: 2;
     grid-column: 1/-1;
     height: 6px;
   }
-  .river .trials .lead {
+  .trials .lead {
     padding: 16px;
   }
 }
@@ -1100,7 +1113,7 @@
     --sky: 340px;
   }
 }
-#top .river .method span {
+#top .river .method > span {
   line-height: 1.55;
 }
 @media (min-width: 380px) and (max-width: 700px) {

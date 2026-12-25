@@ -1,0 +1,82 @@
+.studyBack {
+  display: inline-block;
+  font: var(--doc-action);
+  color: var(--rv-body);
+  margin-bottom: 36px;
+}
+.studyPage h1 { margin-top: 10px }
+.studyPage .benchmarkIntro { max-width: 64ch }
+.studyPage .studyHighlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 32px 0 0;
+  padding: 25px 0;
+  border-block: 1px solid var(--rule);
+}
+.studyPage .studyHighlights div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  color: var(--rv-body);
+  font: 480 14px/1.4 Inter, sans-serif;
+}
+.studyPage .studyHighlights dd {
+  font: 500 clamp(22px, 3vw, 34px)/1.2 var(--mono);
+  color: var(--rv-text);
+  margin: 0;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.studyPage .studyHighlights div:first-child dd { color: var(--rv-accent) }
+.studyPage .benchmarkBlock > p { max-width: 80ch; margin-top: 16px }
+.studyPage .benchmarkBlock > p:last-child { margin-bottom: 0 }
+.studyPage .trials { margin: 30px 0 24px }
+.studyPage .trials .result[data-series="default"] b { background: #d75973 }
+.studyPage .trials .result { min-height: 53px }
+.studyPage .frameworkLogo[data-brand="astro"] { background-image: url("/brands/astro-dark.svg") }
+:root:not(.light) .studyPage .frameworkLogo[data-brand="astro"] { background-image: url("/brands/astro-light.svg") }
+.studyPage .frameworkLogo[data-brand="nuxt"] { background-image: url("/brands/nuxt.svg") }
+.studyPage .frameworkLogo[data-brand="svelte"] { background-image: url("/brands/svelte.svg") }
+.studyPage .frameworkLogo[data-brand="vite"] { background-image: url("/brands/vite.svg") }
+@media (max-width: 700px) {
+  .studyBack { margin-bottom: 24px }
+  .studyPage .studyHighlights {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 20px 0;
+    margin: 24px 0 0;
+  }
+  .studyPage .studyHighlights div {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .studyPage .studyHighlights dd { font-size: 19px }
+}
+.cloudFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  font: var(--doc-action);
+  color: var(--rv-body);
+}
+.cloudFilter select {
+  min-width: 0;
+  max-width: 100%;
+  height: 42px;
+  padding: 0 10px;
+  color: var(--ink);
+  border: 1px solid var(--underline);
+  background: var(--surface);
+  border-radius: 3px;
+  font: var(--doc-action);
+}
+@media (scripting: none) {
+  .cloudFilter { display: none }
+}

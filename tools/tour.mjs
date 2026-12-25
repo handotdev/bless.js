@@ -159,6 +159,7 @@ try {
   await tab.locator('#part-3').getByRole('heading',{name:'Add your first route'}).waitFor()
   pass('Follow the docs redirect and open the first route in Quick start while the shop is still running')
   await open(docs.url+'/benchmarks#part-2')
+  await tab.locator('#part-2 > details > summary').click()
   await tab.getByRole('combobox',{name:'Compare with'}).selectOption('start')
   await tab.getByRole('combobox',{name:'Workload'}).selectOption('ssr')
   const metric=tab.locator('[data-engine="vessel"] strong')
@@ -169,7 +170,7 @@ try {
   assert.equal(await tab.locator('[data-engine]').count(),5)
   assert.equal(await tab.locator('[data-peer]').getAttribute('data-engine'),'start')
   report.explorer={fresh,poster}
-  pass('Compare fresh pages with small static files in the interactive benchmark guide')
+  pass('Compare fresh pages with small static files in the benchmark explorer')
   assert.deepEqual(errors,[])
   await docs.stop()
   await shop.stop()

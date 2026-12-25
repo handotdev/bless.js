@@ -4,13 +4,15 @@ import { build as buildApp, serve } from '../tests/support.mjs'
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { checkDocsSdk, docs, version, vessel } from './docs-sdk.mjs'
-import { changelog, chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
+import { studies } from '../examples/docs/lib/studies.ts'
+import { benchmarkPage, changelog, chapters, siteOrigin } from '../examples/docs/lib/contents.ts'
 
 const build = join(docs, '.vessel/build')
 const dist = join(docs, 'dist')
-const pages = ['/', '/example', '/listen', changelog.path]
+const pages = ['/', '/example', '/listen', changelog.path, benchmarkPage.path]
 const guides = chapters.map(chapter => chapter.path)
-const publicPaths = [...pages, ...guides]
+const history = studies.map(study => study.path)
+const publicPaths = [...pages, ...guides, ...history]
 const navigation = 'application/vnd.vessel+json'
 
 // These snapshots stay out of the client route index and guide search.
@@ -28,13 +30,15 @@ export const reportFiles = [
 
 // Reject unexpected inputs instead of copying a build directory containing SSR code,
 // traces, source paths and precompressed sidecars. Only these public formats are used here.
-const socialCards = new Set([...pages.slice(1), ...guides].map(path => '/og' + path + '.png'))
+const socialCards = new Set(publicPaths.slice(1).map(path => '/og' + path + '.png'))
+const markdown = new Set([...guides, benchmarkPage.path].map(path => path + '.md'))
+const studyFiles = new Set(studies.flatMap(study => [study.download, study.cloudDownload].filter(Boolean)))
 const publicFiles = [
-  /^\/(?:migration\.md|start\.md|llms\.txt)$/,
+  /^\/llms\.txt$/,
   /^\/(apple-touch-icon\.png|benchmarks\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,
-  /^\/brands\/(?:nextjs-(?:black|white)|react-router-(?:dark|light)|tanstack)\.svg$/,
+  /^\/brands\/(?:nextjs-(?:black|white)|react-router-(?:dark|light)|tanstack|astro-(?:dark|light)|svelte|nuxt|vite)\.svg$/,
   /^\/river\/[\w-]+\.svg$/,
   /^\/sleeves\/[\w-]+\.svg$/,
   /^\/type\/[\w-]+(?:\.woff2|-LICENSE\.txt)$/
@@ -46,7 +50,7 @@ export function checkAsset({ path, file, kind }) {
     assert.equal(file, 'client/' + path.slice('/_bless/'.length))
   } else {
     assert.equal(kind, 'public')
-    assert.ok(socialCards.has(path) || publicFiles.some(pattern => pattern.test(path)), 'Unexpected public file: ' + path)
+    assert.ok(socialCards.has(path) || studyFiles.has(path) || markdown.has(path) || publicFiles.some(pattern => pattern.test(path)), 'Unexpected public file: ' + path)
     assert.equal(file, 'public' + path)
   }
 }
@@ -65,8 +69,8 @@ async function render(origin, path, accept) {
 async function prerender(stage, manifest) {
   const routes = new Map(manifest.routes.map(route => [route.pattern, route.browser]))
   assert.ok(!manifest.dev && manifest.routes.every(route => route.kind === 'page'))
-  assert.deepEqual(new Set(routes.keys()), new Set([...pages, '/[guide]']), 'Review the static route list')
-  mkdirSync(join(stage, '_pages'))
+  assert.deepEqual(new Set(routes.keys()), new Set([...pages, '/[guide]', '/benchmarks/[study]']), 'Review the static route list')
+  mkdirSync(join(stage, '_pages/benchmarks'), { recursive: true })
 
   // Run the same CLI an app installs. The static export needs no native host.
   const runtime = await serve(docs, { engine: 'node', bin: vessel })
@@ -74,7 +78,7 @@ async function prerender(stage, manifest) {
     const origin = runtime.url
     for (const path of publicPaths) {
       const name = path === '/' ? 'home' : path.slice(1)
-      assert.match(name, /^[a-z-]+$/)
+      assert.match(name, /^(?:[a-z-]+|benchmarks\/alpha-\d+)$/)
       const html = await render(origin, path, 'text/html')
       const json = await render(origin, path, navigation)
       const embedded = html.match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)
@@ -83,9 +87,9 @@ async function prerender(stage, manifest) {
       assert.deepEqual(JSON.parse(embedded[1]), state, 'HTML and navigation data differ for ' + path)
       assert.equal(state.build, manifest.id)
       assert.equal(state.index, manifest.index)
-      const isGuide = guides.includes(path)
-      assert.deepEqual(state.route, routes.get(isGuide ? '/[guide]' : path), path)
-      if (isGuide) assert.equal(state.data.path, path)
+      const pattern = guides.includes(path) ? '/[guide]' : history.includes(path) ? '/benchmarks/[study]' : path
+      assert.deepEqual(state.route, routes.get(pattern), path)
+      if (pattern !== path) assert.equal(state.data.path, path)
       const base = join(stage, '_pages', name)
       writeFileSync(base + '.html', html, { flag: 'wx' })
       writeFileSync(base + '.json', json, { flag: 'wx' })

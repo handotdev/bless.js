@@ -1,0 +1,96 @@
+import { useLayoutEffect } from "react"
+import { Link, type PageProps } from "vessel-react"
+import { benchmarkReport, type BenchmarkSection } from "../../lib/benchmarks.server"
+import { ChartGrid } from "../benchmark-charts"
+import { Delivery, ResultsTable, Trials } from "../trials"
+import { studies, studyDate } from "../../lib/studies"
+import { Metadata } from "../metadata"
+import { prose } from "../prose"
+import { Page } from "../site"
+import "./style.css"
+
+export function load() {
+  return benchmarkReport()
+}
+
+type Report = PageProps<typeof load>["data"]
+
+function Results({ section, data }: { section: BenchmarkSection, data: Report }) {
+  const contents = <>
+    {section.text?.map(line => <p key={line}>{prose(line)}</p>)}
+    {section.charts && <ChartGrid metrics={section.charts} frameworks={data.frameworks} reduction={data.reduction} />}
+    {section.explorer && <Trials data={data.trials} />}
+    {section.study && <Delivery study={section.study} release={data.trials.release} />}
+    {section.table && <ResultsTable data={data.trials} workload={section.table} />}
+    {section.after && <p className="footnote">{prose(section.after)}</p>}
+  </>
+  if (section.collapsed) return (
+    <details id={section.id} className="benchmarkDetails" open={section.id === "part-6"}>
+      <summary>{section.title}</summary>
+      {contents}
+    </details>
+  )
+  return (
+    <div className="benchmarkBlock" id={section.id}>
+      {section.title && <h3>{section.title}</h3>}
+      {contents}
+    </div>
+  )
+}
+
+export default function Benchmarks({ data }: PageProps<typeof load>) {
+  useLayoutEffect(() => {
+    // Previous report links can point directly at a study in a closed disclosure.
+    function revealStudy() {
+      const target = document.getElementById(location.hash.slice(1))
+      if (target instanceof HTMLDetailsElement && target.classList.contains("benchmarkDetails")) {
+        target.open = true
+        target.scrollIntoView()
+      }
+    }
+    revealStudy()
+    window.addEventListener("hashchange", revealStudy)
+    return () => window.removeEventListener("hashchange", revealStudy)
+  }, [])
+
+  return (
+    <Page current="benchmarks">
+      <Metadata path={data.path} title={data.title} description={data.hint} />
+      <link rel="alternate" type="text/markdown" href="/benchmarks.md" />
+      <main className="wrap benchmarkPage">
+        <h1>{data.title}</h1>
+        <p className="benchmarkIntro">{data.hint}</p>
+        {data.groups.map(group => (
+          <section key={group.id} id={group.id} aria-labelledby={group.id + "-heading"}>
+            <div className="benchmarkHeading">
+              <h2 id={group.id + "-heading"}>{group.title}</h2>
+              <p>{group.caption}</p>
+            </div>
+            {group.sections.map(section => <Results key={section.id} data={data} section={section} />)}
+          </section>
+        ))}
+        <div className="benchmarkDownloads">
+          <a href="/benchmarks.json" download>Download catalog data (JSON)</a>
+          <a href="/delivery.json" download>Download record data (JSON)</a>
+          <a href="/benchmarks.md" type="text/markdown">Markdown</a>
+          <Link href="/#benchmarks">Back to highlights <span aria-hidden="true">↑</span></Link>
+        </div>
+        <section id="history" aria-labelledby="history-heading">
+          <h2 id="history-heading">Historical studies</h2>
+          <div className="studyLinks">
+            {studies.map(study => (
+              <Link key={study.path} href={study.path}>
+                <span className="studyMeta">
+                  <span>v{study.version}</span>
+                  <time dateTime={study.date}>{studyDate(study.date)}</time>
+                </span>
+                <h3>{study.topic} <span aria-hidden="true">→</span></h3>
+                <p>{study.hint}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+    </Page>
+  )
+}

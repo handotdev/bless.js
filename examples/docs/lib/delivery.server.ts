@@ -1,4 +1,5 @@
-import delivery from "../public/delivery.json"
+import { median } from "./trial-stats.ts"
+import delivery from "../public/delivery.json" with { type: "json" }
 
 // Only send the summaries to a route. The observations are a separate download.
 const { runs, packages } = delivery
@@ -9,12 +10,6 @@ const engines = [
   ["node", "Node only"],
   ["next", "Next.js"],
 ] as const
-
-function median(values: number[]) {
-  values.sort((a, b) => a - b)
-  const i = Math.floor(values.length / 2)
-  return (values[i] + values[values.length - i - 1]) / 2
-}
 
 // The comparison tests verify that both runs and all three Vessel engines agree.
 export const initial = (["form", "control"] as const).map(variant => ({
