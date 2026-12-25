@@ -230,12 +230,13 @@ export function specializeDocument(source, routes) {
 
 // Check the resolved graph too. A tsconfig can supply a different JSX
 // runtime or redirect an import to a file with executable code.
-export function standardInputs(input, widgets) {
+export function standardInputs(input, widgets, sdk) {
   let react = false
   for (const dep of input?.imports ?? []) {
     if (dep.external || dep.kind !== 'import-statement') return false
     if (dep.original === 'react/jsx-runtime' && /(?:^|\/)node_modules\/react\/jsx-runtime\.js$/.test(dep.path)) react = true
     else if (widgets && dep.original === 'react' && /(?:^|\/)node_modules\/react\/index\.js$/.test(dep.path)) continue
+    else if (widgets && sdk && dep.path === sdk) continue
     else if (widgets?.has(dep.original)) continue
     else if (!dep.original?.endsWith('.css') || !dep.path.endsWith('.css')) return false
   }

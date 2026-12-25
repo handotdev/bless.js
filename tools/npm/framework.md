@@ -154,10 +154,12 @@ To add an independent control, put it alone inside an existing container. This e
 
 ```tsx
 import { useState } from "react"
+import { useHydrated } from "vessel-react"
 
 function Vote() {
+  const ready = useHydrated()
   const [count, setCount] = useState(0)
-  return <button onClick={() => setCount(count + 1)}>Votes {count}</button>
+  return <button disabled={!ready} onClick={() => setCount(count + 1)}>Votes {count}</button>
 }
 
 export default function Article() {
@@ -166,6 +168,8 @@ export default function Article() {
 ```
 
 On a direct visit React hydrates the button in place. The article stays HTML. React and React DOM are still required for the button. Shared state, custom JSX runtimes, event handlers in the page or unknown dependencies keep full hydration. Add `"use client"` at the top of the page to explicitly keep full hydration.
+
+`useHydrated()` returns false in the HTML and during hydration, then true once the component can handle input. Use it for controls that require client code, including editable fields with autosave. For a form that only works with JavaScript, disable its entire `fieldset` until ready. Native links and server action forms can work immediately. Keep those enabled.
 
 Use `npm run explain -- /preferences` after a build. A mixed app keeps its page modules for smooth navigation from an interactive route. Development always includes React Refresh. To enforce a limit, put the following in `vessel.config.json` and rebuild.
 

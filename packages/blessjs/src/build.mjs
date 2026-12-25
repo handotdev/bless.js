@@ -140,6 +140,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   // wholly static site no browser can initiate one, so don't compress, ship
   // or serve the bootstrap, any generated modules, or the navigation index.
   const html = new Set(), islands = new Map(), plain = new Set()
+  const sdk = relative(root,join(source,'index.mjs'))
   if (!dev) {
     const verify = contentVerifier(browser.inputs,prepared.sources)
     for (const [file,policy] of policies) if (verify(file,policy)) plain.add(file)
@@ -149,7 +150,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const policy = policies.get(route.file)
     if (policy?.stream) continue
     if (plain.has(route.file)) html.add(route.file)
-    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources)) {
+    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources,sdk)) {
       const entry = clientGraph.entries.get('vessel-widget:' + route.id)
       if (entry) islands.set(route.file,entry)
     }

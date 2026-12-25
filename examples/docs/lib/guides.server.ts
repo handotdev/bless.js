@@ -145,6 +145,7 @@ const pages: Record<string,Section[]> = {
     ], examples:[code(samples.vote,"app/about/page.tsx")] },
     { id:"full", title:"Keep a page interactive", text:[
       "A page can use hooks and event handlers directly. The starter at `/` uses this approach. An interactive layout, a shared provider or an import the compiler cannot verify can also keep the whole page hydrated.",
+      "For a control that needs React, import `useHydrated` from `vessel-react`, call `const ready = useHydrated()` in its component and set `disabled={!ready}`. This prevents a first click from being lost while scripts load. Leave native links and server action forms usable immediately.",
       "Vessel checks the page, each parent layout and their dependencies. A layout that only displays markup and renders `children` once can still qualify for HTML. To opt into full hydration explicitly, put `\"use client\"` at the top of the page. The compiler still removes server handlers and their private dependencies."
     ] },
     { id:"streaming", title:"Stream a slower section", text:[

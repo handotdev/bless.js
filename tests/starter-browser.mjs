@@ -20,6 +20,9 @@ async function checkRefresh(browser, url, width, theme) {
     })
     await page.reload({ waitUntil: 'commit' })
     await page.locator('h1').waitFor()
+    assert(await page.locator('header button').isDisabled())
+    assert(await page.getByRole('button', { name: /Add a star/ }).isDisabled())
+    assert(await page.locator('header a').first().isEnabled())
     const first = await page.evaluate(async () => {
       await document.fonts.ready
       const canvas = document.querySelector('.afterglow canvas')

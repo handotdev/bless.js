@@ -40,3 +40,5 @@ export type PageProps<Loader extends PageFunction | undefined = undefined, Actio
   pending: boolean
 })
 export function Link(props: ComponentPropsWithRef<'a'> & { href: string }): ReactElement
+/** False while rendering HTML or hydrating this component, true once interactive. */
+export function useHydrated(): boolean
