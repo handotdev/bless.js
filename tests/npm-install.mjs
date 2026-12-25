@@ -268,8 +268,14 @@ try {
       assert.match(await response.text(), /Add a star/)
       if (checkStarter) await checkStarter(server.url)
       await checkGreeting(server)
-      const report = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+      // Traces are flushed asynchronously. Both production engines reuse the
+      // same build, so a trace from the previous engine cannot satisfy this check.
+      const report = await eventually(async () => {
+        const result = JSON.parse((await invoke('explain', '/hello/Emi', '--json')).stdout)
+        return result.observed?.engine === engine && result
+      })
       assert.equal(report.build.route, '/hello/[name]')
+      assert.equal(report.observed.status, 200)
       assert.match((await invoke('explain', '/hello/Emi')).stdout, /LAST REQUEST/)
       if (mode === 'dev') {
         assert.match(server.logs(), /Ready/)
