@@ -24,10 +24,25 @@ test('the mark adapts to true color, indexed color and basic terminals', () => {
   assert.match(plain, /Ready in 123 ms/)
 })
 
+test('the two-tone mark is centered and leaves a clear line before the URL', () => {
+  const plain = capture({ env: { NO_COLOR: '1' } })
+  assert.deepEqual(plain.split('\n').slice(0, 6), [
+    '',
+    '  ▜█▖  ▗█▛  Vessel  0.2.0-alpha.2',
+    '   ▜█▙▟█▛   my-app  ·  Development  ·  Blood',
+    '    ▝██▘',
+    '',
+    '  Local  http://127.0.0.1:3000'
+  ])
+  for (const depth of [24, 8, 4]) assert.equal(stripVTControlCharacters(capture({ depth })), plain)
+  assert.match(capture({ columns: 44 }), /✦/)
+  assert.match(capture({ columns: 45 }), /▜█▖/)
+})
+
 test('logs stay plain even when a runner sets FORCE_COLOR', () => {
   for (const options of [{ isTTY: false, env: { FORCE_COLOR: '3' } }, { env: { CI: '1' } }, { env: { TERM: 'dumb' } }]) {
     const log = capture(options)
-    assert.doesNotMatch(log, /[\x1b▜▙]/)
+    assert.doesNotMatch(log, /[\x1b▟█▙]/)
     assert.match(log, /http:\/\/127\.0\.0\.1:3000/)
   }
 })
