@@ -48,7 +48,7 @@ const pages: Record<string,Section[]> = {
       "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
     ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] },
     { id:"upgrade", title:"Upgrade an existing app", text:[
-      "Check the [changelog](/changelog) for changes since your installed version. Stop the dev server and run these commands in the folder that contains your app’s `package.json`. You only need to update `vessel-react`.",
+      `Review the [changelog](/changelog) and stop the dev server. Run these commands in the folder that contains your app’s \`package.json\`. After the install, \`npx vessel --version\` should print \`${latest}\`.`,
       "If you’re upgrading from alpha.12 or earlier, check [which pages load JavaScript](/rendering#inspect). Test interactive controls on a fresh visit as well as after following a link."
     ], examples:[shell(`npm install --save-exact vessel-react@${latest}\nnpx vessel --version\nnpm run check\nnpm run build\nnpm run explain -- /`)],
       after:"Commit `package.json` and `package-lock.json` together. Restart the server with the new build. For [standalone deployments](/deployment#part-4), rebuild the executable. If you build offline, prefetch the target runtime while you’re still connected." }

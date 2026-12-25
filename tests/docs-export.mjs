@@ -419,6 +419,7 @@ try {
       assert.ok(document.includes('<code>' + quickStart + '</code>'), path)
       const upgrade = state.data.sections.find(s => s.id === 'upgrade')
       const install = 'npm install --save-exact vessel-react@' + sdk.version
+      assert.ok(upgrade.text.some(line => line.includes('`' + sdk.version + '`')), 'Show the expected version outside the scrollable command')
       assert.equal(upgrade.examples[0].source.split('\n')[0], install)
       assert.ok(document.includes('<code>' + install + '\n'), 'Show the pinned version in the upgrade command')
       assert.ok(document.includes('vessel-react'), 'Missing npm import on ' + path)
