@@ -70,20 +70,35 @@ export function staticView(ast, layout = false) {
   return visit(root) && slots === (layout ? 1 : 0)
 }
 
-// For a fully hydrated app, give the minifier the original renderer. A
-// dead branch still affects name frequency and therefore signed bytes.
-// This transform applies only to the framework's own document module.
-// If its structure changes, keep the full renderer, including both paths.
+// Choose a document template once per route in the standalone renderer.
+// Keep the same source for metadata handling on both branches. Projects
+// with no HTML-only pages get the original interactive function, so their
+// generated server and signed executable remain byte-for-byte stable.
+// Only the framework-owned module is linked this way. If the document
+// function changes shape, use the complete runtime implementation.
 export function specializeDocument(source, routes) {
-  if (routes.some(route => route.kind === 'page' && !route.js?.length)) return source
+  const pages = routes.filter(route => route.kind === 'page')
+  if (pages.some(page => !Array.isArray(page.js))) return source
   const program = parsePage(source, 'document.mjs').program
   const renderer = program.body.find(node => node.declaration?.id?.name === 'prepareDocument')?.declaration
-  const view = renderer?.body?.body?.at(-1)?.argument?.body?.body
-  const guard = view?.at(-2), output = view?.at(-1)
-  if (guard?.type !== 'IfStatement' || guard.alternate || guard.consequent.type !== 'ReturnStatement' ||
+  const template = renderer?.body?.body?.at(-1)
+  const view = template?.argument
+  const body = view?.body?.body
+  const guard = body?.at(-2), output = body?.at(-1)
+  if (template?.type !== 'ReturnStatement' || view?.type !== 'ArrowFunctionExpression' ||
+      view.async || view.params.length !== 2 || view.params[0].name !== 'markup' || view.params[1].name !== 'state' ||
+      guard?.type !== 'IfStatement' || guard.alternate || guard.consequent.type !== 'ReturnStatement' ||
       output?.type !== 'ReturnStatement' || source.slice(guard.test.start, guard.test.end) !== '!route.js.length')
     return source
-  return source.slice(0, guard.start) + source.slice(output.start)
+  const interactive = source.slice(template.start, guard.start) + source.slice(output.start)
+  if (pages.every(page => page.js.length))
+    return source.slice(0, template.start) + interactive
+  const plain = 'return markup => ' + source.slice(view.body.start, guard.start) +
+    source.slice(guard.consequent.start, guard.consequent.end) + '\n  }'
+  const mixed = pages.some(page => page.js.length)
+  return source.slice(0, template.start) + (mixed
+    ? 'if (!route.js.length) ' + plain + '\n  ' + interactive
+    : plain + source.slice(template.end))
 }
 
 // Check the resolved graph too. A tsconfig can supply a different JSX

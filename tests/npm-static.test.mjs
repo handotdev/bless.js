@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parsePage, splitPage } from '../packages/blessjs/src/split.mjs'
 import { readFileSync } from 'node:fs'
+import { prepareDocument } from '../packages/blessjs/src/document.mjs'
 import { specializeDocument, staticView, standardInputs } from '../packages/blessjs/src/static-view.mjs'
 
 const view = (code, layout) => staticView(parsePage(code, 'app/page.tsx'), layout)
@@ -58,10 +59,40 @@ test('a fully hydrated standalone app keeps the original document renderer', () 
   assert(full.includes('escapeJSON(state)'))
   assert.equal((full.match(/<!doctype html>/g) ?? []).length, 2)
   assert.doesNotThrow(() => parsePage(full,'document.mjs'))
-  for (const js of [[], null, undefined])
+  for (const js of [null, undefined, {}])
     assert.equal(specializeDocument(source, [page,{kind:'page',js}]),source)
   const changed = source.replace('!route.js.length','otherCondition()')
   assert.equal(specializeDocument(changed,[page]),changed)
+})
+
+test('select the standalone template once per route and preserve the reference document', async () => {
+  const source = readFileSync(new URL('../packages/blessjs/src/document.mjs', import.meta.url), 'utf8')
+  const serializer = new URL('../packages/blessjs/src/serialize.mjs',import.meta.url)
+  const css = ['/_bless/styles.css']
+  const plain = {kind:'page',js:[],browser:{css}}
+  const client = {kind:'page',js:['/_bless/boot.js','/_bless/page.js'],browser:{css}}
+  const manifest = {boot:client.js[0]}
+  for (const routes of [[plain],[client],[client,plain]]) {
+    const code = specializeDocument(source,routes)
+    if (routes.length===1 && routes[0]===plain) assert(!code.includes('escapeJSON(state)'))
+    const module = code.replace("'./serialize.mjs'",JSON.stringify(serializer.href))
+    const optimized = await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'))
+    for (const page of routes) {
+      let reads = 0
+      const route = {...page,get js(){reads++;return page.js}}
+      const renderer = optimized.prepareDocument(manifest,route)
+      const before = reads
+      const original = prepareDocument(manifest,page)
+      for (const markup of [
+        '', '<main>Fresh data</main>', '<title>First</title><meta name="author" content="A"/><link rel="icon" href="/a"><div>One</div>',
+        '<title>Second</title><p>Two</p>', '<main>After metadata</main>'
+      ]) {
+        const snapshot = JSON.stringify({markup, value:'</script><div>&\u2028'})
+        assert.equal(renderer(markup,snapshot),original(markup,snapshot))
+      }
+      assert.equal(reads,before,'Rendering a new request must not recheck the JS list')
+    }
+  }
 })
 
 test('custom JSX and remapped code imports keep the browser entry', () => {
