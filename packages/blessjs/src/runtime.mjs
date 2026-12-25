@@ -11,7 +11,7 @@ import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
 import { prepareDocument, problemDetails } from './document.mjs'
-import { routeRedirect } from './routing-config.mjs'
+import { prepareRouting, routeRedirect } from './routing-config.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_BODY = 1024 * 1024
@@ -53,6 +53,7 @@ function apiMethods(module) {
 
 function appState(directory, manifest, engine, metadata) {
   const match = serverRouter(manifest.routes)
+  const routing = prepareRouting(manifest.routing)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
@@ -83,7 +84,7 @@ function appState(directory, manifest, engine, metadata) {
     }
     return modules.get(route.id)
   }
-  return { manifest, cache, log, select, assets, loadModules, origin, special, templates: new Map() }
+  return { manifest, cache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
 }
 
 // Error pages receive only public, status-based details. Avoid running the
@@ -206,8 +207,8 @@ async function handle(req, res, current, engine, signal, changes, observation) {
   if (!path) return problem(req, res, 400)
   if (changes && path === '/_bless/dev') return changes.poll(req, res)
   if (changes?.error && !path.startsWith('/_bless/')) return problem(req, res, 500, changes.error, changes.id)
-  if (app.manifest.routing) {
-    const redirect = routeRedirect(app.manifest.routing, req.url, path)
+  if (app.routing) {
+    const redirect = routeRedirect(app.routing, req.url, path)
     if (redirect) {
       // A cross-origin fetch redirect may be blocked by CORS. Hand the URL
       // to the browser for a full document navigation in that case.

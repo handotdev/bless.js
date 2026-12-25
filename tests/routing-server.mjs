@@ -19,6 +19,7 @@ const statusPage = label => `
 const config = JSON.stringify({
   trailingSlash: 'always',
   redirects: [
+    ...Array.from({ length: 24 }, (_, i) => ({ source: '/archive/' + i + '/:id', destination: '/docs/:id' })),
     { source: '/old/[...parts]', destination: '/docs/[...parts]/?from=old#intro', permanent: true },
     { source: '/logo.txt', destination: '/docs/new/' }
   ]
