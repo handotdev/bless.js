@@ -96,6 +96,8 @@ export function generateStaticParams() {
 
 For a catch-all such as `app/docs/[...slug]/page.tsx`, use `LoadContext<never, "slug">` and return records such as `{ slug: ["guides", "routing"] }`. The exporter runs the loader once per path and includes its public data in the HTML. For a static feed, opt in with `export const prerender = true` in a GET-only `route.ts` that returns status 200. Use the server for private data, response headers and writes.
 
+By default, Vessel renders one path at a time. If independent loaders spend time waiting for data, try `npx vessel export --concurrency 4`. Choose a limit from 1 to 16 that fits your data source. The limit applies to generated paths within each route. Vessel finishes that route before starting another.
+
 Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. Set `redirects` and `trailingSlash` in `vessel.config.json` for server routing. Static hosts handle these HTTP rules and the status codes for `404.html` and `500.html`. Custom errors, catch-all routes and routing configuration require the regular server or a static export.
 
 Use `npm run build` and `npm start` for a production build. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. The standard server uses Node for React. Use `--engine node` with `vessel dev` or `vessel start` for direct Node serving.

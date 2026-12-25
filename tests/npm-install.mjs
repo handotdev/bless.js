@@ -13,7 +13,7 @@ import { promisify } from 'node:util'
 import { addViews, checkViews, checkAllStatic } from './npm-static.mjs'
 import { checkRuntimes } from './npm-runtimes.mjs'
 import { localRegistry } from './npm-registry.mjs'
-import { addProfile, addDatabaseCheck, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
+import { addProfile, addDatabaseCheck, checkNavigations, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 import { files } from '../standalone/vessel/shared.mjs'
 import { digest, eventually, json, root, serve, text } from './support.mjs'
@@ -158,7 +158,7 @@ try {
   `)
   writeFileSync(join(app, 'app/404.tsx'), 'export default () => <h1>Custom missing page</h1>')
   writeFileSync(join(app, 'vessel.config.json'), JSON.stringify({redirects:[{source:'/old',destination:'/hello/Emi'}]}))
-  assert.match((await exportSite()).stderr, /redirects/)
+  assert.match((await run('npm', ['run', 'export', '--', '--concurrency', '4'], app)).stderr, /redirects/)
   assert.match(text(join(dist, 'hello/Emi/index.html')), /Hello, (?:<!-- -->)?Emi/)
   assert.match(text(join(dist, 'docs/one/two/index.html')), /<h1>one\/two<\/h1>/)
   assert.match(text(join(dist, '404.html')), /Custom missing page/)
@@ -230,7 +230,7 @@ try {
     try {
       const url = await eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 15000)
       if (env === terminal) assert.match(log, engine === 'blood' ? /Blood/ : /Node\.js/)
-      return { url, logs: () => log, stop, get: path => fetch(url + path, { signal: AbortSignal.timeout(10000) }) }
+      return { url, logs: () => log, stop, get: (path, init = {}) => fetch(url + path, { signal: AbortSignal.timeout(10000), ...init }) }
     } catch (error) {
       await stop()
       throw error
@@ -245,6 +245,9 @@ try {
   assert.equal((await invoke('--version')).stdout, version + '\n')
   const help = (await invoke('--help')).stdout
   assert.match(help, /Vessel/)
+  assert.match((await invoke('export', '--help')).stdout, /--concurrency/)
+  await assert.rejects(invoke('export', '--concurrency', '0'), error => /whole number from 1 to 16/.test(error.stderr))
+  await assert.rejects(invoke('dev', '--concurrency', '2'), error => /with vessel export/.test(error.stderr))
   assert.match(help, /--debug/)
   await assert.rejects(invoke('start', '--debug'), /--debug only with vessel dev/)
   assert.match(help, /--no-open/)
@@ -289,10 +292,14 @@ try {
     const fixed = await session({ mode: 'start', env: { ...terminal, PORT }, args: [] })
     try { assert.equal(fixed.url, url) } finally { await fixed.stop() }
   } finally { await Promise.all(held.map(server => server[Symbol.asyncDispose]())) }
+  // Cross the native preload limit so both engines exercise the renderer.
+  const catalog = join(app,'public/catalog.txt')
+  const catalogBytes = 2 * 1024 * 1024 + 1
   for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
     // Both production engines must serve the same build.
     if (mode === 'start' && engine === 'blood') {
       addProfile(app, framework.name)
+      writeFileSync(catalog,Buffer.alloc(catalogBytes,97))
       const build = await invoke('build')
       assert.match(build.stdout, /Built 7 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
@@ -316,7 +323,30 @@ try {
         await checkRefresh(app, server)
       }
       await checkGreeting(server)
-      if (mode === 'start') await checkProfile(server.url)
+      if (mode === 'start') {
+        const file = await server.get('/catalog.txt',{headers:{'accept-encoding':'gzip'}})
+        const tag = file.headers.get('etag')
+        assert.match(tag,/^W\/"/)
+        assert.equal(file.headers.get('content-encoding'),'gzip')
+        assert.equal((await file.arrayBuffer()).byteLength,catalogBytes)
+        for (const method of ['GET','HEAD']) {
+          const unchanged = await server.get('/catalog.txt',{method,headers:{'if-none-match':tag}})
+          assert.equal(unchanged.status,304)
+          assert.equal(unchanged.headers.get('etag'),tag)
+          assert.equal(unchanged.headers.get('vary'),'Accept-Encoding')
+          assert.equal(unchanged.headers.get('cache-control'),file.headers.get('cache-control'))
+          assert.equal((await unchanged.arrayBuffer()).byteLength,0)
+        }
+        await checkProfile(server.url)
+        const path = await checkNavigations(server.url)
+        const trace = await eventually(async () => {
+          const { observed } = JSON.parse((await invoke('explain', path, '--json')).stdout)
+          return observed?.engine === engine && observed.reply?.reusedGzip && observed
+        })
+        assert.equal(trace.kind, 'data')
+        assert.ok(trace.timings.encode >= 0)
+        assert.match((await invoke('explain', path)).stdout, /Gzip.*after handler.*reused public bytes/)
+      }
       // Traces are flushed asynchronously. Both production engines reuse the
       // same build, so a trace from the previous engine cannot satisfy this check.
       const report = await eventually(async () => {
@@ -381,6 +411,7 @@ try {
   } finally { await failed.stop() }
   // These belong to this disposable test home. Start the standalone
   // phase without the starter export or the npm download cache.
+  rmSync(catalog)
   rmSync(dist, { recursive: true })
   rmSync(join(home, 'cache'), { recursive: true, force: true })
   const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })

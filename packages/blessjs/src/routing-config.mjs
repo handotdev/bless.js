@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parameters, pathname } from './match.mjs'
+import { indexPatterns, parameters, pathname } from './match.mjs'
 
 const file = 'vessel.config.json'
 const internal = path => path === '/_bless' || path.startsWith('/_bless/')
@@ -103,15 +103,29 @@ export function readRouting(root) {
   return readConfig(root).routing
 }
 
+// Compile once per build, outside the serializable manifest. Small tables
+// continue to scan in declaration order.
+export function prepareRouting(routing) {
+  if (!routing?.redirects?.length) return routing
+  const match = indexPatterns(routing.redirects, 'source')
+  return match ? { ...routing, match } : routing
+}
+
 // Check the chain without forwarding intermediate queries. Seeing a rule twice
 // also catches unbounded prefix expansion such as /[...p] -> /more/[...p].
-function explicit(rules, path) {
-  let first
-  const seen = new Set()
+function explicit({ redirects, match }, path) {
+  let first, seen
   while (true) {
-    let params
-    const rule = rules.find(item => (params = parameters(item.source, path)))
-    if (!rule) return first
+    let rule, params
+    if (match) {
+      const found = match(path)
+      if (!found) return first
+      rule = found.route
+      params = found.params
+    } else {
+      rule = redirects.find(item => (params = parameters(item.source, path)))
+      if (!rule) return first
+    }
     const location = rule.destination.replace(token, (_, rest, name) =>
       rest ? params[name].map(encodeURIComponent).join('/') : encodeURIComponent(params[name]))
     if (location.length > targetLimit) return null
@@ -119,7 +133,9 @@ function explicit(rules, path) {
     if (!location.startsWith('/')) return result
     const next = pathname(location.split(/[?#]/, 1)[0])
     if (next === path) return first
-    if (!next || internal(next) || seen.has(rule)) return null
+    if (!next || internal(next)) return null
+    seen ??= new Set()
+    if (seen.has(rule)) return null
     seen.add(rule)
     first = result
     path = next
@@ -131,7 +147,7 @@ export function routeRedirect(routing, target, path) {
   const at = target.indexOf('?')
   const raw = at < 0 ? target : target.slice(0, at)
   const query = at < 0 ? '' : target.slice(at + 1)
-  let result = routing.redirects?.length && explicit(routing.redirects, path)
+  let result = routing.redirects?.length && explicit(routing, path)
   if (!result) {
     if (path === '/' || !routing.trailingSlash || routing.trailingSlash === 'ignore') return null
     const slash = routing.trailingSlash === 'always' && !/\.[^/]+$/.test(path)

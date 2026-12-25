@@ -1,6 +1,7 @@
 // Run with node tests/routing-server.mjs. One fixture covers both HTTP adapters.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { get } from 'node:http'
 import { dirname, join } from 'node:path'
 import { build, cli, eventually, root, serve, text } from './support.mjs'
 
@@ -19,6 +20,7 @@ const statusPage = label => `
 const config = JSON.stringify({
   trailingSlash: 'always',
   redirects: [
+    ...Array.from({ length: 24 }, (_, i) => ({ source: '/archive/' + i + '/:id', destination: '/docs/:id' })),
     { source: '/old/[...parts]', destination: '/docs/[...parts]/?from=old#intro', permanent: true },
     { source: '/logo.txt', destination: '/docs/new/' }
   ]
@@ -76,6 +78,19 @@ async function check(engine, mode) {
       await eventually(() => redirect('/logo.txt', 307, '/docs/new/'))
     }
     assert.match(await read('/docs/new/', 200), /<h1>Literal<\/h1>/)
+    const head = await server.get('/docs/new/', { method: 'HEAD' })
+    assert.equal(head.status, 200)
+    assert.equal(await head.text(), '')
+    assert.match(head.headers.get('server-timing'), /routing;dur=.*modules;dur=.*render;dur=.*handler;dur=/)
+    assert.equal(head.headers.get('x-bless-cache'), 'none')
+    // A page without a loader must still reject a host that is not a valid URL.
+    const status = await new Promise((resolve, reject) => {
+      get(server.url + '/docs/new/', { headers: { host: '999.999.999.999' } }, response => {
+        response.resume()
+        response.once('end', () => resolve(response.statusCode))
+      }).once('error', reject)
+    })
+    assert.equal(status, 400)
     assert.match(await read('/docs/one/', 200), /<h1>Single<\/h1>/)
     assert.equal(await read('/other/one/two/', 200), 'other API')
     const path = '/docs/caf%C3%A9/%252F/'

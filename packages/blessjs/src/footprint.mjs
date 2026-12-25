@@ -11,26 +11,44 @@ function identify(path) {
   return path.startsWith('..') || path.startsWith('bless-style:') ? null : path
 }
 
-export function contributors(meta, files, entryPoints) {
-  const amounts = new Map()
-  for (const file of files) for (const [path, value] of Object.entries(meta.outputs[file].inputs)) {
-    const name = identify(path)
-    if (!name || !value.bytesInOutput) continue
-    amounts.set(name,(amounts.get(name) ?? 0)+value.bytesInOutput)
+// Compute package names and byte totals once per output in this build. The
+// shortest import chain still depends on the current route's entry points.
+export function contributorIndex(meta) {
+  const names = new Map(), totals = new Map()
+  function nameOf(path) {
+    if (!names.has(path)) names.set(path, identify(path))
+    return names.get(path)
   }
-  const chains = new Map()
-  const reached = new Map(entryPoints.map(file=>[file,[file]]))
-  for (const [path,chain] of reached) {
-    const name = identify(path)
-    if (!name) continue
-    if (!chains.has(name)) chains.set(name,chain)
-    for (const dep of meta.inputs[path]?.imports ?? []) {
-      if (dep.external || dep.kind === 'dynamic-import' || reached.has(dep.path)) continue
-      const target = identify(dep.path)
-      if (target) reached.set(dep.path,target===name ? chain : [...chain,target])
+  function sizes(file) {
+    if (totals.has(file)) return totals.get(file)
+    const bytes = new Map()
+    for (const [path, value] of Object.entries(meta.outputs[file].inputs)) {
+      const name = nameOf(path)
+      if (!name || !value.bytesInOutput) continue
+      bytes.set(name, (bytes.get(name) ?? 0) + value.bytesInOutput)
     }
+    totals.set(file, bytes)
+    return bytes
   }
-  return [...amounts].map(([file,bytes])=>({file,bytes,chain:chains.get(file) ?? []})).sort((a,b)=>b.bytes-a.bytes)
+  return (files, entryPoints) => {
+    const amounts = new Map()
+    for (const file of files) for (const [name, bytes] of sizes(file))
+      amounts.set(name, (amounts.get(name) ?? 0) + bytes)
+    const chains = new Map()
+    const reached = new Map(entryPoints.map(file => [file, [file]]))
+    for (const [path, chain] of reached) {
+      const name = nameOf(path)
+      if (!name) continue
+      if (amounts.has(name) && !chains.has(name)) chains.set(name, chain)
+      if (chains.size === amounts.size) break
+      for (const dep of meta.inputs[path]?.imports ?? []) {
+        if (dep.external || dep.kind === 'dynamic-import' || reached.has(dep.path)) continue
+        const target = nameOf(dep.path)
+        if (target) reached.set(dep.path, target === name ? chain : [...chain, target])
+      }
+    }
+    return [...amounts].map(([file, bytes]) => ({ file, bytes, chain: chains.get(file) ?? [] })).sort((a,b) => b.bytes-a.bytes)
+  }
 }
 
 export function compareBuilds(prior, routes, byURL) {

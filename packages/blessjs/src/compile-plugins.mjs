@@ -121,13 +121,19 @@ export function preparePages(root, routes, runtime) {
   return { pages, forms, entries, sources, deferred, views }
 }
 
-export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared) {
+export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared, transformed) {
   const parents = new Map()
-  const transformed = new Map()
+  const seen = new Set()
   return { name: 'bless-browser', setup(build) {
     build.onStart(() => {
       parents.clear()
+      seen.clear()
+      // Warm scope analysis alongside the dev bootstrap so the first edit
+      // that adds a loader or reads build flags never pays the import cost.
       if (dev) loadTraversal()
+    })
+    if (dev) build.onEnd(() => {
+      for (const path of transformed.keys()) if (!seen.has(path)) transformed.delete(path)
     })
     if (prepared?.entries.size) {
       build.onResolve({filter:/^vessel-widget:/}, args => {
@@ -166,22 +172,26 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       if (!application(path) || !codeFile.test(path)) return
       const planned = prepared?.pages.get(file)
       const original = planned?.contents ?? prepared?.deferred.get(file) ?? readFileSync(path, 'utf8')
+      if (dev) seen.add(path)
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
-      if (prior?.original === original && prior.epoch === history?.epoch) return prior.result
-      let contents = original, ast
+      if (prior?.original === original && prior.epoch === history?.epoch && !!prior.policy === pageFiles.has(file)) {
+        if (prior.policy) policies.set(file, prior.policy)
+        return prior.result
+      }
+      let contents = original, ast, policy
       try {
         if (pageFiles.has(file)) {
           const page = planned ?? analyzePage(original,file,dev,prepared?.views)
           contents = page.contents
           ast = page.ast
-          policies.set(file, page.policy)
+          policy = page.policy
         } else if (!dev && layoutFiles.has(file)) {
           ast = parsePage(original,file)
           const html = staticView(ast,true)
           const content = !html && /<[A-Z]/.test(original) ? contentPlan(ast,{},true) : undefined
-          policies.set(file, { html, content, reason:html ? undefined : viewReason(ast,true) })
+          policy = { html, content, reason:html ? undefined : viewReason(ast,true) }
         } else if (prepared && local(root,path) && /\.[jt]sx$/.test(file)) prepared.sources.set(file,original)
         checkBrowserGlobals(contents, file)
         if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch, contents === original ? ast : undefined)
@@ -198,7 +208,9 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
       }
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
-      if (dev) transformed.set(path, { original, result, epoch:history.epoch })
+      // A rejected edit must not leave its loader policy on the prior code.
+      if (policy) policies.set(file, policy)
+      if (dev) transformed.set(path, { original, result, policy, epoch: history.epoch })
       return result
     })
   } }

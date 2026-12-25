@@ -78,7 +78,15 @@ export function encodeLoader(value, renderHere) {
   return { json, data }
 }
 
-const escapes = { '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '\u2028': '\\u2028', '\u2029': '\\u2029' }
-export const escapeJSON = json => json.replace(/[<>&\u2028\u2029]/g, ch => escapes[ch])
+const escapes = { '&': '\\u0026', '<': '\\u003c', '>': '\\u003e', '\u2028': '\\u2028', '\u2029': '\\u2029' }
+const scriptCharacters = Object.keys(escapes)
+
+export function escapeJSON(json) {
+  // Native character searches can skip the regex scan on large plain
+  // snapshots. Keep one replacement pass even for markup-heavy strings.
+  if (json.length >= 1024 && !scriptCharacters.some(ch => json.includes(ch))) return json
+  return json.replace(/[<>&\u2028\u2029]/g, ch => escapes[ch])
+}
+
 export const escapeHTML = value => String(value).replace(/[&<>"']/g, ch =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch])

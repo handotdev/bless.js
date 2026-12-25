@@ -49,6 +49,10 @@ export function interactiveForms(app, sdk) {
     }
     export async function action({params,formData,request,headers}:ActionContext<'slug'>) {
       if (request.method !== 'POST') throw Error('wrong method')
+      if (formData.get('intent')==='inspect') return {
+        error:formData.get('title')+' / '+formData.getAll('tag').join(','),
+        hint:await request.text()
+      }
       headers.set('CDN-Cache-Control','public')
       headers.set('Vercel-CDN-Cache-Control','public')
       if (formData.get('intent')==='go') return new Response(null, {status:303,headers:{location:'/studio/end?ok=1'}})
@@ -104,8 +108,8 @@ export function interactiveForms(app, sdk) {
     import {titles} from '../../lib/notes.server'
     import type {PageProps} from 'blessjs'
     export const cache = { seconds:60 } as const
-    export function load() { return titles('blue').length }
-    export default function Total({data}:PageProps<typeof load>){return <h1>{data}</h1>}`)
+    export function load() { return {count:titles('blue').length, label:'Shelf '.repeat(300)} }
+    export default function Total({data}:PageProps<typeof load>){return <h1>{data.count}</h1>}`)
   put('app/drafts/[owner]/page.tsx',draftPage)
   put('app/start/page.tsx',`
     import {Link} from 'blessjs'
@@ -156,6 +160,12 @@ export async function checkPosts(server, packed, cache=true) {
   assert.equal(state.data.method,'GET')
   assert.equal(state.data.slug,'blue')
   assert.deepEqual(state.data.notes,[])
+  const inspected = await post('inspect','Blue + 雪','/studio/blue',{accept})
+  assert.equal(inspected.status,422)
+  assert.deepEqual((await inspected.json()).actionData,{
+    error:'Blue + 雪 / a,b',
+    hint:'intent=inspect&title=Blue+%2B+%E9%9B%AA&tag=a&tag=b'
+  })
   for (const [intent,status] of [['private',401],['fail',500]]) {
     const response=await post(intent,'test')
     assert.equal(response.status,status)
@@ -165,6 +175,13 @@ export async function checkPosts(server, packed, cache=true) {
     const response = await server.get('/total')
     assert.match(await response.text(),new RegExp('<h1>'+count+'</h1>'))
     if (cache) assert.equal(response.headers.get('x-bless-cache'),hit)
+    // The action must retire the compressed JSON along with the loader data.
+    const nav = await server.get('/total',{headers:{accept,'accept-encoding':'gzip'}})
+    assert.equal(nav.status,200)
+    assert.deepEqual((await nav.json()).data,{count,label:'Shelf '.repeat(300)})
+    if (cache) assert.equal(nav.headers.get('x-bless-cache'),'hit')
+    if (['node','blood'].includes(nav.headers.get('x-bless-engine')))
+      assert.equal(nav.headers.get('content-encoding'),'gzip')
   }
   await total(0,'miss')
   await total(0,'hit')

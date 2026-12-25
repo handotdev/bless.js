@@ -71,6 +71,8 @@ function fileIdentity(file, bytes) {
   return identity(stat)
 }
 
+const preloadLimit = 2 * 1024 * 1024
+
 export function staticStore(directory, entries, preload, production = preload) {
   let budget = 32 * 1024 * 1024
   const table = new Map()
@@ -82,7 +84,7 @@ export function staticStore(directory, entries, preload, production = preload) {
       slot.identity = fileIdentity(file, entry.bytes)
       if (slot.zipped) slot.gzipIdentity = fileIdentity(slot.zipped, entry.gzip)
     }
-    if (preload && entry.bytes <= 2 * 1024 * 1024 && budget >= bytes) {
+    if (preload && entry.bytes <= preloadLimit && budget >= bytes) {
       slot.raw = readFileSync(file)
       if (slot.zipped) slot.gz = readFileSync(slot.zipped)
       budget -= bytes
@@ -90,6 +92,59 @@ export function staticStore(directory, entries, preload, production = preload) {
     table.set(entry.path, slot)
   }
   return table
+}
+
+// Bind the public build digest to the pinned files. A replacement between
+// restarts must not inherit a validator, even at the same size. Compute it
+// only on first use so loading a large manifest stays cheap.
+function publicTag(entry) {
+  const tag = createHash('sha256').update(entry.digest).update(entry.identity)
+  if (entry.zipped) tag.update(entry.gzipIdentity)
+  return '"' + tag.digest('base64url') + '"'
+}
+
+// If-None-Match uses weak comparison. A comma inside an opaque tag is
+// ordinary data, so walk complete quoted tags and ignore malformed lists.
+function matches(value, tag) {
+  if (value === '*' || value === tag || value === 'W/' + tag) return true
+  const item = /[ \t]*(?:(?:W\/)?("[\x21\x23-\x7e\x80-\xff]*")[ \t]*)?(?:,|$)/y
+  let hit = false
+  while (item.lastIndex < value.length) {
+    const match = item.exec(value)
+    if (!match) return false
+    if (match[1] === tag) hit = true
+  }
+  return hit
+}
+
+// Start small, then share 3 MiB of extra read space across active transfers
+// in 16 KiB increments. Recompute on each pull so a late arrival can catch
+// up. A stalled client holds only its current chunk until drain or close.
+const readBlock = 16 * 1024
+const normalRead = 64 * 1024
+const maxExtra = 256 * 1024 - normalRead
+const extraBudget = 3 * 1024 * 1024
+let available = extraBudget, readers = 0
+
+async function* largeFile(handle, bytes) {
+  readers++
+  try {
+    let remaining = bytes
+    while (remaining) {
+      const share = Math.floor(extraBudget / readers / readBlock) * readBlock
+      const target = remaining === bytes ? readBlock : normalRead + Math.min(maxExtra, available, share)
+      const size = Math.min(remaining, target)
+      const extra = Math.max(0, size - normalRead)
+      available -= extra
+      try {
+        const chunk = Buffer.allocUnsafe(size)
+        const { bytesRead } = await handle.read(chunk, 0, size, null)
+        if (!bytesRead) throw new Error('Unexpected end of static file.')
+        remaining -= bytesRead
+        yield bytesRead === size ? chunk : chunk.subarray(0, bytesRead)
+      } finally { available += extra }
+    }
+  } finally { readers-- }
 }
 
 export async function serveStatic(req, res, entry) {
@@ -113,13 +168,28 @@ export async function serveStatic(req, res, entry) {
     }
   }
   try {
-    res.setHeader('Content-Type', entry.type)
-    res.setHeader('Cache-Control', entry.cache)
+    // Evaluate only after the checked descriptor is open. The two content
+    // codings share a weak validator and vary on Accept-Encoding.
     if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
+    res.setHeader('Cache-Control', entry.cache)
+    if (entry.kind === 'public' && entry.digest && entry.identity) {
+      const tag = entry.validator ??= publicTag(entry)
+      res.setHeader('ETag', 'W/' + tag)
+      const required = req.headers?.['if-match']
+      // A weak tag cannot satisfy a strong precondition.
+      if (required !== undefined && required !== '*')
+        return res.writeHead(412, { 'Cache-Control': 'no-store' }).end()
+      const condition = req.headers?.['if-none-match']
+      if (condition !== undefined && matches(condition, tag)) return res.writeHead(304).end()
+    }
+    res.setHeader('Content-Type', entry.type)
     if (gzip) res.setHeader('Content-Encoding', 'gzip')
     res.setHeader('Content-Length', bytes)
     if (req.method === 'HEAD' || !bytes) return res.end()
     if (body) return res.end(body)
-    await pipeline(handle.createReadStream({ end: bytes - 1 }), res)
-  } finally { await handle?.close() }
+    const stream = bytes > preloadLimit ? largeFile(handle, bytes) : handle.createReadStream({ end: bytes - 1 })
+    await pipeline(stream, res)
+  } finally {
+    await handle?.close()
+  }
 }

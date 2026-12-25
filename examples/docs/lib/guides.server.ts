@@ -178,7 +178,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { title:"Then read the observation", text:[
       "With `npm run dev` or `npm start`, an observation describes a handler for the exact request target and build. Empty means there was no matching local trace. Reply counts the body prepared for delivery, the decoded representation and the public JSON before HTML escaping. Never add these overlapping sizes. Vessel stores no raw query, body or cookie. Inspecting a trace never sends a request.",
-      "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. A dash marks unavailable data.",
+      "Routing is the adapter’s selection time. Blood ingress includes scheduling and transfer until Node receives the request. Return transfer is unmeasured. Handler includes setup, the loader or cache wait and render. Those rows overlap. For compressed pages and navigation data, Gzip shows the time after the handler and whether Vessel reused compressed public data. A dash marks unavailable data.",
       "A request with a Cookie header bypasses public loader caching. Try the same link in a fresh private window to compare. A 504 names the phase stopped by the deadline. If an API producer failed after writing headers, the original status remains visible alongside an interrupted stream notice."
     ] },
     { title:"Fix a broken edit", text:[
@@ -217,6 +217,7 @@ const pages: Record<string,Section[]> = {
     { id:"export", title:"Export a static site", text:[
       "The current npm starter includes `npm run export`. Run it from the app folder to generate public files in `dist/`. Fixed pages without loaders export automatically. For a fixed page with a public loader, add `export const prerender = true`. The loader’s result appears in the HTML.",
       "For dynamic pages, export `generateStaticParams()` and return an array with one object per path. Use `{ slug: \"blue-hour\" }` for `[slug]` or `{ slug: [\"guides\", \"routing\"] }` for `[...slug]`. Each [catch-all entry](/routing#catch-all) needs a non-empty array of segments.",
+      "If each path waits on an independent data fetch, try `npm run export -- --concurrency 4`. Vessel renders one path at a time by default. Choose a limit from 1 to 16 that fits your data source. Vessel finishes each route before starting the next.",
       "Configure redirects and trailing slash rules on the static host. If you define `app/404.tsx` or `app/error.tsx`, Vessel writes `404.html` or `500.html` respectively. Configure the host to serve each file with its matching HTTP status.",
       "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` to supply a public origin for build-time requests. Exported pages hydrate in place and use ordinary links between documents."
     ], examples:[shell("npm run export")],

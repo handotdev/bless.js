@@ -18,6 +18,7 @@ function fixture(dir) {
   }))
   put('app/layout.tsx', `
     import { Link } from 'blessjs'
+    import './base.css'
     export default function Layout({children}: {children: React.ReactNode}) {
       return <main><nav>
         <Link href="/">Home</Link>
@@ -28,6 +29,7 @@ function fixture(dir) {
       </nav>{children}</main>
     }
   `)
+  put('app/base.css', 'h1 { color: rgb(16, 16, 16) }')
   put('app/page.tsx', `
     import { useState } from 'react'
     export default function Home() {
@@ -38,6 +40,7 @@ function fixture(dir) {
   `)
   put('app/docs/[...parts]/page.tsx', `
     import type { LoadContext, PageProps } from 'blessjs'
+    import './guide.css'
     export function generateStaticParams() { return [{ parts: ['café', 'start'] }] }
     export function load({params}: LoadContext<never, 'parts'>) {
       if (params.parts[0] === 'broken') throw Error('private loader error')
@@ -45,6 +48,7 @@ function fixture(dir) {
     }
     export default function Guide({data}: PageProps<typeof load>) { return <h1 id="intro">{data}</h1> }
   `)
+  put('app/docs/[...parts]/guide.css', 'h1 { color: rgb(90, 10, 30) }')
   for (const [name, heading] of [['404','Custom missing'], ['error','Custom failure']]) {
     put('app/' + name + '.tsx', `
       import type { ErrorPageProps } from 'blessjs'
@@ -79,8 +83,13 @@ async function checkServer(browser, dir) {
     }
     // The loader fails before the predicted Guide script finishes. The
     // server's error page must render without waiting for that script.
-    const { routes } = json(join(dir, '.bless/build/manifest.json'))
+    const { routes, assets, index } = json(join(dir, '.bless/build/manifest.json'))
     const guide = routes.find(route => route.pattern === '/docs/[...parts]')
+    const map = json(join(dir, '.bless/build', assets.find(a => a.path === index).file))
+    assert.equal(map.find(item => item.pattern === '/').css, undefined, 'omit common layout styles')
+    const css = guide.browser.css.at(-1)
+    assert.deepEqual(map.find(item => item.pattern === guide.pattern).css, [css])
+    const color = () => page.locator('h1').evaluate(el => getComputedStyle(el).color)
     const script = server.url + guide.browser.modules.at(-1)
     const gate = Promise.withResolvers()
     await page.route(script, async route => {
@@ -93,9 +102,33 @@ async function checkServer(browser, dir) {
         visit('Broken', '/docs/broken', 'Custom failure 500', 500)
       ])
     } finally { gate.resolve() }
+    assert.equal(await color(), 'rgb(16, 16, 16)', 'a failed route cannot activate predicted styles')
     await page.goBack()
     await heading(page, 'Welcome')
-    await visit('Guide', '/docs/caf%C3%A9/start', 'café / start', 200)
+    const target = '/docs/caf%C3%A9/start'
+    const hold = Promise.withResolvers()
+    let requests = 0
+    page.on('request', request => { if (request.url() === server.url + css) requests++ })
+    await page.route(server.url + target, async route => {
+      await hold.promise
+      await route.continue()
+    }, { times: 1 })
+    await page.getByRole('link', { name: 'Guide', exact: true }).hover()
+    assert.equal(requests, 0)
+    const incoming = page.waitForResponse(server.url + target)
+    try {
+      await Promise.all([page.waitForRequest(server.url + css), click(page, 'Guide')])
+      await page.waitForFunction(href => [...document.querySelectorAll('link[data-bless-css]')]
+        .some(link => link.getAttribute('href') === href && link.sheet), css)
+      assert.equal(await color(), 'rgb(16, 16, 16)', 'downloaded styles cannot change the current page')
+      await page.emulateMedia({ media: 'print' })
+      assert.equal(await color(), 'rgb(16, 16, 16)')
+      await page.emulateMedia({ media: 'screen' })
+    } finally { hold.resolve() }
+    assert.equal((await incoming).status(), 200)
+    await heading(page, 'café / start')
+    assert.equal(await color(), 'rgb(90, 10, 30)')
+    assert.equal(requests, 1)
     await visit('Missing', '/missing', 'Custom missing 404', 404)
     await visit('Broken', '/docs/broken', 'Custom failure 500', 500)
     await page.goBack()
@@ -128,7 +161,8 @@ async function checkStatic(browser, dist) {
     let file = join(dist, path)
     if (!files.has(file)) file = join(file, 'index.html')
     if (!files.has(file)) return res.writeHead(404).end()
-    res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8')
+    res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' :
+      file.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8')
     res.end(readFileSync(file))
   })
   try {

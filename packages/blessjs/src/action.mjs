@@ -16,12 +16,15 @@ function sameOrigin(headers, expected) {
   } catch { return false }
 }
 
-async function fields(request, origin) {
+async function fields(request, origin, bytes) {
   if (!sameOrigin(request.headers, origin)) throw new Response(null, { status:403 })
   const type = request.headers.get('content-type') ?? ''
   if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(type))
     throw new Response(null, { status:415 })
-  const body = await request.clone().text()
+  // Decode the same bounded bytes used to create the Request. Keep Fetch's
+  // exact handling of leading UTF-8 byte order marks, including repeated
+  // marks, and use the original path on transports without a byte buffer.
+  const body = bytes && bytes[0] !== 0xef ? new TextDecoder().decode(bytes) : await request.clone().text()
   // Each transport also caps the body at 1 MiB. Bound the number of
   // allocations before decoding, especially on the embedded runtime.
   let count = 1
@@ -48,9 +51,9 @@ function loaderRequest(request) {
 // no response headers can run the fresh GET loader in this request. Keep
 // real redirects for cookie changes, explicit destinations and any other
 // response policy that must reach the browser before the next request.
-export async function runAction(action, request, params, cache, enhanced = false) {
+export async function runAction(action, request, params, cache, enhanced = false, bytes) {
   const url = new URL(request.url)
-  const formData = await fields(request, url.origin)
+  const formData = await fields(request, url.origin, bytes)
   request.signal.throwIfAborted()
   const headers = new Headers()
   let result

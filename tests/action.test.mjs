@@ -63,6 +63,31 @@ test('only a same-origin standard form can reach an action', async () => {
   assert.equal(calls,3)
 })
 
+test('buffered forms match Fetch decoding and keep the original request readable', async () => {
+  const headers = {origin, 'content-type':'application/x-www-form-urlencoded;charset=UTF-8'}
+  const submit = async (bytes, buffered, overrides) => {
+    const request = form(bytes,{...headers,...overrides})
+    let fields
+    await runAction(async context => {
+      assert.equal(context.request,request)
+      assert.equal(request.bodyUsed,false)
+      assert.deepEqual(Buffer.from(await request.arrayBuffer()),bytes)
+      fields = [...context.formData]
+    }, request, {}, null, true, buffered ? bytes : undefined)
+    return fields
+  }
+  for (const bytes of [
+    Buffer.alloc(0), Buffer.from('title=A%2BB+%26+C&tag=a&tag=b&empty=&bare'),
+    Buffer.from('?first=1&raw=東京&escaped=%F0%9F%8C%8A&broken=%E6%'),
+    Buffer.from('\ufeffkey=value'), Buffer.from('\ufeff\ufeffkey=value'),
+    Buffer.from([97,61,240,159,38,98,61,255]), Buffer.from('v=&'.repeat(4095)+'v=last')
+  ]) assert.deepEqual(await submit(bytes,true),await submit(bytes,false))
+  const bytes = Buffer.from('v=&'.repeat(4096)+'v=last')
+  await assert.rejects(submit(bytes,true,{origin:'https://other.example'}),e=>e.status===403)
+  await assert.rejects(submit(bytes,true,{'content-type':'text/plain'}),e=>e.status===415)
+  await assert.rejects(submit(bytes,true),e=>e.status===413)
+})
+
 test('redirects keep cookies, clear stale loader values and never replay the write', async () => {
   let clears=0
   const submit=fn=>runAction(fn,form(),{ slug:'blue' },{clear(){clears++}})

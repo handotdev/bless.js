@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto'
+import { hash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-const key = target => createHash('sha256').update(target).digest('hex')
+const key = target => hash('sha256', target, 'hex')
 export const roundMs = number => number == null ? null : Math.round(number * 1000) / 1000
 
 export function traceLog(directory, id) {

@@ -45,11 +45,15 @@ test('static files share the server tree, data and assets but no private modules
     import type { LoadContext, PageProps } from 'blessjs'
     import { slugs } from '../../../lib/paths.server'
     import './post.css'
+    const tags = ['archive']
     export async function generateStaticParams() { return slugs.map(slug => ({ slug })) }
     export function load({params, request}: LoadContext<'slug'>) {
-      return { slug: params.slug, url: request.url }
+      return { slug: params.slug, url: request.url, tags }
     }
-    export default function Post({data}: PageProps<typeof load>) { return <h1>{data.slug}</h1> }
+    export default function Post({data}: PageProps<typeof load>) {
+      data.tags.push('rendered')
+      return <h1>{data.slug}</h1>
+    }
   `)
   put('app/posts/[slug]/post.css', 'h1 { font-weight: 500 }')
   put('app/docs/[lang]/[...parts]/page.tsx', `
@@ -81,7 +85,11 @@ test('static files share the server tree, data and assets but no private modules
   assert.equal(snapshot(home).errorRoute.pattern, '/_bless/error')
   const post = text(join(dist, 'posts/café au lait/index.html'))
   assert.match(post, /<h1>café au lait<\/h1>/)
-  assert.deepEqual(snapshot(post).data, { slug: 'café au lait', url: 'https://archive.example/posts/caf%C3%A9%20au%20lait/' })
+  assert.deepEqual(snapshot(post).data, {
+    slug: 'café au lait', url: 'https://archive.example/posts/caf%C3%A9%20au%20lait/', tags: ['archive']
+  })
+  assert.deepEqual(snapshot(text(join(dist, 'posts/two/index.html'))).data.tags, ['archive'])
+  assert.equal(snapshot(text(join(dist, '500.html'))).errorRoute, undefined)
   assert.ok(post.includes(snapshot(post).route.css[0]))
   assert.deepEqual(snapshot(text(join(dist, 'docs/en/one/two/index.html'))).data, {lang:'en', parts:['one','two']})
   for (const status of [404, 500]) assert.ok(text(join(dist, status + '.html')).includes(`<main><p>${status}</p></main>`))
@@ -140,6 +148,60 @@ test('runtime-only loaders and unsafe responses fail before replacing the previo
   await reject(/response header cache-control/)
 })
 
+test('static export defaults to serial paths and only overlaps the requested number', async t => {
+  const { dir, put, dist } = site(t)
+  for (const concurrency of [0, 1.5, 17, -1, '', '2e0', 'auto'])
+    await assert.rejects(exportSite(dir, { concurrency }), /whole number from 1 to 16/)
+  assert.equal(existsSync(dist), false)
+  put('app/books/[id]/page.tsx', `
+    import type { LoadContext, PageProps } from 'blessjs'
+    let active = 0, peak = 0
+    export const generateStaticParams = () => Array.from({length: 8}, (_, id) => ({id: String(id)}))
+    export async function load({params}: LoadContext<'id'>) {
+      peak = Math.max(++active, peak)
+      await new Promise<void>(resolve => setImmediate(resolve))
+      active--
+      return { id: params.id, peak }
+    }
+    export default function Book({data}: PageProps<typeof load>) { return <p data-peak={data.peak}>{data.id}</p> }
+  `)
+  for (const concurrency of [undefined, '3', 16]) {
+    const result = await exportSite(dir, { concurrency })
+    assert.equal(result.pages, 9)
+    for (let id = 0; id < 8; id++) {
+      const html = text(join(dist, 'books/' + id + '/index.html'))
+      const peak = Math.min(8, Number(concurrency ?? 1))
+      assert.ok(html.includes(`<p data-peak="${peak}">${id}</p>`))
+      assert.doesNotMatch(html, /<script/)
+    }
+  }
+})
+
+test('failed concurrent exports drain in-flight work and retain the previous build and site', async t => {
+  const { dir, put, dist } = site(t)
+  const marker = join(dir, 'finished.txt')
+  await exportSite(dir)
+  const files = [join(dist, 'index.html'), join(dir, '.bless/build/manifest.json'), join(dir, '.bless/static-files.json')]
+  const before = files.map(digest)
+  put('app/books/[id]/page.tsx', `
+    import {appendFileSync} from 'node:fs'
+    import type {LoadContext} from 'blessjs'
+    export const generateStaticParams = () => ['failed', 'started', 'queued'].map(id => ({ id }))
+    export async function load({params}: LoadContext<'id'>) {
+      if (params.id === 'failed') throw Error('unavailable')
+      await new Promise<void>(resolve => setImmediate(resolve))
+      appendFileSync(${JSON.stringify(marker)}, params.id)
+      return params
+    }
+    export default () => <p>Book</p>
+  `)
+  await assert.rejects(exportSite(dir, { concurrency: 2 }), /unavailable/)
+  assert.equal(text(marker), 'started')
+  assert.deepEqual(files.map(digest), before)
+  assert.ok(!readdirSync(join(dir, '.bless')).some(name => name.startsWith('export-')))
+  assert.ok(!existsSync(join(dist, 'books')))
+})
+
 test('route parameters cannot change shape, repeat paths, or shadow assets and literal routes', async t => {
   const { dir, put, dist } = site(t)
   put('public/posts/poster.svg', '<svg/>')
@@ -149,7 +211,7 @@ test('route parameters cannot change shape, repeat paths, or shadow assets and l
       export const generateStaticParams = () => ${JSON.stringify(records)}
       export default () => <h1>Post</h1>
     `)
-    await assert.rejects(exportSite(dir), expected)
+    await assert.rejects(exportSite(dir, { concurrency: 2 }), expected)
     assert.ok(!existsSync(dist))
   }
   await generate([{ slug: ['..', 'escape'] }], /safe, non-empty/)

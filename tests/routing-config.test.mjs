@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { pathname } from '../packages/blessjs/src/match.mjs'
-import { readRouting, routeRedirect } from '../packages/blessjs/src/routing-config.mjs'
+import { prepareRouting, readRouting, routeRedirect } from '../packages/blessjs/src/routing-config.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'vessel-routing-'))
@@ -17,6 +17,36 @@ function fixture(t) {
   return { root, file, configure }
 }
 const request = (config, target) => routeRedirect(config, target, pathname(target))
+
+test('indexed redirects preserve declaration order, chain checks and raw queries', t => {
+  const { configure } = fixture(t)
+  const literals = Array.from({ length: 40 }, (_, i) => ({
+    source: '/old/book-' + i, destination: '/books/' + i
+  }))
+  const dynamic = literals.map(({ source }) => ({
+    source: '/store/:region' + source + '/:id*', destination: '/items/:region/:id*'
+  }))
+  const mixed = [
+    { source: '/', destination: '/home' },
+    { source: '/old/:name', destination: '/archive/:name?ref=list#top', permanent: true },
+    ...literals, ...dynamic,
+    { source: '/:section/uk/old/book-39/:rest*', destination: '/parts/:section/:rest*' },
+    { source: '/again', destination: '/cycle/x' },
+    { source: '/cycle/[id]', destination: '/again' }
+  ]
+  const targets = ['/', '/?x', '/new', '/again', '/cycle/a', '/_bless/data', '/old/%2f', '/old/one%3Ftwo?q=1',
+    ...literals.flatMap(({ source }) => [source, source + '/?a=1&a=2', '/store/uk' + source + '/caf%C3%A9/b?q=+'])]
+  for (const redirects of [literals, dynamic, mixed, mixed.toReversed()]) {
+    const manifest = configure({ redirects, trailingSlash: 'never' })
+    const compiled = prepareRouting(JSON.parse(JSON.stringify(manifest)))
+    assert.equal(typeof compiled.match, 'function')
+    for (const target of targets) assert.deepEqual(request(compiled, target), request(manifest, target), target)
+  }
+  const routing = prepareRouting(configure({ redirects: mixed }))
+  assert.deepEqual(request(routing, '/old/book-39?a=2'), { status: 308, location: '/archive/book-39?ref=list&a=2#top' })
+  assert.equal(request(routing, '/again'), null)
+  assert.equal(request(prepareRouting(configure({ redirects: mixed.toReversed() })), '/old/book-39').location, '/books/39')
+})
 
 test('routing config is optional, JSON serializable and normalized for the manifest', t => {
   const { root, configure } = fixture(t)

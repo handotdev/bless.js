@@ -7,6 +7,7 @@ const help = `✦ Bless · React framework, built with Blood
   bless dev                       Edit a local app with React refresh
   bless build                     Check types and build for production
   bless export                    Prerender public pages into dist/
+    --concurrency <n>              Render 1 to 16 paths at a time per route (default 1)
   bless build --standalone        Package an executable in dist/ (optional --target darwin-arm64|linux-arm64|linux-x64)
   bless start                     Serve a completed build
   bless explain /path [--json]    Inspect a build and its last local trace
@@ -21,7 +22,8 @@ async function main() {
   const { positionals: [command, ...args], values } = parseArgs({ allowPositionals: true, options: {
     port: { type: 'string', short: 'p' }, host: { type: 'string' }, engine: { type: 'string' },
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
-    standalone: { type: 'boolean' }, target: { type: 'string' }, debug: { type: 'boolean' }
+    standalone: { type: 'boolean' }, target: { type: 'string' }, debug: { type: 'boolean' },
+    concurrency: { type: 'string' }
   } })
   if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
   if (values.help || !command || command === 'help') return console.log(help)
@@ -30,6 +32,7 @@ async function main() {
   if ((values.standalone && command !== 'build') || (values.target !== undefined && !values.standalone))
     throw new Error('Use bless build --standalone [--target PLATFORM].')
   if (!['dev','build','export','start','explain'].includes(command)) throw new Error(`Unknown command "${command}". Run bless --help.`)
+  if (values.concurrency !== undefined && command !== 'export') throw Error('Use --concurrency with bless export.')
   if (command === 'explain') {
     if (args.length !== 1) throw new Error('Provide a path. For example, bless explain /records/blue-hour')
     const { explain } = await import('../src/explain.mjs')
@@ -40,7 +43,7 @@ async function main() {
   if (command === 'export') {
     if (values.port || values.host || values.engine) throw new Error('Static export does not start a listener.')
     const { exportSite } = await import('../src/export.mjs')
-    const { pages, endpoints, warnings } = await exportSite(root)
+    const { pages, endpoints, warnings } = await exportSite(root, { concurrency: values.concurrency })
     for (const warning of warnings) console.warn(warning)
     console.log(`✦ Bless · Exported ${pages} static ${pages === 1 ? 'page' : 'pages'} and ${endpoints} endpoints to dist/`)
     return

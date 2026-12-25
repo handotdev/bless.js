@@ -8,7 +8,7 @@ import { readConfig } from './routing-config.mjs'
 import { discover, hash } from './routes.mjs'
 import { devOutputs, refreshHistory } from './dev-outputs.mjs'
 import { outputRoot, readBuild } from './manifest.mjs'
-import { compareBuilds, contributors } from './footprint.mjs'
+import { compareBuilds, contributorIndex } from './footprint.mjs'
 import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
@@ -57,7 +57,7 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies, allRoutes, history, prepared) {
+function options(root, directory, routes, dev, policies, allRoutes, history, prepared, transformed) {
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   if (prepared) for (const id of prepared.entries.keys()) client['islands-' + id] = 'vessel-widget:' + id
@@ -90,7 +90,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
       define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms) },
-      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared), styles(root, true)]
+      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
@@ -130,6 +130,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   const { routing, budget } = readConfig(root)
   const clientGraph = graph(root, browser)
   const serverGraph = graph(root, node)
+  const contributors = contributorIndex(browser)
   const boot = clientGraph.entries.get(relative(root, join(source, dev ? 'dev-entry.mjs' : 'client.mjs')))
   const url = file => clientPrefix + basename(file)
   const fromOutput = file => relative(dir, resolve(root, file))
@@ -204,7 +205,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     }
     route.js = all.map(url)
     if (!dev) route.delivery = delivery(route,policies,plain)
-    route.contributors = all.length ? contributors(browser,all,files) : []
+    route.contributors = all.length ? contributors(all, files) : []
     if (island) for (const item of route.contributors) if (item.file === 'vessel-widget:' + route.id) {
       item.file = route.file
       item.chain = [route.file]
@@ -216,8 +217,10 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   for (const route of routes) for (const path of route.js ?? []) users.set(path, (users.get(path) ?? 0) + 1)
   for (const [path, count] of users) byURL.get(path).pages = count
 
-  // Prediction only needs precedence and module URLs. The authoritative
-  // navigation response carries the CSS and versioned page snapshot.
+  // Pages share the initial layout's styles. Hint only styles that vary by
+  // route so a click can download them while the loader is still running.
+  const pages = routes.filter(route => route.browser)
+  const commonCSS = pages[0]?.browser.css.filter(href => pages.every(route => route.browser.css.includes(href))) ?? []
   const emitIndex = text => {
     const indexName = `routes-${hash(text)}.json`
     const file = 'client/' + indexName
@@ -231,7 +234,11 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     return url(indexName)
   }
   const primary = needsClient ? partition([
-    ...routes.filter(r=>!r.special).map(r => ({ pattern:r.pattern, modules:r.browser?.modules ?? (r.kind==='page' ? [] : undefined) })),
+    ...routes.filter(r => !r.special).map(route => {
+      const modules = route.browser?.modules ?? (route.kind === 'page' ? [] : undefined)
+      const css = route.browser?.css.filter(href => !commonCSS.includes(href))
+      return { pattern: route.pattern, modules, css: css?.length ? css : undefined }
+    }),
     ...manifest.publicFiles.map(f => ({ pattern:f.path }))
   ],emitIndex) : []
   const sections = primary.filter(entry=>entry.prefix)
@@ -284,6 +291,9 @@ export function compiler(root, dir, dev = false, prior) {
   let key, contexts, sizes, discovered, runtime, bootstrap
   const materialized = new Map()
   const policies = new Map()
+  // Changing the active entry points recreates the esbuild contexts. Keep
+  // validated browser transforms local to the compiler across those visits.
+  const transformed = new Map()
   const history = dev && refreshHistory()
   const dispose = async () => {
     await Promise.all((contexts || []).map(context => context.dispose()))
@@ -324,7 +334,8 @@ export function compiler(root, dir, dev = false, prior) {
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (!dev || key !== next || !contexts) {
         await dispose()
-        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, prepared)
+        policies.clear()
+        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, prepared, transformed)
         if (dev) {
           if (!runtime) bootstrap = {
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },

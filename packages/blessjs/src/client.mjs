@@ -120,7 +120,7 @@ async function styles(css) {
     if (!link) {
       link = document.createElement('link')
       link.rel = 'stylesheet'
-      link.media = 'print'
+      link.media = 'not all'
       link.dataset.blessCss = ''
       link.href = href
     }
@@ -205,6 +205,9 @@ async function navigate(url, mode = 'push', body) {
     if (__VESSEL_FORMS__ && body) Object.assign(init, { method:'POST', body })
     const data = fetch(url, init)
     const prediction = route && loadModules(route).catch(() => null)
+    // Start downloads on a real visit. Only the authoritative snapshot below
+    // can activate these links. A failed prediction can be retried there.
+    if (route?.css) void styles(route.css).catch(() => {})
     const response = await data
     if (response.redirected) {
       dest = new URL(response.url)

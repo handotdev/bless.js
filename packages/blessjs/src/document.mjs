@@ -4,6 +4,13 @@ export function htmlDocument(markup, state, manifest, route) {
   return prepareDocument(manifest, route)(markup, state)
 }
 
+// Share build metadata and asset tags across renders of a single route.
+// The caller appends the already validated loader JSON for each page.
+export function preparePage(manifest, route, options) {
+  const info = { build: manifest.id, route: route.browser, index: manifest.index, ...options }
+  return { prefix: JSON.stringify(info).slice(0, -1) + ',"data":', document: prepareDocument(manifest, route) }
+}
+
 function assetURL(path) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(path))
     throw new TypeError('Expected a local browser asset path.')

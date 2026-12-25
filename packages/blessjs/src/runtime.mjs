@@ -8,12 +8,14 @@ import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
 import { pathname, parameters, serverRouter } from './match.mjs'
 import { staticStore, serveStatic } from './assets.mjs'
-import { htmlDocument, json, methodError, navigation, outgoing, problem, send, webResponse } from './responses.mjs'
+import {
+  compressionBudget, htmlDocument, json, methodError, navigation, outgoing, prepareBody, problem, send, sendBody, webResponse
+} from './responses.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
-import { prepareDocument, problemDetails } from './document.mjs'
-import { routeRedirect } from './routing-config.mjs'
+import { preparePage, problemDetails } from './document.mjs'
+import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
@@ -22,9 +24,18 @@ const MAX_TARGET = 8192
 const MAX_MS = 9000
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
+const compress = compressionBudget()
 
-async function toRequest(req, signal, configured) {
+async function toRequest(req, signal, configured, route) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
+  const url = origin + req.url
+  const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
+  if (pageRead && !route.loader) {
+    // A component cannot observe a Request. Still reject authorities that
+    // pass the HTTP grammar but fail URL parsing, just as Request would.
+    if (!URL.canParse(url)) throw new Response(null, { status: 400 })
+    return
+  }
   const headers = new Headers()
   for (const key of Object.keys(req.headers)) {
     if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
@@ -43,8 +54,16 @@ async function toRequest(req, signal, configured) {
     }
     body = bytes.subarray(0, size)
   }
-  try { return new Request(origin + req.url, { method: req.method, headers, body, signal }) }
-  catch { throw new Response(null, { status: 400 }) }
+  try {
+    // The cache needs a canonical URL, normalized headers and cancellation.
+    // Construct the Web Request only if this read actually runs a loader.
+    if (pageRead && route.seconds)
+      return { url: new URL(url).href, method: req.method, headers, signal }
+    const request = new Request(url, { method: req.method, headers, body, signal })
+    // A page action needs both parsed fields and an untouched Web Request.
+    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
+    return request
+  } catch { throw new Response(null, { status: 400 }) }
 }
 
 function apiMethods(module) {
@@ -56,6 +75,7 @@ function apiMethods(module) {
 
 function appState(directory, manifest, engine, metadata) {
   const match = serverRouter(manifest.routes)
+  const routing = prepareRouting(manifest.routing)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
   const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
@@ -87,7 +107,7 @@ function appState(directory, manifest, engine, metadata) {
     return modules.get(route.id)
   }
   const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
-  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, templates: new Map() }
+  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
 }
 
 // Error pages receive only public, status-based details. Avoid running the
@@ -210,7 +230,7 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
 
 async function handle(req, res, current, engine, signal, changes, observation, debug) {
   const start = performance.now()
-  const receivedUs = Number(process.hrtime.bigint() / 1000n)
+  const receivedUs = engine === 'blood' ? Number(process.hrtime.bigint() / 1000n) : null
   let app = current()
   const path = pathname(req.url)
   if (!path) return problem(req, res, 400)
@@ -221,8 +241,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     return json(req, res, 200, app.manifest.memory?.locateBrowser(frame) ?? null)
   }
   if (changes?.error && !path.startsWith('/_bless/')) return buildFailure(app, req, res, changes, app.select(req, path)?.route)
-  if (app.manifest.routing) {
-    const redirect = routeRedirect(app.manifest.routing, req.url, path)
+  if (app.routing) {
+    const redirect = routeRedirect(app.routing, req.url, path)
     if (redirect) {
       // A cross-origin fetch redirect may be blocked by CORS. Hand the URL
       // to the browser for a full document navigation in that case.
@@ -258,8 +278,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   }
   const { route, params } = match
   const { manifest } = app
-  const elapsedUs = receivedUs - Number(req.headers['x-bless-sent-us'])
-  const ingress = engine === 'blood' && elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
+  const elapsedUs = receivedUs == null ? NaN : receivedUs - Number(req.headers['x-bless-sent-us'])
+  const ingress = elapsedUs >= 0 && elapsedUs < 10000000 ? elapsedUs / 1000 : null
   let phase = 'import', loadMs = null, renderMs = null, moduleMs = null, phaseStart = start
   let reuse = { decision: 'none', reason: route.kind === 'api' ? 'API handler' : route.loader ? 'no reusable result' : 'no loader' }
   let traced
@@ -268,10 +288,15 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     const timings = {
       routing: roundMs(Number.isFinite(routeMs) ? routeMs : null), ingress: roundMs(ingress),
       modules: roundMs(moduleMs), load: roundMs(loadMs), render: roundMs(renderMs),
-      handler: roundMs(performance.now() - start), compilation
+      // Keep the existing handler span independent of response encoding.
+      handler: roundMs((phase === 'compression' ? phaseStart : performance.now()) - start), compilation
     }
     if (!res.headersSent) {
-      const header = Object.entries(timings).filter(([,value]) => value != null).map(([key,value]) => `${key};dur=${value}`).join(', ')
+      let header = ''
+      for (const key of Object.keys(timings)) {
+        const value = timings[key]
+        if (value != null) header += (header ? ', ' : '') + key + ';dur=' + value
+      }
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
@@ -284,7 +309,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     const elapsed = performance.now() - phaseStart
     if (phase === 'import') moduleMs ??= elapsed
     else if (phase === 'render') renderMs ??= elapsed
-    else loadMs ??= elapsed
+    else if (phase !== 'compression') loadMs ??= elapsed
     record(status, phase)
   }
   observation.stopped = stopped
@@ -297,7 +322,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin)])
+    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route)])
     let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
@@ -335,7 +360,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (req.method === 'POST') {
       phase = 'action()'
       phaseStart = performance.now()
-      const result = await runAction(page.action, request, params, app.actionCache, wantsJSON)
+      const result = await runAction(page.action, incoming.request, params, app.actionCache, wantsJSON, incoming.bytes)
       loadMs = performance.now() - phaseStart
       signal.throwIfAborted()
       reuse = { decision:'none', reason:'form submission' }
@@ -350,13 +375,14 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       request = result.request
     }
     const status = submission?.feedback ? 422 : 200
-    let dataJSON = 'null', ownData
+    let dataJSON = 'null', ownData, entry
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
       const result = await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, async (workSignal, shared) => {
         const headers = submission?.headers ?? new Headers()
-        const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) : request
+        const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
+          route.seconds && !submission ? new Request(request.url, request) : request
         const data = await page.load({ params, request: loaderRequest, headers })
         phase = 'data validation'
         // A coalesced read must give every observer its own object graph.
@@ -367,41 +393,47 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before
       dataJSON = result.json
+      if (!manifest.dev && !changes) entry = result.entry
       reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
     } else if (submission) outgoing(res, submission.headers)
     // Browser history may remember scroll. A shared proxy must never remember
     // arbitrary page snapshots. Even an opted-in policy stores loader data only.
     res.setHeader('Cache-Control', 'private, no-store')
-    const dataBytes = route.loader ? Buffer.byteLength(dataJSON) : 0
+    const dataBytes = route.loader ? entry?.bytes ?? Buffer.byteLength(dataJSON) : 0
     const feedback = submission?.feedback
     // Only immutable build metadata and asset tags are reusable. In dev
     // the edit id can change independently of the current route.
     let template = app.templates.get(route.id)
     if (!template) {
-      const info = { build: manifest.id, route: route.browser, index: manifest.index }
-      if (app.special.has('error')) info.errorRoute = app.special.get('error').browser
-      if (changes) info.edit = changes.id
-      template = { prefix: JSON.stringify(info).slice(0, -1) + ',"data":', document: prepareDocument(manifest, route) }
+      template = preparePage(manifest, route, { errorRoute: app.special.get('error')?.browser, edit: changes?.id })
       if (!changes) app.templates.set(route.id, template)
     }
     const snapshot = (wantsJSON || (route.js.length && !route.browser.islands)) &&
       template.prefix + dataJSON + (feedback ? ',"actionData":' + feedback + '}' : '}')
-    if (wantsJSON) {
-      record(status)
-      traced.reply = { ...json(req, res, status, snapshot), dataBytes }
-      return
+    let text = snapshot
+    if (!wantsJSON) {
+      phase = 'render'
+      const before = phaseStart = performance.now()
+      const data = ownData === undefined ? JSON.parse(dataJSON) : ownData
+      const actionData = submission?.actionData
+      const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
+      const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
+      text = template.document(markup, view ? view.state : snapshot)
+      renderMs = performance.now() - before
     }
-    phase = 'render'
-    const before = phaseStart = performance.now()
-    const data = ownData === undefined ? JSON.parse(dataJSON) : ownData
-    const actionData = submission?.actionData
-    const view = route.browser.islands && renderWidgets(components,data,actionData,route.browser.islands,renderToString)
-    const markup = view ? view.markup : renderToString(pageTree(components,data,actionData))
-    const html = template.document(markup, view ? view.state : snapshot)
-    renderMs = performance.now() - before
+    phase = 'compression'
+    phaseStart = performance.now()
+    const body = prepareBody(req, text, { cache: app.cache, entry: wantsJSON ? entry : undefined, compress })
+    const encoded = body instanceof Promise ? await body : body
+    if (signal.aborted || res.destroyed || res.writableEnded) return
+    const encodingMs = encoded.encoding === 'gzip' ? roundMs(performance.now() - phaseStart) : undefined
     record(status)
-    traced.reply = { ...send(req, res, status, html), dataBytes }
+    traced.reply = { ...sendBody(req, res, status, encoded, wantsJSON), dataBytes }
+    if (encodingMs !== undefined) {
+      traced.timings.encode = encodingMs
+      traced.reply.reusedGzip = !!encoded.reused
+    }
   } catch (error) {
     if (traced && res.headersSent && phase==='API response') app.log.interrupted(traced)
     if (signal.aborted || res.destroyed) return

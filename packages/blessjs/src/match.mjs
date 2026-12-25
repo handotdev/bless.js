@@ -55,14 +55,23 @@ export function router(routes, makeIndex) {
 // route goes into one bucket, keyed by a literal it must match. Prefer the
 // shortest bucket so even routes sharing a long prefix can be separated.
 export function serverRouter(routes) {
-  return router(routes, indexDynamic)
+  return router(routes, indexPatterns)
 }
 
-function indexDynamic(dynamic) {
-  if (dynamic.length < 16) return
+// Page routing handles literals first. Redirects instead pass the whole table
+// here, since an earlier wildcard can take precedence over an exact path.
+export function indexPatterns(routes, field = 'pattern') {
+  if (routes.length < 16) return
   const positions = new Map()
-  for (const [order, route] of dynamic.entries()) {
-    const parts = route.pattern.split('/')
+  let literals
+  for (const [order, route] of routes.entries()) {
+    const pattern = route[field]
+    if (!pattern.includes('[')) {
+      literals ??= new Map()
+      if (!literals.has(pattern)) literals.set(pattern, { route, order })
+      continue
+    }
+    const parts = pattern.split('/')
     // Position zero is the empty segment before the leading slash. It
     // always matches, including for patterns composed only of parameters.
     let position = 0, shortest = Infinity
@@ -79,11 +88,13 @@ function indexDynamic(dynamic) {
   }
 
   return path => {
-    if (path === '/') return null
+    const literal = literals?.get(path)
+    let best = literal?.order ?? Infinity
+    let result = literal ? { route: literal.route, params: {} } : null
+    if (!positions.size || path === '/' || !best) return result
     const parts = path.split('/')
     // Buckets are individually in manifest order. Only an earlier match
     // can displace the winner, regardless of bucket iteration order.
-    let best = Infinity, result = null
     for (const [position, index] of positions) {
       const candidates = index.get(parts[position])
       if (!candidates) continue

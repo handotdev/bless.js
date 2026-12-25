@@ -116,6 +116,11 @@ export const failureDetails = {
     message: 'A page or layout failed while rendering HTML.',
     hint: 'Check the component and the shape of data.'
   },
+  compression: {
+    title: 'Response compression failed',
+    message: 'The server could not compress the page response.',
+    hint: 'Check the response size and available memory.'
+  },
   'API handler': { hint: 'Check the method and return a Web Response.' },
   'API response': { hint: 'Check the response stream and handle errors while producing bytes.' }
 }
