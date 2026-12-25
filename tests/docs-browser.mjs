@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { command, quickStart } from '../examples/docs/lib/contents.ts'
+import { chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 
 async function checkDocsLayout(page, path) {
   const initial = page.viewportSize()
@@ -89,7 +89,7 @@ export async function checkBrowser(origin, paths) {
         return styles.length && styles.every(link => link.sheet?.cssRules.length)
       }), 'Missing styles on ' + path)
       assert.equal(await page.locator('.guideBar, [aria-label="Search guides"], dialog[aria-label="Find a guide"]').count(), 0, path)
-      if (path === '/start' || path === '/deployment') await checkDocsLayout(page, path)
+      if (['/start', '/migration', '/deployment'].includes(path)) await checkDocsLayout(page, path)
       if (path === '/' || path === '/benchmarks') {
         const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
@@ -103,7 +103,8 @@ export async function checkBrowser(origin, paths) {
       }
       if (path === '/start') {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)
-        assert.equal(await page.locator('aside nav[aria-label="Guide"] a').count(), 8)
+        assert.equal(await page.locator('aside nav[aria-label="Guide"] a').count(), chapters.length)
+        assert.equal(await page.locator('#part-1 a[href="/migration"]').count(), 1)
       }
       if (path === '/deployment') {
         assert.equal(await page.locator('#export pre').innerText(), 'npm run export')
@@ -145,6 +146,7 @@ export async function checkBrowser(origin, paths) {
     const token = await page.evaluate(() => window.guideSession = Math.random())
     for (const [selector, path, heading] of [
       ['.readDocs', '/start', 'Quick start'],
+      ['a.next', '/migration', 'Migration'],
       ['a.next', '/routing', 'Routing'],
       ['a.next', '/data', 'Data & privacy'],
       ['#topbar .brand', '/', /The fastest/]
@@ -168,6 +170,11 @@ export async function checkBrowser(origin, paths) {
       }
       assert.equal(await page.evaluate(() => window.guideSession), token, 'Full reload on ' + path)
     }
+    await page.goto(origin + '/from-next')
+    await page.waitForURL(origin + '/migration#nextjs')
+    await page.locator('html[data-bless-ready="true"] #nextjs').waitFor()
+    assert.equal(await page.locator('aside [aria-current="page"]').getAttribute('href'), '/migration')
+    assert.equal(await page.locator('#nextjs').innerText(), 'Next.js')
     for (const [hash, target] of Object.entries({
       start: '/start#start', installation: '/start#installation', production: '/start#production',
       routes: '/routing', loaders: '/data#loaders', debugging: '/debugging',
@@ -180,6 +187,6 @@ export async function checkBrowser(origin, paths) {
       if (id) assert.equal(await page.locator('#' + id).count(), 1, hash)
     }
     assert.deepEqual(errors, [])
-    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated four links without reloading`)
+    console.log(`Chrome hydrated ${paths.length} pages, changed records and navigated five links without reloading`)
   } finally { await browser.close() }
 }

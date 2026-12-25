@@ -1,13 +1,18 @@
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { Page } from "../site"
 import { Link, type LoadContext, type PageProps } from "blessjs"
 import { guide } from "../../lib/guides.server"
 import { chapters } from "../../lib/contents"
 import { Listing } from "../ui"
+import { MigrationPrompt } from "../migration-prompt"
 import { Trials, ResultsTable } from "../trials"
 
-export async function load({params}:LoadContext<"guide">) {
+export async function load({params, request}:LoadContext<"guide">) {
   if (params.guide === "docs") throw new Response(null, {status:308, headers:{Location:"/start"}})
+  if (params.guide === "from-next") {
+    const location = "/migration" + new URL(request.url).search + "#nextjs"
+    throw new Response(null, {status:308, headers:{Location:location}})
+  }
   return guide("/"+params.guide)
 }
 
@@ -47,6 +52,7 @@ export default function Chapter({data}:PageProps<typeof load>) {
   return <Page><main className="wrap manual">
     <title>{data.title+" · Vessel"}</title>
     <meta name="description" content={data.hint}/>
+    {data.path==="/migration" && <link rel="alternate" type="text/markdown" href="/migration.md"/>}
     {data.path==="/start" && <script>{bookmarks}</script>}
     <aside>
       <nav aria-label="Guide">
@@ -63,6 +69,11 @@ export default function Chapter({data}:PageProps<typeof load>) {
       {data.sections.map(s=><section id={s.id} key={s.id}>
         <h2 id={s.anchor}>{s.title}</h2>
         {s.text.map(p=><p key={p}>{prose(p)}</p>)}
+        {s.topics?.map(topic=><Fragment key={topic.id}>
+          <h3 id={topic.id}>{topic.title}</h3>
+          {topic.text.map(p=><p key={p}>{prose(p)}</p>)}
+        </Fragment>)}
+        {s.prompt && <MigrationPrompt prompt={s.prompt} followUp={s.id==="continue"}/>}
         {s.paths && <dl>{s.paths.map(([file,url])=><div key={file}><dt>{file}</dt><dd>{url}</dd></div>)}</dl>}
         {s.examples?.map(example=><Listing key={example.file} {...example}
           source={example.source+(node && example.engine?" -- --engine node":"")}>

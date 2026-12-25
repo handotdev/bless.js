@@ -5,9 +5,14 @@
   "buildCommand": "npm run build:docs",
   "outputDirectory": "examples/docs/dist",
   "redirects": [
-    { "source": "/docs", "destination": "/start", "permanent": true }
+    { "source": "/docs", "destination": "/start", "permanent": true },
+    { "source": "/from-next", "destination": "/migration#nextjs", "permanent": true }
   ],
   "headers": [
+    {
+      "source": "/migration.md",
+      "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
+    },
     {
       "source": "/benchmark-reports/",
       "headers": [
@@ -30,7 +35,7 @@
       ]
     },
     {
-      "source": "/:page(example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "source": "/:page(example|listen|start|migration|routing|data|cache|debugging|deployment|benchmarks)",
       "headers": [
         { "key": "Vary", "value": "Accept" },
         { "key": "Cache-Control", "value": "no-store" }
@@ -46,12 +51,12 @@
     },
     { "source": "/", "destination": "/_pages/home.html" },
     {
-      "source": "/:page(example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "source": "/:page(example|listen|start|migration|routing|data|cache|debugging|deployment|benchmarks)",
       "has": [{ "type": "header", "key": "accept", "value": "application/vnd\\.bless\\+json" }],
       "destination": "/_pages/:page.json"
     },
     {
-      "source": "/:page(example|listen|start|routing|data|cache|debugging|deployment|benchmarks|from-next)",
+      "source": "/:page(example|listen|start|migration|routing|data|cache|debugging|deployment|benchmarks)",
       "destination": "/_pages/:page.html"
     }
   ]

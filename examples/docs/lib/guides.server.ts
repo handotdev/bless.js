@@ -1,9 +1,10 @@
 import samples from "./snippets.json"
 import benchmarks from "../public/benchmarks.json"
 import { chapters, quickStart } from "./contents"
+import { migrationSections, type Topic } from "./migration"
 
 type Example = { file:string, source:string, terminal?:boolean, engine?:boolean }
-type Section = { id?:string, anchor?:string, showEngineHint?:boolean, paths?:[string,string][], title:string, text:string[], examples?:Example[], after?:string, table?:string, explorer?:boolean, download?:boolean }
+type Section = { id?:string, anchor?:string, showEngineHint?:boolean, paths?:[string,string][], title:string, text:string[], examples?:Example[], after?:string, prompt?:string, topics?:Topic[], table?:string, explorer?:boolean, download?:boolean }
 const shell = (source:string, file="Terminal"):Example => ({file,source,terminal:true})
 const code = (source:string, file:string):Example => ({file,source})
 const startService = shell('npm start -- --engine node --host 0.0.0.0 --port "$PORT"', "Start command")
@@ -12,7 +13,7 @@ const pages: Record<string,Section[]> = {
     { title:"Make a local app", showEngineHint:true, text:[
       "Use Node.js 22.18+ and npm 10+. Run [create-vessel-app](https://www.npmjs.com/package/create-vessel-app) to create `my-app` with React, TypeScript and [vessel-react](https://www.npmjs.com/package/vessel-react)."
     ], examples:[{...shell(quickStart), engine:true}],
-      after:"See [installation options](#installation) to use the current folder or install offline." },
+      after:"Already have a React app? [Migrate with your agent](/migration). See [installation options](#installation) to use the current folder or install offline." },
     { title:"Make the first change", text:[
       "Open the URL printed in the terminal. Click Add a star twice. In `app/page.tsx`, change `greeting` from “Hello” to “Welcome” and save. The heading and tab title update, and both stars stay.",
       "If port 3000 is busy, use `npm run dev -- --port 3001`. For the Node.js server, use `npm run dev -- --engine node --port 3001`."
@@ -35,8 +36,9 @@ const pages: Record<string,Section[]> = {
       "For a fully offline install, cache both the generator and the dependencies first. The first `--offline` below applies to npx. The second applies to the installer."
     ], examples:[shell("npx --offline create-vessel-app@latest my-app --offline")] }
   ],
+  "/migration":migrationSections(samples),
   "/routing":[
-    { title:"Match the file", paths:[
+    { title:"Match the file", anchor:"catch-all", paths:[
       ["app/page.tsx","/"], ["app/about/page.tsx","/about"], ["app/records/[slug]/page.tsx","/records/blue-hour"], ["app/docs/[...parts]/page.tsx","/docs/guide/links"]
     ], text:[
       "Export a React component as the default from `page.tsx`. Each folder under `app` adds a URL segment. `app/records/[slug]/page.tsx` matches one value. Annotate the loader with `LoadContext<\"slug\">`. A union such as `\"artist\" | \"slug\"` describes two parameters. You supply those names. An annotation that repeats a folder typo can still type-check.",
@@ -126,7 +128,7 @@ const pages: Record<string,Section[]> = {
     ] }
   ],
   "/deployment":[
-    { title:"Choose a host", text:[
+    { title:"Choose a host", anchor:"builds", text:[
       "For server-rendered pages, loaders and API routes, deploy the starter to [Vercel](#vercel). If your app needs Node.js APIs or native addons, run the regular server on [Render](#render) or [Railway](#railway).",
       "For pages you can generate at build time, [export a static site](#export) for [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). The animation, theme switch and star counter run in the browser.",
       "Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic."
@@ -205,20 +207,6 @@ const pages: Record<string,Section[]> = {
     { title:"Browser and development", text:[
       "The homepage Browser charts use 12 fresh process launches per configuration. Chrome 159 opened the same record and clicked a counter. Navigation measures the next client-side page change. JavaScript sizes count external scripts compressed with gzip.",
       "Build times cover eight runs with dependencies installed. The Vessel production build emitted a standalone executable. Development used Blood with Node.js. For each framework we measured 12 dev launches and 120 edits. Each edit had to preserve the counter, the search and the current document through two animation frames."
-    ] }
-  ],
-  "/from-next":[
-    { title:"Keep the folder map", text:[
-      "Begin with one read-only App Router page. Keep `app/page.tsx`, nested `layout.tsx` files, `[slug]` folders and named HTTP methods in `route.ts`. Remove html and body from your root layout. Vessel writes the document.",
-      "Use `Link` from `vessel-react` for internal navigation. Use a regular anchor for external sites. CSS modules and public paths carry over. Replace framework image components with ordinary images and explicit dimensions."
-    ] },
-    { title:"Move one query", text:[
-      "Move asynchronous reads from the component into a named `load` export. Type the context with `LoadContext<\"slug\">`. Read a query through the Request URL. The default component receives `PageProps<typeof load>` and can call hooks directly. No file directive is needed.",
-      "Anything in the default component can ship to the browser. Isolate private modules with the `.server.ts` suffix. Return just the public fields your view needs."
-    ] },
-    { title:"Audit behavior before switching", text:[
-      "Translate actions into authorized API handlers. Return Web Responses, validate request bodies and handle pending and failure states explicitly. Start with fresh data. Only opt into shared loader results after checking the privacy rules.",
-      "There is no React Server Component protocol, server-action transport, automatic image pipeline, catch-all router or distributed cache in this alpha. Keep an existing Next.js app in place if it depends on those features. Compare one complete route before moving more."
     ] }
   ]
 }
