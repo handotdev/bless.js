@@ -99,6 +99,39 @@ test('dev reuses one browser bootstrap and its React instances across edits and 
   await verify('second edit')
 })
 
+test('dev keeps loader policy and browser code together through activation, failure and undo', async t => {
+  const { dir, put } = temp(t)
+  const builder = compiler(dir, join(dir, '.bless/dev'), true)
+  t.after(() => builder.dispose())
+  const active = new Set()
+  const home = (seconds, label) => `
+    export const cache = {seconds: ${seconds}} as const
+    export function load() { return { title: 'server-value-only' } }
+    export default function Page() { return <p>{${label}}</p> }
+  `
+  for (let i = 0; i < 34; i++) put('app/r' + i + '/page.tsx', 'export default () => <p>more</p>')
+  async function verify(seconds, label) {
+    put('app/page.tsx', home(seconds, JSON.stringify(label)))
+    const build = await builder.run(active, false)
+    const page = build.routes.find(route => route.pattern === '/')
+    assert.equal(page.loader, true)
+    assert.equal(page.seconds, seconds)
+    const bytes = build.memory.browser.get('client/' + page.browser.modules.at(-1).split('/').at(-1))
+    assert.ok(Buffer.from(bytes).includes(label))
+    assert.ok(!Buffer.from(bytes).includes('server-value-only'))
+    build.memory.retire()
+  }
+  await verify(30, 'first')
+  active.add('app/r0/page.tsx')
+  await verify(30, 'first')
+  put('app/page.tsx', home(90, 'process.env.PRIVATE_LABEL'))
+  await assert.rejects(builder.run(active, false), /Server environment access/)
+  await verify(30, 'first')
+  active.add('app/r1/page.tsx')
+  await verify(40, 'other')
+  await verify(30, 'first')
+})
+
 test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
   const {dir}=temp(t)
   const references=new Map()

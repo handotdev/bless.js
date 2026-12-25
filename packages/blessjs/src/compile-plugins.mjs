@@ -56,15 +56,19 @@ export function refreshSource(code, file, epoch = 0) {
   return code
 }
 
-export function clientBoundary(root, pageFiles, dev, policies, history) {
+export function clientBoundary(root, pageFiles, dev, policies, history, transformed = new Map()) {
   const parents = new Map()
-  const transformed = new Map()
+  const seen = new Set()
   return { name: 'bless-browser', setup(build) {
     build.onStart(() => {
       parents.clear()
+      seen.clear()
       // Warm scope analysis alongside the dev bootstrap so the first edit
       // that adds a loader or reads build flags never pays the import cost.
       if (dev) loadTraversal()
+    })
+    if (dev) build.onEnd(() => {
+      for (const path of transformed.keys()) if (!seen.has(path)) transformed.delete(path)
     })
     build.onResolve({ filter: /.*/ }, async args => {
       if (args.pluginData?.blessResolving || !args.importer || args.namespace !== 'file') return
@@ -95,21 +99,27 @@ export function clientBoundary(root, pageFiles, dev, policies, history) {
       if (serverOnly(file)) throw new Error(`${file} belongs on the server. Import it only from load() or a route.ts handler.`)
       if (!application(path) || !codeFile.test(path)) return
       const original = readFileSync(path, 'utf8')
+      if (dev) seen.add(path)
       // Recompiling a shared view should not require parsing every page again.
       // Compare actual contents, not timestamp granularity or file size.
       const prior = transformed.get(path)
-      if (prior?.original === original && prior.epoch === history?.epoch) return prior.result
-      let contents = original
+      if (prior?.original === original && prior.epoch === history?.epoch && !!prior.policy === pageFiles.has(file)) {
+        if (prior.policy) policies.set(file, prior.policy)
+        return prior.result
+      }
+      let contents = original, policy
       if (pageFiles.has(file)) {
         const split = splitPage(contents, file)
         contents = split.code
-        policies.set(file, { loader: split.exports.includes('load'), seconds: split.seconds })
+        policy = { loader: split.exports.includes('load'), seconds: split.seconds }
       }
       checkBrowserGlobals(contents, file)
       if (dev && local(root, path) && /\.[jt]sx$/.test(file)) contents = refreshSource(contents, file, history.epoch)
       const loader = extname(path).slice(1).replace(/^[cm]/,'')
       const result = { contents, loader, resolveDir: dirname(path) }
-      if (dev) transformed.set(path, { original, result, epoch:history.epoch })
+      // A rejected edit must not leave its loader policy on the prior code.
+      if (policy) policies.set(file, policy)
+      if (dev) transformed.set(path, { original, result, policy, epoch: history.epoch })
       return result
     })
   } }

@@ -50,7 +50,7 @@ function typeCheck(root) {
   })
 }
 
-function options(root, directory, routes, dev, policies, allRoutes, history) {
+function options(root, directory, routes, dev, policies, allRoutes, history, transformed) {
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   // A component may import from another page, even one that hasn't been
@@ -76,7 +76,7 @@ function options(root, directory, routes, dev, policies, allRoutes, history) {
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
       define: { ...base.define, __BLESS_DEV__: String(dev) },
-      plugins: [clientBoundary(root, pages, dev, policies, history), styles(root, true)]
+      plugins: [clientBoundary(root, pages, dev, policies, history, transformed), styles(root, true)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
@@ -221,6 +221,9 @@ export function compiler(root, dir, dev = false, prior) {
   let key, contexts, sizes, discovered, runtime, bootstrap
   const materialized = new Map()
   const policies = new Map()
+  // Changing the active entry points recreates the esbuild contexts. Keep
+  // validated browser transforms local to the compiler across those visits.
+  const transformed = new Map()
   const history = dev && refreshHistory()
   const dispose = async () => {
     await Promise.all((contexts || []).map(context => context.dispose()))
@@ -247,7 +250,8 @@ export function compiler(root, dir, dev = false, prior) {
       const next = JSON.stringify([selected,manifest.routes.map(r=>r.file)])
       if (key !== next || !contexts) {
         await dispose()
-        const settings = options(root, dir, selected, dev, policies, manifest.routes, history)
+        policies.clear()
+        const settings = options(root, dir, selected, dev, policies, manifest.routes, history, transformed)
         if (dev) {
           if (!runtime) bootstrap = {
             ...settings[0], entryPoints: { app: join(source, 'dev-entry.mjs') },
