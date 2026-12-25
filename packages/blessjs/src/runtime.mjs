@@ -189,6 +189,12 @@ export function startRuntime({ directory, manifest, engine, changes, metadata = 
       active--
       clearTimeout(deadline)
       if (!res.writableFinished) controller.abort()
+      else if (engine === 'blood' && res.shouldKeepAlive && !req.socket.destroyed) {
+        // Blood closes the paired socket with the client. An independent
+        // idle timer can race the next dispatch and cause a 502. Node
+        // restores the active timeout when the next request starts.
+        req.socket.setTimeout(0)
+      }
     })
     handle(req, res, current, engine, controller.signal, changes, observation, debug).catch(() => {
       if (!res.destroyed) problem(req, res, 500)
