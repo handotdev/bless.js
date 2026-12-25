@@ -20,9 +20,18 @@ export function testSDK(app, {stage=join(root,'.work/npm-release'),target=proces
   mkdirSync(dest,{recursive:true})
   execFileSync('tar',['-xzf','-','--strip-components','1','-C',dest],{input:checked(sdkDir,manifest.framework)})
   assert.equal(json(join(dest,'package.json')).version,manifest.version)
-  const item = manifest.runtimes[target]
-  mkdirSync(join(app,'vendor'))
-  writeFileSync(join(app,'vendor',item.filename),checked(runtimeDir,item))
+  if (manifest.runtimes) {
+    const item = manifest.runtimes[target]
+    mkdirSync(join(app,'vendor'))
+    writeFileSync(join(app,'vendor',item.filename),checked(runtimeDir,item))
+  } else {
+    // The pinned upstream comparison SDK already contains the three hosts.
+    assert.match(manifest.revision,/^[a-f0-9]{40}$/)
+    const folder = join(dest,'bin/standalone',target)
+    const inventory = json(join(root,'standalone/production/packages/manifest.json')).hosts[target]
+    assert.deepEqual(json(join(folder,'host.json')),inventory)
+    assert.equal(createHash('sha256').update(readFileSync(join(folder,'vessel'))).digest('hex'),inventory.sha256)
+  }
   for (const name of ['react','react-dom','scheduler'])
     cpSync(join(root,'node_modules',name),join(app,'node_modules',name),{recursive:true})
   writeFileSync(join(app,'package.json'),JSON.stringify({name:basename(app),private:true,type:'module'}))

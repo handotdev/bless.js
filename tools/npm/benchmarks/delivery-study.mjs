@@ -2,7 +2,7 @@
 // production app or the original performance fixtures.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, release } from 'node:os'
 import { join } from 'node:path'
 import { generate } from '../../../bench/fixture.mjs'
@@ -13,18 +13,22 @@ import { command, digest, json, root, serve, text, watchErrors } from '../../../
 import { cloneTestHost } from '../../../tests/clone-test-host.mjs'
 import { testSDK } from '../../../tests/test-sdk.mjs'
 import { editTrial, stopwatch } from './browser.mjs'
+import { recordSource } from './record-source.mjs'
 
 const smoke=process.argv.includes('--quick')
 const followup=process.argv.includes('--repeat')
 const work=join(root,'.work')
 const target=process.platform+'-'+process.arch
-const previous=json(join(import.meta.dirname,'results/matched-packages.json'))
+const upstream=process.argv.includes('--main')
+const previous=json(join(import.meta.dirname,'results',upstream?'delivery-reference.json':'matched-packages.json'))
 const candidate=json(join(work,'npm-release/manifest.json'))
-assert.deepEqual(previous.runtimes[target],candidate.runtimes[target])
+if (upstream) assert.equal(previous.version,candidate.version)
+else assert.deepEqual(previous.runtimes[target],candidate.runtimes[target])
 const options={pages:100,workers:4,rounds:smoke?1:12,requests:smoke?250:5000,warmup:smoke?50:800,edits:smoke?3:10}
 if (followup) Object.assign(options,{rounds:smoke?1:24,requests:smoke?250:10000,warmup:smoke?50:1500,edits:0})
 const details={
   target,cpu:cpus()[0].model,os:release(),node:process.version,options,
+  reference:previous.revision ?? previous.version,
   runtime:candidate.runtimes[target],previous:previous.framework,candidate:candidate.framework,
   dependencies:Object.fromEntries(['react','react-dom','typescript','esbuild'].map(name=>
     [name,json(join(root,'node_modules',name,'package.json')).version])),
@@ -46,26 +50,32 @@ function prepare(arm) {
   }
   copyFileSync(join(root,'bench/bless/tsconfig.json'),join(app,'tsconfig.json'))
   tabIcon(app)
-  const bin=testSDK(app,{manifest:arms[arm]})
-  command(app,['runtime','--offline'],env,bin)
+  const embedded=upstream && arm==='previous'
+  const sdkDir=embedded ? join(work,'npm-benchmarks','main-'+previous.revision.slice(0,7)) : undefined
+  const bin=testSDK(app,{manifest:arms[arm],sdkDir})
+  const runtime=candidate.runtimes[target]
+  const folder=embedded ? join(app,'node_modules/vessel-react/bin/standalone',target) :
+    join(env.VESSEL_RUNTIME_CACHE,target+'-'+runtime.descriptor)
+  if (!embedded) command(app,['runtime','--offline'],env,bin)
+  const host=digest(join(folder,'vessel'))
+  assert.equal(host,json(join(root,'standalone/production/packages/manifest.json')).hosts[target].sha256)
   if (followup) {
     // No build timings here. Reclaim the temporary archives and verify
     // the cached host before preparing a private copy-on-write clone.
-    const runtime=arms[arm].runtimes[target]
-    rmSync(join(app,'vendor',runtime.filename))
-    cloneTestHost(join(env.VESSEL_RUNTIME_CACHE,target+'-'+runtime.descriptor,'vessel'),target)
+    if (!embedded) rmSync(join(app,'vendor',runtime.filename))
+    cloneTestHost(join(folder,'vessel'),target)
     details.clonedHosts=!!process.env.VESSEL_BENCH_HOSTS
   }
-  details.apps[arm]={fixture}
-  return {app,bin,env,exe:join(app,'dist/listening-room'),view:join(app,'app/view.tsx')}
+  details.apps[arm]={fixture,host}
+  return {app,bin,env,embedded,exe:join(app,'dist/listening-room'),view:join(app,'app/view.tsx')}
 }
 
 function clear({app}) {
   for(const dir of ['.vessel','dist','tsconfig.tsbuildinfo']) rmSync(join(app,dir),{recursive:true,force:true})
 }
-function compile({app,bin}) {
+function compile({app,bin,embedded}) {
   const start=performance.now()
-  command(app,['build','--standalone','--offline'],env,bin)
+  command(app,['build','--standalone',...embedded?[]:['--offline']],env,bin)
   return round(performance.now()-start)
 }
 
@@ -97,32 +107,13 @@ async function http(job,arm,i) {
   } finally {await server.stop()}
 }
 
-const counter=`import { useState } from "react"
-
-function Counter({ start }: { start: number }) {
-  const [n, set] = useState(start)
-  return <button onClick={() => set(n + 1)}>Count {n}</button>
-}
-
-`
-
 // Use the very same source on both SDKs, including the separate HTML POST
 // handler. Exercise the new action syntax independently in the shop study.
 async function wire(job,arm,variant,browser) {
   clear(job)
   const {app,exe}=job
   rmSync(join(app,'app'),{recursive:true})
-  cpSync(join(import.meta.dirname,'dynamic'),join(app,'app'),{recursive:true})
-  mkdirSync(join(app,'lib'),{recursive:true})
-  const sources=['app/page.tsx','app/pick/route.ts']
-  for(const name of ['seed.server.ts','catalog.server.ts']) {
-    copyFileSync(join(root,'examples/shop/lib',name),join(app,'lib',name))
-    sources.push('lib/'+name)
-  }
-  const file=join(app,'app/page.tsx')
-  if(variant==='control')
-    writeFileSync(file,counter+text(file).replace('    <form','    <aside><Counter start={data.count}/></aside>\n    <form'))
-  const source=hash(sources.map(name=>name+'\0'+digest(join(app,name))).join('\0'))
+  const {source}=recordSource(app,variant)
   compile(job)
   const info=initial(app,'/')
   const cwd=join(home,arm,variant)

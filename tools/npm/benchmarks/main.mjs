@@ -6,8 +6,9 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import { join } from 'node:path'
 import { json, root } from '../../../tests/support.mjs'
 
-const revision = '02b108ea32f575a51478a3e13b8d31ce7df0233a'
-const version = '0.2.0-alpha.6'
+const delivery = process.argv.includes('--delivery')
+const revision = delivery ? 'b10ad164363f3345f4a3717aab525adf0b8a514d' : '02b108ea32f575a51478a3e13b8d31ce7df0233a'
+const version = delivery ? '0.2.0-alpha.7' : '0.2.0-alpha.6'
 const output = join(root,'.work/npm-benchmarks')
 const dest = join(output,'main-'+revision.slice(0,7))
 mkdirSync(output,{recursive:true})
@@ -16,6 +17,7 @@ const dir = mkdtempSync(join(output,'reference-'))
 try {
   const files = ['tools/npm','standalone/vessel/create.mjs','standalone/vessel/shared.mjs',
     'standalone/production/packages','packages/blessjs/src','package.json','.npmrc']
+  if (delivery) files.push('LICENSE','standalone/vessel')
   const archive = execFileSync('git',['archive',revision,...files],{cwd:root,maxBuffer:100*1024*1024})
   execFileSync('tar',['-xf','-','-C',dir],{input:archive})
   const env = { ...process.env, VESSEL_NPM_VERSION:version, npm_config_offline:'true',
@@ -26,7 +28,7 @@ try {
   assert.equal(manifest.version,version)
   assert(!manifest.runtimes)
   const receipt = {revision,...manifest}
-  const pin = join(import.meta.dirname,'results','main-packages.json')
+  const pin = join(import.meta.dirname,'results',delivery?'delivery-reference.json':'main-packages.json')
   if (existsSync(pin)) assert.deepEqual(receipt,json(pin))
   writeFileSync(join(source,'reference.json'),JSON.stringify(receipt,null,2)+'\n')
   renameSync(source,dest)
