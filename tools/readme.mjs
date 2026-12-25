@@ -1,6 +1,6 @@
 // Check the current npm instructions and rehearse the examples offline
 // with the archived installer. Never execute arbitrary text from a document.
-import { linkArchivedSdk } from './docs-fixture.mjs'
+import { linkArchivedSdk, listing } from './docs-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -12,12 +12,13 @@ import { chromium } from 'playwright'
 import { digest, evidence, eventually, execute, json, root, text, watchErrors } from '../tests/support.mjs'
 
 const readme = text('README.md')
+const guide = text('START-HERE.md')
 const archive = text('VERIFICATION.md')
 const { framework, generator } = json('artifacts/manifest.json')
 const cold = process.argv.includes('--cold')
 const creation = ['npx','--yes','./'+generator.file,'my-app']
-const block = (kind,n=1)=>readme.split('```'+kind+'\n')[n].split('```')[0].trim()
-assert.deepEqual(block('sh').split('\n'),['npx create-vessel-app@latest my-app','cd my-app','npm run dev'])
+for (const doc of [readme,guide])
+  assert.deepEqual(doc.split('```sh\n')[1].split('```')[0].trim().split('\n'),['npx create-vessel-app@latest my-app','cd my-app','npm run dev'])
 assert.ok(archive.includes(creation.join(' ')+'\ncd my-app\nnpm run dev'))
 assert.ok(archive.includes('](artifacts/'+generator.file+')'))
 assert.ok(readme.includes('"Welcome"'))
@@ -35,9 +36,9 @@ const app = join(room,'my-app')
 const report = { started:new Date(), passed:false, readme:digest('README.md'), generator:generator.sha256,
   runtime:framework.sha256, node:process.version, engine:'blood', cold, steps:[], commands:[], stops:[], networkErrors:[] }
 const step = title=>{report.steps.push(title); console.log('  ✓ '+title)}
-const run = (args,cwd=app)=>{
+const run = (args,cwd=app,doc=readme)=>{
   const cmd = args.join(' ')
-  assert.ok((args === creation ? archive : readme).includes(cmd),cmd+' missing from documentation')
+  assert.ok(doc.includes(cmd),cmd+' missing from documentation')
   report.commands.push(cmd)
   return execute(args[0],args.slice(1),cwd,env)
 }
@@ -95,7 +96,7 @@ try {
   assert.equal(digest(copy),generator.sha256)
   assert.deepEqual(readdirSync(room),[generator.file])
   const start=performance.now()
-  run(creation,room)
+  run(creation,room,archive)
   env.npm_config_offline='true'
   report.commands.push('cd my-app')
   assert.equal(digest(join(app,'vendor/blessjs.tgz')),framework.sha256)
@@ -132,9 +133,22 @@ try {
     mkdirSync(dirname(file),{recursive:true})
     writeFileSync(file,source+'\n')
   }
+  const hello = 'app/hello/[name]/page.tsx'
+  put(hello,listing(readme,hello))
+  await eventually(async()=> (await fetch(dev+'/hello/Emi')).status===200,8000)
+  const greeting=await tab.goto(dev+'/hello/Emi')
+  assert.match(await greeting.text(),/Hello, Emi/)
+  await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
+  await tab.getByRole('button',{name:/Add a star/}).click()
+  await tab.getByRole('button',{name:/Add a star · 1/}).waitFor()
+  assert.match(run(['npm','run','explain','--','/hello/Emi']),/LAST REQUEST/)
+  const visitInfo=JSON.parse(run(['npm','run','--silent','explain','--','/hello/Emi','--json']))
+  assert.equal(visitInfo.build.file,hello)
+  assert.equal(visitInfo.observed.status,200)
+  step('Rendered the README greeting in HTML, hydrated its button and inspected the visit')
   const crate = 'app/crate/page.tsx'
   const path = '/crate?q=i'
-  put(crate,block('tsx'))
+  put(crate,listing(guide,crate))
   await eventually(async()=> (await fetch(dev+'/crate')).status===200,8000)
   await tab.goto(dev+'/crate')
   await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
@@ -142,7 +156,7 @@ try {
   const years=tab.locator('[aria-live] code')
   await query.fill('i')
   await eventually(async()=> (await years.allTextContents()).join(',')==='1994,1972')
-  put(crate,block('tsx').replace('ORDER BY year DESC','ORDER BY year ASC'))
+  put(crate,listing(guide,crate).replace('ORDER BY year DESC','ORDER BY year ASC'))
   await eventually(async()=> (await years.allTextContents()).join(',')==='1972,1994')
   assert.equal(await query.inputValue(),'i')
   await tab.getByRole('link',{name:'Back to the starter'}).click()
@@ -152,13 +166,14 @@ try {
   assert.equal(tab.url(),dev+path)
   assert.equal(await query.inputValue(),'i')
   const inspect="npm run explain -- '"+path+"'"
-  assert.ok(readme.includes(inspect))
+  assert.ok(guide.includes(inspect))
   report.commands.push(inspect)
   const trace=execute('npm',['run','explain','--',path],app,env)
   assert.match(trace,/app\/crate\/page\.tsx/)
   assert.match(trace,/LAST REQUEST/)
   step('Pasted the SQLite page, changed the sort order, kept the query on Back and inspected the visit')
-  put('app/weather/[city]/page.tsx',block('tsx',2))
+  const weather='app/weather/[city]/page.tsx'
+  put(weather,listing(guide,weather))
   await eventually(async()=> (await fetch(dev+'/weather/Test')).status===200,8000)
   const visit = async (url,units)=>{
     const page=await tab.goto(url)
@@ -172,14 +187,15 @@ try {
   }
   await visit(dev+'/weather/Oslo','C')
   const details = await eventually(()=>{
-    const facts=JSON.parse(run(['npm','run','--silent','explain','--','/weather/Oslo','--json']))
+    const facts=JSON.parse(run(['npm','run','--silent','explain','--','/weather/Oslo','--json'],app,guide))
     return facts.observed?.engine==='blood' && facts
   })
   assert.equal(details.build.file,'app/weather/[city]/page.tsx')
-  assert.match(run(['npm','run','explain','--','/weather/Oslo']),/LAST REQUEST/)
+  assert.match(run(['npm','run','explain','--','/weather/Oslo'],app,guide),/LAST REQUEST/)
   await tab.getByRole('link',{name:'Home'}).click()
   await tab.getByRole('heading',{name:'Welcome, world.'}).waitFor()
-  put('app/api/records/route.ts',block('ts'))
+  const endpoint='app/api/records/route.ts'
+  put(endpoint,listing(guide,endpoint))
   await eventually(async()=> (await fetch(dev+'/api/records?q=Blue')).status===200)
   const api=async url=>{
     const records=await fetch(url+'/api/records?q=Blue')

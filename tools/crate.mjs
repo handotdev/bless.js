@@ -1,6 +1,6 @@
 // Install the starter outside the checkout, follow the one-file SQLite lesson
 // while dev is running, then check the unchanged listing in production too.
-import { linkArchivedSdk } from './docs-fixture.mjs'
+import { linkArchivedSdk, listing } from './docs-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -12,8 +12,7 @@ const source='examples/docs/samples/crate.tsx'
 const example=text(source)
 const {framework,generator}=json('artifacts/manifest.json')
 const guide=text('START-HERE.md')
-const onboarding=text('README.md')
-assert.equal(onboarding.split('```tsx\n')[1].split('```')[0].trimEnd(),example.trimEnd())
+assert.equal(listing(guide, 'app/crate/page.tsx'),example.trimEnd())
 const install='mkdir my-app/app/crate && cp '+source+' my-app/app/crate/page.tsx'
 assert.ok(guide.includes(install))
 assert.ok(guide.includes("npm run explain -- '/crate?q=i'"))

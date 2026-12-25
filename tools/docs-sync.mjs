@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { generate } from '../bench/fixture.mjs'
+import { listing } from './docs-fixture.mjs'
+import { responseChart } from './readme-chart.mjs'
 import { migrationSections } from '../examples/docs/lib/migration.ts'
 const read = path=>readFileSync(path,'utf8')
 const get = path=>JSON.parse(read(path))
@@ -59,8 +61,25 @@ compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='
 const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
   '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
 const readme = read('README.md')
-const fence = (language,n=1) => readme.split('```'+language+'\n')[n].split('```')[0].trimEnd()
-assert.equal(fence('tsx'),read('examples/docs/samples/crate.tsx').trimEnd(),'Keep the README SQLite example identical to the tested sample')
+const benchmarks = get('examples/docs/public/benchmarks.json')
+for (const mobile of [false, true]) {
+  const chart = responseChart(benchmarks, mobile)
+  const path = mobile ? 'docs/response-time-mobile.svg' : 'docs/response-time.svg'
+  if (write) writeFileSync(path, chart.svg)
+  assert.equal(read(path), chart.svg, 'Refresh the README chart with node tools/docs-sync.mjs --write')
+  assert.ok(readme.includes(path) && readme.includes('alt="' + chart.alt + '"'), 'Keep the README chart description in sync')
+  assert.ok(readme.includes('**' + chart.median + '**'), 'Update the README response time alongside the chart')
+}
+assert.ok(readme.includes('`' + benchmarks.frameworks.vessel.version + '`'), 'Name the Vessel version used for the benchmark')
+const guide = read('START-HERE.md')
+const hello = listing(readme, 'app/hello/[name]/page.tsx')
+const staticParams = listing(guide, 'app/hello/[name]/page.tsx', 'ts')
+assert.ok(read('tools/npm/app.md').includes(staticParams), 'Keep prerendering in sync with the app guide')
+const crate = listing(guide, 'app/crate/page.tsx')
+const routing = listing(guide, 'vessel.config.json')
+assert.equal(hello, read('examples/docs/samples/hello.tsx').trimEnd())
+assert.equal(crate, read('examples/docs/samples/crate.tsx').trimEnd())
+assert.equal(routing, read('examples/docs/samples/vessel.config.json').trimEnd())
 // The site and the benchmark fixture still build against the archived workspace SDK.
 const publishedSource = source => source.trimEnd().replaceAll('from "blessjs"', 'from "vessel-react"')
 const published = path => publishedSource(read(path))
@@ -83,10 +102,10 @@ const snippets = {
   nextRecord:recordPage('next').trimEnd(),
   vesselRecord:publishedSource(recordPage('bless')),
   player:published('examples/docs/app/listen/page.tsx'),
-  weather:fence('tsx',2),api:fence('ts'),hello:read('examples/docs/samples/hello.tsx').trimEnd(),page:published('tests/fixture/app/page.tsx'),
-  catchAll:fence('tsx',3).replace('from "vesseljs"', 'from "vessel-react"'),
-  routing:read('examples/docs/samples/vessel.config.json').trimEnd(),
-  crate:read('examples/docs/samples/crate.tsx').trimEnd(),
+  weather:listing(guide,'app/weather/[city]/page.tsx'),api:listing(guide,'app/api/records/route.ts'),
+  hello,page:published('tests/fixture/app/page.tsx'),
+  catchAll:listing(guide,'app/docs/[...slug]/page.tsx'),
+  routing,crate,
   catalog:read('examples/docs/samples/catalog.server.ts').trimEnd(),
   record:read('examples/docs/samples/record.tsx').trimEnd()
 }

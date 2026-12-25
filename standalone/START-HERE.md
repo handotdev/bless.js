@@ -101,7 +101,7 @@ cd my-app
 npm run dev
 ```
 
-Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. Both stars should remain. See [the loader and hook example](../README.md#put-a-query-next-to-a-hook) to add server data. Stop the dev server, then build.
+Click **Add a star** twice and change `"Hello"` to `"Welcome"` in `app/page.tsx`. Both stars should remain. See [the loader and hook example](../README.md#load-data-and-use-react-in-one-file) to add server data. Stop the dev server, then build.
 
 ```sh
 npm run build -- --standalone
