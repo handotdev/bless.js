@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { spawn, fork } from 'node:child_process'
-import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
+import { buildManifestPath, outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
 import { publicOrigin } from './origin.mjs'
 import { serverLimits } from './server-limits.mjs'
 import { accessLogEnabled } from './trace.mjs'
@@ -55,7 +55,7 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
   const out = outputRoot(root, mode)
   const metadata = join(out, mode)
   if (dev) mkdirSync(metadata, {recursive:true,mode:0o700})
-  else readBuild(metadata)
+  else buildManifestPath(metadata) // Validate and index once, from the pinned copy below.
   let nativeRoutes
   let renderer, native, runtime, dispose, stopping = false, ready = false, cancelled = false
   let restarts = []

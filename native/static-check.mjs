@@ -38,6 +38,11 @@ try {
   const disk = asset + '.movie'
   await writeFile(disk, movie)
   await writeFile(disk + '.gz', gzipSync(movie))
+  // Force a non-zero, unaligned disk slice between two resident responses.
+  const archive = dir + '/pages.bin'
+  const tail = Buffer.from('{"article":"last"}')
+  const packed = gzipSync(movie)
+  await writeFile(archive,Buffer.concat([body,zipped,movie,packed,body,tail]))
   const routes = [
     ['__assets', 'asset', '/_bless/app.js', asset, mime, cache, asset + '.gz'],
     ['__public', 'public', '/record case.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate'],
@@ -47,8 +52,15 @@ try {
     ['__public', 'public', '/disk.bin', disk, 'application/octet-stream', 'public, max-age=0, must-revalidate',
       disk + '.gz', tag, await identity(disk), await identity(disk + '.gz')],
     ['r2', 'page', '/records/[slug]'],
+    ['__pages','section','/prerender'],
+    ['__pack','archive',archive,await identity(archive),'abcd1234abcd1234'],
+    ['/records/a','/records/a','html',body.length,zipped.length],
+    ['/records/a','/records/a','json',movie.length,packed.length],
+    ['/records/b','/records/b','html',body.length,0],
+    ['/records/b','/records/b','json',tail.length,0],
   ]
-  await writeFile(manifest, routes.map(row => row.join('\t')).join('\n') + '\n')
+  const encode = rows => rows.map(row => row.join('\t')).join('\n') + '\n'
+  await writeFile(manifest, encode(routes))
   child = spawn(bin, ['0', ...args], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, BLESS_PARENT: String(process.pid) } })
   exit = once(child, 'exit')
   const [line] = await Promise.race([
@@ -125,6 +137,19 @@ try {
   }
   await checkMovie('identity')
   await checkMovie('gzip')
+  const nav = {accept:'application/vnd.vessel+json'}
+  for (const encoding of ['identity','gzip']) for (const method of ['GET','HEAD']) {
+    const file = await request('/records/a',encoding,method,nav)
+    assert.equal(file.status,200)
+    assert.equal(file.headers.get('x-bless-cache'),'prerender')
+    assert.equal(file.headers.get('content-type'),'application/json; charset=utf-8')
+    assert.equal(file.headers.get('content-length'),String(encoding==='gzip'?packed.length:movie.length))
+    const data = Buffer.from(await file.arrayBuffer())
+    if (method==='HEAD') assert.equal(data.length,0)
+    else assert.equal(digest(data),digest(movie))
+  }
+  assert.deepEqual(Buffer.from(await (await request('/records/a','gzip')).arrayBuffer()),body)
+  assert.deepEqual(Buffer.from(await (await request('/records/b','identity','GET',nav)).arrayBuffer()),tail)
   const diskHead = await request('/disk.bin', 'identity', 'HEAD')
   assert.equal(diskHead.headers.get('content-length'), String(movie.length))
   assert.equal((await diskHead.arrayBuffer()).byteLength, 0)
@@ -177,6 +202,23 @@ try {
   const [orphanStatus] = await once(missingParent, 'exit')
   clearTimeout(deadline)
   assert.equal(orphanStatus, 0)
+  // The listener must reject malformed tables before announcing readiness.
+  for (const change of [
+    rows=>rows.pop(),
+    rows=>rows.at(-1)[1]='/records/a',
+    rows=>rows.at(-1)[3]--,
+    rows=>rows.at(-1)[3]='18446744073709551615',
+    rows=>rows.at(-1)[4]=1,
+    rows=>rows.at(-2)[4]='bad',
+    rows=>rows.at(-5)[3]='',
+    rows=>{ for (const row of rows.slice(-2)) row[0]=row[1]='/records/a' }
+  ]) {
+    const copy = structuredClone(routes)
+    change(copy)
+    await writeFile(manifest,encode(copy))
+    const invalid = spawn(bin,['0',...args],{stdio:'ignore',timeout:3000})
+    assert.deepEqual(await once(invalid,'exit'),[1,null],String(change))
+  }
   console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, revalidation: true, streamedBytes: movie.length,
     renderer: 'absent', busyPort: status, orphanExit: orphanStatus }))
 } finally {

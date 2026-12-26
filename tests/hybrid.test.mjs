@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -10,7 +10,7 @@ import { staticStore } from '../packages/blessjs/src/assets.mjs'
 
 function manifest() {
   return {
-    version:1, id:'1234567890abcdef', dev:false, assets:[],
+    version:1, id:'1234567890abcdef', dev:false, assets:[], prerenderBytes:8332,
     routes:[{ id:'page', pattern:'/docs/[slug]', kind:'page', prerender:true, browser:{}, server:[] }],
     prerendered:[{path:'/docs/café', route:'page', html:{bytes:8192,gzip:128}, json:{bytes:12}}]
   }
@@ -29,15 +29,16 @@ test('only an explicit literal may execute a loader while building a regular app
 
 test('page metadata cannot inject file paths, types or response policy', () => {
   const m = manifest()
-  Object.assign(m.prerendered[0].html, { file:'../secret', type:'text/plain', cache:'public' })
+  Object.assign(m.prerendered[0].html, { file:'../secret', type:'text/plain', cache:'public',offset:-1,total:100 })
   m.routing = {trailingSlash:'always',redirects:[]}
   const [doc,nav] = prerenderFiles(m)
   assert.equal(doc.target,'/docs/caf%C3%A9/')
   assert.equal(doc.path,'html:'+doc.target)
-  assert.equal(doc.file,'prerender/0.html')
-  assert.equal(doc.compressed,'prerender/0.html.bless-gzip')
+  assert.equal(doc.file,'prerender.bin')
+  assert.equal(doc.compressed,doc.file)
+  assert.deepEqual([doc.offset,nav.offset,doc.total,nav.total],[0,8320,8332,8332])
   assert.equal(doc.type,'text/html; charset=utf-8')
-  assert.equal(nav.file,'prerender/0.json')
+  assert.equal(nav.file,doc.file)
   assert.equal(nav.path,'json:'+doc.target)
   assert.equal(nav.type,'application/json; charset=utf-8')
   assert.equal(nav.compressed,undefined)
@@ -53,9 +54,12 @@ test('both adapters reject mismatched or shadowed page entries at startup', t =>
   }
   const old = manifest()
   delete old.prerendered
+  delete old.prerenderBytes
   assert.equal(load(old).pageFiles,undefined)
   for (const change of [
     m=>m.prerendered=null, m=>m.prerendered={}, m=>m.dev=true, m=>m.id='invalid',
+    m=>delete m.prerendered, m=>delete m.prerenderBytes, m=>m.prerenderBytes--, m=>m.prerenderBytes++,
+    m=>m.prerenderBytes=Number.MAX_SAFE_INTEGER+1, m=>m.prerenderBytes='8332',
     m=>m.id=[m.id], m=>m.prerendered.push(m.prerendered[0]),
     (m,r,p)=>m.assets.push({path:p.path,kind:'public',file:'public/docs/file'}),
     (m,r,p)=>m.routes.push({...r,id:'literal',pattern:p.path}),
@@ -71,17 +75,29 @@ test('both adapters reject mismatched or shadowed page entries at startup', t =>
     assert.throws(()=>load(m),/Invalid prerendered page/,String(change))
   }
   const m = load(manifest())
-  mkdirSync(join(dir,'prerender'))
+  const worker = readBuild(dir,{renderer:true})
+  assert.equal(worker.pageFiles,undefined)
+  assert.equal(worker.prerendered,undefined)
+  assert.equal(worker.prerenderBytes,undefined)
+  assert.deepEqual(worker.routes,m.routes)
+  const file = join(dir,'prerender.bin')
   const check = () => {
     assert.throws(()=>writeNativeRoutes(join(dir,'routes.tsv'),dir,m),/differs from the build/)
     assert.throws(()=>staticStore(dir,m.pageFiles,true),/differs from the build/)
   }
-  writeFileSync(join(dir,'prerender/0.html'),'truncated')
+  writeFileSync(file,'truncated')
   check()
-  writeFileSync(join(dir,'prerender/0.html'),Buffer.alloc(8192))
-  writeFileSync(join(dir,'prerender/0.html.bless-gzip'),Buffer.alloc(128))
-  writeFileSync(join(dir,'other'),Buffer.alloc(12))
-  symlinkSync('../other',join(dir,'prerender/0.json'))
+  const [html,gzip,json] = [Buffer.alloc(8192,0x61),Buffer.alloc(128,0x62),Buffer.alloc(12,0x63)]
+  writeFileSync(file,Buffer.concat([html,gzip,json]))
+  const store = staticStore(dir,m.pageFiles,true)
+  const [doc,nav] = m.pageFiles
+  assert.deepEqual(store.get(doc.path).raw,html)
+  assert.deepEqual(store.get(doc.path).gz,gzip)
+  assert.deepEqual(store.get(nav.path).raw,json)
+  assert.equal(store.get(nav.path).gz,undefined)
+  assert.equal(staticStore(dir,m.pageFiles,false).get(doc.path).raw,undefined)
+  renameSync(file,join(dir,'other'))
+  symlinkSync('other',file)
   check()
 })
 

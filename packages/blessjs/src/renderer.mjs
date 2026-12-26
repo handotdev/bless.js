@@ -10,7 +10,8 @@ const directory = resolve(build)
 const run = dirname(directory)
 const privateRun = /^\.(?:bless|vessel)\/run-[a-zA-Z0-9_-]{6}$/.test(relative(process.cwd(),run))
 const original = owner && lstatSync(run,{bigint:true})
-const runtime = startRuntime({ directory, metadata:resolve(metadata), manifest: readBuild(directory), engine: 'blood' })
+const manifest = readBuild(directory, { renderer:true })
+const runtime = startRuntime({ directory, metadata:resolve(metadata), manifest, engine:'blood' })
 
 // If the listener was killed it could not release the pinned hard links.
 // Never follow a replaced run folder or touch another server's build.

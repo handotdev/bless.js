@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync, lstatSync, mkdirSync, readdirSync, linkSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { mime, nativeFile } from './assets.mjs'
+import { fileIdentity, mime, nativeFile } from './assets.mjs'
 import { pathname, serverRouter } from './match.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 
@@ -38,18 +38,22 @@ export function pageTarget(path, routing) {
   return path.split('/').map(encodeURIComponent).join('/') + (slash ? '/' : '')
 }
 
+export const pageArchive = 'prerender.bin'
+
 // The manifest records only byte counts and route ownership. Never trust a
 // page's file name, cache policy or media type from the build on disk.
 export function prerenderFiles(manifest) {
   const result = []
-  if (manifest.prerendered === undefined) return result
+  const total = manifest.prerenderBytes
+  if (manifest.prerendered === undefined && total === undefined) return result
   const invalid = () => { throw Error('Invalid prerendered page in build manifest. Run bless build again.') }
-  if (manifest.dev || !Array.isArray(manifest.prerendered) ||
+  if (manifest.dev || !Array.isArray(manifest.prerendered) || !Number.isSafeInteger(total) || total < 1 ||
       typeof manifest.id !== 'string' || !/^[0-9a-f]{16}$/.test(manifest.id)) invalid()
   const match = serverRouter(manifest.routes)
   const routing = prepareRouting(manifest.routing)
   const seen = new Set(manifest.assets.map(asset => asset.path))
-  for (const [index,page] of manifest.prerendered.entries()) {
+  let offset = 0
+  for (const page of manifest.prerendered) {
     const path = page?.path
     if (typeof path !== 'string' || !path.startsWith('/') || !path.isWellFormed() || seen.has(path)) invalid()
     const target = pageTarget(path,routing)
@@ -62,19 +66,26 @@ export function prerenderFiles(manifest) {
       const { bytes, gzip } = page[format] ?? {}
       if (!Number.isSafeInteger(bytes) || bytes < 1 ||
           (gzip !== undefined && (!Number.isSafeInteger(gzip) || gzip < 1 || gzip >= bytes))) invalid()
-      const file = 'prerender/' + index + '.' + format
       result.push({ kind:'prerender', path:format + ':' + target, original:path, target, format, route:route.id,
-        file, type:mime(file), cache:'private, no-store', bytes, gzip, compressed:gzip && file + '.bless-gzip' })
+        file:pageArchive, type:mime('page.'+format), cache:'private, no-store', bytes, gzip, offset, total,
+        compressed:gzip && pageArchive })
+      offset += bytes + (gzip ?? 0)
+      if (!Number.isSafeInteger(offset) || offset > total) invalid()
     }
   }
+  if (offset !== total) invalid()
   return result
 }
 
-export function readBuild(directory) {
+export function buildManifestPath(directory) {
   const file = join(directory, 'manifest.json')
   if (!existsSync(file)) throw new Error('No production build here. Run bless build from your app directory first.')
   if (!lstatSync(file).isFile()) throw new Error('Expected a regular build manifest.')
-  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  return file
+}
+
+export function readBuild(directory, { renderer = false } = {}) {
+  const manifest = JSON.parse(readFileSync(buildManifestPath(directory), 'utf8'))
   if (manifest.version !== 1) throw new Error('This build uses a different Bless version. Run bless build again.')
   // Validate references before either the native asset table or the JS
   // renderer can use them. A release must keep each file in its own tree.
@@ -93,7 +104,14 @@ export function readBuild(directory) {
     if (manifest.dev && route.pending) continue
     for (const module of route.server) checkFile(module, 'server')
   }
-  if (manifest.prerendered !== undefined)
+  if (renderer) {
+    // The supervisor has already validated the private build and built the
+    // Blood table. The renderer handles only live requests, including after
+    // a restart. Avoid another page index in its long-lived JS heap.
+    delete manifest.prerendered
+    delete manifest.prerenderBytes
+    delete manifest.pageFiles
+  } else if (manifest.prerendered !== undefined || manifest.prerenderBytes !== undefined)
     Object.defineProperty(manifest, 'pageFiles', { value:prerenderFiles(manifest) })
   return manifest
 }
@@ -149,11 +167,12 @@ export function writeNativeRoutes(file, directory, manifest, prior) {
     // particular, an unlisted dynamic parameter must keep working normally.
     lines.push(['__pages','section','/prerender'])
     for (const redirect of redirects.values()) lines.push(redirect)
-    for (const entry of manifest.pageFiles ?? prerenderFiles(manifest)) {
-      const raw = join(directory,entry.file)
-      const zipped = entry.compressed ? join(directory,entry.compressed) : ''
-      lines.push([entry.route,'prerender',entry.original,raw,entry.type,entry.cache,zipped,
-        ...nativeFile(entry,raw,zipped),entry.target,manifest.id,entry.format])
+    if (manifest.prerendered) {
+      const entries = manifest.pageFiles ?? prerenderFiles(manifest)
+      const file = join(directory,pageArchive)
+      lines.push(['__pack','archive',file,fileIdentity(file,manifest.prerenderBytes),manifest.id])
+      for (const entry of entries)
+        lines.push([entry.original,entry.target,entry.format,String(entry.bytes),String(entry.gzip ?? 0)])
     }
   }
   if (lines.some(line => line.some(column => /[\t\r\n]/.test(column))))

@@ -1,15 +1,16 @@
 import {
   constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
-  readFileSync, renameSync, rmSync, writeFileSync
+  readFileSync, renameSync, rmSync, writeFileSync, openSync, closeSync
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
-import { inventory as assetInfo } from './assets.mjs'
+import { gzipSync } from 'node:zlib'
+import { readSlice } from './assets.mjs'
 import { buildApp } from './build.mjs'
 import { preparePage, problemDetails } from './document.mjs'
-import { pageTarget } from './manifest.mjs'
+import { pageArchive, pageTarget } from './manifest.mjs'
 import { serverRouter } from './match.mjs'
 import { publicOrigin } from './origin.mjs'
 import { hash } from './routes.mjs'
@@ -160,18 +161,24 @@ async function publicPage(route, modules, path, request, params) {
 // discover their flags. Only the compiler can grant permission to run a loader.
 export async function prerenderPages(build, manifest) {
   const shutdown = shutdownScope()
-  try { await shutdown.run(generatePages, build, manifest) }
-  finally { await shutdown.close() }
+  const scratch = join(build,'prerender.tmp')
+  const spool = openSync(scratch,'wx+',0o600)
+  try { await shutdown.run(generatePages, build, manifest, spool) }
+  finally {
+    try {
+      closeSync(spool)
+      rmSync(scratch)
+    } finally { await shutdown.close() }
+  }
 }
 
-async function generatePages(build, manifest) {
+async function generatePages(build, manifest, spool) {
   const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN) ?? 'http://localhost'
   const routing = prepareRouting(manifest.routing)
   const match = serverRouter(manifest.routes)
   const taken = new Set(manifest.assets.map(asset => asset.path))
   const pending = []
-  const directory = join(build,'prerender')
-  mkdirSync(directory, {mode:0o700})
+  let at = 0
   for (const route of manifest.routes) {
     if (!route.prerender) continue
     if (route.stream || route.browser.action || route.seconds)
@@ -198,30 +205,44 @@ async function generatePages(build, manifest) {
       })
       // The build ID covers external data as well as application code. Spool
       // one page at a time until the final ID can go into both representations.
-      const body = JSON.stringify(result)
-      const file = join(directory, pending.length + '.snapshot')
-      writeFileSync(file, body, {flag:'wx',mode:0o600})
-      pending.push({route, path, file, digest:hash(body)})
+      const body = Buffer.from(JSON.stringify(result))
+      writeFileSync(spool,body)
+      pending.push({route, path, offset:at, bytes:body.length, digest:hash(body)})
+      at += body.length
     }
   }
   if (!pending.length) return
   manifest.id = hash(JSON.stringify([manifest.id, pending.map(p => [p.path,p.digest])]))
   const errorRoute = manifest.routes.find(r => r.special === 'error')?.browser
-  manifest.prerendered = pending.map(({route,path,file},index) => {
-    const { markup, state, json } = JSON.parse(readFileSync(file,'utf8'))
-    rmSync(file)
-    const template = preparePage(manifest,route,{errorRoute})
-    const navigation = template.prefix + json + '}'
-    const html = template.document(markup, state ?? (route.js.length && navigation))
-    function save(format, text) {
-      // Parameter values and browser paths never become filesystem paths.
-      const name = 'prerender/' + index + '.' + format
-      writeFileSync(join(build,name), text, {flag:'wx', mode:0o600})
-      const asset = assetInfo(name,'prerender',name,build,false)
-      return { bytes:asset.bytes, ...(asset.compressed && { gzip:asset.gzip }) }
+  // One inode to pin across deploys, regardless of how many paths the app
+  // builds. Both readers derive offsets by adding the lengths in order.
+  const archive = openSync(join(build,pageArchive),'wx',0o600)
+  let size = 0
+  function append(text) {
+    const raw = Buffer.from(text)
+    const bytes = raw.length
+    writeFileSync(archive,raw)
+    size += bytes
+    if (bytes >= 1024 && bytes < 16 * 1024 * 1024) {
+      const gzip = gzipSync(raw,{ level:6 })
+      if (gzip.length < bytes) {
+        writeFileSync(archive,gzip)
+        size += gzip.length
+        return { bytes, gzip:gzip.length }
+      }
     }
-    return { path, route:route.id, html:save('html',html), json:save('json',navigation) }
-  })
+    return { bytes }
+  }
+  try {
+    manifest.prerendered = pending.map(({route,path,offset,bytes}) => {
+      const { markup, state, json } = JSON.parse(readSlice(spool,offset,bytes))
+      const template = preparePage(manifest,route,{errorRoute})
+      const navigation = template.prefix + json + '}'
+      const html = template.document(markup, state ?? (route.js.length && navigation))
+      return { path, route:route.id, html:append(html), json:append(navigation) }
+    })
+    manifest.prerenderBytes = size
+  } finally { closeSync(archive) }
   writeFileSync(join(build,'manifest.json'),JSON.stringify(manifest,null,2) + '\n', {mode:0o600})
 }
 

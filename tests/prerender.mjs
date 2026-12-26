@@ -172,6 +172,7 @@ async function check(server, engine, first) {
   assert.match(await (await get('/unknown/x')).text(),/<main>dynamic<\/main>/)
   assert.equal(await (await get('/logo.txt')).text(),'Logo')
   assert.equal((await get('/prerender/0.json')).status,404)
+  assert.equal((await get('/prerender.bin')).status,404)
   console.log(engine,'served public HTML, islands, gzip and data while keeping private, stale, dynamic and redirected requests separate')
 }
 

@@ -68,8 +68,12 @@ async function check(bin) {
   assert(bytes>32*1024*1024)
   assert(pages.every(page=>page.html.bytes<2*1024*1024 && page.json.bytes<2*1024*1024))
   const sums=new Map()
-  for(const [i,page] of pages.entries()) for(const format of ['html','json']) {
-    const body=readFileSync(join(out,'prerender',i+'.'+format))
+  const archive=readFileSync(join(out,'prerender.bin'))
+  assert.equal(archive.length,m.prerenderBytes)
+  let offset=0
+  for(const page of pages) for(const format of ['html','json']) {
+    const body=archive.subarray(offset,offset+page[format].bytes)
+    offset+=page[format].bytes+(page[format].gzip??0)
     assert.equal(body.length,page[format].bytes)
     if(format==='json') {
       const state=JSON.parse(body)
@@ -81,6 +85,7 @@ async function check(bin) {
     }
     sums.set(page.path+'.'+format,digest(body))
   }
+  assert.equal(offset,archive.length)
   summary.pages=pages.length
   summary.bytes=bytes
   const server=await serve(app,{bin,env})

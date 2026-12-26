@@ -1,5 +1,5 @@
 import { extname, join } from 'node:path'
-import { readFileSync, lstatSync, writeFileSync, readSync, openSync, closeSync, constants } from 'node:fs'
+import { readFileSync, lstatSync, fstatSync, writeFileSync, readSync, openSync, closeSync, constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
@@ -65,7 +65,7 @@ export function acceptsGzip(value = '') {
   })
 }
 
-function fileIdentity(file, bytes) {
+export function fileIdentity(file, bytes) {
   const stat = lstatSync(file, { bigint:true })
   if (!stat.isFile() || Number(stat.size) !== bytes) throw new Error('Static file differs from the build manifest.')
   return identity(stat)
@@ -73,10 +73,52 @@ function fileIdentity(file, bytes) {
 
 const preloadLimit = 2 * 1024 * 1024
 
+export function readSlice(fd, start, bytes) {
+  const data = Buffer.allocUnsafeSlow(bytes)
+  let offset = 0
+  while (offset < bytes) {
+    const n = readSync(fd,data,offset,bytes-offset,start+offset)
+    if (!n) throw Error('Unexpected end of prerender archive.')
+    offset += n
+  }
+  return data
+}
+
+// All public page representations share one verified, immutable file.
+// Read one slice at a time so the preload budget still bounds resident data.
+function pageStore(entries, table, directory, budget, preload) {
+  const { file, total } = entries[0]
+  const path = join(directory,file)
+  const id = fileIdentity(path,total)
+  const fd = openSync(path,constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+  try {
+    const stat = fstatSync(fd,{bigint:true})
+    if (!stat.isFile() || id !== identity(stat)) throw Error('Prerender archive changed during startup.')
+    for (const entry of entries) {
+      const slot = { ...entry, file:path, identity:id,
+        ...(entry.gzip && { zipped:path, gzipIdentity:id }) }
+      if (preload && entry.bytes <= preloadLimit && budget >= entry.bytes) {
+        slot.raw = readSlice(fd,entry.offset,entry.bytes)
+        budget -= entry.bytes
+      }
+      if (preload && entry.gzip && entry.gzip <= preloadLimit && budget >= entry.gzip) {
+        slot.gz = readSlice(fd,entry.offset+entry.bytes,entry.gzip)
+        budget -= entry.gzip
+      }
+      table.set(entry.path,slot)
+    }
+  } finally { closeSync(fd) }
+}
+
 export function staticStore(directory, entries, preload, production = preload) {
   let budget = 32 * 1024 * 1024
   const table = new Map()
+  const pages = []
   for (const entry of entries) {
+    if (entry.kind === 'prerender') {
+      pages.push(entry)
+      continue
+    }
     const file = join(directory, entry.file)
     const bytes = entry.bytes + (entry.compressed ? entry.gzip : 0)
     const slot = { ...entry, file, zipped: entry.compressed ? join(directory, entry.compressed) : undefined }
@@ -91,6 +133,7 @@ export function staticStore(directory, entries, preload, production = preload) {
     }
     table.set(entry.path, slot)
   }
+  if (pages.length) pageStore(pages,table,directory,budget,preload)
   return table
 }
 
@@ -136,7 +179,7 @@ const maxExtra = 256 * 1024 - normalRead
 const extraBudget = 3 * 1024 * 1024
 let available = extraBudget, readers = 0
 
-async function* largeFile(handle, bytes) {
+async function* largeFile(handle, bytes, start) {
   readers++
   try {
     let remaining = bytes
@@ -148,7 +191,7 @@ async function* largeFile(handle, bytes) {
       available -= extra
       try {
         const chunk = Buffer.allocUnsafe(size)
-        const { bytesRead } = await handle.read(chunk, 0, size, null)
+        const { bytesRead } = await handle.read(chunk, 0, size, start + (bytes-remaining))
         if (!bytesRead) throw new Error('Unexpected end of static file.')
         remaining -= bytesRead
         yield bytesRead === size ? chunk : chunk.subarray(0, bytesRead)
@@ -161,6 +204,8 @@ export async function serveStatic(req, res, entry) {
   const gzip = entry.zipped && acceptsGzip(req.headers['accept-encoding'])
   const bytes = gzip ? entry.gzip : entry.bytes
   const body = gzip ? entry.gz : entry.raw
+  const page = entry.kind === 'prerender'
+  const start = page ? entry.offset + (gzip ? entry.bytes : 0) : 0
   // Check the opened descriptor before sending headers. Preloaded bytes are
   // already tied to this build. Never reopen a verified pathname for streaming.
   let handle
@@ -170,7 +215,7 @@ export async function serveStatic(req, res, entry) {
       const expected = gzip ? entry.gzipIdentity : entry.identity
       handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
       const stat = await handle.stat({ bigint:true })
-      if (!stat.isFile() || Number(stat.size) !== bytes || (expected && identity(stat) !== expected))
+      if (!stat.isFile() || Number(stat.size) !== (page ? entry.total : bytes) || (expected && identity(stat) !== expected))
         throw new Error('Static file changed.')
     } catch {
       await handle?.close()
@@ -200,7 +245,7 @@ export async function serveStatic(req, res, entry) {
     res.setHeader('Content-Length', bytes)
     if (req.method === 'HEAD' || !bytes) return res.end()
     if (body) return res.end(body)
-    const stream = bytes > preloadLimit ? largeFile(handle, bytes) : handle.createReadStream({ end: bytes - 1 })
+    const stream = bytes > preloadLimit ? largeFile(handle, bytes, start) : handle.createReadStream({ start, end:start + bytes - 1 })
     await pipeline(stream, res)
   } finally {
     await handle?.close()
