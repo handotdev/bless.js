@@ -2,6 +2,8 @@
 
 See the [live catalog results](../native/experiments/phase1/reads/CATALOG.md) for a six-round run of this harness with Vessel, direct Node and Next.js. The catalog harness uses the source checkout. The [live loader comparison](../native/experiments/phase1/reads/README.md) and [delivery study](../native/experiments/phase1/archive/README.md) exercise packaged servers with alpha.18, direct Node and standalone.
 
+The [compression study](../native/experiments/phase1/gzip/README.md) compares the packaged servers on gzip responses. Its [fixed-rate tests](../native/experiments/phase1/gzip/PRESSURE.md) track small file reads while larger pages compete for CPU. To check the saved results locally, run `node --test tests/delivery-report.test.mjs`.
+
 Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a verified platform binary in `packages/blessjs/bin/`. On macOS the HTTP meter also needs Clang and the macOS SDK. The benchmark only binds to loopback. Keep one run active at a time. Quit other builds, load generators and media processing before collecting numbers.
 
 Install both locks once. The second command has its own dependency tree and npm cache. Network access is only required for uncached packages.

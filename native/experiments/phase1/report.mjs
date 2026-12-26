@@ -53,6 +53,20 @@ studies.reads = {
   driver:'d9da603d1e2e0a342607f0caae7e5eaff5b417fd0f7488bdcd050c6d95ab8f1f'
 }
 
+studies.gzip = {
+  ...studies.reads,
+  sdk:'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ==',
+  build:'5b7c424fd0e39c8a',siteBuild:'fe0f3ef6d4f41dd8',
+  revision:'ae08596ca24194bcc30fa808fd67dded080c79ff',
+  driver:'f10a678b7906f58236de5cdba17b7125f3834ff2edfcb116b66db6eac9ec38b8'
+}
+
+studies.pressure = {
+  ...studies.gzip, build:'caee4aea60d712d6',
+  revision:'e829c6cde77a961f80046987ba4366222ef72c23',
+  driver:'121d07f2bf9ac022c8a8c403b11bc2e38abd5c273dcc0131b7a8a7e4c14bbdf8'
+}
+
 // Freeze the workload definitions here so future harness changes cannot
 // silently reinterpret the historical results. The final field is decoded
 // bytes on a normal 200, before any optional gzip or conditional request.
@@ -91,6 +105,28 @@ const reads = {
   records:workloads.records,
   json64:workloads.json64,
   private:workloads.private
+}
+const compressed = {
+  zip8:['8 KiB HTML',16,1024,9022],
+  zip16:['16 KiB HTML',16,1024,17216],
+  oneZip64:workloads.one64,
+  zip64:workloads.html64,
+  records:['192 records',16,768,67130],
+  gzip256:workloads.gzip256,
+  jsonGzip:workloads.jsonGzip
+}
+const compressedPages = {
+  siteGzip:['Public homepage',16,768,46383],
+  siteOnePrivate:['Homepage with cookie',1,384,46383],
+  siteTwoPrivate:['Homepage with cookie',2,512,46383],
+  siteGzipPrivate:['Homepage with cookie',16,768,46383],
+  siteOneGuidePrivate:['Guide with cookie',1,384,23463],
+  siteGzipGuidePrivate:['Guide with cookie',16,768,23463]
+}
+const pacedReads = {
+  pacedRead:['File read alone',4,512,197],
+  pacedSteady:['Even spacing',4,512,197],
+  pacedBurst:['Bursts of eight',4,512,197]
 }
 const configured = {
   redirect: ['307 redirect',32,4096,0],
@@ -135,12 +171,27 @@ function decision(name,modern) {
   return 'fresh'
 }
 
+function checkPressure(row) {
+  const t=row.traffic
+  assert.ok(t)
+  assert.deepEqual([t.clients,t.target,t.count,t.burst],[8,1600,3200,row.name==='pacedBurst'])
+  assert.deepEqual([t.decision,t.status,t.encoding,t.decodedBytes],['fresh',200,'gzip',66368])
+  for (const value of [t.sha,t.logical,t.source]) assert.match(value,sha)
+  assert.ok(Number.isSafeInteger(t.bytes) && t.bytes>0 && t.bytes<t.decodedBytes)
+  positive(t.p50,t.p95,t.p99)
+  assert.ok(t.p50<=t.p95 && t.p95<=t.p99)
+  assert.ok(0<=t.late95 && t.late95<=t.late99 && t.late99<=t.p99 && t.late95<=t.p95)
+}
+
 function checkBlock(row,[,clients,count,bytes],study) {
   const {name,id,bulk,pace} = row
   const modern = id==='blood' || id==='node' || (id==='archive' && name!=='siteProxy')
   const status = name==='repeat' && modern ? 304 : name==='redirect' ? 307 : 200
-  const gzip = ['gzip256','jsonGzip','siteGuide','siteNav'].includes(name)
-  if (id==='standalone' && ['siteHome','sitePrivate','siteProxy','siteProxyPrivate'].includes(name)) bytes=study.standalone
+  const gzip = study===studies.gzip || ['gzip256','jsonGzip','siteGuide','siteNav'].includes(name)
+  if (id==='standalone' && name.startsWith('site') && bytes===study.home) bytes=study.standalone
+  if (study===studies.gzip || study===studies.pressure) assert.equal(row.decodedBytes,bytes)
+  if (study===studies.pressure && name!=='pacedRead') checkPressure(row)
+  else assert.equal(row.traffic,undefined)
   if (count===null) {
     count=row.count
     assert.ok(Number.isSafeInteger(count) && count>0)
@@ -178,7 +229,8 @@ function checkBlock(row,[,clients,count,bytes],study) {
   assert.equal(!!pace,name.startsWith('paced'))
   if (pace) {
     timing(pace)
-    assert.equal(pace.target,count)
+    assert.equal(pace.target,study===studies.pressure ? 256 : count)
+    if (study===studies.pressure) assert.ok(count/row.rate>=(count-1)/pace.target)
     assert.ok(0<=pace.late95 && pace.late95<=pace.late99)
     for (const key of ['ttfb','p50','p95','p99']) assert.ok(pace[key]>=row[key])
   }
@@ -188,19 +240,26 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   const {host,framework,binaries,rounds,idle,slow,rows} = data
   const study=studies[edition]
   assert.ok(study && [routing,site,matched].filter(Boolean).length<=1)
-  const followup = edition==='reads'
+  const zipped = edition==='gzip'
+  const pressure = edition==='pressure'
+  const followup = edition==='reads' || zipped || pressure
+  assert.equal(framework.ioPressure,pressure ? true : undefined)
+  assert.equal(framework.compression,zipped || pressure ? true : undefined)
+  if (pressure) assert.ok(!site && host.node!=='v24.5.0')
   if (followup) {
+    const previous=edition==='reads' ? studies.archive : studies.reads
     assert.ok(!routing && !matched)
     assert.equal(framework.build,site?study.siteBuild:study.build)
-    assert.equal(framework.archive,studies.archive.sdk)
+    assert.equal(framework.archive,previous.sdk)
     assert.notEqual(framework.archive,framework.integrity)
-    assert.equal(binaries.archive,studies.archive.listeners[target])
-    assert.equal(framework.loaders,!site)
+    assert.equal(binaries.archive,previous.listeners[target])
+    assert.equal(framework.loaders,!site && edition==='reads')
   } else {
     assert.equal(framework.archive,undefined)
     assert.equal(framework.loaders,undefined)
   }
-  const suite = matched ? competition : site ? pages(study) : routing ? configured : followup ? reads : workloads
+  const suite = pressure ? pacedReads : zipped ? (site ? compressedPages : compressed) :
+    matched ? competition : site ? pages(study) : routing ? configured : followup ? reads : workloads
   const engines = routing ? ids.slice(0,3) : followup ? [...ids,'archive'] : ids
   assert.equal(rounds,engines.length*2)
   assert.equal(host.os+'-'+host.arch,target)
@@ -257,14 +316,33 @@ export function validate(data,target,routing=false,site=false,edition='initial',
     const group = rows.filter(r=>r.name===name)
     same(group.map(r=>r.logical))
     same(group.filter(r=>r.id!=='standalone').map(r=>r.source))
+    if (zipped) {
+      // Before and after the scheduling change, including the Node listener,
+      // the actual compressed responses must be byte-for-byte identical.
+      const regular=group.filter(r=>['archive','blood','node'].includes(r.id))
+      same(regular.map(r=>r.sha))
+      same(regular.map(r=>r.bytes))
+    }
     for (const id of engines) {
       const perEngine = group.filter(r=>r.id===id)
       same(perEngine.map(r=>r.sha))
       same(perEngine.map(r=>r.bytes))
     }
   }
+  if (pressure) {
+    const gzip=rows.flatMap(r=>r.traffic?[{id:r.id,...r.traffic}]:[])
+    same(gzip.map(r=>r.logical))
+    same(gzip.filter(r=>r.id!=='standalone').map(r=>r.source))
+    for (const id of engines) {
+      same(gzip.filter(r=>r.id===id).map(r=>r.sha))
+      same(gzip.filter(r=>r.id===id).map(r=>r.bytes))
+    }
+    same(gzip.filter(r=>['archive','blood','node'].includes(r.id)).map(r=>r.sha))
+  }
   if (followup) {
-    const identical=site ? [['siteHome','sitePrivate','siteProxy','siteProxyPrivate']] : [['oneParam','param'],['oneSmall','small']]
+    const identical = pressure ? [Object.keys(pacedReads)] : zipped
+      ? (site ? [['siteGzip','siteOnePrivate','siteTwoPrivate','siteGzipPrivate'],['siteOneGuidePrivate','siteGzipGuidePrivate']] : [['oneZip64','zip64']])
+      : (site ? [['siteHome','sitePrivate','siteProxy','siteProxyPrivate']] : [['oneParam','param'],['oneSmall','small']])
     for (const names of identical) {
       const group=rows.filter(r=>names.includes(r.name))
       same(group.map(r=>r.logical))
@@ -286,6 +364,16 @@ export function validateSoak(data,edition='initial') {
   assert.ok(batches>10000)
   assert.deepEqual(count,{public:batches+1,private:5*batches,conditional:batches,stale:batches,
     cancelled:Math.ceil(batches/10),large:Math.ceil(batches/10)+2})
+  if (edition==='gzip') {
+    const stats=data.gzip
+    assert.ok(stats)
+    const {requests,decoded,wire,min,max}=stats
+    assert.ok([requests,decoded,wire,min,max].every(Number.isSafeInteger))
+    assert.equal(requests,count.private)
+    assert.ok(min>=16384 && min<max && max<131072)
+    assert.ok(wire>requests && wire<decoded)
+    assert.ok(min*requests<decoded && decoded<max*requests)
+  } else assert.equal(data.gzip,undefined)
   assert.ok(windows.length>=58)
   assert.equal(windows[0].replaced,false)
   assert.equal(windows.at(-1).replaced,true)
@@ -312,7 +400,7 @@ function table(head,rows) {
   return [line(head),line(head.map((_,i)=>i?'---:':'---')),...rows.map(line),''].join('\n')
 }
 
-function compare(data,suite,show) {
+function compare(data,suite,show,score=row=>row.p50) {
   const followup = !!data.framework.archive
   const engines = followup ? ['reference','archive','blood','node','standalone'] : ids.slice(0,Object.keys(data.binaries).length)
   const names = followup ? ['alpha.18','Earlier preview','Updated preview','Direct Node','Standalone'] : titles.slice(0,engines.length)
@@ -322,7 +410,7 @@ function compare(data,suite,show) {
     const trial = id => group.filter(row=>row.id===id).sort((a,b)=>a.round-b.round)
     const values=engines.map(id=>show(trial(id),name))
     const old=trial(followup?'archive':'reference')
-    const wins=trial('blood').filter((row,i)=>row.p50<old[i].p50).length
+    const wins=trial('blood').filter((row,i)=>score(row)<score(old[i])).length
     summary.push([label,clients,...values,wins+'/'+data.rounds])
   }
   return table(['Workload','Clients',...names,'Wins'],summary)
@@ -438,6 +526,9 @@ function recovery(soak) {
     '',
     'Across '+soak.windows.length+' samples the listener held '+range('listenerFD')+' file descriptors and used '+range('listenerRSS')+' MiB of resident memory.',
     '',
+    ...(soak.gzip ? [
+      'All '+soak.gzip.requests+' private reads used gzip. The server returned '+soak.gzip.wire+' body bytes over the wire. The client checked the request marker and content of each decoded response ('+soak.gzip.min+' to '+soak.gzip.max+' bytes).',''
+    ] : []),
     table(['Verified operation','Count'],[
       ['Small public HTML',count.public],['Large public HTML or JSON',count.large],
       ['Private or unlisted read',count.private],['Conditional file read',count.conditional],
@@ -446,7 +537,9 @@ function recovery(soak) {
   ]
 }
 
-function readComparison() {
+function readComparison(edition) {
+  const zipped=edition==='gzip'
+  const read=name=>load(edition+'/'+name)
   const runs = [], sections = [], bodies = new Map()
   let requests = 0
   for (const [name,target,version,title] of [
@@ -454,16 +547,16 @@ function readComparison() {
     ['linux-arm64','linux-arm64','v22.24.0','Linux ARM64'],
     ['macos-24','darwin-arm64','v24.5.0','macOS ARM64']
   ]) {
-    const main = load('reads/'+name)
-    const site = !name.endsWith('-24') && load('reads/'+name+'-site')
-    validate(main,target,false,false,'reads')
+    const main = read(name)
+    const site = !name.endsWith('-24') && read(name+'-site')
+    validate(main,target,false,false,edition)
     assert.equal(main.host.node,version)
     if (site) {
-      validate(site,target,false,true,'reads')
+      validate(site,target,false,true,edition)
       for (const id of ['archive','blood','node','reference']) assert.equal(main.binaries[id],site.binaries[id])
     }
-    const pairs = [[main,reads]]
-    if (site) pairs.push([site,pages(studies.reads)])
+    const pairs = [[main,zipped ? compressed : reads]]
+    if (site) pairs.push([site,zipped ? compressedPages : pages(studies.reads)])
     for (const [data] of pairs) {
       for (const row of data.rows) {
         if (bodies.has(row.name)) assert.equal(row.logical,bodies.get(row.name),'Content changed across hosts')
@@ -476,21 +569,73 @@ function readComparison() {
     sections.push('## '+title+' with Node '+version,'',
       'First byte p50 / completion p50 / completion p95 in milliseconds.','',tables(latency),
       'Completed requests per second / server CPU microseconds per request. Wins still count completion p50.','',tables(resources))
+    if (zipped) sections.push(
+      'Completion p99 in ms / server resident memory in MiB / compressed body bytes. Memory uses the larger sample before and after each block. It sums the server processes and can count shared pages twice. Wins still count completion p50.','',
+      tables(rows=>[med(rows,r=>r.p99),med(rows,r=>r.rss,1),rows[0].bytes].join(' / ')))
   }
   runs.sort((a,b)=>Date.parse(a.started)-Date.parse(b.started))
   for (let i=1;i<runs.length;i++) assert.ok(Date.parse(runs[i-1].finished)<=Date.parse(runs[i].started))
-  const soak=load('reads/soak')
-  validateSoak(soak,'reads')
+  const soak=read('soak')
+  validateSoak(soak,edition)
+  const change=zipped
+    ? 'All responses use gzip. The updated preview can compress overlapping responses from 16 KiB asynchronously. Both previews send identical bytes for every workload.'
+    : 'The updated preview trims loader and tracing work and recognizes standard forwarding metadata.'
   return [
-    '# Live loaders and public pages behind a proxy','',
-    'The [five-way comparison](README.md) verified '+requests.toLocaleString('en-US')+' timed responses. Cells show medians of ten rounds. Wins count rounds in which the updated default server had lower median completion latency than the earlier preview. In both previews Blood supervises one Node renderer. The updated preview trims loader and tracing work and recognizes standard forwarding metadata.','',
+    zipped ? '# Compressed responses under load' : '# Live loaders and public pages behind a proxy','',
+    'The [five-way comparison](README.md) verified '+requests.toLocaleString('en-US')+' timed responses. Cells show medians of ten rounds. Wins count rounds in which the updated default server had lower median completion latency than the earlier preview. In both previews Blood supervises one Node renderer. '+change,'',
     'All engines use the same app source, including the formatter change on the website. The three regular Vessel servers and direct Node share one build per fixture. Standalone uses a separate executable with its own V8. The two Mac runs vary the Node version for the regular servers.','',
     ...sections,...recovery(soak)
   ].join('\n')
 }
 
+function pressureComparison() {
+  const report=[],runs=[]
+  let foreground=0,background=0
+  for (const [file,target,os] of [['macos','darwin-arm64','macOS'],['linux-arm64','linux-arm64','Linux']]) {
+    const data=load('gzip/'+file+'-pressure')
+    validate(data,target,false,false,'pressure')
+    const baseline=load('gzip/'+file)
+    validate(baseline,target,false,false,'gzip')
+    // The foreground fixture is new, but the background page and all
+    // regular server executables must match the compression comparison.
+    for (const id of ids.concat('archive').filter(id=>id!=='standalone'))
+      assert.equal(data.binaries[id],baseline.binaries[id])
+    const logical=baseline.rows.find(r=>r.name==='zip64').logical
+    for (const row of data.rows) {
+      foreground+=row.count
+      if (row.traffic) {
+        assert.equal(row.traffic.logical,logical)
+        background+=row.traffic.count
+      }
+    }
+    runs.push(data)
+    const show=fn=>compare(data,pacedReads,fn,r=>r.pace.p95)
+    const summary=(rows,field)=>['p50','p95','p99'].map(k=>med(rows,r=>r[field][k])).join(' / ')
+    report.push('## '+os+' ARM64 with Node '+data.host.node,'',
+      'File read and render, p50 / p95 / p99 in ms.','',
+      show(rows=>summary(rows,'pace')),
+      'The same small reads measured from actual send to completion, p50 / p95 / p99 in ms. These exclude dispatch delay.','',
+      show(rows=>['p50','p95','p99'].map(k=>med(rows,r=>r[k])).join(' / ')),
+      'Concurrent gzip response, p50 / p95 / p99 in ms.','',
+      show(rows=>rows[0].traffic?summary(rows,'traffic'):'n/a'),
+      'Dispatch delay p95 in ms for the small reads / concurrent responses, then server CPU in µs per completed request of either kind.','',
+      show(rows=>[med(rows,r=>r.pace.late95),rows[0].traffic?med(rows,r=>r.traffic.late95):'n/a',
+        med(rows,r=>r.cpu*r.count/(r.count+(r.traffic?.count??0)),1)].join(' / ')))
+  }
+  same(runs.flatMap(d=>d.rows.map(r=>r.logical)))
+  assert.ok(Date.parse(runs[0].host.finished)<=Date.parse(runs[1].host.started))
+  return [
+    '# File reads during concurrent compression','',
+    'The [compression comparison](README.md) also checks how a small page fares when large pages compete for the same server. The driver verified '+foreground.toLocaleString('en-US')+' small responses and '+background.toLocaleString('en-US')+' compressed responses. Cells show medians of ten rounds. In every table, wins count rounds in which the updated preview had a lower **small page p95** than the earlier preview.','',
+    'Four foreground sockets requested 256 pages per second for two seconds. Each request carried a cookie. The live loader read a warm 4 KiB JSON file and rendered one title on every request. The standalone compiler embeds this literal file, so its result includes different I/O work. For the other engines, asynchronous filesystem work can compete with gzip.','',
+    'Eight other sockets requested the 64 KiB live page at 1,600 requests per second, either evenly spaced or in groups of eight every 5 ms. The quiet control sent only the small reads. Latencies start at the scheduled send, include any delay starting a request and end when the full response arrives. The generator uses one clock to signal the scheduled sockets and waits for every request. It may occupy a CPU core while timing the sends. The CPU figures count only the server processes.','',
+    ...report
+  ].join('\n')
+}
+
 export function report(edition='initial') {
-  if (edition==='reads') return readComparison()
+  if (edition==='pressure') return pressureComparison()
+  if (edition==='reads' || edition==='gzip') return readComparison(edition)
   assert.ok(['initial','archive'].includes(edition))
   const updated=edition==='archive'
   const read=name=>load(updated?'archive/'+name:name)

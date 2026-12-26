@@ -4,7 +4,7 @@ Vessel uses [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.
 
 The [compiler pin](blood.version) selects the same release for the local build, the Docker builds and the [npm runtime inputs](prebuilt/manifest.json). Historical installers and benchmark reports retain the versions they measured.
 
-The [latest measurements](experiments/phase1/reads/README.md) cover live loaders, forwarded requests, the Vessel website and recovery from renderer loss. The [delivery study](experiments/phase1/archive/README.md) includes large transfers, competing downloads and idle memory. Both compare the default server with alpha.18, direct Node and the standalone executable.
+The [compression study](experiments/phase1/gzip/README.md) covers live pages, concurrent file reads, CPU and memory. The [live loader tests](experiments/phase1/reads/README.md) cover forwarded requests, the Vessel website and recovery from renderer loss. The [delivery study](experiments/phase1/archive/README.md) includes large transfers, competing downloads and idle memory. All three compare the default server with alpha.18, direct Node and the standalone executable.
 
 ## Run the default server from source
 

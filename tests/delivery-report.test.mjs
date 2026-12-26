@@ -92,6 +92,78 @@ test('live loader comparisons reject missing controls and mismatched responses b
   }
 })
 
+test('fixed-rate mixed traffic includes every file read, background response and dispatch delay',()=>{
+  const path=new URL('../native/experiments/phase1/gzip/PRESSURE.md',import.meta.url)
+  assert.equal(report('pressure'),readFileSync(path,'utf8'))
+  const source=load('gzip/macos-pressure')
+  const check=data=>validate(data,'darwin-arm64',false,false,'pressure')
+  const burst=d=>d.rows.find(r=>r.name==='pacedBurst')
+  check(source)
+  for (const change of [
+    d=>{delete d.framework.ioPressure},
+    d=>{d.rows[0].pace.target++},
+    d=>{d.rows[0].rate*=2},
+    d=>{delete burst(d).traffic},
+    d=>{burst(d).traffic.count--},
+    d=>{burst(d).traffic.burst=false},
+    d=>{burst(d).traffic.encoding='identity'},
+    d=>{burst(d).traffic.logical='a'.repeat(64)},
+    d=>{burst(d).traffic.late95=1e9},
+    d=>{burst(d).traffic.p99=0},
+    d=>{burst(d).traffic.sha='b'.repeat(64)}
+  ]) {
+    const data=structuredClone(source)
+    change(data)
+    assert.throws(()=>check(data),assert.AssertionError)
+  }
+})
+
+test('gzip tables require equal wire bytes, decoded lengths and independent private reads',()=>{
+  const path=new URL('../native/experiments/phase1/gzip/RESULTS.md',import.meta.url)
+  assert.equal(report('gzip'),readFileSync(path,'utf8'))
+  const site=load('gzip/linux-arm64-site')
+  const check=data=>validate(data,'linux-arm64',false,true,'gzip')
+  check(site)
+  assert.throws(()=>check(load('reads/linux-arm64-site')),assert.AssertionError)
+  for (const change of [
+    d=>{delete d.framework.compression},
+    d=>{d.framework.loaders=true},
+    d=>{d.framework.archive=load('reads/linux-arm64-site').framework.archive},
+    d=>{d.rows.find(r=>r.name==='siteTwoPrivate').clients=1},
+    d=>{d.rows.find(r=>r.name==='siteGzipGuidePrivate').encoding='identity'},
+    d=>{d.rows.find(r=>r.name==='siteGzipPrivate').decision='prerender'},
+    d=>{d.rows.find(r=>r.name==='siteGzip' && r.id==='standalone').decodedBytes++},
+    d=>{for (const r of d.rows) if (r.name==='siteGzip' && r.id==='archive') r.sha='e'.repeat(64)},
+    d=>{for (const r of d.rows) if (r.name==='siteOnePrivate' && r.id==='blood') r.bytes--},
+    d=>{for (const r of d.rows) if (r.name==='siteOneGuidePrivate') r.logical='0'.repeat(64)}
+  ]) {
+    const data=structuredClone(site)
+    change(data)
+    assert.throws(()=>check(data),assert.AssertionError)
+  }
+  const main=load('gzip/macos')
+  main.rows.find(r=>r.name==='zip16').count--
+  assert.throws(()=>validate(main,'darwin-arm64',false,false,'gzip'),assert.AssertionError)
+})
+
+test('gzip recovery needs a compressed and verified response for every private read',()=>{
+  const soak=load('gzip/soak')
+  validateSoak(soak,'gzip')
+  assert.throws(()=>validateSoak(load('reads/soak'),'gzip'),assert.AssertionError)
+  for (const change of [
+    d=>{delete d.gzip},
+    d=>{d.gzip.requests--},
+    d=>{d.gzip.min=16383},
+    d=>{d.gzip.max=131072},
+    d=>{d.gzip.decoded=d.gzip.max*d.gzip.requests},
+    d=>{d.gzip.wire=d.gzip.decoded}
+  ]) {
+    const data=structuredClone(soak)
+    change(data)
+    assert.throws(()=>validateSoak(data,'gzip'),assert.AssertionError)
+  }
+})
+
 test('scale measurements include two complete, alternating app builds per round',()=>{
   const data=load('scale')
   assert.equal(scaleReport(data),readFileSync(new URL('../native/experiments/phase1/SCALE.md',import.meta.url),'utf8'))

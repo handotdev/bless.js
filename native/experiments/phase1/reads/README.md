@@ -1,5 +1,7 @@
 # Live loaders and public pages behind a proxy
 
+The [next comparison](../gzip/README.md) tests gzip on the same website, including the homepage and guide with a session cookie.
+
 [Five-way results](RESULTS.md) · [Live React vs Next.js](CATALOG.md) · [Large transfers and memory](../archive/README.md) · [10,000 public paths](../SCALE.md) · [Using prerender](../../../../examples/docs/public/deployment.md#serve-public-pages-alongside-live-routes)
 
 On a local copy of Vessel’s website, an anonymous homepage request with forwarding headers finished in **0.32 ms on macOS** and **0.37 ms on Linux** at 16 clients. The earlier preview took 5.49 and 6.58 ms. The new server recognizes six transport fields it already removes before calling application code. It can now serve this public page from the build. Adding a cookie to the same request still runs the loader.

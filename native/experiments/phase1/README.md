@@ -1,8 +1,23 @@
 # Default Vessel response delivery
 
-The [live loader study](reads/README.md) compares public and private pages behind a proxy. The [shared archive study](archive/README.md) repeats the delivery tests on the updated website and adds an equal-volume download comparison. The original measurements below describe the first implementation.
+The production CLI lets Blood serve files, known redirects and [explicitly public pages](../../../examples/docs/public/deployment.md#serve-public-pages-alongside-live-routes). Blood also supervises one Node renderer when `process.execve` is available. React, TypeScript, loaders and npm dependencies keep working in the regular app. See [ownership and fallback behavior](../../README.md#production-ownership).
 
-The [10,000-page follow-up](SCALE.md) measures the next revision. Replacing individual prerendered files with one archive cut median startup from 10.06 seconds to 286 ms. The original delivery measurements below used separate files.
+## Which comparison to use
+
+| Question | Evidence |
+| --- | --- |
+| How much faster are live pages with gzip? | [Five servers, CPU, memory and recovery](gzip/README.md) |
+| Does that slow down a competing file read? | [Fixed traffic and bursts](gzip/PRESSURE.md) |
+| Do public reads still work through a proxy? | [Public and private pages, loaders and navigation](reads/README.md) |
+| How does live React compare with Next.js? | [100 interactive pages, six rounds and browser timings](reads/CATALOG.md) |
+| What changed for files, redirects and memory? | [Conditional requests, 4 MiB transfers, paused readers and process counts](archive/README.md) |
+| What happens with 10,000 public paths? | [One page archive versus separate files](SCALE.md) |
+
+The preview builds share an npm version label. Each study records its own source revision and package digest. Use the comparisons within a study because the fixtures and server changed between studies. Run `node --test tests/delivery-report.test.mjs` to regenerate and check the tables offline.
+
+## First implementation
+
+The original results below used separate files for each public path. The [later archive](SCALE.md) cut median startup for 10,000 paths from 10.06 seconds to 286 ms.
 
 [Timing tables, process measurements and the recovery run](RESULTS.md) · [Test driver](../../../bench/delivery.mjs) · [Mixed website](../../../tests/site-fixture.mjs) · [Stress test](../../../bench/delivery-soak.mjs)
 
