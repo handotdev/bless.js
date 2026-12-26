@@ -17,6 +17,7 @@ import { prepareMeter, snapshot } from './system.mjs'
 
 const hash = data => createHash('sha256').update(data).digest('hex')
 const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
+const archiveSRI = 'sha512-n07hJ8uXQueJcBkL+Sy9dljQPTNoPo3i5zLZZ7ECD3M+2LLaxDmqNFvSFpnqu8V+xyt/IHccVzb82kGas1nTLQ=='
 const payload = Array.from({length:256},(_,i)=>hash(String(i))).join('').slice(0,8192)
 const binary = n => Buffer.from(payload.repeat(n/8))
 const lanes = [
@@ -63,8 +64,17 @@ const website = [
 // completes 16 staggered 4 MiB requests, or 128 MiB/s in aggregate.
 const competition = [['quiet','/',4,0],['fixed','/',4,0]]
 const intervalMs=2000, downloadsPerSecond=32
+// Separate small loader costs from the work of rendering a large document.
+// The private page observes the actual Request. The other new pages use
+// just the path parameter or no context. All execute the loader every time.
+const reads = [
+  ['oneParam','/entry/chamber',1,2048],
+  ['param','/entry/chamber',32,4096],
+  ['plain','/info',32,4096],
+  ...lanes.filter(([name])=>['oneSmall','one64','small','html256','records','json64','private'].includes(name))
+]
 
-function fixture(dir,routing) {
+function fixture(dir,routing,loaders) {
   const put = (name, data) => {
     const file = join(dir,name)
     mkdirSync(dirname(file), {recursive:true})
@@ -74,6 +84,14 @@ function fixture(dir,routing) {
   if (routing) put('vessel.config.json',JSON.stringify({trailingSlash:'never',
     redirects:[{source:'/legacy',destination:'/prebuilt'}]}))
   put('app/page.tsx','export default function Page(){return <main>Small response</main>}')
+  if (loaders) {
+    put('app/entry/[id]/page.tsx',`
+export function load({params}:{params:{id:string}}){return {id:params.id,total:12}}
+export default function Page({data}:{data:ReturnType<typeof load>}){return <main>Entry {data.id} has {data.total} tracks</main>}`)
+    put('app/info/page.tsx',`
+export async function load(){return {title:'Information'}}
+export default function Page({data}:{data:Awaited<ReturnType<typeof load>>}){return <main>{data.title}</main>}`)
+  }
   put('app/prebuilt/page.tsx',`export const prerender=true
 export async function load({request}:{request:Request}) {
   return {title:request.headers.has('cookie')?'Private read':'Build once'}
@@ -168,6 +186,8 @@ async function preflight(port,lane,id) {
     else {
       assert(body.includes('</html>'))
       if (path==='/') assert(body.includes('Small response'))
+      else if (path==='/entry/chamber') assert(body.includes('chamber') && body.includes('12'))
+      else if (path==='/info') assert(body.includes('Information'))
       else if (name==='records') {
         assert(body.includes('Album 191'))
         assert.equal(body.toString().split('<li>').length,193)
@@ -364,13 +384,13 @@ function standalone(dir,cli,target) {
   })
 }
 
-function control(dir,archive) {
+function control(dir,archive,previous=false) {
   const bytes=readFileSync(resolve(archive))
-  assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),referenceSRI)
-  const sdk=join(dir,'reference')
+  assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),previous?archiveSRI:referenceSRI)
+  const sdk=join(dir,previous?'archive':'reference')
   mkdirSync(sdk)
   execFileSync('tar',['-xzf','-','--strip-components','1','-C',sdk],{input:bytes})
-  assert.equal(json(join(sdk,'package.json')).version,'0.2.0-alpha.18')
+  assert.equal(json(join(sdk,'package.json')).version,previous?'0.2.0-alpha.19':'0.2.0-alpha.18')
 }
 
 // Pause every consumer once the response head arrives. Measure the whole
@@ -413,15 +433,17 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
   host.meter=prepareMeter(meter)
   const cli=join(dir,'node_modules/vessel-react/bin/vessel.mjs')
   const previous=join(dir,'reference/bin/vessel.mjs')
+  const archive=join(dir,'archive/bin/vessel.mjs')
   const executable=join(dir,'dist/transport')
   const servers={blood:()=>serve(dir,{bin:cli}),node:()=>serve(dir,{engine:'node',bin:cli})}
   if (includeReference) servers.reference=()=>serve(dir,{bin:previous})
   if (includeStandalone) servers.standalone=()=>launch(executable,{cwd:dir})
+  if (framework.archive) servers.archive=()=>serve(dir,{bin:archive})
   const rows=[],idle=[],slow=[],ids=Object.keys(servers)
   const binaries={}
   for (const id of ids) {
     const file=id==='standalone'?executable:
-      id==='node'?process.execPath:join(dirname(id==='reference'?previous:cli),'vessel-'+process.platform+'-'+process.arch)
+      id==='node'?process.execPath:join(dirname(id==='reference'?previous:id==='archive'?archive:cli),'vessel-'+process.platform+'-'+process.arch)
     binaries[id]=hash(readFileSync(file))
   }
   const rotate=(arr,index)=>[...arr.slice(index%arr.length),...arr.slice(0,index%arr.length)]
@@ -433,12 +455,13 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
       try {
         await tick(200)
         const tree=snapshot(server.pid,meter)
-        const expected={blood:typeof process.execve==='function'?2:3,reference:3,node:1,standalone:1}
+        const native=typeof process.execve==='function'?2:3
+        const expected={blood:native,archive:native,reference:3,node:1,standalone:1}
         assert.equal(tree.processes.length,expected[id])
         idle.push({round:i+1,id,rss:tree.rssMiB,processes:tree.processes.length,
           main:tree.processes.find(row=>row[0]===server.pid)[2]/1048576})
         for (const lane of rotate(chosen,i)) {
-          const result=await block(server,id,lane,meter)
+          const result=await block(server,id==='archive'?'blood':id,lane,meter)
           assert.equal(result.processes,tree.processes.length)
           rows.push({round:i+1,id,...result})
           console.error(i+1,id,result.name,result.status,result.bytes,result.p50.toFixed(3),result.p95.toFixed(3))
@@ -471,6 +494,7 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
 function container(dir,options) {
   const paths=['package.json','node_modules','.vessel/build','config.json']
   if (options.includeReference) paths.push('reference')
+  if (options.framework.archive) paths.push('archive')
   if (options.includeStandalone) paths.push('dist/transport')
   for (const file of ['bench/delivery.mjs','bench/fixture.mjs','bench/http.mjs','bench/system.mjs',
     'bench/shared/poster.svg','tests/support.mjs','tests/test-sdk.mjs','standalone/tests/service.mjs']) {
@@ -500,8 +524,10 @@ async function main() {
   const routing=process.env.VESSEL_BENCH_ROUTING==='1'
   const site=process.env.VESSEL_BENCH_SITE==='1'
   const matched=process.env.VESSEL_BENCH_COMPETITION==='1'
-  assert([routing,site,matched].filter(Boolean).length<=1,'Run each delivery suite separately')
-  const suite=matched?competition:site?website:routing?configured:lanes
+  const loaders=process.env.VESSEL_BENCH_READS==='1'
+  const archive=process.env.VESSEL_BENCH_ARCHIVE
+  assert([routing,site,matched,loaders].filter(Boolean).length<=1,'Run each delivery suite separately')
+  const suite=matched?competition:site?website:routing?configured:loaders?reads:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const area=join(root,'.work/delivery')
@@ -522,18 +548,20 @@ async function main() {
       const { site:prepare, paths }=await import('../tests/site-fixture.mjs')
       pages=paths.length
       prepare(dir)
-    } else fixture(dir,routing)
+    } else fixture(dir,routing,loaders)
     const includeReference=!!reference && reference!=='-'
     const includeStandalone=process.env.VESSEL_BENCH_STANDALONE==='1'
     assert(!routing||!includeStandalone,'Use the unconfigured fixture for standalone')
     if (includeReference) control(dir,reference)
+    if (archive) control(dir,archive,true)
     if (includeStandalone) standalone(dir,cli,target)
     // Both listeners, the control and direct Node read the same pinned
     // regular build. The separate V8 executable used the same sources.
     build(dir,process.env,cli)
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
     assert.equal(manifest.prerendered.length,pages)
-    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,
+    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
+      archive:archive?archiveSRI:undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
       target,react:json(join(dir,'node_modules/react/package.json')).version}
