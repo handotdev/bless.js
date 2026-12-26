@@ -6,7 +6,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { bloodVersion, runtimeVersion } from '../../native/toolchain.mjs'
-import { current, digest, hash, json, print, root, targets } from '../../standalone/vessel/shared.mjs'
+import { current, digest, hash, json, label, print, root, targets } from '../../standalone/vessel/shared.mjs'
 
 const directory = join(root, 'native/prebuilt')
 export const notices = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt']
@@ -23,6 +23,10 @@ export function nativeInventory() {
   assert.equal(release.blood, bloodVersion)
   assert.deepEqual(Object.keys(release.hosts), targets)
   assert.deepEqual(Object.keys(release.listeners), targets)
+  if (release.listenerBuild) {
+    label(release.listenerBuild.run)
+    assert.match(release.listenerBuild.patch,/^[a-f0-9]{64}$/)
+  }
   for (const target of targets) {
     const host = release.hosts[target]
     assert.equal(host.target, target)
@@ -62,11 +66,19 @@ export function stageNative(sdk) {
     }
   }
   check(framework.members)
-  const archive = readFileSync(join(directory, 'runtime.patch.gz'))
-  assert.equal(hash(archive), release.patch, 'Native input checksum mismatch')
-  execFileSync('git', ['apply', '--whitespace=nowarn', ...names.map(name => '--include=' + name), '-'], {
-    cwd: sdk, env: gitEnv(sdk), input: gunzipSync(archive, { maxOutputLength: 64 << 20 })
-  })
+  function apply(filename, sha, files) {
+    const archive = readFileSync(join(directory, filename))
+    assert.equal(hash(archive), sha, 'Native input checksum mismatch: ' + filename)
+    assert.ok(files.length)
+    execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), '-'], {
+      cwd: sdk, env: gitEnv(sdk), input: gunzipSync(archive, { maxOutputLength: 64 << 20 })
+    })
+  }
+  // Both patches start from the immutable upstream SDK. Never chain a new
+  // listener on a prior listener or modify the published V8 runtime.
+  const listeners = release.listenerBuild ? targets.map(t => 'bin/vessel-' + t) : []
+  apply('runtime.patch.gz', release.patch, names.filter(name => !listeners.includes(name)))
+  if (release.listenerBuild) apply('listeners.patch.gz', release.listenerBuild.patch, listeners)
   check(members)
   return release
 }

@@ -13,8 +13,9 @@ execFileSync('git', ['diff', '--exit-code', '--quiet', 'HEAD'])
 const manifest = join(directory, 'manifest.json')
 const release = JSON.parse(readFileSync(manifest))
 const native = 'native/prebuilt/manifest.json'
-const { version, hosts, listeners, patch } = JSON.parse(readFileSync(native))
+const { version, hosts, listeners, patch, listenerBuild } = JSON.parse(readFileSync(native))
 assert.equal(hash('native/prebuilt/runtime.patch.gz'), patch)
+if (listenerBuild) assert.equal(hash('native/prebuilt/listeners.patch.gz'), listenerBuild.patch)
 assert.deepEqual(Object.keys(release.runtimes).sort(), Object.keys(hosts).sort())
 for (const [target, host] of Object.entries(hosts)) {
   const runtime = release.runtimes[target]

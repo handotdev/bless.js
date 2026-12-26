@@ -23,7 +23,7 @@ function local(test){
   const tests=[['check'],['lint'],['test','--release']].map(args=>({args,data:exec(compiler,...args).replaceAll(root,'.')}))
   // The SDK includes three listeners. Optimize those for size and link the
   // whole program. Standalone V8 hosts have their own speed-oriented build.
-  const options=['--opt','s','--lto','full']
+  const options=['--opt','z','--lto','full']
   exec(compiler,'build','bless.main',...options,'-o','out/listener')
   exec('strip','-S','-x','out/listener')
   const uuid=setHostId(listener(run,target))
