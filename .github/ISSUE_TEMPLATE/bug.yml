@@ -1,0 +1,45 @@
+name: Report a bug
+description: Share a small example that behaves differently than you expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If this could be a vulnerability, [report it privately](https://github.com/handotdev/vessel.js/blob/main/SECURITY.md).
+        Use sample data and remove secrets, cookies and personal paths from code and logs.
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can we reproduce it?
+      description: Share a small example or a link to a public reproduction. Include the route, commands and any flags like `--standalone` or `--engine node`.
+      placeholder: |
+        1. Create a new app and add the route below.
+        2. Run npm run dev and open /shows/Oslo.
+        3. Click Add ticket twice.
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened?
+      description: Tell us what you expected, what you saw instead and how often it happens.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Which versions and platform did you use?
+      description: In the app, run `npx vessel --version` and `node --version`. Include your OS, CPU and browser if relevant. If setup failed, share the installer command instead.
+      placeholder: Vessel version, Node.js version, operating system, CPU architecture, browser
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Include the shortest useful error message or redacted request trace.
+      render: text

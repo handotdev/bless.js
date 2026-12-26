@@ -1,25 +1,16 @@
 # [![Vessel - The fastest React framework](docs/vessel.png)](https://vesseljs.com/)
 
+> **Archived starter · 0.1.0-alpha.1**
+>
+> For a new app, run `npx create-vessel-app@latest my-app` and follow the [Vessel quick start](README.md#create-an-app). The steps below reproduce the earlier release that used the Bless package names.
+
 **Vessel is a full-stack React framework.** Query SQLite in a server loader and use React hooks in the same file. The browser receives the data you return. The SQL stays on the server.
 
-[Documentation](https://vesseljs.com/docs) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
+[Documentation](https://vesseljs.com/start) · [Live record picker](https://vesseljs.com/example) · [Create an app](#create-an-app) · [Try the record shop](#try-the-record-shop) · [Benchmarks](#how-fast-is-it) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md)
 
 ## Create an app
 
-Use **Node.js 22.18+** and **npm 10**. Vessel is in **alpha** for local development. The packaged starter still uses the original names `create-bless` for the generator, `blessjs` for imports and `bless` for the CLI.
-
-Run this in a directory outside an existing npm project.
-
-```bash
-npx --yes https://vesseljs.com/create-bless-0.1.0-alpha.1.tgz my-app
-cd my-app
-npm run dev
-```
-
-By default, Blood handles HTTP and Node.js renders React. The experimental Blood listener ships for macOS on Apple silicon and Linux arm64 with glibc. On other platforms, replace the last command with `npm run dev -- --engine node`.
-
-<details>
-<summary>Start from a downloaded archive or a repository checkout</summary>
+This local alpha used **Node.js 22.18+** and **npm 10**. Its generator is `create-bless`, its imports use `blessjs` and its CLI is `bless`.
 
 Download [**create-bless-0.1.0-alpha.1.tgz**](artifacts/create-bless-0.1.0-alpha.1.tgz) using **Download raw file**. Open a terminal in the folder containing the archive.
 
@@ -29,9 +20,9 @@ cd my-app
 npm run dev
 ```
 
-**Already cloned Vessel?** From the repository root, replace the first line with `npm run create:legacy -- my-app`. All three paths use the [same packages](artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
+**Already cloned Vessel?** From the repository root, replace the first line with `npm run create:legacy -- my-app`. Both paths use the [same packages](artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
 
-</details>
+By default, Blood handles HTTP and Node.js renders React. This archive includes the Blood listener for macOS on Apple silicon and Linux arm64 with glibc. On other platforms, replace the last command with `npm run dev -- --engine node`.
 
 Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/page.tsx`, change `greeting` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. **Both stars stay.**
 

@@ -1,6 +1,8 @@
 # What passed, what changed and what remains
 
-For the current Vessel alpha, see [one-file verification](standalone/vessel/VERIFICATION.md).
+> **Archived verification · Bless**
+>
+> For Vessel today, see the [npm release checks](tools/npm/README.md#verify-locally) and [experimental standalone verification](standalone/vessel/VERIFICATION.md).
 
 Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Original guide](ALPHA-README.md) · [Performance](BENCHMARKS.md) · [Operating limits](ARCHITECTURE.md#operating-boundary)
 
@@ -28,7 +30,7 @@ Verification runs Chrome and both macOS adapters live. It checks archived Linux,
 
 ## Exact distributions
 
-These instructions reproduce the archived 0.1 starter used by the offline tests. For a new VesselJS app, follow the [npm quick start](https://vesseljs.com/docs). To test the archived release, run these commands in a directory containing the generator tarball linked below.
+These instructions reproduce the archived 0.1 starter used by the offline tests. For a new Vessel app, follow the [npm quick start](README.md#create-an-app). To test the archived release, run these commands in a directory containing the generator tarball linked below.
 
 ```sh
 npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app

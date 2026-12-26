@@ -2,25 +2,23 @@
   <a href="https://vesseljs.com/"><img src="docs/vessel-logo.svg" alt="Vessel" width="190"></a>
 </p>
 
-<p align="center"><strong>The fastest React framework</strong></p>
+<p align="center">
+  <strong>The fastest React framework</strong><br>
+  in our <a href="#performance">100-page catalog benchmark</a>
+</p>
 
 <p align="center">
   <a href="https://vesseljs.com/start">Docs</a> ·
-  <a href="https://vesseljs.com/changelog">Changelog</a> ·
-  <a href="https://vesseljs.com/llms.txt">For agents</a> ·
   <a href="https://vesseljs.com/example">Demo</a> ·
-  <a href="https://vesseljs.com/benchmarks">Benchmarks</a>
+  <a href="https://vesseljs.com/benchmarks">Benchmarks</a> ·
+  <a href="https://vesseljs.com/changelog">Changelog</a>
 </p>
 
-Write a database query and a React hook in the same TypeScript file. Vessel runs the query on the server and gives your component typed data.
-
-- **Ship less JavaScript.** Use [plain HTML forms](https://vesseljs.com/data#forms) or [hydrate just one control](docs/delivery.md).
-- **Keep state across edits.** [Change a SQL query](START-HERE.md#change-a-query-without-losing-your-search) without losing your search.
-- **Trace a request.** Check [bundle size, cache hits and render time](https://vesseljs.com/debugging) in the CLI.
+Write a database query and a React hook in the same TypeScript file. Vessel runs the query on the server and gives your component typed data. Use [plain HTML forms](https://vesseljs.com/data#forms) or [hydrate a single control](docs/delivery.md).
 
 ## Create an app
 
-Use Node.js 22.18+ and npm 10+. [Setup options](https://vesseljs.com/start#installation)
+Vessel is in **alpha**. Use Node.js 22.18+ and npm 10+. [Check deployment limits](https://vesseljs.com/deployment#builds)
 
 ```sh
 npx create-vessel-app@latest my-app
@@ -28,22 +26,27 @@ cd my-app
 npm run dev
 ```
 
-The dev server opens your app in a local browser. If it doesn’t open, follow the printed URL. Edit `app/page.tsx` to see your changes.
+If the browser doesn’t open, follow the URL printed in your terminal. Click **Add a star** twice. In `app/page.tsx`, change `"Hello"` to `"Welcome"` and save. The greeting changes and you keep both stars.
 
-Already using Vessel? [Upgrade your existing app](https://vesseljs.com/start#upgrade) and keep its source and configuration.
+[Setup](https://vesseljs.com/start#installation) · [Upgrade](https://vesseljs.com/start#upgrade) · [Migrate a React app](https://vesseljs.com/migration)
 
-**Using a coding agent?** Paste this prompt.
+<details>
+<summary>Start with a coding agent</summary>
+
+Paste this prompt into your agent.
 
 ```text
 Start a Vessel app using
 https://vesseljs.com/start.md
 ```
 
-Moving an existing React app? The [migration guide](https://vesseljs.com/migration) and [agent instructions](https://vesseljs.com/migration.md) cover one route at a time.
+For an existing project, use the [migration instructions](https://vesseljs.com/migration.md) to move one route at a time. The [documentation index](https://vesseljs.com/llms.txt) lists the guides your agent can read.
+
+</details>
 
 ## Your first route
 
-Create `app/shows/[city]/page.tsx`. The `[city]` folder makes the city name a URL parameter.
+Create `app/shows/[city]/page.tsx`. The `[city]` folder turns the last part of the URL into `params.city`.
 
 ```tsx
 import { useState } from "react"
@@ -70,11 +73,19 @@ export default function Show({ data }: PageProps<typeof load>) {
 
 Open `/shows/Oslo`. The server runs `load` and renders **Live in Oslo** with a total of `$20`. Click **Add ticket** and React updates the total to `$40` without another request.
 
-`PageProps<typeof load>` infers the type of `data`. Keep secrets in server-only modules (`*.server.ts`). Every field you return from `load` can reach the browser.
+`PageProps<typeof load>` infers the type of `data`. The same pattern works with a [SQLite query](START-HERE.md#change-a-query-without-losing-your-search).
+
+Every field you return from `load` can reach the browser. Keep credentials in server-only modules (`*.server.ts`).
 
 ## Inspect and build
 
-Run `npm run explain -- /shows/Oslo` in a second terminal to inspect the last visit without replaying it. For JSON, use `npm run --silent explain -- /shows/Oslo --json`.
+In a second terminal, inspect the last request without replaying it.
+
+```sh
+npm run explain -- /shows/Oslo
+```
+
+The [request trace](https://vesseljs.com/debugging) shows the route file, render time and JavaScript sent to the browser. For JSON, use `npm run --silent explain -- /shows/Oslo --json`.
 
 Stop the dev server, then check types, build and start the production server.
 
@@ -84,11 +95,25 @@ npm run build
 npm start
 ```
 
+For full-stack apps, use the [regular build](tools/npm/RELEASE-READINESS.md#what-to-ship). Blood handles HTTP by default on supported platforms and Node.js runs your application code. The [experimental standalone build](https://vesseljs.com/deployment#part-4) supports a narrower set of server packages and features.
+
 [Full walkthrough](START-HERE.md) · [Routing](https://vesseljs.com/routing) · [Deployment](https://vesseljs.com/deployment)
+
+## Performance
+
+In our 100-page catalog, **Vessel alpha.15** served fresh HTML in **1.11 ms** at p50. Next.js App Router 16.5.3 took **19.99 ms** on the same workload.
+
+Each request looked up a record in memory and rendered a new page. We ran 32 concurrent clients in a Linux ARM64 VM on an Apple M4 Pro and took the median of 12 rounds. Vessel used Blood for HTTP and Node.js for rendering.
+
+[Compare response times](BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
 
 ## Contributing
 
-[Local setup](START-HERE.md#starting-from-a-fresh-checkout) · [Architecture](ARCHITECTURE.md) · [Report a bug](https://github.com/handotdev/vessel.js/issues/new) · [Discussions](https://github.com/handotdev/vessel.js/discussions)
+See the [contributor guide](CONTRIBUTING.md) for setup and tests. To try the examples without downloading the benchmark archives, use the [small checkout](START-HERE.md#small-checkout).
+
+[Report a bug](https://github.com/handotdev/vessel.js/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/handotdev/vessel.js/issues/new?template=feature.yml) · [Get help](https://github.com/handotdev/vessel.js/discussions)
+
+Please [report suspected vulnerabilities privately](SECURITY.md).
 
 ## License
 
