@@ -83,6 +83,19 @@ studies.repeats = {
   revision:'f13e435c1c45edcd57c2f6f96a938dedd38ed486',
   driver:'7407f95de5215ea22741a04bc18e467113ffb8b03d0da5c729e921bbafdd1ce7'
 }
+studies.burst = {
+  sdk:'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w==',
+  listeners:{
+    'darwin-arm64':'403d4dd7f12cfae443ae7893a4df79796ad516592e0b66470fe6b893d240999a',
+    'linux-arm64':'a3ed1d8d4e02647b01513fb6893f2eca9b3d242b5f76621511a62d3bb67d62ee'
+  }
+}
+
+export function peerPins(name) {
+  const {sdk,listeners}=studies[name]
+  return {sdk,listener:listeners['linux-arm64'],reference:control,original:upstream['linux-arm64']}
+}
+
 const handlers = {
   apiPulse: ['JSON',32,12288,40,'8335d484ad6ef18340d8bff32941d48a9fbc58ef3db1413a199bd31f675e7a9a'],
   apiOne: ['JSON, one client',1,3072,40,'8335d484ad6ef18340d8bff32941d48a9fbc58ef3db1413a199bd31f675e7a9a'],

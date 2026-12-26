@@ -1,8 +1,27 @@
 # Live React across eight production servers
 
-[Current measurements](UPDATED.md) · [First preview](RESULTS.md) · [What changed in the renderer](../reads/README.md) · [Public pages and gzip](../gzip/README.md) · [Earlier browser test](../reads/CATALOG.md)
+[Queue fix](PRESSURE.md) · [API preview](UPDATED.md) · [First preview](RESULTS.md) · [What changed in the renderer](../reads/README.md) · [Public pages and gzip](../gzip/README.md) · [Earlier browser test](../reads/CATALOG.md)
 
-## Current preview
+## Queue fix
+
+The [same package](../burst/README.md) that handled fresh bursts on macOS also passed **12,448,892 timed reads** on Linux ARM64. The [24-round comparison](PRESSURE.md) covers warm requests. Each of the eight servers ran the same six workloads. On live HTML at 32 clients, the preview completed 22% more requests per second than alpha.18. Median and p95 completion improved in all 24 rounds.
+
+| Server | HTML p50 | HTML p95 | HTML req/s | JSON p50 | SVG p50 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vessel preview | 0.836 | 1.663 | 33,806 | 0.555 | 0.454 |
+| Vessel alpha.18 | 1.013 | 1.982 | 27,638 | 0.792 | 0.455 |
+| Direct Node | 0.834 | 1.458 | 35,140 | 0.539 | 0.414 |
+| Standalone | 0.687 | 1.079 | 44,027 | 0.466 | 0.458 |
+| Next.js Pages | 4.819 | 7.476 | 5,902 | 1.810 | 2.021 |
+| Next.js App | 15.674 | 19.390 | 1,977 | 3.264 | 2.066 |
+| React Router | 9.291 | 14.487 | 3,259 | 2.888 | 0.410 |
+| TanStack Start | 2.504 | 4.011 | 11,563 | 0.566 | 0.827 |
+
+Times are milliseconds at 32 clients. Direct Node and the default server split the HTML median wins 12 to 12. Node won 21 rounds at p95 and used less CPU. Standalone won all 24 at both percentiles. The preview finished sooner than either Next.js router, React Router and TanStack Start in all 24 rounds at both HTML percentiles. Document sizes and shipped scripts vary. The preview and alpha.18 had nearly identical median times for a single small SVG.
+
+For the same live HTML, server CPU fell from 59 to 48.5 µs per request and summed RSS fell from 274 to 149 MiB versus alpha.18. Direct Node still won at one client. First response after process launch took 75.3 ms versus 69.3 ms on alpha.18. These are local results. Each preview has its own control run.
+
+## API preview
 
 **Default Vessel served 28% more live React pages per second than alpha.18.** The same 2,108-byte page at 32 clients finished in 0.841 ms at the median, down from 1.021 ms. The preview won all 24 rounds at p50 and 23 at p95. When clients cycled through 1,000 URLs, the preview won all 24 rounds at both percentiles.
 
@@ -24,7 +43,7 @@ The [full run](UPDATED.md) verified 12,404,871 timed responses across eight prod
 - **Limits.** Direct Node used less CPU and won all 24 single-client HTML rounds against the preview at p50. At 32 clients the median wins split evenly. Standalone led at 32 clients with a narrower runtime. The 283-byte SVG still showed no advantage over alpha.18 (0.449 versus 0.446 ms). At an offered 500 reads per second, p95 was similar (3.271 versus 3.293 ms).
 - **Scope.** The preview finished live HTML sooner than both Next.js routers, React Router and TanStack Start at p50 and p95 in all 24 rounds at 32 clients. The shared loader and view performed the same catalog work. Each framework generated its own document and scripts. Use these numbers for this workload on this machine.
 
-Both runs used the [same method](#what-the-comparison-measures). The current SDK was staged at `b8e9c3e`. The input receipt and original trace digest are in the [updated tables](UPDATED.md#process-costs-by-role).
+All runs used the [same method](#what-the-comparison-measures). The API preview was staged at `b8e9c3e`. The input receipt and original trace digest are in the [updated tables](UPDATED.md#process-costs-by-role).
 
 ## First preview
 
@@ -76,12 +95,13 @@ For timings, each block uses the nearest rank. The tables take the median across
 From the checkout root with Node 22.18 or later, these commands read the archived summaries without installing any dependencies.
 
 ```sh
+node native/experiments/phase1/peers.mjs --pressure
 node native/experiments/phase1/peers.mjs --updated
 node native/experiments/phase1/peers.mjs
 node --test tests/delivery-report.test.mjs
 ```
 
-For a new measurement use the [API preview](../api/README.md#reproduce) or the preceding [Phase 1 package](../gzip/README.md#reproduce) and the alpha.18 control. Stage with `b8e9c3e` or its equivalent. Keep the preview and Linux ARM64 runtime in `.work/npm-release` with the manifest from `npm run pack:npm`. The staging script requires the exact SHA-512 values of both SDKs and the runtime. Later packages need a separate study.
+Stage the [queue fix](../burst/README.md) built at `7341dca`, [API preview](../api/README.md#reproduce) or [first preview](../gzip/README.md#reproduce) alongside the alpha.18 control. Stage with `532e379` or its equivalent. Keep the preview and Linux ARM64 runtime in `.work/npm-release` with the manifest from `npm run pack:npm`. The staging script requires the exact SHA-512 values of both SDKs and the runtime. Later packages need a separate study.
 
 Use an existing launch input directory or prepare one with the [launch staging instructions](../../../../bench/launch/README.md#run-another-production-comparison). Set `LAUNCH_INPUT` to the original directory containing `apps` and `bench`. The launch staging step may need the registry for missing dependencies. Stop after staging. The commands below only need local inputs, including the Docker image pinned in the runner. If the original directory has no toolchain, pass the framework lab path as the fourth argument to `stage.mjs`. Its optional fifth argument names a directory of additional tarballs to check against the locks.
 
@@ -100,4 +120,4 @@ gzip -dc "$out/replay.json.gz" > "$out/replay.json"
 gzip -dc native/experiments/phase1/peers/updated.json.gz | cmp - "$out/replay.json"
 ```
 
-For the first preview, substitute `summary.json.gz` for `updated.json.gz`.
+For the first preview or the queue fix, substitute `summary.json.gz` or `pressure.json.gz` for `updated.json.gz`.

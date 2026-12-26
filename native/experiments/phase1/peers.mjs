@@ -7,7 +7,7 @@ import {createInterface} from 'node:readline'
 import {resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gzipSync} from 'node:zlib'
-import {load,median} from './report.mjs'
+import {load,median,peerPins} from './report.mjs'
 import {checkClock,checkHost,readHost} from '../../../bench/peers/clock.mjs'
 
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -24,6 +24,9 @@ const studies=new Map([
   }],
   ['88992f028445c1dde636b862567e03f414818ff87798331c55e0bec0296761b5',{
     name:'updated',fixture:'api',trace:'83cb00bb65e6be1e734830fb8e7eab250448d12568633650465a5d6f49dcf2cd'
+  }],
+  ['665d640ba30844b3eff934e224ff1a7d4c66c782c6bc63cfc115618f1bc9c575',{
+    name:'pressure',fixture:'burst',trace:'073fe14829eff6aa1434fa057a6dced96a708bd287cfba5157a00cd1f4c276c5'
   }]
 ])
 const analyzer='c0ce0b1726f4f872c417d23cd2c3fb866b598942bb21e49de053efeba58d1c76'
@@ -141,9 +144,9 @@ export function validatePeers(data) {
   assert.equal(h.builds.reference.build,h.builds.vessel.build)
   assert.match(h.builds.vessel.build,/^[a-f0-9]{16}$/)
   assert.equal(h.builds.standalone.runtime,inputs.runtime)
-  const base=load(study.fixture+'/linux-arm64')
-  assert.equal(inputs.archives.vessel,base.framework.integrity)
-  assert.equal(inputs.archives.reference,base.framework.reference)
+  const pins=peerPins(study.fixture)
+  assert.equal(inputs.archives.vessel,pins.sdk)
+  assert.equal(inputs.archives.reference,pins.reference)
   const source=read(receipt).sources['bench/shared/catalog.server.ts']
   for (const id of ids) {
     const app=h.builds[id]
@@ -159,7 +162,7 @@ export function validatePeers(data) {
     assert.equal(app.versions[pkg],version)
     if (pkg==='vessel-react') {
       assert.equal(app.integrity,inputs.archives[key])
-      assert.equal(app.listener,key==='reference'?base.binaries.reference:base.binaries.blood)
+      assert.equal(app.listener,key==='reference'?pins.original:pins.listener)
     }
   }
   assert.equal(starts.length,rounds*ids.length)
@@ -235,6 +238,9 @@ export function peerReport(data=load('peers/summary')) {
   }
   return [
     '# Eight production configurations on Linux ARM64','',
+    ...(study.name==='pressure'?[
+      'This repeat uses the [private socket queue fix](../burst/README.md). The timed blocks follow warmup. See the [separate 256-client test](../burst/RESULTS.md) for fresh connections.',''
+    ]:[]),
     ...(study.name==='updated'?[
       'This repeat uses the [API preview](../api/README.md). The [earlier comparison](RESULTS.md) uses the preceding SDK. Each study includes its own controls.',''
     ]:[]),
@@ -278,5 +284,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])
     validatePeers(data)
     process.stdout.write(gzipSync(JSON.stringify(data)+'\n',{level:9}))
   } else if (process.argv[2]==='--updated') process.stdout.write(peerReport(load('peers/updated')))
+  else if (process.argv[2]==='--pressure') process.stdout.write(peerReport(load('peers/pressure')))
   else process.stdout.write(peerReport())
 }

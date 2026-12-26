@@ -77,15 +77,20 @@ test('the Linux launch study retains every process, ordered block and checked wo
   }
 })
 
-test('the two catalog studies use separate SDKs, locks, inputs and traces',()=>{
-  const first=load('peers/summary'), current=load('peers/updated')
-  const path=new URL('../native/experiments/phase1/peers/UPDATED.md',import.meta.url)
+for (const [previous,edition] of [['summary','updated'],['updated','pressure']])
+test('the '+edition+' catalog run has its own SDK, lock, inputs and trace',()=>{
+  const first=load('peers/'+previous), current=load('peers/'+edition)
+  const path=new URL('../native/experiments/phase1/peers/'+edition.toUpperCase()+'.md',import.meta.url)
   assert.equal(peerReport(current),readFileSync(path,'utf8'))
   assert.notEqual(first.inputs.archives.vessel,current.inputs.archives.vessel)
   assert.notEqual(first.inputs.locks.vessel,current.inputs.locks.vessel)
   for (const id of ['pages','next','router','start','reference'])
     assert.deepEqual(first.header.builds[id],current.header.builds[id])
   assert.equal(first.header.builds.vessel.build,current.header.builds.vessel.build)
+  if (edition==='pressure') {
+    assert.equal(current.inputs.archives.vessel,load('burst/attempts').pins.fixed)
+    assert.notEqual(first.header.builds.vessel.listener,current.header.builds.vessel.listener)
+  }
   for (const change of [
     d=>{d.input=first.input},
     d=>{d.inputs=first.inputs},
