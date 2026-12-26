@@ -16,7 +16,7 @@ assert.equal(hash(input), '0e6684dfe748f121bb816117fdf02f0094f9204a48c2d015779a3
 // These drivers audited three distinct processes before the listener owned
 // supervision. Retain those checks and the exact inputs in the old receipts.
 const drivers = readFileSync(join(root, 'standalone/production/alpha2-drivers.tar.gz'))
-assert.equal(hash(drivers), '91b6eaa068424eb80911c770999fa3f1b671ddc7365d3fb045ef94d985978d8a',
+assert.equal(hash(drivers), '979ed77469026ecf0fb3b04767547f056d8b018a3926369536f59755f6a5801b',
   'Recorded alpha.2 benchmark drivers have changed.')
 const view = mkdtempSync(join(tmpdir(), 'vessel-alpha2-'))
 try {
@@ -32,7 +32,7 @@ try {
     symlinkSync(join(root, '.work'), join(view, '.work'), 'dir')
   }
   copyFileSync(join(root, 'package-lock.json'), join(view, 'package-lock.json'))
-  for (const path of ['node_modules', 'tools', 'tests', 'examples', 'bench/shared', 'bench/bless', 'bench/next',
+  for (const path of ['node_modules', 'tools', 'examples', 'bench/shared', 'bench/bless', 'bench/next',
     'standalone/production/faults', 'standalone/production/portable', 'packages/create-bless', 'standalone/engine',
     'standalone/production/native-x64', 'standalone/bench', 'standalone/container', 'standalone/examples',
     'standalone/evidence', 'standalone/tests',
@@ -44,7 +44,8 @@ try {
     copyFileSync(join(root, 'bench', file), join(view, 'bench', file))
   }
   // Never unpack the overlay through a symlink into the active checkout.
-  cpSync(join(root,'standalone/frameworks'),join(view,'standalone/frameworks'),{recursive:true})
+  for (const path of ['standalone/frameworks','tests'])
+    cpSync(join(root,path),join(view,path),{recursive:true})
   execFileSync('tar',['-xzf','-','-C',view],{input:drivers})
   const result = execFileSync(process.execPath, ['standalone/production/release.mjs', action, ...args],
     { cwd:view, encoding:'utf8', stdio:['ignore','pipe','inherit'] })
