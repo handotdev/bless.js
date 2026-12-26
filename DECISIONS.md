@@ -1,5 +1,7 @@
 # Design decisions
 
+> These notes trace the original Bless implementation. For the current project layout and development workflow, see [Contributing to Vessel](CONTRIBUTING.md).
+
 - Keep Bless in its own local git repository, caches and lockfiles. No parent dependencies. Check packed artifacts in an unrelated temporary tree.
 - Ship an explicit Node adapter as a control and fallback. Never change engines on failure. Bind loopback by default and keep the renderer private.
 - One owner integrates the public API, compiler, UI and end-to-end tests. Parallel work is confined to native transport and the benchmark harness.
@@ -26,7 +28,7 @@
 - Test a private HTTPS proxy and an external SQLite volume locally. Production users must choose their own ingress and storage policies. No launcher option trusts client-supplied forwarding headers.
 - Use both build graphs to recognize top-level development inputs. A directory-only watcher missed edits to a stylesheet and a loader’s JSON beside `package.json`. A root watcher that treats every file as an input would rerun loaders when logs and scratch files change.
 - Show both the ratio of medians and the median paired change in the guide. A ranking that depended on one round looked stronger than the underlying data. The raw chronological pairs remain visible.
-- Keep one real SQL example optional so a new app starts with just a component. The [one-file lesson](examples/docs/samples/crate.tsx) exposes a query, typed props, URL history and a hook without requiring a populated database.
+- Keep one real SQL example optional so a new app starts with just a component. The [one-file lesson](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/examples/docs/samples/crate.tsx) exposes a query, typed props, URL history and a hook without requiring a populated database.
 - Keep the renderer pause probe out of the release code. Its [calibration](evidence/soak/pause-calibration/pause.json) detected a synthetic stall. The [instrumented repeat](evidence/soak/renderer-pause/pause.json) did not reproduce the earlier delay, so there is no basis to assign it to garbage collection or trace writes.
 - Install signal handlers before exposing the run directory. [A clean install](evidence/clean/onboarding-interrupt.json) caught a startup race. Keep the signal test deterministic with a [test-only preload](tests/interrupt-at-create.mjs). Test both cleanup and the absence of a misleading ready URL.
 - Keep the [README](README.md) executable. Rehearse the generator from a cold cache, repeat offline, paste the actual TypeScript blocks and compare the printed diagnostic lines with the installed command. A checkout can take the [smaller path](START-HERE.md#small-checkout) without the benchmark history.
