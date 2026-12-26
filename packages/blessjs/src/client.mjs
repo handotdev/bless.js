@@ -209,6 +209,7 @@ async function navigate(url, mode = 'push', body) {
       return
     }
     const init = { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' }
+    if (!__BLESS_DEV__) init.headers['X-Vessel-Build'] = initial.build
     if (__VESSEL_FORMS__ && body) Object.assign(init, { method:'POST', body })
     const data = fetch(url, init)
     const prediction = route && loadModules(route).catch(() => null)
@@ -235,7 +236,20 @@ async function navigate(url, mode = 'push', body) {
         }
         return
       }
-      error = snapshot.error
+      // During rollback an older server can return a full snapshot from a
+      // different module graph. Check before loading any of its components.
+      if (!__BLESS_DEV__ && (snapshot.reload || (snapshot.route && snapshot.build !== initial.build))) {
+        if (signal.aborted) return
+        if (snapshot.actionData?.error) {
+          error = { status:422, title:'Check your form', detail:snapshot.actionData.error }
+        } else {
+          // A fragment-only location change would leave the old scripts alive.
+          if (dest.pathname === location.pathname && dest.search === location.search) dest.hash = ''
+          if (mode === 'push') location.assign(dest)
+          else location.replace(dest)
+          return
+        }
+      } else error = snapshot.error
       if (!error && !snapshot.route) { if (!signal.aborted) location.assign(dest); return }
     }
     if (signal.aborted) return

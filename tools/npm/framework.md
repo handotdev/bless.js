@@ -284,6 +284,7 @@ On SIGTERM or SIGINT the regular server stops accepting new connections and give
 
 ## Before you deploy
 
+- Keep hashed assets from the previous release available to open tabs. Forward `X-Vessel-Build` and `Sec-Fetch-Dest` through your proxy. When a deployment changes the browser code, Vessel can fetch a fresh document after a save without resubmitting the form. [Rehearse an upgrade and rollback](https://vesseljs.com/deployment#rollout) with a backward-compatible database migration.
 - Keep the dev server local. Serve only `dist/` for static sites. Keep credentials, logs and private data outside public assets and build outputs.
 - Treat every field returned by a page loader as visible to the browser. Check permissions on the server for each request. Protect cookie-based writes against CSRF and never share a public cache entry across signed-in users.
 - Behind a proxy, set `VESSEL_ORIGIN=https://shop.example` in the server environment and restart. Use your public hostname and include the port if it is nonstandard. Leave out paths. Build absolute links with `new URL("/orders", request.url)` in loaders and route handlers. Vessel strips incoming forwarding headers.

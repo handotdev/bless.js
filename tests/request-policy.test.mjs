@@ -9,6 +9,7 @@ import { requestBudget, startRuntime } from '../packages/blessjs/src/runtime.mjs
 import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
 import { serverLimits } from '../packages/blessjs/src/server-limits.mjs'
+import { needsDocument } from '../packages/blessjs/src/document.mjs'
 import { accessLog, accessLogEnabled } from '../packages/blessjs/src/trace.mjs'
 
 test('JSON access logs are opt-in and drop records while the collector is blocked', () => {
@@ -152,13 +153,23 @@ test('lower app limits drain the forwarded body and preserve the paired Blood so
   }
 })
 
+test('navigation keeps one module graph per document in production', () => {
+  const release = {id:'current'}
+  assert.equal(needsDocument(release,'current','empty'),false)
+  assert.equal(needsDocument(release,'previous','empty'),true)
+  assert.equal(needsDocument(release,'previous',undefined),true)
+  assert.equal(needsDocument(release,undefined,'empty'),true)
+  assert.equal(needsDocument(release,undefined,undefined),false)
+  assert.equal(needsDocument({...release,dev:true},'previous','empty'),false)
+})
+
 test('the direct and embedded renderers agree on hostnames and proxy metadata', () => {
   for (const name of ['localhost:3000', 'shop.example', 'shop.example.', '[::1]:443', '127.0.0.1'])
     assert.ok(validAuthority(name), name)
   for (const name of ['', 'records.example:65536', 'one two', 'sample..example', 'x'.repeat(64)])
     assert.equal(validAuthority(name), false)
   for (const name of ['x-bless-route', 'forwarded', 'x-forwarded-host', 'x-forwarded-proto',
-    'proxy-authorization', 'x-real-ip', 'x-vessel-request-id'])
+    'proxy-authorization', 'x-real-ip', 'x-vessel-request-id', 'x-vessel-build'])
     assert.ok(transportOnly(name), name)
   for (const name of ['cookie', 'authorization', 'accept', 'origin']) assert.ok(!transportOnly(name))
 })

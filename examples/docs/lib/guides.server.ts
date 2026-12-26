@@ -320,6 +320,11 @@ const pages: Record<string,Section[]> = {
       "Use `new URL(request.url).origin` in a loader or route handler to read that origin. For an absolute link, use `new URL('/orders', request.url)`. Vessel removes incoming `Forwarded`, `X-Forwarded-*` and `X-Real-IP` headers. Shared loaders receive no request headers, so use the URL there too.",
       "Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers."
     ] },
+    { id:"rollout", title:"Deploy while people are using the app", text:[
+      "Keep the previous build’s hashed assets available while old tabs are open. Start a new process, check a signed-in page, then switch traffic and drain the old process. Keep database changes compatible with both versions until you can retire the old one.",
+      "Let your proxy forward `X-Vessel-Build` and `Sec-Fetch-Dest`. When a link or an enhanced form reaches a different build, Vessel can open a fresh document so the page uses one copy of React. After a successful save, that document request is a GET. Vessel does not repeat the POST.",
+      "Test an upgrade and a rollback with an open tab. Save once, check the database, then try the same change again. Use a transaction with a revision check or a unique key to protect against retries by people or clients."
+    ] },
     { id:"limits", title:"Set upload and response limits", text:[
       "Vessel buffers up to 1 MiB per request by default. The server allows nine seconds for the first byte. Each nonempty response chunk renews the nine-second idle timeout. A stall produces a 504 before headers or an interrupted response after headers. Pass `request.signal` to upstream requests.",
       "Set `VESSEL_MAX_BODY_BYTES`, `VESSEL_REQUEST_TIMEOUT_MS` and `VESSEL_STREAM_IDLE_TIMEOUT_MS` before starting dev or production. Blood allows smaller limits. With `--engine node`, raise the body limit to at most 64 MiB and either timeout to at most 3600000 ms. Each renderer reserves up to 64 MiB of incoming bodies in total.",

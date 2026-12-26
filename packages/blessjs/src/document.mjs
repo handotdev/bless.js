@@ -1,5 +1,19 @@
 import { escapeHTML, escapeJSON } from './serialize.mjs'
 
+// A route from another build can import a different copy of React. Browsers
+// running older clients send Fetch Metadata but no build ID. Keep plain
+// programmatic navigation reads working without either header.
+export function needsDocument(manifest, build, destination) {
+  if (manifest.dev) return false
+  return build == null ? destination === 'empty' : build !== manifest.id
+}
+
+// Clients without a build check already open the destination with a GET
+// when a successful response has no route. Never ask them to repeat a POST.
+export function documentFallback(actionData) {
+  return actionData ? { error:{ status:422, title:'Check your form', detail:actionData.error } } : { reload:true }
+}
+
 export function htmlDocument(markup, state, manifest, route) {
   return prepareDocument(manifest, route)(markup, state)
 }

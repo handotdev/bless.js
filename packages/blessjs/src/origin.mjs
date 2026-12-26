@@ -35,6 +35,6 @@ export function validAuthority(value) {
 
 export function transportOnly(name) {
   return name.startsWith('x-bless-') || name.startsWith('x-forwarded-') ||
-    name === 'forwarded' || name === 'x-real-ip' || name === 'x-vessel-request-id' ||
+    name === 'forwarded' || name === 'x-real-ip' || name === 'x-vessel-request-id' || name === 'x-vessel-build' ||
     name === 'proxy-authorization' || name === 'proxy-authenticate' || name === 'proxy-connection'
 }

@@ -44,7 +44,7 @@ function release(version) {
     }
   `)
   writeFileSync(join(app, 'page.tsx'), `
-    import { useHydrated, type ActionContext, type PageProps, type LoadContext } from 'vessel-react'
+    import { Link, useHydrated, type ActionContext, type PageProps, type LoadContext } from 'vessel-react'
     import { read, save } from './store.server'
     export function load({ request }: LoadContext) { return read(request) }
     export async function action({ request, formData }: ActionContext) {
@@ -59,7 +59,7 @@ function release(version) {
           <button disabled={!ready}>Save</button>
         </form>
         {actionData && <p role="alert">{actionData.error}</p>}
-        <a href="/?review=1">Review</a>
+        <Link href="/?review=1">Review</Link>
       </main>
     }
   `)
@@ -73,21 +73,32 @@ function release(version) {
   }
   build(dir, process.env, bin)
   const out = join(dir, '.vessel/build')
-  for (const asset of json(join(out, 'manifest.json')).assets) {
+  const manifest = json(join(out, 'manifest.json'))
+  for (const asset of manifest.assets) {
     if (asset.kind !== 'asset') continue
     const bytes = readFileSync(join(out, asset.file))
     if (assets.has(asset.path)) assert.deepEqual(bytes, assets.get(asset.path).bytes)
     assets.set(asset.path, { type:asset.type, bytes })
   }
-  return {dir, bin}
+  return {dir, bin, id:manifest.id}
 }
 
 async function check(browser, engine, releases) {
   let upstream, posts = 0
+  const builds = []
   const proxy = createServer((req, res) => {
     const asset = assets.get(req.url)
     if (asset) return res.writeHead(200, {'Content-Type':asset.type}).end(asset.bytes)
     if (req.method === 'POST') posts++
+    if (req.headers['x-vessel-build']) {
+      builds.push(req.headers['x-vessel-build'])
+      // An older server returns its own snapshot even to a newer tab.
+      // Simulate that response on the navigation after rollback.
+      if (req.url === '/?review=1') {
+        delete req.headers['x-vessel-build']
+        delete req.headers['sec-fetch-dest']
+      }
+    }
     const call = request(upstream.url, {method:req.method, path:req.url, headers:req.headers}, response => {
       res.writeHead(response.statusCode, response.headers)
       response.pipe(res)
@@ -111,15 +122,17 @@ async function check(browser, engine, releases) {
       servers.push(server)
       return server
     }
-    const post = (session, revision) => fetch(url, {
+    const post = (session, revision, headers) => fetch(url, {
       method:'POST', redirect:'manual', body:new URLSearchParams({revision}),
-      headers:{origin:url, ...(session && {cookie:'session=' + session})}
+      headers:{origin:url, ...(session && {cookie:'session=' + session}), ...headers}
     })
     const original = await start('A')
     upstream = original
     assert.equal((await post('', '0')).status, 401)
     await context.addCookies([{ name:'session', value:'first', url, httpOnly:true }])
     const page = await context.newPage()
+    const documents = []
+    page.on('request', req => { if (req.isNavigationRequest()) documents.push(req.method()) })
     const errors = watchErrors(page)
     page.setDefaultTimeout(8000)
     async function ready(version, revision) {
@@ -137,7 +150,15 @@ async function check(browser, engine, releases) {
     await page.getByRole('button', {name:'Save'}).click()
     await ready('B', '1')
     assert.equal(posts, 2)
-    assert.equal((await post('first', '0')).status, 422)
+    assert.deepEqual(documents,['GET','GET'])
+    // Old tabs without a build ID must also leave the previous React graph.
+    const legacy = {accept:'application/vnd.vessel+json','sec-fetch-dest':'empty'}
+    const refresh = await fetch(url, {headers:{...legacy,cookie:'session=first'}})
+    assert.deepEqual(await refresh.json(), {reload:true})
+    assert.match(refresh.headers.get('cache-control'),/no-store/)
+    const retry = await post('first', '0', legacy)
+    assert.equal(retry.status, 422)
+    assert.equal((await retry.json()).error.detail,'Already updated')
     const other = await fetch(url, {headers:{cookie:'session=second',accept:'application/vnd.vessel+json'}})
     assert.match(other.headers.get('cache-control'), /private, no-store/)
     assert.deepEqual((await other.json()).data, {revision:7})
@@ -152,6 +173,8 @@ async function check(browser, engine, releases) {
     await page.getByRole('link', {name:'Review'}).click()
     await ready('A', '1')
     assert.equal(new URL(page.url()).search, '?review=1')
+    assert.deepEqual(builds,[releases.A.id,releases.B.id])
+    assert.deepEqual(documents,['GET','GET','GET'])
     assert.equal(posts, 4)
     assert.deepEqual(db.prepare('SELECT revision FROM records ORDER BY id').all().map(r => r.revision), [1,8])
     console.log(engine, 'verified upgrade and rollback, one write from an old tab, stale retry, isolation, in-flight save and cleanup')

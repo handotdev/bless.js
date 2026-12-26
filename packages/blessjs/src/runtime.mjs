@@ -17,7 +17,7 @@ import {
 import { encodeLoader } from './serialize.mjs'
 import { accessLog, accessLogEnabled, roundMs, traceLog } from './trace.mjs'
 import { requestOrigin, transportOnly, validAuthority } from './origin.mjs'
-import { preparePage, problemDetails } from './document.mjs'
+import { documentFallback, needsDocument, preparePage, problemDetails } from './document.mjs'
 import { deferredLoader, streamPage } from './stream-page.mjs'
 import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { devFailure, failureDetails } from './dev-diagnostics.mjs'
@@ -116,6 +116,10 @@ function appState(directory, manifest, engine, metadata) {
   return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
 }
 
+function changedBuild(req, manifest) {
+  return needsDocument(manifest, req.headers['x-vessel-build'], req.headers['sec-fetch-dest'])
+}
+
 // Error pages receive only public, status-based details. Avoid running the
 // failed loader again and fall back to the built-in UI if a layout fails.
 async function pageFailure(app, req, res, status, changes, hint, issues) {
@@ -125,6 +129,7 @@ async function pageFailure(app, req, res, status, changes, hint, issues) {
   const fallback = () => problem(req, res, status, hint, watch, { boot: manifest.boot, issues })
   if (!route || (status !== 404 && status < 500) || !['GET','HEAD'].includes(req.method))
     return fallback()
+  if (navigation(req) && changedBuild(req, manifest)) return json(req, res, status, documentFallback())
   manifest.memory?.begin()
   try {
     const components = await app.loadModules(route)
@@ -423,6 +428,13 @@ async function handle(req, res, current, engine, signal, changes, observation, d
       request = result.request
     }
     const status = submission?.feedback ? 422 : 200
+    if (wantsJSON && changedBuild(req, manifest)) {
+      // The action has run once. Leave the fresh loader for the document GET.
+      if (submission) outgoing(res, submission.headers)
+      res.setHeader('Cache-Control', 'private, no-store')
+      record(status)
+      return json(req, res, status, documentFallback(submission?.actionData))
+    }
     const nonce = route.stream && !route.seconds && !wantsJSON ? randomBytes(18).toString('base64') : undefined
     let dataJSON = 'null', ownData, entry, deferred
     if (route.loader) {

@@ -820,6 +820,7 @@ try {
       assert.match(state.data.sections.find(s => s.id === 'vercel').text.join(' '), /regular server/)
       assert.ok(document.includes('VESSEL_STREAM_IDLE_TIMEOUT_MS'))
       assert.ok(document.includes('VESSEL_ACCESS_LOG=json'))
+      assert.ok(document.includes('X-Vessel-Build'))
     }
     if (guide || path === '/benchmarks') {
       assert.ok(document.includes('rel="alternate" type="text/markdown" href="' + path + '.md"'))
