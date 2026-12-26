@@ -151,7 +151,7 @@ export async function waitForRegistry(item, version, read = lookup, sleep = wait
 async function publish() {
   const { GITHUB_REPOSITORY, GITHUB_REF, GITHUB_ACTIONS, RELEASE_DIGEST } = process.env
   assert.equal(GITHUB_ACTIONS, 'true')
-  assert.equal(GITHUB_REPOSITORY, 'handotdev/vessel.js')
+  assert.equal(GITHUB_REPOSITORY, 'handotdev/vessel')
   assert.equal(GITHUB_REF, 'refs/heads/main')
   assert.equal(digest(manifest, 'sha256'), RELEASE_DIGEST)
   const release = JSON.parse(readFileSync(manifest))
