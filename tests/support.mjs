@@ -29,12 +29,17 @@ export async function eventually(check, ms = 5000) {
   throw error ?? new Error('Condition did not become true before timeout')
 }
 
-export async function serve(cwd, { engine='blood', mode='start', port=0, env=process.env, bin=cli }={}) {
+export async function serve(cwd, { engine='blood', mode='start', port=0, env=process.env, bin=cli, timeout=15000 }={}) {
+  const started = performance.now()
   const child = spawn(process.execPath,[bin, mode,'--engine',engine,'--port',String(port)],{
     cwd, env, stdio:['ignore','pipe','pipe']
   })
-  let log = '', stopped = false
-  const record = part => { log = (log + part).slice(-64000) }
+  let log = '', stopped = false, readyMs
+  const address = /http:\/\/127\.0\.0\.1:\d+/
+  const record = part => {
+    log = (log + part).slice(-64000)
+    if (readyMs===undefined && address.test(log)) readyMs = performance.now()-started
+  }
   child.stdout.on('data', record)
   child.stderr.on('data', record)
   const exited = once(child,'exit')
@@ -50,11 +55,11 @@ export async function serve(cwd, { engine='blood', mode='start', port=0, env=pro
   }
   try {
     const url = await Promise.race([
-      eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0], 15000),
+      eventually(() => log.match(address)?.[0], timeout),
       exited.then(() => { throw Error('Server exited during startup. ' + log) })
     ])
     assert.ok(log.includes('· ' + engine))
-    return { url, pid: child.pid, stop, logs: () => log, get: (path, init={}) => fetch(url + path, {signal:AbortSignal.timeout(12000), ...init}) }
+    return { url, readyMs, pid: child.pid, stop, logs: () => log, get: (path, init={}) => fetch(url + path, {signal:AbortSignal.timeout(12000), ...init}) }
   } catch (err) {
     if (child.exitCode == null) await stop().catch(() => {})
     throw err
