@@ -12,7 +12,7 @@ npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --igno
 npm run restore
 ```
 
-Restore verifies the packaged listeners and stages the matching binary without compiling Blood. To test a new native build separately, see the [native guide](../native/README.md). With packages in place, run the full comparison locally.
+Restore verifies and stages the same three listeners as the npm SDK without compiling Blood. It preserves different local builds. To test a new native build separately, see the [native guide](../native/README.md). With packages in place, run the full comparison locally.
 
 ```sh
 npm run bench

@@ -6,6 +6,10 @@ The [compiler pin](blood.version) selects the same release for the local build, 
 
 The [Phase 1 delivery study](experiments/phase1/README.md) compares the default server with alpha.18, direct Node and the standalone executable. It includes the Vessel website, private reads, blocked downloads and recovery from renderer loss.
 
+## Run the default server from source
+
+After installing the workspace dependencies, run `npm run restore` and `npm run test:delivery`. Restore checks the three compressed listeners and their executable bytes against [the npm manifest](prebuilt/manifest.json). It stages them under `native/bin` and `packages/blessjs/bin`, even in a sparse checkout. It works offline without the Blood compiler or V8. If you already have a different local build, move it aside before restoring or keep testing it with `npm run native`.
+
 ## Run the standalone proof
 
 From the checkout root after installing the workspace dependencies, run these on the tested Apple Silicon host with Xcode Command Line Tools.
@@ -69,7 +73,7 @@ node tests/prerender-docs.mjs --browser
 node tests/linux-runtime.mjs
 ```
 
-Commit the three listener receipts, `native/prebuilt/manifest.json` and `native/prebuilt/listeners.patch.gz` together. An inventory mismatch in the V8 host inputs requires a full rebuild. Before releasing, verify both preview installers and run `node tests/npm-install.mjs --browser`. These are local checks and do not publish packages.
+Commit the three listener receipts, `native/prebuilt/manifest.json` and the three files under `native/prebuilt/listeners/` together. An inventory mismatch in the V8 host inputs requires a full rebuild. Before releasing, verify both preview installers and run `node tests/npm-install.mjs --browser`. These are local checks and do not publish packages.
 
 ### Linux arm64 with Docker BuildKit
 

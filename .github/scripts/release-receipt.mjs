@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { readListeners } from '../../native/listener-inputs.mjs'
 
 const directory = '.work/npm-release'
 const receipt = join(directory, 'receipt.json')
@@ -13,9 +14,10 @@ execFileSync('git', ['diff', '--exit-code', '--quiet', 'HEAD'])
 const manifest = join(directory, 'manifest.json')
 const release = JSON.parse(readFileSync(manifest))
 const native = 'native/prebuilt/manifest.json'
-const { version, hosts, listeners, patch, listenerBuild } = JSON.parse(readFileSync(native))
+const prebuilt = JSON.parse(readFileSync(native))
+const { version, hosts, listeners, patch } = prebuilt
 assert.equal(hash('native/prebuilt/runtime.patch.gz'), patch)
-if (listenerBuild) assert.equal(hash('native/prebuilt/listeners.patch.gz'), listenerBuild.patch)
+readListeners(prebuilt)
 assert.deepEqual(Object.keys(release.runtimes).sort(), Object.keys(hosts).sort())
 for (const [target, host] of Object.entries(hosts)) {
   const runtime = release.runtimes[target]

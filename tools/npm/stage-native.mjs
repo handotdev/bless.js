@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { bloodVersion, runtimeVersion } from '../../native/toolchain.mjs'
+import { notices, readListeners } from '../../native/listener-inputs.mjs'
 import { current, digest, hash, json, label, print, root, targets } from '../../standalone/vessel/shared.mjs'
 
 const directory = join(root, 'native/prebuilt')
-export const notices = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt']
 
 // Keep local Git configuration and the index out of both diff and apply.
 export function gitEnv(cwd) {
@@ -24,10 +24,8 @@ export function nativeInventory() {
   assert.equal(release.blood, bloodVersion)
   assert.deepEqual(Object.keys(release.hosts), targets)
   assert.deepEqual(Object.keys(release.listeners), targets)
-  if (release.listenerBuild) {
-    label(release.listenerBuild.run)
-    assert.match(release.listenerBuild.patch,/^[a-f0-9]{64}$/)
-  }
+  label(release.listenerBuild.run)
+  assert.deepEqual(Object.keys(release.listenerBuild.archives),targets)
   for (const target of targets) {
     const host = release.hosts[target]
     assert.equal(host.target, target)
@@ -67,26 +65,22 @@ export function stageNative(sdk) {
     }
   }
   check(framework.members)
-  function apply(filename, sha, files) {
-    const archive = readFileSync(join(directory, filename))
-    assert.equal(hash(archive), sha, 'Native input checksum mismatch: ' + filename)
-    assert.ok(files.length)
-    // Large synchronous stdin writes can stall the macOS packer and Git
-    // waiting on one another. Keep the verified input outside the SDK.
-    const scratch = mkdtempSync(join(tmpdir(),'vessel-native-'))
-    try {
-      const input = join(realpathSync(scratch),'native.patch')
-      writeFileSync(input,gunzipSync(archive,{maxOutputLength:64 << 20}),{flag:'wx',mode:0o600})
-      execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), input], {
-        cwd: sdk, env: gitEnv(sdk), timeout:120000
-      })
-    } finally { rmSync(scratch,{recursive:true,force:true}) }
-  }
-  // Both patches start from the immutable upstream SDK. Never chain a new
-  // listener on a prior listener or modify the published V8 runtime.
-  const listeners = release.listenerBuild ? targets.map(t => 'bin/vessel-' + t) : []
-  apply('runtime.patch.gz', release.patch, names.filter(name => !listeners.includes(name)))
-  if (release.listenerBuild) apply('listeners.patch.gz', release.listenerBuild.patch, listeners)
+  const listeners = readListeners(release)
+  // Older host patches also contain obsolete listeners. Only apply the
+  // pinned hosts and notices, then use the same listener bytes as restore.
+  const files = names.filter(name => !name.startsWith('bin/vessel-'))
+  const archive = readFileSync(join(directory,'runtime.patch.gz'))
+  assert.equal(hash(archive),release.patch,'Native runtime input checksum mismatch')
+  // Passing a large patch on stdin can stall the macOS packer and Git.
+  const scratch = mkdtempSync(join(tmpdir(),'vessel-native-'))
+  try {
+    const input = join(realpathSync(scratch),'native.patch')
+    writeFileSync(input,gunzipSync(archive,{maxOutputLength:64 << 20}),{flag:'wx',mode:0o600})
+    execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), input], {
+      cwd: sdk, env: gitEnv(sdk), timeout:120000
+    })
+  } finally { rmSync(scratch,{recursive:true,force:true}) }
+  for (const [target,bytes] of listeners) writeFileSync(join(sdk,'bin/vessel-'+target),bytes)
   check(members)
   return release
 }

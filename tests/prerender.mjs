@@ -9,6 +9,7 @@ import { testSDK } from './test-sdk.mjs'
 
 const packed = process.argv.includes('--packed')
 const sdk = packed ? 'vessel-react' : 'blessjs'
+mkdirSync(join(root,'.work'),{recursive:true})
 const app = mkdtempSync(join(root,'.work/mixed-site-'))
 const dir = join(app,packed ? '.vessel' : '.bless')
 const output = join(dir,'build')

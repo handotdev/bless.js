@@ -10,6 +10,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { build, cli, eventually, root } from './support.mjs'
 import { testSDK } from './test-sdk.mjs'
 
+mkdirSync(join(root,'.work'),{recursive:true})
 const app = mkdtempSync(join(root,'.work/supervisor-'))
 const packed = process.argv.includes('--packed')
 const out = join(app, packed ? '.vessel' : '.bless')
