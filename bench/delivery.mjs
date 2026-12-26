@@ -17,7 +17,8 @@ import { prepareMeter, snapshot } from './system.mjs'
 
 const hash = data => createHash('sha256').update(data).digest('hex')
 const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
-const compression = process.env.VESSEL_BENCH_COMPRESSION==='1'
+const ioPressure = process.env.VESSEL_BENCH_GZIP_PRESSURE==='1'
+const compression = ioPressure || process.env.VESSEL_BENCH_COMPRESSION==='1'
 const archiveSRI = compression
   ? 'sha512-InFyCjLpGxC42pUksAezKR7kASqHcIeUe89yctK1ObxacpEAPAF9Zsx8EQsT0zXYfK7A2ciys9B+IwLrA4eUxQ=='
   : 'sha512-n07hJ8uXQueJcBkL+Sy9dljQPTNoPo3i5zLZZ7ECD3M+2LLaxDmqNFvSFpnqu8V+xyt/IHccVzb82kGas1nTLQ=='
@@ -88,6 +89,11 @@ const compressed = [
   ['records','/records',16,768,zip],
   ...lanes.filter(([name])=>name==='gzip256'||name==='jsonGzip')
 ]
+// File reads and asynchronous gzip share resources in a Node renderer.
+// Keep the foreground rate fixed for two seconds. Send the same secondary
+// traffic at regular intervals and in groups of eight every five ms.
+const fileReads = ['pacedRead','pacedSteady','pacedBurst'].map(name=>[name,'/prebuilt',4,512,{cookie:'user=fixture'},256])
+const zipClients=8, zipRate=1600
 // A bandwidth-controlled repeat of the maximum-throughput mixed trial.
 // Four foreground sockets run for two seconds. Each background socket
 // completes 16 staggered 4 MiB requests, or 128 MiB/s in aggregate.
@@ -121,7 +127,19 @@ export default function Page({data}:{data:ReturnType<typeof load>}){return <main
 export async function load(){return {title:'Information'}}
 export default function Page({data}:{data:Awaited<ReturnType<typeof load>>}){return <main>{data.title}</main>}`)
   }
-  put('app/prebuilt/page.tsx',`export const prerender=true
+  // Reuse the existing private read so the other pages keep the same
+  // browser route index. No file contents enter the public snapshot.
+  if (ioPressure) {
+    put('lib/book.json',JSON.stringify({title:'File read'}).padEnd(4096,' '))
+    put('app/prebuilt/page.tsx',`import { readFile } from 'node:fs/promises'
+export const prerender=true
+export async function load({request}:{request:Request}){
+  if (!request.headers.has('cookie')) return {title:'Build once'}
+  const book=JSON.parse(await readFile("lib/book.json","utf8"))
+  return {title:String(book.title)}
+}
+export default function Page({data}:{data:{title:string}}){return <main>{data.title}</main>}`)
+  } else put('app/prebuilt/page.tsx',`export const prerender=true
 export async function load({request}:{request:Request}) {
   return {title:request.headers.has('cookie')?'Private read':'Build once'}
 }
@@ -216,7 +234,11 @@ async function preflight(port,lane,id) {
     else if (name==='prebuiltData') assert.equal(JSON.parse(body.toString()).data.title,'Build once')
     else {
       assert(body.includes('</html>'))
-      if (path==='/') assert(body.includes('Small response'))
+      if (fileReads.some(([key])=>key===name)) {
+        assert(body.includes('<main>File read</main>'))
+        assert.equal(first.headers['x-bless-cache'],'fresh')
+      }
+      else if (path==='/') assert(body.includes('Small response'))
       else if (path==='/entry/chamber') assert(body.includes('chamber') && body.includes('12'))
       else if (path==='/info') assert(body.includes('Information'))
       else if (name==='records') {
@@ -264,6 +286,21 @@ async function preflight(port,lane,id) {
 
 const monotonic=()=>Number(process.hrtime.bigint())/1e6
 
+// Timer coalescing can obscure the difference between even and bursty
+// traffic. One load-generator thread spins for the two-second block and
+// wakes the sockets independently of replies. Each socket still measures
+// its actual send delay. The server process meter excludes the generator.
+const offset=(pace,i)=>(i*pace.width+pace.slot)*1000/pace.rate
+function dispatch(gate,schedule) {
+  const start=new Float64Array(gate.buffer,8,1)[0]
+  for (const {ms,token,next} of schedule) {
+    const due=start+ms
+    while (monotonic()<due) { /* fixed-rate generator */ }
+    Atomics.store(gate,token,next)
+    Atomics.notify(gate,token,1)
+  }
+}
+
 async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
   const agent=new Agent({keepAlive:true,maxSockets:clients,maxFreeSockets:clients})
   const samples=duration?[]:new Float64Array(count*3)
@@ -283,9 +320,14 @@ async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
         // its next send, but the original schedule never shifts or skips.
         let lateness=0
         if (timed && pace) {
-          const due=new Float64Array(gate.buffer,8)[0]+(i*pace.width+pace.slot)*1000/pace.rate
-          const delay=due-monotonic()
-          if (delay>0) Atomics.wait(gate,0,1,delay)
+          const due=new Float64Array(gate.buffer,8,1)[0]+offset(pace,i)
+          if (pace.token) {
+            Atomics.wait(gate,pace.token,i,30000)
+            assert.ok(Atomics.load(gate,pace.token)>i)
+          } else {
+            const delay=due-monotonic()
+            if (delay>0) Atomics.wait(gate,0,1,delay)
+          }
           lateness=Math.max(0,monotonic()-due)
         }
         const r=await get(port,proof.path,proof.headers,agent)
@@ -315,7 +357,7 @@ async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
     parentPort.postMessage('ready')
     Atomics.wait(gate,0,0,30000)
     assert(Atomics.load(gate,0)>0)
-    const base=new Float64Array(gate.buffer,8)[0]
+    const base=new Float64Array(gate.buffer,8,1)[0]
     if (duration) end=base+duration
     await drive(count,true)
     if (bulk) parentPort.postMessage({completed,maxLate,last:monotonic()-base})
@@ -330,25 +372,54 @@ function quantile(list,p) {
   return list.slice().sort((a,b)=>a-b)[Math.ceil(list.length*p)-1]
 }
 
+function concurrentGzip(pieces,proof,burst) {
+  const late=[],times=[]
+  for (const samples of pieces) for (let i=0;i<samples.length;i+=3) {
+    late.push(samples[i+2])
+    times.push(samples[i+1]+samples[i+2])
+  }
+  assert.equal(times.length,zipRate*intervalMs/1000)
+  const {sha,source,logical,bytes,decodedBytes,decision,encoding,status}=proof
+  assert.equal(encoding,'gzip')
+  assert.equal(decision,'fresh')
+  return {clients:zipClients,target:zipRate,count:times.length,burst,sha,source,logical,bytes,decodedBytes,decision,encoding,status,
+    p50:quantile(times,.5),p95:quantile(times,.95),p99:quantile(times,.99),late95:quantile(late,.95),late99:quantile(late,.99)}
+}
+
 async function block(server,engine,lane,meter) {
   const port=Number(new URL(server.url).port)
   const proof=await preflight(port,lane,engine)
   const [name,,clients,requests,,target]=lane
   const duration=competition.some(([key])=>key===name)?intervalMs:0
-  const gate=new Int32Array(new SharedArrayBuffer(16))
   const workers=[]
   let ready=0,start,before,after,wall,finished=0
   const n=Math.min(4,clients)
-  const extra=name==='mixed'||name==='fixed'?4:0
-  const background=extra && await preflight(port,lanes.find(item=>item[0]==='file4096'),engine)
+  const burst=name==='pacedBurst'
+  const competing=burst || name==='pacedSteady'
+  const extra=competing ? zipClients : name==='mixed'||name==='fixed'?4:0
+  const secondary=competing ? compressed.find(item=>item[0]==='zip64') : lanes.find(item=>item[0]==='file4096')
+  const background=extra && await preflight(port,secondary,engine)
+  const expected=name==='mixed' ? n : n+extra
+  const schedule=fileReads.some(([key])=>key===name) ? [] : null
+  const gate=new Int32Array(new SharedArrayBuffer(16+(schedule?4*expected:0)))
   try {
     const pieces=await Promise.all(Array.from({length:n+extra},(_,i)=>new Promise((resolve,reject)=>{
       const data=i<n ? {port,proof,clients:clients/n,count:requests/n,gate,duration}
         : {port,proof:background,clients:1,count:16,bulk:true,gate}
-      if (target) data.pace={width:n,slot:i,rate:target}
+      if (target && i<n) data.pace={width:n,slot:i,rate:target}
+      if (competing && i>=n) {
+        data.bulk=false
+        data.count=zipRate*intervalMs/1000/extra
+        data.pace=burst ? {width:1,slot:0,rate:zipRate/extra} : {width:extra,slot:i-n,rate:zipRate}
+      }
       if (duration && i>=n) {
         data.count=downloadsPerSecond*duration/1000/extra
         data.pace={width:extra,slot:i-n,rate:downloadsPerSecond}
+      }
+      if (schedule) {
+        data.pace.token=4+i
+        for (let j=0;j<data.count;j++)
+          schedule.push({ms:offset(data.pace,j),token:data.pace.token,next:j+1})
       }
       const w=new Worker(new URL(import.meta.url),{workerData:data})
       workers.push(w)
@@ -359,7 +430,7 @@ async function block(server,engine,lane,meter) {
           if (packet!=='ready') {
             // The uncapped mixed case stops background work at the last
             // foreground response. Fixed traffic must finish every download.
-            if ((i<n || duration>0) && ++finished===n+(duration?extra:0)) {
+            if ((i<n || expected>n) && ++finished===expected) {
               wall=performance.now()-start
               Atomics.store(gate,0,2)
               after=snapshot(server.pid,meter)
@@ -367,21 +438,25 @@ async function block(server,engine,lane,meter) {
             return resolve(packet)
           }
           if (++ready===n+extra) {
+            schedule?.sort((a,b)=>a.ms-b.ms)
             before=snapshot(server.pid,meter)
             start=performance.now()
-            new Float64Array(gate.buffer,8)[0]=monotonic()
+            new Float64Array(gate.buffer,8,1)[0]=monotonic()
             Atomics.store(gate,0,1)
             Atomics.notify(gate,0)
+            if (schedule) dispatch(gate,schedule)
           }
         } catch (error) { reject(error) }
       })
     })))
     const pids=x=>x.processes.map(proc=>proc[0]).sort()
     assert.deepEqual(pids(before),pids(after))
-    const downloads=pieces.splice(n)
+    const secondarySamples=pieces.splice(n)
+    const traffic=competing ? concurrentGzip(secondarySamples,background,burst) : undefined
+    const downloads=competing ? [] : secondarySamples
     const transfers=downloads.reduce((total,job)=>total+job.completed,0)
-    if (extra) assert(transfers>0)
-    const bulk=extra ? {clients:extra,count:transfers,bytes:background.bytes,mibPerSecond:transfers*4*1000/wall} : undefined
+    if (downloads.length) assert(transfers>0)
+    const bulk=downloads.length ? {clients:extra,count:transfers,bytes:background.bytes,mibPerSecond:transfers*4*1000/wall} : undefined
     if (extra && duration) {
       assert.equal(transfers,downloadsPerSecond*duration/1000)
       bulk.targetMiB=downloadsPerSecond*background.bytes/1048576
@@ -406,7 +481,7 @@ async function block(server,engine,lane,meter) {
       decodedBytes:proof.decodedBytes,
       logical:proof.logical,location:proof.location,redirect:proof.redirect,
       ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
-      cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace}
+      cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace,traffic}
   } finally { await Promise.all(workers.map(w=>w.terminate())) }
 }
 
@@ -520,6 +595,11 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
     assert.equal(new Set(group.map(r=>r.logical)).size,1,'Different normalized bodies for '+name)
     for (const id of ids) assert.equal(new Set(group.filter(r=>r.id===id).map(r=>r.sha)).size,1)
   }
+  const concurrent=rows.filter(r=>r.traffic)
+  if (concurrent.length) {
+    assert.equal(new Set(concurrent.map(r=>r.traffic.logical)).size,1,'Different compressed page content')
+    for (const id of ids) assert.equal(new Set(concurrent.filter(r=>r.id===id).map(r=>r.traffic.sha)).size,1)
+  }
   return {host,framework,binaries,rounds,idle,slow,rows}
 }
 
@@ -528,6 +608,7 @@ function container(dir,options) {
   if (options.includeReference) paths.push('reference')
   if (options.framework.archive) paths.push('archive')
   if (options.includeStandalone) paths.push('dist/transport')
+  if (options.framework.ioPressure) paths.push('lib/book.json')
   for (const file of ['bench/delivery.mjs','bench/fixture.mjs','bench/http.mjs','bench/system.mjs',
     'bench/shared/poster.svg','tests/support.mjs','tests/test-sdk.mjs','standalone/tests/service.mjs']) {
     mkdirSync(dirname(join(dir,file)),{recursive:true})
@@ -560,7 +641,8 @@ async function main() {
   const archive=process.env.VESSEL_BENCH_ARCHIVE
   assert([routing,site,matched,loaders].filter(Boolean).length<=1,'Run each delivery suite separately')
   if (compression) assert(!routing && !matched && !loaders,'Only the website or the standard fixtures support the compression suite')
-  const suite=compression ? (site?compressedSite:compressed) :
+  if (ioPressure) assert(!site,'Run the file read comparison separately')
+  const suite=ioPressure ? fileReads : compression ? (site?compressedSite:compressed) :
     matched?competition:site?website:routing?configured:loaders?reads:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
@@ -595,7 +677,7 @@ async function main() {
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
     assert.equal(manifest.prerendered.length,pages)
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
-      archive:archive?archiveSRI:undefined,compression:compression||undefined,
+      archive:archive?archiveSRI:undefined,compression:compression||undefined,ioPressure:ioPressure||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
       target,react:json(join(dir,'node_modules/react/package.json')).version}
@@ -603,7 +685,7 @@ async function main() {
     const data=docker?container(dir,options):await measure(dir,options)
     assert.equal(data.host.os+'-'+data.host.arch,target)
     writeFileSync(report,JSON.stringify(data,null,2)+'\n',{flag:'wx'})
-    console.log('Verified',data.rows.reduce((n,r)=>n+r.count,0),'timed responses in',report)
+    console.log('Verified',data.rows.reduce((n,r)=>n+r.count+(r.traffic?.count??0),0),'timed responses in',report)
   } finally { rmSync(dir,{recursive:true,force:true}) }
 }
 
