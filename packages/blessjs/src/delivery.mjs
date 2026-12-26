@@ -23,6 +23,7 @@ export function viewReason(ast, layout = false) {
 
 export function delivery(route, policies, plain) {
   if (!route.js.length) return {mode:'html',reason:'HTML and native browser behavior cover this page'}
+  if (route.stream) return {mode:'full',reason:'React streams the page and hydrates its Suspense boundaries'}
   if (route.widgets) return {mode:'islands',reason:'Only the independent React components hydrate'}
   for (const file of [...route.layouts,route.file]) {
     const policy = policies.get(file)

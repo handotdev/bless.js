@@ -13,7 +13,7 @@ const routes = count => count + (count === 1 ? ' route' : ' routes')
 const commands = {
   ...(onDemand && {runtime: 'Prepare and verify a standalone runtime'}),
   dev: 'Start development with React refresh',
-  build: 'Check types and build for production',
+  build: 'Type-check and build for Node.js in .vessel/build',
   export: 'Prerender public pages into dist/',
   start: 'Serve a production build',
   explain: 'Inspect a route and its last local request'
@@ -34,7 +34,7 @@ function help(command) {
     ['vessel dev', commands.dev],
     ['vessel build', commands.build],
     ['vessel export', commands.export],
-    ['vessel build --standalone', 'Package an executable in dist/'],
+    ['vessel build --standalone', 'Executable in dist/ with limited Node APIs'],
     ...(onDemand ? [['vessel runtime', commands.runtime]] : []),
     ['vessel start', commands.start],
     ['vessel explain /path', commands.explain]
@@ -46,7 +46,7 @@ function help(command) {
       ['PORT', 'Set a fixed port through the environment.'],
       ['Default', 'Try 3000, then 3001, 3002 and so on until free.'],
       ['--host <address>', '127.0.0.1 or 0.0.0.0'],
-      ['--engine <name>', 'blood (default) or node'],
+      ['--engine <name>', 'blood (default) or node. Both run app code in Node.js.'],
       ...(command !== 'start' ? [
         ['--no-open', 'Skip the browser on dev startup'],
         ['--debug', 'Show dev exceptions locally. May contain secrets.']
@@ -126,8 +126,10 @@ function routeSummary({ routes, assets }) {
 }
 
 async function build(values) {
-  if (values.standalone && (values.engine || values.host || values.port))
-    throw Error('A standalone build embeds its own server. Set --host and --port when running the executable.')
+  if (values.engine !== undefined || values.host !== undefined || values.port !== undefined)
+    throw Error(values.standalone
+      ? 'A standalone build embeds its own server. Set --host and --port when running the executable.'
+      : 'Both HTTP listeners use the same build. Set --engine, --host or --port with vessel start.')
   header(values.standalone ? 'Standalone build' : labels.build)
   if (values.standalone) {
     const { buildStandalone } = await import('../src/standalone/package.mjs')
@@ -214,7 +216,8 @@ async function main() {
     if (values.port || values.host || values.engine) throw Error('Static export does not start a listener.')
     header(labels.export)
     const { exportSite } = await import('../src/export.mjs')
-    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency })
+    const { finishProcess } = await import('../src/shutdown.mjs')
+    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency }).finally(finishProcess)
     for (const warning of warnings) err.write(clean(warning))
     const files = endpoints ? ' and ' + endpoints + (endpoints === 1 ? ' endpoint' : ' endpoints') : ''
     const summary = 'Exported ' + pages + (pages === 1 ? ' static page' : ' static pages') + files + ' to dist/'

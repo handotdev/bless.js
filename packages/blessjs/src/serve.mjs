@@ -6,6 +6,9 @@ import { createInterface } from 'node:readline'
 import { spawn, fork } from 'node:child_process'
 import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
 import { publicOrigin } from './origin.mjs'
+import { serverLimits } from './server-limits.mjs'
+import { accessLogEnabled } from './trace.mjs'
+import { finishProcess } from './shutdown.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const binary = join(here, '..', 'bin', `bless-${process.platform}-${process.arch}`)
@@ -45,6 +48,9 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
   if (engine === 'blood' && !existsSync(binary))
     throw new Error(`No bundled Blood listener for ${process.platform}-${process.arch}. Use --engine node explicitly or install a tested native build.`)
   publicOrigin(process.env.BLESS_ORIGIN)
+  // Report configuration errors here, before forking a renderer or watching.
+  serverLimits(engine)
+  accessLogEnabled()
   const mode = dev ? 'dev' : 'build'
   const out = outputRoot(root, mode)
   const metadata = join(out, mode)
@@ -61,6 +67,7 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     await stopChild(native)
     await Promise.all([stopChild(renderer), runtime?.close()])
     rmSync(run, { recursive: true, force: true })
+    if (runtime) finishProcess()
   }
   const shutdown = () => {
     // Startup owns all resources until it has installed the watcher disposer.

@@ -6,7 +6,13 @@ import { pathname } from './match.mjs'
 import { navigationIndex } from './nav-index.mjs'
 import { createOverlay } from './dev-overlay.mjs'
 
-const initial = JSON.parse(document.getElementById('__bless').textContent)
+// Revive each deferred field once, before React can retry a suspended render.
+function revive(state) {
+  if (__VESSEL_STREAMS__ && state?.deferred) for (const name of state.deferred)
+    if (Object.hasOwn(state.data, name)) state.data[name] = Promise.resolve(state.data[name])
+  return state
+}
+const initial = revive(JSON.parse(document.getElementById('__bless').textContent))
 const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
 const positions = new Map()
@@ -90,7 +96,8 @@ function Screen({ parts, state, error, sequence, reset, move }) {
     else window.scrollTo({ left: move[0], top: move[1], behavior: 'instant' })
   }, [sequence])
   let content = error ? h(Failure, error) :
-    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData, navigate, key:reset }) :
+    __VESSEL_FORMS__ && route.action ? h(FormPage, { Page:parts.at(-1).default, data, actionData:state.actionData,
+      limit:__VESSEL_UPLOADS__ && route.multipart && state.maxBodyBytes, navigate, key:reset }) :
       h(parts.at(-1).default, { data, key: reset })
   for (let i = parts.length - 2; i >= 0; i--) content = h(parts[i].default, null, content)
   return h(Boundary, { sequence, errorRoute }, content)
@@ -202,6 +209,7 @@ async function navigate(url, mode = 'push', body) {
       return
     }
     const init = { headers: { Accept: 'application/vnd.bless+json' }, signal, credentials: 'same-origin' }
+    if (!__BLESS_DEV__) init.headers['X-Vessel-Build'] = initial.build
     if (__VESSEL_FORMS__ && body) Object.assign(init, { method:'POST', body })
     const data = fetch(url, init)
     const prediction = route && loadModules(route).catch(() => null)
@@ -218,7 +226,7 @@ async function navigate(url, mode = 'push', body) {
       if (response.ok) { if (!signal.aborted) location.assign(dest); return }
       error = { status: response.status, title: response.status === 404 ? 'Page not found' : 'Request failed', detail: 'Check this address or return home.' }
     } else {
-      snapshot = await response.json()
+      snapshot = revive(await response.json())
       if (response.headers.get('X-Bless-Redirect') === '1' && typeof snapshot.redirect === 'string') {
         const target = new URL(snapshot.redirect, location.href)
         if (!['http:', 'https:'].includes(target.protocol)) throw Error()
@@ -228,7 +236,20 @@ async function navigate(url, mode = 'push', body) {
         }
         return
       }
-      error = snapshot.error
+      // During rollback an older server can return a full snapshot from a
+      // different module graph. Check before loading any of its components.
+      if (!__BLESS_DEV__ && (snapshot.reload || (snapshot.route && snapshot.build !== initial.build))) {
+        if (signal.aborted) return
+        if (snapshot.actionData?.error) {
+          error = { status:422, title:'Check your form', detail:snapshot.actionData.error }
+        } else {
+          // A fragment-only location change would leave the old scripts alive.
+          if (dest.pathname === location.pathname && dest.search === location.search) dest.hash = ''
+          if (mode === 'push') location.assign(dest)
+          else location.replace(dest)
+          return
+        }
+      } else error = snapshot.error
       if (!error && !snapshot.route) { if (!signal.aborted) location.assign(dest); return }
     }
     if (signal.aborted) return

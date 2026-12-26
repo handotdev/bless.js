@@ -58,6 +58,7 @@ function typeCheck(root) {
 }
 
 function options(root, directory, routes, dev, policies, allRoutes, history, prepared, transformed) {
+  const sheets = {}
   const client = dev ? {} : { app: join(source, 'client.mjs') }
   const server = {}
   if (prepared) for (const id of prepared.entries.keys()) client['islands-' + id] = 'vessel-widget:' + id
@@ -89,13 +90,14 @@ function options(root, directory, routes, dev, policies, allRoutes, history, pre
       ...base, platform: 'browser', target: 'es2022', minify: !dev,
       entryPoints: client, outdir: join(directory, 'client'),
       loader: Object.fromEntries(['.svg','.png','.jpg','.jpeg','.webp','.avif','.woff','.woff2','.ttf','.gif','.ico'].map(ext => [ext, 'file'])),
-      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms) },
-      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true)]
+      define: { ...base.define, __BLESS_DEV__: String(dev), __VESSEL_FORMS__: String(dev || prepared.forms),
+        __VESSEL_STREAMS__: String(dev || prepared.streams), __VESSEL_UPLOADS__: String(dev || prepared.uploads) },
+      plugins: [clientBoundary(root, pages, dev, policies, history, layouts, prepared, transformed), styles(root, true, sheets)]
     },
     {
       ...base, platform: 'node', target: 'node22', packages: 'external',
       entryPoints: server, outdir: join(directory, 'server'), outExtension: { '.js': '.mjs' },
-      plugins: [styles(root, false)]
+      plugins: [styles(root, false, sheets)]
     }
   ]
 }
@@ -138,6 +140,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   // wholly static site no browser can initiate one, so don't compress, ship
   // or serve the bootstrap, any generated modules, or the navigation index.
   const html = new Set(), islands = new Map(), plain = new Set()
+  const sdk = relative(root,join(source,'index.mjs'))
   if (!dev) {
     const verify = contentVerifier(browser.inputs,prepared.sources)
     for (const [file,policy] of policies) if (verify(file,policy)) plain.add(file)
@@ -145,8 +148,9 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
   if (!dev) for (const route of manifest.routes) {
     if (route.kind !== 'page' || !route.layouts.every(file=>plain.has(file))) continue
     const policy = policies.get(route.file)
+    if (policy?.stream) continue
     if (plain.has(route.file)) html.add(route.file)
-    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources)) {
+    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources,sdk)) {
       const entry = clientGraph.entries.get('vessel-widget:' + route.id)
       if (entry) islands.set(route.file,entry)
     }
@@ -183,7 +187,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))
         throw new Error(`${files[i]} needs a default React component. Add export default function Page() { return <main /> }`)
-      if (browser.outputs[file].exports.some(name => ['load','action','cache','generateStaticParams','prerender'].includes(name)))
+      if (browser.outputs[file].exports.some(name => ['load','action','multipart','stream','cache','generateStaticParams','prerender'].includes(name)))
         throw new Error(`${files[i]} still exports a server binding to the browser. Declare load, action, cache, prerender and generateStaticParams directly in the page.`)
     }
     const policy = policies.get(route.file)
@@ -191,6 +195,8 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     route.loader = policy.loader
     if (route.special && route.loader) throw new Error(`${route.file} receives error data directly. Remove its load function.`)
     if (route.special && policy.action) throw new Error(`${route.file} cannot handle form submissions. Move action() to a page.`)
+    if (route.special && policy.stream) throw new Error(`${route.file} cannot stream an error page. Move stream to a page.tsx file.`)
+    if (policy.stream) route.stream = true
     route.seconds = policy.seconds ?? null
     const island = islands.get(route.file)
     const all = html.has(route.file) ? [] : clientGraph.closure(island ? [island] : [boot, ...entries]).filter(js)
@@ -199,6 +205,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const css = unique(entries.map(file => browser.outputs[file].cssBundle).filter(Boolean).map(url))
     route.browser = { id: route.id, pattern: route.pattern, modules: needsClient ? entries.map(url) : [], css }
     if (policy.action) route.browser.action = true
+    if (policy.multipart) route.browser.multipart = true
     if (island) {
       route.widgets = policy.widgets.order
       route.browser.islands = route.widgets.length

@@ -6,12 +6,16 @@ const fn = node => ['FunctionDeclaration','FunctionExpression','ArrowFunctionExp
   !node.async && !node.generator && !node.decorators?.length
 const erased = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type) ||
   node.importKind === 'type' || node.exportKind === 'type'
-const styles = node => node.type === 'ImportDeclaration' && !node.specifiers.length &&
-  /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')
+const styles = node => node.type === 'ImportDeclaration' && !node.specifiers.length && node.source.value.endsWith('.css')
 const binding = node => node.type === 'VariableDeclaration' && node.kind === 'const' && node.declarations.length === 1 &&
   node.declarations[0].id.type === 'Identifier' && fn(node.declarations[0].init) ? node.declarations[0].id.name :
   fn(node) ? node.id?.name : null
 const react = node => node.type === 'ImportDeclaration' && node.source.value === 'react' && node.specifiers.length > 0
+// Permit the framework hook inside an island without pulling in the page.
+// The graph pass also verifies that the import reaches this SDK's entry.
+const hydration = node => node.type === 'ImportDeclaration' && node.source.value === 'blessjs' &&
+  node.specifiers.length > 0 && node.specifiers.every(s => s.importKind === 'type' ||
+    (s.type === 'ImportSpecifier' && s.imported.name === 'useHydrated'))
 
 function importComponents(item,imports,names) {
   if (!/^\.\.?\//.test(item.source.value) || !item.specifiers.length || item.attributes?.length) return false
@@ -108,7 +112,8 @@ export function widgetPlan(ast, code, flags) {
   for (const item of ast.program.body) {
     if (item === page || erased(item) || styles(item)) continue
     if (item.type === 'ImportDeclaration') {
-      if (!react(item)) {
+      if (item.specifiers.some(spec => spec.local.name === 'undefined')) return
+      if (!react(item) && !hydration(item)) {
         if (!importComponents(item,imports,names)) return
       }
     } else {
@@ -138,7 +143,7 @@ function independent(code, path, bindings) {
   if (ast.program.directives.length) return false
   const exposed = new Set()
   for (const item of ast.program.body) {
-    if (erased(item) || styles(item) || react(item)) continue
+    if (erased(item) || styles(item) || react(item) || hydration(item)) continue
     if (item.type === 'ExportDefaultDeclaration' && fn(item.declaration)) {
       exposed.add('default')
       continue
@@ -150,12 +155,12 @@ function independent(code, path, bindings) {
   return bindings.every(name => exposed.has(name))
 }
 
-export function verifiedWidgets(plan, file, inputs, sources) {
-  if (!plan || !standardInputs(inputs[file], plan.imports)) return false
+export function verifiedWidgets(plan, file, inputs, sources, sdk) {
+  if (!plan || !standardInputs(inputs[file], plan.imports, sdk)) return false
   for (const [specifier,bindings] of plan.imports) {
     const path = inputs[file].imports.find(item => item.original === specifier)?.path
     if (!path || path.startsWith('../') || path.includes('node_modules/') ||
-        !standardInputs(inputs[path], new Map()) || !independent(sources.get(path),path,bindings)) return false
+        !standardInputs(inputs[path], new Map(), sdk) || !independent(sources.get(path),path,bindings)) return false
   }
   return true
 }

@@ -7,7 +7,8 @@ export function loadTraversal() {
   return visit ??= require('@babel/traverse').default
 }
 
-const reserved = new Set(['load', 'action', 'cache', 'generateStaticParams', 'prerender'])
+const reserved = new Set(['load', 'action', 'multipart', 'stream', 'cache', 'generateStaticParams', 'prerender'])
+const flags = new Set(['multipart', 'stream'])
 const nameOf = node => node?.name ?? node?.value
 function reservedBinding(pattern) {
   if (!pattern) return false
@@ -158,6 +159,8 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
+          if (flags.has(item.id.name) && (decl.kind !== 'const' || item.init?.value !== true))
+            fail(item, `Declare export const ${item.id.name} = true directly in this page.`)
           if (item.id.name === 'action' && (decl.kind !== 'const' ||
               !['FunctionExpression', 'ArrowFunctionExpression', 'Identifier'].includes(item.init?.type) || item.init.generator))
             fail(item, 'Declare export async function action(context) or export const action = ... with a function.')
@@ -177,6 +180,7 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
     } else if (['FunctionDeclaration', 'ClassDeclaration'].includes(decl.type)) {
       units.add(decl)
       if (named && reserved.has(decl.id?.name)) {
+        if (flags.has(decl.id.name)) fail(decl, `Declare export const ${decl.id.name} = true directly in this page.`)
         if (decl.id.name === 'cache') fail(decl,'Declare export const cache = { seconds: 60 } directly in this page.')
         if (decl.id.name === 'action' && (decl.type !== 'FunctionDeclaration' || decl.generator))
           fail(decl, 'Declare action as a function that handles form submissions.')
@@ -189,6 +193,7 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
       if (item.exportKind === 'type' || statement.exportKind === 'type') continue
       const name = nameOf(item.exported)
       if (reserved.has(name)) {
+        if (flags.has(name)) fail(item, `Declare export const ${name} = true directly in this page.`)
         if (name === 'cache') fail(item, 'Declare export const cache = { seconds: 60 } directly in this page.')
         exported.add(name)
         remove.add(item)
@@ -240,7 +245,9 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
       edit(statement, kept.length ? source.slice(statement.start, decl.declarations[0].start) + kept.map(raw).join(', ') + ';' : '')
     } else if (statement.specifiers?.some(d => remove.has(d))) {
       const kept = statement.specifiers.filter(d => !remove.has(d))
-      if (!kept.length) { edit(statement); continue }
+      // With verbatimModuleSyntax, an inline type specifier can leave a
+      // runtime import {} after the last server value has been removed.
+      if (kept.every(d => d.importKind === 'type' || d.exportKind === 'type')) { edit(statement); continue }
       const prefix = kept.filter(d => !['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
       const named = kept.filter(d => ['ImportSpecifier', 'ExportSpecifier'].includes(d.type)).map(raw)
       if (named.length) prefix.push(`{ ${named.join(', ')} }`)
@@ -251,5 +258,6 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   let code = source
   for (const [start, end, text] of edits.reverse()) code = code.slice(0, start) + text + code.slice(end)
   if (seconds && !exported.has('load')) fail(ast.program, 'A cache policy needs an exported load function.')
+  if (exported.has('multipart') && !exported.has('action')) fail(ast.program, 'A multipart form needs an exported action function.')
   return { code, exports: [...exported], seconds }
 }

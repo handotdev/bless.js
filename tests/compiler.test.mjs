@@ -132,6 +132,30 @@ test('dev keeps loader policy and browser code together through activation, fail
   await verify(30, 'first')
 })
 
+test('dev watches physical workspace inputs by folder and limits direct watches', t => {
+  const {dir}=temp(t)
+  const pages = Array.from({length:130},(_,i)=>'app/home'+i+'.tsx')
+  const inputs = Object.fromEntries([
+    '../../packages/theme/base.css','../../packages/theme/print.svg?dark',
+    '../shared/config.json','../shared/lib.ts','node_modules/react/index.js',
+    '../node_modules/lib/index.js','bless-style:../../packages/theme/index.module.css',
+    'vessel-widget:sample','../src/.vessel/tmp.ts','global.css', ...pages
+  ].map(path=>[path,{}]))
+  const result = {outputFiles:[],metafile:{inputs,outputs:{}}}
+  const memory = devOutputs(dir,dir,[result,result])
+  const folders = ['../../packages/theme','../shared']
+  if (process.platform === 'linux') {
+    // One parent watch survives replacements of all 130 pages.
+    folders.push('app')
+    assert.deepEqual([...memory.shared.get('app')],pages)
+  }
+  assert.deepEqual([...memory.shared.keys()],folders)
+  assert.deepEqual([...memory.shared.get('../../packages/theme')],['../../packages/theme/base.css','../../packages/theme/print.svg'])
+  assert.deepEqual([...memory.shared.get('../shared')],['../shared/config.json','../shared/lib.ts'])
+  assert.equal(memory.direct.size,process.platform === 'darwin' ? 96 : 0)
+  assert.deepEqual([...memory.rootInputs],['global.css'])
+})
+
 test('retiring a development build preserves shared and lazy dependencies for outstanding requests', t=>{
   const {dir}=temp(t)
   const references=new Map()

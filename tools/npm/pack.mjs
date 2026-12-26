@@ -2,8 +2,10 @@
 // All registry packages are built offline. This script never publishes.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { recompress } from './compression/sdk.mjs'
 import { precheck } from './precheck.mjs'
 import { stageNative } from './stage-native.mjs'
 import { packRuntimes } from './runtime-pack.mjs'
@@ -35,7 +37,7 @@ function unpack(file, item, folder) {
   return dir
 }
 
-function pack(dir, expected = version, dest = output) {
+function archive(dir, expected = version) {
   // Local packing keys npm cache entries by the disposable staging path.
   // Keep those duplicate tarballs out of the user's dependency cache.
   const [info] = JSON.parse(execFileSync('npm', [
@@ -45,10 +47,28 @@ function pack(dir, expected = version, dest = output) {
   assert.equal(info.version, expected)
   assert.deepEqual(info.files.map(entry => entry.path).sort(), files(dir))
   assert(!info.files.some(({ path }) => /(^|\/)(\.env|\.npmrc|node_modules|\.git|\.work)(\/|$)/.test(path)))
+  return { name, version: expected, filename, integrity, size }
+}
+
+function store(item, dest = output) {
+  const { name, version, filename, size } = item
   mkdirSync(dest, { recursive: true })
   renameSync(join(stage, filename), join(dest, filename))
-  console.log(name + '@' + expected + ' · ' + size.toLocaleString('en-US') + ' bytes')
-  return { name, version: expected, filename, integrity, size }
+  console.log(name + '@' + version + ' · ' + size.toLocaleString('en-US') + ' bytes')
+  return item
+}
+
+const pack = (dir, expected, dest) => store(archive(dir, expected), dest)
+
+// Spend a little more CPU once on the SDK every developer installs.
+async function packFramework(dir) {
+  const item = archive(dir)
+  const path = join(stage, item.filename)
+  const gzip = await recompress(readFileSync(path))
+  writeFileSync(path, gzip)
+  item.integrity = 'sha512-' + createHash('sha512').update(gzip).digest('base64')
+  item.size = gzip.length
+  return store(item)
 }
 
 // Change module specifiers and framework labels only in the distribution.
@@ -81,7 +101,7 @@ try {
   const runtimes = packRuntimes(sdk, stage, pkg, native, pack)
   // Native runtime archives retain their own versioned license notices.
   copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
-  const framework = pack(sdk)
+  const framework = await packFramework(sdk)
   assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
 
   const template = join(cli, 'template')

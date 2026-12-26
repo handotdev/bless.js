@@ -139,9 +139,14 @@ const pages: Record<string,Section[]> = {
     ], examples:[code('fetch("/preferences", {\n  method: "POST",\n  body: new URLSearchParams({ view: "list" })\n})',"Browser console")],
       after:"Reload to see “Current view: list”. By default, `fetch()` follows the redirect and receives the new HTML. It leaves the current page in place. In your handler, check the response status, display any errors and refresh the view on success. For a JSON response, [use a route handler](/routing#part-4)." },
     { id:"form-limits", title:"Form format and limits", text:[
-      "An action receives `request`, `params`, `headers` and `formData`. `formData` is a `URLSearchParams` object. Use `getAll` to detect duplicate values. Authenticate the caller and authorize each change. Make retries safe, for example with a unique database constraint.",
-      "Vessel accepts same-origin, URL-encoded POSTs up to 1 MiB and 4,096 fields. It checks Origin or, if absent, a matching Referer. Set [VESSEL_ORIGIN](/deployment#part-3) behind a proxy. For JSON, uploads or webhooks, use a [route handler](/routing#part-4)."
+      "By default, an action receives a URL-encoded POST and `formData` is a `URLSearchParams` object. Use `getAll` to detect duplicate values. Authenticate the caller and authorize each change. Make retries safe, for example with a unique database constraint.",
+      "Actions accept up to 4,096 fields and a [body limit](/deployment#limits) of 1 MiB by default. Vessel checks Origin or, if absent, a matching Referer. Set [VESSEL_ORIGIN](/deployment#part-3) behind a proxy. For JSON or webhooks, use a [route handler](/routing#part-4)."
     ] },
+    { id:"uploads", title:"Upload a file", text:[
+      "On the regular server, add `export const multipart = true` to a page and use `MultipartActionContext`. Set the form encoding to `multipart/form-data`. Both multipart and URL-encoded submissions now give the action a `FormData` object.",
+      "Save this page and visit `/upload`. Choose a small text file and click Count words. The action returns a count without storing the file. Try submitting with no file, then correct the error. This works with JavaScript disabled too."
+    ], examples:[code(samples.upload,"app/upload/page.tsx")],
+      after:"Use `getAll()` for multiple files. Enhanced forms warn before sending files that reach the [body limit](/deployment#limits). Leave room for other fields and multipart boundaries. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage." },
     { id:"environment", title:"Environment variables", text:[
       "Read private variables inside `load()`, `action()` or a route handler. Keep shared server utilities in `*.server.ts` and pass only the result the visitor needs.",
       "For build mode, read `import.meta.env.DEV` or `import.meta.env.PROD` as booleans. Both `import.meta.env.MODE` and `process.env.NODE_ENV` give you `development` or `production`. Read each field directly so Vessel can replace the expression at compile time."
@@ -174,8 +179,14 @@ const pages: Record<string,Section[]> = {
       after:"Keep the control as the only child of a stable element such as `aside`. Pass simple values from a loader or literal props. Independent controls can’t share React context." },
     { id:"full", title:"Share state across the page", text:[
       "When controls must coordinate, lift their state into the page or a shared layout. Use hooks and event handlers directly, as the starter does at `/`.",
+      "For a control that needs React, call `const ready = useHydrated()` and set `disabled={!ready}`. The hook returns false in the initial HTML and true once the component can handle input. Leave native links and server action forms usable immediately.",
       "An interactive layout, a shared provider or an import the compiler cannot verify can keep the whole page hydrated. A layout that only displays markup and renders `children` once can still qualify for HTML."
     ] },
+    { id:"streaming", title:"Stream a slower section", text:[
+      "On the regular server, set `export const stream = true` on a page. In `load()`, await access checks and anything that determines the status or headers. Return a slower read as a top-level promise and pass `request.signal` to the read.",
+      "Open `/reading` directly. React shows the heading and fallback while the book is loading. The delay stands in for a database call. Each resolved value must be JSON data you can send to the browser."
+    ], examples:[code(samples.stream,"app/reading/page.tsx")],
+      after:"Link navigation waits for the completed data. Direct visits stream HTML and use JavaScript to reveal each section. The full page hydrates when the document finishes. For a strict script policy, use the `nonce` supplied to an uncached document loader. Deferred reads require a page without shared loader caching. Static export and standalone builds reject streamed pages." },
     { id:"inspect", title:"Check the production output", text:[
       "Run these commands from the app directory. Expect `HTML only` for `/plain`, `Vote` under Hydrate for `/about` and `full` for the unmodified starter at `/`."
     ], examples:[shell("npm run build\nnpm run explain -- /plain\nnpm run explain -- /about\nnpm run --silent explain -- / --json")],
@@ -245,14 +256,14 @@ const pages: Record<string,Section[]> = {
   ],
   "/deployment":[
     { id:"part-1", title:"Choose how to deploy", text:[
-      "If your app reads a request, saves a form or serves an API at runtime, use a server. The starter includes a [Vercel](#vercel) container. Choose [Render](#render) or [Railway](#railway) for the regular server with Node.js APIs and full routing support.",
+      "If your app reads a request, saves a form or serves an API at runtime, use the regular server. It includes Node.js APIs and full routing support. Try the starter’s [Vercel](#vercel) container or run the server on [Render](#render) or [Railway](#railway).",
       "If you know every page and its data at build time, [export static files](#export) for [Netlify](#netlify) or [Cloudflare Pages](#cloudflare-pages). React controls such as the starter’s star counter still work in the browser.",
       "Use test data while Vessel is in alpha. [Compare build support](#builds) if you use catch-all routes, redirects or custom error pages."
     ] },
     { id:"vercel", title:"Vercel", text:[
       "Push the starter to GitHub with `Dockerfile.vercel`, `.dockerignore`, `.vercelignore` and `package-lock.json`. In [Vercel](https://vercel.com/new), import the repository. Set Root Directory to the folder containing `package.json` and `Dockerfile.vercel`.",
       "Use the [Container preset](https://vercel.com/docs/functions/runtimes/container). Leave build and output overrides off. Select Deploy, then open the deployed URL and click Add a star.",
-      "The container runs the experimental [standalone executable](#part-4). Check [routing support](#builds) first and keep persistent data outside the container.",
+      "The starter runs the [regular server](#part-2). Blood listens on port 80 by default. Node.js runs React, loaders, actions and API handlers. Set `VESSEL_ORIGIN` to your public HTTPS origin for form submissions. Keep runtime packages in `dependencies` and persistent data outside the container. If an older Dockerfile passes `--standalone`, replace it with the new starter file to use Node.js.",
       "To deploy without Git, run the [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) from the app root. A new project’s first deployment goes to production. Later runs create previews unless you add `--prod`."
     ], examples:[shell("npx vercel@latest deploy")],
       after:"If your starter still publishes static files, [check the older starter settings](#older-starters)." },
@@ -307,11 +318,37 @@ const pages: Record<string,Section[]> = {
       "Ship `.vessel/build`, the project manifest, production dependencies and any files your loader reads itself. Make `.vessel` writable for local process state. If your app writes to a SQLite file, put it on persistent storage so replacing the container preserves the data.",
       "If your app sees a local HTTP address behind an HTTPS proxy, set `VESSEL_ORIGIN` in the server environment and restart. Use the public origin, such as `https://records.example` or `https://records.example:8443`, without a path. The same setting works with Node, Blood and standalone executables.",
       "Use `new URL(request.url).origin` in a loader or route handler to read that origin. For an absolute link, use `new URL('/orders', request.url)`. Vessel removes incoming `Forwarded`, `X-Forwarded-*` and `X-Real-IP` headers. Shared loaders receive no request headers, so use the URL there too.",
-      "Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds."
+      "Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers."
+    ] },
+    { id:"rollout", title:"Deploy while people are using the app", text:[
+      "Keep the previous build’s hashed assets available while old tabs are open. Start a new process, check a signed-in page, then switch traffic and drain the old process. Keep database changes compatible with both versions until you can retire the old one.",
+      "Let your proxy forward `X-Vessel-Build` and `Sec-Fetch-Dest`. When a link or an enhanced form reaches a different build, Vessel can open a fresh document so the page uses one copy of React. After a successful save, that document request is a GET. Vessel does not repeat the POST.",
+      "Test an upgrade and a rollback with an open tab. Save once, check the database, then try the same change again. Use a transaction with a revision check or a unique key to protect against retries by people or clients."
+    ] },
+    { id:"limits", title:"Set upload and response limits", text:[
+      "Vessel buffers up to 1 MiB per request by default. The server allows nine seconds for the first byte. Each nonempty response chunk renews the nine-second idle timeout. A stall produces a 504 before headers or an interrupted response after headers. Pass `request.signal` to upstream requests.",
+      "Set `VESSEL_MAX_BODY_BYTES`, `VESSEL_REQUEST_TIMEOUT_MS` and `VESSEL_STREAM_IDLE_TIMEOUT_MS` before starting dev or production. Blood allows smaller limits. With `--engine node`, raise the body limit to at most 64 MiB and either timeout to at most 3600000 ms. Each renderer reserves up to 64 MiB of incoming bodies in total.",
+      "The command below accepts 8 MiB and waits up to 30 seconds for the first byte. Check the proxy and hosting limits too. Standalone keeps its fixed defaults and a 60-second native ceiling."
+    ], examples:[shell("VESSEL_MAX_BODY_BYTES=8388608 VESSEL_REQUEST_TIMEOUT_MS=30000 npm start -- --engine node")] },
+    { id:"access-log", title:"Trace a production request", text:[
+      "Use `VESSEL_ACCESS_LOG=json npm start` to write a JSON line to standard output when a renderer response closes. Filter for `vessel.request` events. Match the response’s `X-Vessel-Request-Id` to the log and to `requestId` in a loader, action or API handler context. Shared loader work has no individual ID.",
+      "Check `outcome` as well as `status`. A stream can start with 200 and then time out. Logs show the route pattern and timing and omit request parameters, query strings, headers, bodies and exception messages. A blocked output can drop lines. The next record reports the count in `dropped`.",
+      "The default is `off`. A proxy or native listener that serves a request directly needs separate logging. The standalone executable does not emit these records."
+    ] },
+    { id:"shutdown", title:"Close a database pool", text:[
+      "On the regular server, import `onShutdown` from `vessel-react/server`. Register `onShutdown(() => pool.end())` once where you create the pool, outside your request handler. Use the close method your driver provides. The function returned by `onShutdown` cancels registration.",
+      "When you stop the server, Vessel gives active requests time to finish. It then runs cleanup callbacks together for up to two seconds. A static export also runs its callbacks after rendering or failure. A forced process kill can skip cleanup, so commit each write before reporting success to the client.",
+      "In development, reuse the pool across module reloads. Shutdown callbacks run when the process stops. Editing a file does not close its pool."
+    ] },
+    { id:"replicas", title:"Keep live views in sync", text:[
+      "A vote can reach one server while another holds a viewer’s open stream. Saving the vote to a shared database preserves it, but a local event emitter only wakes viewers on the server that received the vote.",
+      "Publish changes through a shared channel or have each server check a database revision while viewers are connected. Read the latest state on reconnect. Stop listening when `request.signal` aborts and release the shared subscription when the last viewer leaves.",
+      "Test by sending a write to one process and watching the other. Check that a retry has no extra effect and that reconnecting shows the most recent committed revision."
     ] },
     { id:"part-4", title:"Build one executable", text:[
-      "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings and custom `app/404.tsx` or `app/error.tsx` pages. If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
-      "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.",
+      "The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](/data#uploads), [streaming pages](/rendering#streaming) and [shutdown hooks](#shutdown). If you use any of these, run `npm run build` and `npm start` with a [regular server](#part-2).",
+      "The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation.",
+      "Browser npm packages work as usual. Server packages must link into the executable and use supported APIs. For native Node addons or unsupported imports, run `npm run build` and `npm start`. Both regular listeners run your app in Node.js.",
       "The first standalone build downloads and verifies the runtime for the selected target. Normal installs skip these downloads. To prepare for an offline Linux build, run `npx vessel runtime --target linux-x64` while connected, then build with `--standalone --target linux-x64 --offline` after installing dependencies.",
       "Stop the server with Ctrl-C, then run these commands in `my-app`. For a different project name, use the path printed by the build. Keep secrets and writable data outside the executable.",
       "Add `--target linux-arm64` or `--target linux-x64` to the build command to target a glibc Linux host. The Apple silicon build needs macOS and `codesign`."

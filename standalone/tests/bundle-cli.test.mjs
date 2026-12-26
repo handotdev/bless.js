@@ -109,7 +109,10 @@ for(const variant of variants){
     const unsupported = build(false)
     assert.match(unsupported,/app\/page.tsx → lib\/reader.server.ts → node_modules\/@fixture\/reader\/index.cjs/)
     assert.match(unsupported,/Unsupported Node import "node:child_process"/)
-    assert(unsupported.includes(name+' build and '+name+' start --engine node'))
+    // The recorded distribution predates the workspace's new recovery hint.
+    const hint = name === 'vessel' ? 'vessel build and vessel start --engine node'
+      : 'bless build and bless start. Both HTTP listeners run app code in Node.js.'
+    assert(unsupported.includes(hint))
     assert.equal(report(),original)
 
     write(dependency+'index.cjs','exports.read = () => "repaired-typed-release"')
@@ -118,7 +121,7 @@ for(const variant of variants){
     write('lib/reader.server.ts','import { title } from "./bindings.node"; export const read = () => title')
     const native = build(false)
     assert.match(native,/app\/page.tsx → lib\/reader.server.ts.*Native addon ".*bindings\.node"/)
-    assert(native.includes(name+' start --engine node'))
+    assert(native.includes(hint))
     assert.equal(report(),original)
 
     write('lib/reader.server.ts',reader+'\nconst wrong:string=42')

@@ -11,6 +11,7 @@ export const navigation = req => req.headers.accept === 'application/vnd.bless+j
 export function outgoing(res, headers, allowCachePolicy = false) {
   if (!headers) return
   for (const [key, value] of headers) {
+    if (key === 'x-vessel-request-id' && res.hasHeader(key)) continue
     if (!allowCachePolicy && isSharedCacheHeader(key)) continue
     if (!ignored.has(key) && key !== 'set-cookie' && !key.startsWith('x-bless-')) res.setHeader(key, value)
   }
@@ -55,6 +56,32 @@ export function prepareBody(req, text, { cache, entry, compress } = {}) {
   return { body, decodedBytes, encoding: 'gzip' }
 }
 
+// An upload can still be writing when the server rejects its length. Closing
+// a socket with unread bytes can turn a complete 413 into a client-side reset.
+// Send the response immediately, then discard a bounded amount of in-flight
+// data without buffering it or routing the request to application code.
+function refuseUpload(req, res, body) {
+  res.shouldKeepAlive = false
+  res.write(body)
+  let remaining = 2 * 1024 * 1024
+  const timer = setTimeout(finish, 150).unref()
+  function discard(chunk) {
+    remaining -= chunk.length
+    if (remaining <= 0) finish()
+  }
+  function finish() {
+    clearTimeout(timer)
+    req.off('data', discard)
+    req.off('end', finish)
+    res.off('close', finish)
+    if (!res.destroyed && !res.writableEnded) res.end()
+  }
+  req.once('end', finish)
+  res.once('close', finish)
+  req.on('data', discard)
+  req.resume()
+}
+
 export function sendBody(req, res, status, { body, decodedBytes, encoding }, asJSON = false) {
   if (res.destroyed || res.writableEnded) return
   const vary = res.getHeader('Vary')
@@ -65,7 +92,8 @@ export function sendBody(req, res, status, { body, decodedBytes, encoding }, asJ
   if (encoding === 'gzip') res.setHeader('Content-Encoding', encoding)
   res.statusCode = status
   res.setHeader('Content-Length', body.length)
-  res.end(req.method === 'HEAD' ? undefined : body)
+  if (status === 413 && !req.complete && req.method !== 'HEAD') refuseUpload(req, res, body)
+  else res.end(req.method === 'HEAD' ? undefined : body)
   return { decodedBytes, encoding, bodyBytes:req.method==='HEAD' ? 0 : body.length }
 }
 
@@ -78,7 +106,7 @@ export function json(req, res, status, value) {
   return sendBody(req, res, status, prepareBody(req, text), true)
 }
 
-export async function webResponse(req, res, response, record) {
+export async function webResponse(req, res, response, record, progress) {
   if (!(response instanceof Response)) throw new TypeError('An API handler must return a Response.')
   const commit = () => {
     res.statusCode = response.status
@@ -104,21 +132,30 @@ export async function webResponse(req, res, response, record) {
   }
   res.once('close', disconnect)
   try {
-    let item = await reader.read()
-    while (!item.done && item.value?.byteLength===0) item = await reader.read()
-    if (res.destroyed || res.writableEnded) return
-    commit()
-    while (!item.done) {
-      if (!res.write(item.value)) {
+    let empty = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (res.destroyed || res.writableEnded) return
+      if (done) {
+        if (!res.headersSent) commit()
+        return res.end()
+      }
+      if (!(value instanceof Uint8Array)) throw new TypeError('Expected bytes in a Response stream.')
+      if (!value.byteLength) {
+        // Even a synchronously empty producer must yield to the deadline.
+        if (++empty % 64 === 0) await new Promise(resolve => setImmediate(resolve))
+        continue
+      }
+      if (!res.headersSent) commit()
+      const ready = res.write(value)
+      progress?.(value.byteLength)
+      if (!ready) {
         await new Promise(resolve=>{wake=resolve;res.once('drain',resolve)})
         res.off('drain',wake)
         wake = undefined
         if (res.destroyed || res.writableEnded) return
       }
-      item = await reader.read()
-      if (res.destroyed || res.writableEnded) return
     }
-    res.end()
   } catch (error) {
     disconnect()
     throw error

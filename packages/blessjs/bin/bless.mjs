@@ -43,7 +43,8 @@ async function main() {
   if (command === 'export') {
     if (values.port || values.host || values.engine) throw new Error('Static export does not start a listener.')
     const { exportSite } = await import('../src/export.mjs')
-    const { pages, endpoints, warnings } = await exportSite(root, { concurrency: values.concurrency })
+    const { finishProcess } = await import('../src/shutdown.mjs')
+    const { pages, endpoints, warnings } = await exportSite(root, { concurrency: values.concurrency }).finally(finishProcess)
     for (const warning of warnings) console.warn(warning)
     console.log(`✦ Bless · Exported ${pages} static ${pages === 1 ? 'page' : 'pages'} and ${endpoints} endpoints to dist/`)
     return

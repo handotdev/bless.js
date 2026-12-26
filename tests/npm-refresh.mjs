@@ -61,6 +61,12 @@ export async function checkRefresh(app, server) {
     writeFileSync(file + '.tmp',original)
     renameSync(file + '.tmp',file)
     await title('Hello')
+    // The rename itself can trigger a rebuild while leaving a stale watch
+    // on the replaced inode. Verify a later ordinary save still arrives.
+    save(first)
+    await title('First edit')
+    save(original)
+    await title('Hello')
     await page.getByText('Count 1').waitFor()
     assert.equal(await page.evaluate(()=>window.refreshIdentity),token)
     assert.deepEqual(documents,[server.url+'/counter'])

@@ -1,6 +1,7 @@
 import { once } from 'node:events'
 import { startRuntime } from './runtime.mjs'
 import { readBuild } from './manifest.mjs'
+import { finishProcess } from './shutdown.mjs'
 
 const [directory, socket, metadata] = process.argv.slice(2)
 const runtime = startRuntime({ directory, metadata, manifest: readBuild(directory), engine: 'blood' })
@@ -10,6 +11,7 @@ async function stop() {
   stopping = true
   await runtime.close()
   if (process.connected) process.disconnect()
+  finishProcess()
 }
 process.on('disconnect', stop)
 process.on('SIGINT', stop)

@@ -184,9 +184,48 @@ Reload to see “Current view: list”. By default, `fetch()` follows the redire
 
 ## Form format and limits
 
-An action receives `request`, `params`, `headers` and `formData`. `formData` is a `URLSearchParams` object. Use `getAll` to detect duplicate values. Authenticate the caller and authorize each change. Make retries safe, for example with a unique database constraint.
+By default, an action receives a URL-encoded POST and `formData` is a `URLSearchParams` object. Use `getAll` to detect duplicate values. Authenticate the caller and authorize each change. Make retries safe, for example with a unique database constraint.
 
-Vessel accepts same-origin, URL-encoded POSTs up to 1 MiB and 4,096 fields. It checks Origin or, if absent, a matching Referer. Set [VESSEL_ORIGIN](https://vesseljs.com/deployment#part-3) behind a proxy. For JSON, uploads or webhooks, use a [route handler](https://vesseljs.com/routing#part-4).
+Actions accept up to 4,096 fields and a [body limit](https://vesseljs.com/deployment#limits) of 1 MiB by default. Vessel checks Origin or, if absent, a matching Referer. Set [VESSEL_ORIGIN](https://vesseljs.com/deployment#part-3) behind a proxy. For JSON or webhooks, use a [route handler](https://vesseljs.com/routing#part-4).
+
+## Upload a file
+
+On the regular server, add `export const multipart = true` to a page and use `MultipartActionContext`. Set the form encoding to `multipart/form-data`. Both multipart and URL-encoded submissions now give the action a `FormData` object.
+
+Save this page and visit `/upload`. Choose a small text file and click Count words. The action returns a count without storing the file. Try submitting with no file, then correct the error. This works with JavaScript disabled too.
+
+### app/upload/page.tsx
+
+```tsx
+import type { LoadContext, MultipartActionContext, PageProps } from "vessel-react"
+
+export const multipart = true
+
+export function load({ request }: LoadContext) {
+  return { words: new URL(request.url).searchParams.get("words") }
+}
+
+export async function action({ formData, headers }: MultipartActionContext) {
+  const file = formData.get("note")
+  if (!(file instanceof File) || !file.size || file.size > 65536)
+    return { error: "Choose a nonempty text file up to 64 KiB." }
+  const words = (await file.text()).match(/\S+/gu)?.length ?? 0
+  headers.set("location", "?words=" + words)
+}
+
+export default function Page({ data, actionData, pending }: PageProps<typeof load, typeof action>) {
+  return <main>
+    <form method="post" encType="multipart/form-data">
+      <label>Note <input type="file" name="note" accept="text/plain" /></label>
+      <button disabled={pending}>{pending ? "Reading" : "Count words"}</button>
+      {actionData && <p role="alert">{actionData.error}</p>}
+    </form>
+    {data.words !== null && <p>Words: {data.words}</p>}
+  </main>
+}
+```
+
+Use `getAll()` for multiple files. Enhanced forms warn before sending files that reach the [body limit](https://vesseljs.com/deployment#limits). Leave room for other fields and multipart boundaries. Check permissions, size and contents before saving. Treat filenames and MIME types as user input. Keep private files outside `public/`. For large files, upload directly to object storage.
 
 ## Environment variables
 

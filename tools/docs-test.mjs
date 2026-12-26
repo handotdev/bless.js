@@ -9,7 +9,8 @@ import { releases } from '../examples/docs/lib/releases.server.ts'
 import { chromium } from 'playwright'
 import { mkdirSync, existsSync, writeFileSync, mkdtempSync, rmSync, cpSync, symlinkSync } from 'node:fs'
 import { join,dirname } from 'node:path'
-import { root,evidence,build,serve,json,text,watchErrors,explain,digest,eventually } from '../tests/support.mjs'
+import { root,evidence,build,serve,json,text,watchErrors,explain,digest,eventually,cli } from '../tests/support.mjs'
+import { testSDK } from '../tests/test-sdk.mjs'
 import assert from 'node:assert/strict'
 
 const out=join(evidence,'docs')
@@ -32,6 +33,10 @@ function copyDocs() {
 }
 let browser
 async function examples() {
+  // Test the candidate listings independently of the docs site's pinned SDK.
+  // With --packed, the snippets use the public package name verbatim.
+  const packed=process.argv.includes('--packed')
+  const bin=packed ? testSDK(demo) : cli
   const listings={
     'app/page.tsx':files.page,
     'app/records/[slug]/page.tsx':files.record,
@@ -45,9 +50,11 @@ async function examples() {
     'app/plain/page.tsx':files.plain,
     'app/about/page.tsx':files.vote,
     'app/preferences/page.tsx':files.preferences,
+    'app/upload/page.tsx':files.upload,
+    'app/reading/page.tsx':files.stream,
     'vessel.config.json':JSON.stringify({...JSON.parse(files.routing),...JSON.parse(files.budget)}),
   }
-  for(const [file,source] of Object.entries(listings)) put(file,source)
+  for(const [file,source] of Object.entries(listings)) put(file,packed ? source : source.replaceAll('vessel-react','blessjs'))
   put('tsconfig.json',text(join(src,'tsconfig.json')))
   build(demo,process.env,bin)
   const server=await serve(demo,{bin})
@@ -91,6 +98,13 @@ async function examples() {
     await tab.getByRole('button',{name:'Votes 0'}).click()
     await tab.getByRole('button',{name:'Votes 1'}).waitFor()
     check('Compiled the published HTML, action, island and budget examples. Verified form and fetch submissions, cookie persistence without JS and an isolated counter.')
+    await tab.goto(server.url+'/upload')
+    await tab.getByLabel('Note').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('After the rain')})
+    await tab.getByRole('button',{name:'Count words'}).click()
+    await tab.getByText('Words: 3',{exact:true}).waitFor()
+    await tab.goto(server.url+'/reading')
+    await tab.getByText('Moonrise',{exact:true}).waitFor()
+    check('Submitted a text file and rendered a deferred book from the guide examples.')
     await tab.goto(server.url)
     await tab.waitForFunction(()=>document.documentElement.dataset.blessReady)
     await tab.getByLabel('Search records').fill('blue')
@@ -573,8 +587,8 @@ try {
   browser=await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME,headless:true} : {channel:'chrome',headless:true})
   report.chrome=browser.version()
   checkDocsSdk()
-  symlinkSync(join(src,'node_modules'),join(scratch,'node_modules'),'dir')
   copyDocs()
+  symlinkSync(join(src,'node_modules'),join(docs,'node_modules'),'dir')
   build(docs,process.env,bin)
   report.build=json(join(docs,'.vessel/build/manifest.json')).id
   await examples()

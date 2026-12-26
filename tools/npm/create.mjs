@@ -103,8 +103,14 @@ async function main() {
   if (!heading) header()
   out.write(out.rows([['Project', out.bold(clean(basename(dest)))], ['Location', clean(dest)]]))
   mkdirSync(dest, { recursive: true })
-  cpSync(join(home, 'template'), dest, { recursive: true, force: false, errorOnExist: true,
-    filter: file => !['package.json', '.DS_Store', 'node_modules', '.vessel'].includes(basename(file)) })
+  // Recent Node releases apply errorOnExist to the root directory too.
+  // Copy its children so we can keep exclusive writes even for an existing repo.
+  const template = join(home, 'template')
+  const filter = file => !['package.json', '.DS_Store', '.git', 'node_modules', '.vessel'].includes(basename(file))
+  for (const entry of readdirSync(template)) {
+    const source = join(template, entry)
+    if (filter(source)) cpSync(source, join(dest, entry), { recursive: true, force: false, errorOnExist: true, filter })
+  }
   const runtime = join(home, 'runtime/vesseljs.tgz')
   if (existsSync(runtime)) {
     mkdirSync(join(dest, 'vendor'))

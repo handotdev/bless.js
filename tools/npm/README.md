@@ -1,5 +1,7 @@
 # Packaging Vessel for npm
 
+Use the [full-stack release checklist](RELEASE-READINESS.md) to choose the deployment path, verify a candidate and rehearse rollback.
+
 `create-vessel-app` pins the version and SHA-512 integrity of `vessel-react` in its starter lockfile. The SDK contains the CLI, types, compiler and standard serving path. The standalone runtime is a separate build input for each target. Default installs, development, ordinary builds and static exports fetch none of those runtimes.
 
 ## Verify locally
@@ -14,13 +16,15 @@ npm run test:npm -- --browser
 bash .github/scripts/audit-release.sh
 ```
 
-`npm run test:npm` runs `npm run prime:npm` to fetch the starter's locked compiler into the same npm cache, packs both previews and tests the private and public install paths. With a primed cache, set `npm_config_offline=true` for the top-level command. The public install test uses only its own loopback registry.
+`npm run test:npm` runs `npm run prime:npm` to install the starter's locked compiler and the SDK compressor, packs both previews and tests the private and public install paths. With a primed cache, set `npm_config_offline=true` for the top-level command. The public install test uses only its own loopback registry.
+
+With Docker running, use `node tests/starter-container.mjs` after packing the previews. It builds the generated Dockerfile, runs a non-root server on an isolated network, checks a React page and a catch-all SQLite API, and verifies shutdown. The build needs the pinned base image and public npm dependencies.
 
 For release version selection and npm dry runs without publishing, use `node tools/npm/release.mjs prepare`. This reads public registry metadata.
 
 The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. The packer and checkout generator use Git to reconstruct the current listeners, standalone hosts and notices inside the temporary SDK. Both check the [native input](../../native/prebuilt/manifest.json) and the SHA-256 of each resulting file. This keeps a second full copy of V8 out of the checkout. The resulting npm packages contain complete binaries. They need neither Git nor a Blood compiler to run.
 
-Keep the historical archives and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
+The packer builds the npm tarballs offline. The release tool recompresses only the SDK with Zopfli, checks the uncompressed tar against npm’s original bytes, and pins the final SHA-512 digest in the starter. `npm run prime:npm` installs the compressor from its own lockfile in `tools/npm/compression`. Keep the historical archives, workspace lockfile and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
 
 The installer test uses a loopback registry. It checks that the standard install skips native archives, then exercises individual downloads, cross-builds, corruption, concurrent preparation, offline reuse and an actual executable. See [the benchmark guide](benchmarks/README.md) for the comparison against the published packages.
 
@@ -67,7 +71,7 @@ Both the pull request job and the release build [audit the dependencies](../../.
 [Publish Vessel CLI](../../.github/workflows/publish-cli.yml) runs for changes on `main` to framework sources, npm package inputs, root dependency manifests, the starter, packer or recorded SDK inputs. Site edits, tests, benchmarks and release inventories alone don't publish. GitHub Actions serializes releases. Queued runs use the latest code on `main`. The build summary records the resolved commit, package version and manifest digest.
 
 1. The build job compares both npm packages, selects a shared `0.2.0-alpha.N` version, packs the SDK, installer and three pinned runtimes and runs npm dry runs. It checks the installer, terminal output, dev servers, refresh, static export, production build and standalone executable. It uploads the tested archives and a manifest. The release receipt binds the source commit and tree, workspace lock, native inventory and tarball digests. The release workflow keeps a separate copy of this receipt for 90 days.
-2. The ARM64 jobs verify the receipt and test the same tarballs on Linux and macOS. Each platform starts Node, Blood and the standalone executable. These smoke tests cover startup, page delivery and shutdown. Endurance and production V8 sanitizer validation remain separate.
+2. The ARM64 jobs verify the receipt and test the same tarballs on Linux and macOS. Each platform starts Node, Blood and the standalone executable. Tests cover response deadlines, cancellation, actual file submissions, streamed pages, action writes, SQLite persistence on shutdown and unsupported standalone features. Endurance and production V8 sanitizer validation remain separate.
 3. The publish job verifies the manifest digest and all tarball integrities and the three existing public runtime pins. It publishes `vessel-react` first, verifies it on npm and then publishes `create-vessel-app`. Both use the `latest` tag. Only this job can request a publishing identity.
 4. A separate job runs `npx create-vessel-app@latest my-app` from an empty home and cache against the public registry. It checks the installed CLI and lockfile, type checks, builds verifies a live edit, fetches one runtime and serves an offline-built HTML-only page from the executable.
 

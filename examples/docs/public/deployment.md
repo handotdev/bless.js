@@ -6,7 +6,7 @@ Choose a build for your app, deploy it and verify the result.
 
 ## Choose how to deploy
 
-If your app reads a request, saves a form or serves an API at runtime, use a server. The starter includes a [Vercel](https://vesseljs.com/deployment#vercel) container. Choose [Render](https://vesseljs.com/deployment#render) or [Railway](https://vesseljs.com/deployment#railway) for the regular server with Node.js APIs and full routing support.
+If your app reads a request, saves a form or serves an API at runtime, use the regular server. It includes Node.js APIs and full routing support. Try the starter’s [Vercel](https://vesseljs.com/deployment#vercel) container or run the server on [Render](https://vesseljs.com/deployment#render) or [Railway](https://vesseljs.com/deployment#railway).
 
 If you know every page and its data at build time, [export static files](https://vesseljs.com/deployment#export) for [Netlify](https://vesseljs.com/deployment#netlify) or [Cloudflare Pages](https://vesseljs.com/deployment#cloudflare-pages). React controls such as the starter’s star counter still work in the browser.
 
@@ -18,7 +18,7 @@ Push the starter to GitHub with `Dockerfile.vercel`, `.dockerignore`, `.vercelig
 
 Use the [Container preset](https://vercel.com/docs/functions/runtimes/container). Leave build and output overrides off. Select Deploy, then open the deployed URL and click Add a star.
 
-The container runs the experimental [standalone executable](https://vesseljs.com/deployment#part-4). Check [routing support](https://vesseljs.com/deployment#builds) first and keep persistent data outside the container.
+The starter runs the [regular server](https://vesseljs.com/deployment#part-2). Blood listens on port 80 by default. Node.js runs React, loaders, actions and API handlers. Set `VESSEL_ORIGIN` to your public HTTPS origin for form submissions. Keep runtime packages in `dependencies` and persistent data outside the container. If an older Dockerfile passes `--standalone`, replace it with the new starter file to use Node.js.
 
 To deploy without Git, run the [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) from the app root. A new project’s first deployment goes to production. Later runs create previews unless you add `--prod`.
 
@@ -145,13 +145,59 @@ If your app sees a local HTTP address behind an HTTPS proxy, set `VESSEL_ORIGIN`
 
 Use `new URL(request.url).origin` in a loader or route handler to read that origin. For an absolute link, use `new URL('/orders', request.url)`. Vessel removes incoming `Forwarded`, `X-Forwarded-*` and `X-Real-IP` headers. Shared loaders receive no request headers, so use the URL there too.
 
-Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers. Keep request bodies under 1 MiB and application work under nine seconds.
+Terminate TLS and validate the public hostname at the proxy. Forward the correct Host and strip untrusted forwarding headers.
+
+## Deploy while people are using the app
+
+Keep the previous build’s hashed assets available while old tabs are open. Start a new process, check a signed-in page, then switch traffic and drain the old process. Keep database changes compatible with both versions until you can retire the old one.
+
+Let your proxy forward `X-Vessel-Build` and `Sec-Fetch-Dest`. When a link or an enhanced form reaches a different build, Vessel can open a fresh document so the page uses one copy of React. After a successful save, that document request is a GET. Vessel does not repeat the POST.
+
+Test an upgrade and a rollback with an open tab. Save once, check the database, then try the same change again. Use a transaction with a revision check or a unique key to protect against retries by people or clients.
+
+## Set upload and response limits
+
+Vessel buffers up to 1 MiB per request by default. The server allows nine seconds for the first byte. Each nonempty response chunk renews the nine-second idle timeout. A stall produces a 504 before headers or an interrupted response after headers. Pass `request.signal` to upstream requests.
+
+Set `VESSEL_MAX_BODY_BYTES`, `VESSEL_REQUEST_TIMEOUT_MS` and `VESSEL_STREAM_IDLE_TIMEOUT_MS` before starting dev or production. Blood allows smaller limits. With `--engine node`, raise the body limit to at most 64 MiB and either timeout to at most 3600000 ms. Each renderer reserves up to 64 MiB of incoming bodies in total.
+
+The command below accepts 8 MiB and waits up to 30 seconds for the first byte. Check the proxy and hosting limits too. Standalone keeps its fixed defaults and a 60-second native ceiling.
+
+```sh
+VESSEL_MAX_BODY_BYTES=8388608 VESSEL_REQUEST_TIMEOUT_MS=30000 npm start -- --engine node
+```
+
+## Trace a production request
+
+Use `VESSEL_ACCESS_LOG=json npm start` to write a JSON line to standard output when a renderer response closes. Filter for `vessel.request` events. Match the response’s `X-Vessel-Request-Id` to the log and to `requestId` in a loader, action or API handler context. Shared loader work has no individual ID.
+
+Check `outcome` as well as `status`. A stream can start with 200 and then time out. Logs show the route pattern and timing and omit request parameters, query strings, headers, bodies and exception messages. A blocked output can drop lines. The next record reports the count in `dropped`.
+
+The default is `off`. A proxy or native listener that serves a request directly needs separate logging. The standalone executable does not emit these records.
+
+## Close a database pool
+
+On the regular server, import `onShutdown` from `vessel-react/server`. Register `onShutdown(() => pool.end())` once where you create the pool, outside your request handler. Use the close method your driver provides. The function returned by `onShutdown` cancels registration.
+
+When you stop the server, Vessel gives active requests time to finish. It then runs cleanup callbacks together for up to two seconds. A static export also runs its callbacks after rendering or failure. A forced process kill can skip cleanup, so commit each write before reporting success to the client.
+
+In development, reuse the pool across module reloads. Shutdown callbacks run when the process stops. Editing a file does not close its pool.
+
+## Keep live views in sync
+
+A vote can reach one server while another holds a viewer’s open stream. Saving the vote to a shared database preserves it, but a local event emitter only wakes viewers on the server that received the vote.
+
+Publish changes through a shared channel or have each server check a database revision while viewers are connected. Read the latest state on reconnect. Stop listening when `request.signal` aborts and release the shared subscription when the last viewer leaves.
+
+Test by sending a write to one process and watching the other. Check that a retry has no extra effect and that reconnecting shows the most recent committed revision.
 
 ## Build one executable
 
-The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings and custom `app/404.tsx` or `app/error.tsx` pages. If you use any of these, run `npm run build` and `npm start` with a [regular server](https://vesseljs.com/deployment#part-2).
+The standalone build rejects catch-all routes, redirect rules, non-default `trailingSlash` settings, custom error pages, [multipart actions](https://vesseljs.com/data#uploads), [streaming pages](https://vesseljs.com/rendering#streaming) and [shutdown hooks](https://vesseljs.com/deployment#shutdown). If you use any of these, run `npm run build` and `npm start` with a [regular server](https://vesseljs.com/deployment#part-2).
 
-The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation. Use the regular server for native Node addons or unsupported Node APIs.
+The experimental executable packages Blood, V8, routes, browser code and public assets. Use Node.js and npm to build it. The target machine needs compatible system libraries and no Node installation.
+
+Browser npm packages work as usual. Server packages must link into the executable and use supported APIs. For native Node addons or unsupported imports, run `npm run build` and `npm start`. Both regular listeners run your app in Node.js.
 
 The first standalone build downloads and verifies the runtime for the selected target. Normal installs skip these downloads. To prepare for an offline Linux build, run `npx vessel runtime --target linux-x64` while connected, then build with `--standalone --target linux-x64 --offline` after installing dependencies.
 

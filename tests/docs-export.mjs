@@ -802,12 +802,24 @@ try {
       assert.equal(form.examples[0].file, 'app/preferences/page.tsx')
       assert.match(form.examples[0].source, /export function action\(/)
       assert.match(form.examples[0].source, /<form method="post">/)
+      const upload = state.data.sections.find(section => section.id === 'uploads')
+      assert.equal(upload.examples[0].file, 'app/upload/page.tsx')
+      assert.match(upload.examples[0].source, /export const multipart = true/)
+      assert.match(upload.examples[0].source, /encType="multipart\/form-data"/)
     }
     if (path === '/rendering') {
-      assert.deepEqual(state.data.sections.map(s => s.id), ['direct', 'html', 'islands', 'full', 'inspect', 'budget'])
+      assert.deepEqual(state.data.sections.map(s => s.id), ['direct', 'html', 'islands', 'full', 'streaming', 'inspect', 'budget'])
+      assert.match(state.data.sections.find(s => s.id === 'streaming').examples[0].source, /export const stream = true/)
+      assert.match(state.data.sections.find(s => s.id === 'islands').examples[0].source, /useHydrated\(\)/)
       assert.ok(document.includes('href="/benchmarks#delivery"'))
     }
-    if (path === '/deployment') assert.ok(document.includes('href="/vessel-static-export.zip" download'))
+    if (path === '/deployment') {
+      assert.ok(document.includes('href="/vessel-static-export.zip" download'))
+      assert.match(state.data.sections.find(s => s.id === 'vercel').text.join(' '), /regular server/)
+      assert.ok(document.includes('VESSEL_STREAM_IDLE_TIMEOUT_MS'))
+      assert.ok(document.includes('VESSEL_ACCESS_LOG=json'))
+      assert.ok(document.includes('X-Vessel-Build'))
+    }
     if (guide || path === '/benchmarks') {
       assert.ok(document.includes('rel="alternate" type="text/markdown" href="' + path + '.md"'))
       assert.ok(document.includes('href="' + path + '.md" type="text/markdown"'))

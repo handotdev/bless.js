@@ -38,10 +38,12 @@ Create `app/about/page.tsx`. Only the vote button needs state. Vessel starts Rea
 
 ```tsx
 import { useState } from "react"
+import { useHydrated } from "vessel-react"
 
 function Vote() {
+  const ready = useHydrated()
   const [count, setCount] = useState(0)
-  return <button onClick={() => setCount(count + 1)}>Votes {count}</button>
+  return <button disabled={!ready} onClick={() => setCount(count + 1)}>Votes {count}</button>
 }
 
 export default function Article() {
@@ -55,7 +57,45 @@ Keep the control as the only child of a stable element such as `aside`. Pass sim
 
 When controls must coordinate, lift their state into the page or a shared layout. Use hooks and event handlers directly, as the starter does at `/`.
 
+For a control that needs React, call `const ready = useHydrated()` and set `disabled={!ready}`. The hook returns false in the initial HTML and true once the component can handle input. Leave native links and server action forms usable immediately.
+
 An interactive layout, a shared provider or an import the compiler cannot verify can keep the whole page hydrated. A layout that only displays markup and renders `children` once can still qualify for HTML.
+
+## Stream a slower section
+
+On the regular server, set `export const stream = true` on a page. In `load()`, await access checks and anything that determines the status or headers. Return a slower read as a top-level promise and pass `request.signal` to the read.
+
+Open `/reading` directly. React shows the heading and fallback while the book is loading. The delay stands in for a database call. Each resolved value must be JSON data you can send to the browser.
+
+### app/reading/page.tsx
+
+```tsx
+import { Suspense, use } from "react"
+import { setTimeout as wait } from "node:timers/promises"
+import type { LoadContext, PageProps } from "vessel-react"
+
+export const stream = true
+
+export function load({ request }: LoadContext) {
+  const book = wait(600, "Moonrise", { signal: request.signal })
+  return { title: "Reading list", book }
+}
+
+function Pick({ book }: { book: Promise<string> }) {
+  return <p>{use(book)}</p>
+}
+
+export default function Page({ data }: PageProps<typeof load>) {
+  return <main>
+    <h1>{data.title}</h1>
+    <Suspense fallback={<p>Finding a book…</p>}>
+      <Pick book={data.book} />
+    </Suspense>
+  </main>
+}
+```
+
+Link navigation waits for the completed data. Direct visits stream HTML and use JavaScript to reveal each section. The full page hydrates when the document finishes. For a strict script policy, use the `nonce` supplied to an uncached document loader. Deferred reads require a page without shared loader caching. Static export and standalone builds reject streamed pages.
 
 ## Check the production output
 

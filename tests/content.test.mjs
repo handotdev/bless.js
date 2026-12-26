@@ -21,6 +21,7 @@ test('schedule only possible JSX hosts before the browser graph starts',()=>{
 
 test('prove ordinary JSX functions without treating arbitrary React components as HTML',()=>{
   assert(plan(row))
+  assert(plan('function Item({name}) { return <li>{name.trim().toLowerCase()}</li> }'))
   assert(plan('const Item = props => <li>{props.name}</li>'))
   assert(plan('function Name({label}){return <span>{label}</span>}\n'+row.replace('{name}</li>','<Name label={name}/></li>')))
   assert(plan(row,'export default ()=> <Item name="New"/>'))

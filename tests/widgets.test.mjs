@@ -64,6 +64,11 @@ test('validate the compiled graph before enabling islands and keep full pages fo
   const source=page(host)
   const imported=page(host,'import Like from "./Like"')
   put('app/page.tsx',source)
+  const ready = 'import { useHydrated } from "blessjs";\n'+source.replace('<button onClick','<button disabled={!useHydrated()} onClick')
+  put('app/ready/page.tsx',ready)
+  put('app/alias/page.tsx',ready)
+  put('app/alias/tsconfig.json',JSON.stringify({compilerOptions:{paths:{blessjs:['./substitute.ts']}}}))
+  put('app/alias/substitute.ts','globalThis.ran=true; export const useHydrated=()=>false')
   put('app/article/page.tsx',imported)
   put('app/article/Like.tsx',counter.replace('function Like','export default function Like'))
   put('app/private/page.tsx',imported)
@@ -83,7 +88,7 @@ test('validate the compiled graph before enabling islands and keep full pages fo
     assert(route.browser.modules.length,route.file)
     const code=route.js.map(path=>text(join(target,manifest.assets.find(a=>a.path===path).file))).join('')
     assert.doesNotMatch(code,/SERVER_ONLY_HELPER/)
-    if (route.pattern==='/' || route.pattern==='/article') {
+    if (route.pattern==='/' || route.pattern==='/article' || route.pattern==='/ready') {
       assert.deepEqual(route.widgets,['Like'])
       assert.equal(route.browser.islands,1)
       assert(!route.js.includes(manifest.boot))
@@ -98,7 +103,7 @@ test('validate the compiled graph before enabling islands and keep full pages fo
   const publicPaths=new Set(manifest.assets.map(asset=>asset.path))
   for (const route of manifest.routes)
     for (const path of [...route.js,...route.browser.modules]) assert(publicPaths.has(path))
-  assert.equal(manifest.assets.filter(a=>a.path.includes('islands-')).length,2)
+  assert.equal(manifest.assets.filter(a=>a.path.includes('islands-')).length,3)
   // Rebuild against a different file behind the same import specifier.
   put('app/article/Like.tsx','"use client";\n'+counter.replace('function Like','export default function Like'))
   const updated = await build.run()

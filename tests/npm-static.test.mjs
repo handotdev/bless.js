@@ -58,6 +58,10 @@ test('loader JSON, validation and standard forms are safe only with a closed vie
   }
   for (const jsx of [
     '<main>{data.user.name} {actionData?.error}</main>',
+    '<main>{data.user.name?.trim().toUpperCase()} {actionData?.error?.trimEnd()}</main>',
+    '<main>{data.prices.map(price => <p>{price.toFixed(2)}</p>)}</main>',
+    '<p title={data.name.trimStart()}>{data.name.toLowerCase()}</p>',
+    '<main><a aria-current={data.active ? "page" : undefined}>Docs</a></main>',
     '<main>{data.tracks.map(({name}, i) => <p key={i}>{name}</p>)}</main>',
     '<form method="post"><input name="title"/><button>{data.saved ? "Remove" : "Save"}</button></form>',
     '<form method="post">{actionData && <p role="alert">{actionData.error}</p>}</form>',
@@ -66,6 +70,10 @@ test('loader JSON, validation and standard forms are safe only with a closed vie
   assert(proof('<div>{name}</div>', 'data', 'const {name} = data.user'))
   for (const jsx of [
     '<div>{window.name}</div>', '<div>{data.click()}</div>', '<div>{data[window.name]}</div>',
+    '<p>{window.name.trim()}</p>', '<p>{read().trim()}</p>', '<p>{data.name.trim(effect())}</p>',
+    '<p>{data.name["trim"]()}</p>', '<p>{data.name.toLocaleUpperCase()}</p>',
+    '<p>{data.price.toFixed(read())}</p>', '<p>{data.price.toFixed(101)}</p>',
+    '<p>{data.name.trim.call(data)}</p>', '<p>{data.list.sort()}</p>',
     '<form onSubmit={data.submit}/>', '<form><input onInput={fn}/></form>',
     '<main>{data.map(item=><button onClick={item.click}/>)}</main>',
     '<p>{data.map(useItem)}</p>', '<p>{data.map(({title = effect()}) => title)}</p>',
@@ -75,6 +83,9 @@ test('loader JSON, validation and standard forms are safe only with a closed vie
   assert(!proof('<p>{data}</p>','data = useLoader()'))
   assert(!proof('<p>{data}</p>','data','const x = read()'))
   assert(!proof('<button>{pending}</button>','pending'))
+  assert(!proof('<main aria-label={unknown}/>'))
+  assert(!view('export default function undefined(){ return <main>{undefined}</main> }'))
+  assert(!view('import { x as undefined } from "./x"; export default () => <p>{undefined}</p>'))
 })
 
 test('a fully hydrated standalone app keeps the original document renderer', () => {

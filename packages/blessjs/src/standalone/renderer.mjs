@@ -4,7 +4,7 @@ import './globals.mjs'
 import { renderToString } from 'react-dom/server.edge'
 import { SharedDataCache } from './shared-cache.mjs'
 import { DataCache, hasCredentials, isSharedCacheHeader } from '../cache.mjs'
-import { prepareDocument, problemDetails, problemDocument } from '../document.mjs'
+import { documentFallback, needsDocument, prepareDocument, problemDetails, problemDocument } from '../document.mjs'
 import { pathname, parameters } from '../match.mjs'
 import { requestOrigin, transportOnly, validAuthority } from '../origin.mjs'
 import { encodeLoader } from '../serialize.mjs'
@@ -27,11 +27,12 @@ const advice = {
   stream: 'Check the response stream and send only byte chunks.'
 }
 
-function filter(headers, incoming = false) {
+function filter(headers, incoming) {
   const pairs = []
   let cookie
   for (const [key, value] of headers) {
     const name = key.toLowerCase()
+    if (incoming && name === 'x-vessel-build') incoming.build = value
     if (skip.has(name) || name.startsWith('x-bless-') ||
       (incoming && transportOnly(name))) continue
     // Node's HTTP parser joins split Cookie lines with semicolons. A comma
@@ -62,7 +63,7 @@ function requestHref(origin, target) {
 }
 
 function incoming(call, target, pairs, body, configured) {
-  const headers = new Headers(filter(pairs, true))
+  const headers = new Headers(filter(pairs, call))
   const host = headers.get('host') ?? 'localhost'
   // Reuse only the grammar check for an identical Host. Never retain an
   // incoming request, credentials or an invalid authority between calls.
@@ -213,6 +214,7 @@ class Call {
           this.committed = true
         })
         if (!ok) return this.abort()
+        this.lastWrite = native.now()
       }
     } catch (error) {
       reader.cancel().catch(() => {})
@@ -293,6 +295,8 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
       headers = result.headers
       request = result.request
     }
+    if (call.navigation && needsDocument(manifest, call.build, request.headers.get('sec-fetch-dest')))
+      return call.send(submission?.feedback ? 422 : 200, JSON.stringify(documentFallback(submission?.actionData)), headers, json)
     if (route.loader) {
       const before = native.now()
       call.phase = 'load'
@@ -361,12 +365,29 @@ export function install(manifest, modules, {runAction,renderWidgets} = {}) {
     active.set(id, call)
     try {
       try {
-        call.deadline = native.timer(9000, () => {
+        const expire = () => {
           if (active.get(id) !== call) return
+          // Reschedule at most once per idle window. The native transport
+          // independently enforces an absolute limit on long connections.
+          if (call.lastWrite !== undefined) {
+            const left = Math.ceil(9000 - (native.now() - call.lastWrite))
+            if (left > 0) {
+              try {
+                call.deadline = native.timer(left, expire)
+                return
+              } catch {
+                active.delete(id)
+                call.issue('capacity')
+                try { call.problem(503) } finally { call.abort() }
+                return
+              }
+            }
+          }
           active.delete(id)
           call.issue('deadline')
           try { call.problem(504) } finally { call.abort() }
-        })
+        }
+        call.deadline = native.timer(9000, expire)
       } catch {
         call.issue('capacity')
         return call.problem(503, {'retry-after':'1'})

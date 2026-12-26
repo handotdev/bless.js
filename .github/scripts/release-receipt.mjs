@@ -29,6 +29,7 @@ for (const item of [release.framework, release.generator, ...Object.values(relea
 const inputs = {
   commit: revision('HEAD'), tree: revision('HEAD^{tree}'),
   lockSHA256: hash('package-lock.json'), manifestSHA256: hash(manifest),
+  compressionLockSHA256: hash('tools/npm/compression/package-lock.json'),
   native: { version, manifestSHA256: hash(native), hosts, listeners },
   release
 }

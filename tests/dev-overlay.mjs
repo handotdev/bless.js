@@ -1,6 +1,6 @@
 // Run with node tests/dev-overlay.mjs. All edits stay inside a disposable app.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { testSDK } from './test-sdk.mjs'
@@ -17,7 +17,11 @@ export default function Page() {
     <button title="${'Long line '.repeat(15)}" onClick={() => { throw Error("Click failed") }}>Throw</button>
     <button onClick={() => Promise.reject(Error("Save failed"))}>Save</button>
   </main>
-}`
+}
+import './styles.css'
+import '../theme/inside.module.css'
+import '../../shared/base.css'
+`
 const broken = app.replace('"First edit"', ';')
 const loader = `export function load() { throw Error("PRIVATE_LOADER_MESSAGE") }
 export default function Page() { return <h1>Recovered</h1> }`
@@ -128,11 +132,46 @@ async function actionRecovery(browser, dir, server) {
   }
 }
 
+const styles = ['app/styles.css','theme/inside.module.css','../shared/base.css','../shared/tokens.css']
+function resetStyles(dir) {
+  for (const name of styles) writeFileSync(join(dir,name),name.endsWith('base.css') ? '@import "./tokens.css";' : '')
+}
+
+async function styleEdits(page, dir, restored) {
+  const draft = page.getByLabel('Draft')
+  let i = 0
+  for (const name of styles) {
+    const file = join(dir,name)
+    for (const atomic of [false,true,false]) {
+      const key = '--edit' + ++i
+      const source = name.endsWith('base.css') ? '@import "./tokens.css";' : ''
+      writeFileSync(atomic ? file+'.new' : file, source + ' :root { '+key+': yes }')
+      if (atomic) renameSync(file+'.new',file)
+      await eventually(async () => {
+        const value = await draft.evaluate((el,k) => getComputedStyle(el).getPropertyValue(k).trim(), key)
+        assert.equal(value, 'yes', name + ' did not refresh after ' + (atomic ? 'rename' : 'write') + ' ' + key)
+        return true
+      })
+      await restored()
+    }
+  }
+  // The old file watch cannot observe this recreation. The parent watch
+  // must survive a failed build even though it is outside the app.
+  const shared = join(dir,'../shared/tokens.css')
+  rmSync(shared)
+  await dialog(page).waitFor()
+  writeFileSync(shared,':root { --back: yes }')
+  await dialog(page).waitFor({state:'hidden'})
+  await eventually(() => draft.evaluate(el => getComputedStyle(el).getPropertyValue('--back').trim() === 'yes'))
+  await restored()
+}
+
 async function development(browser, dir, engine, bin) {
   const edit = contents => writeFileSync(join(dir, 'app/page.tsx'), contents)
   const editLoader = contents => writeFileSync(join(dir, 'app/failure/page.tsx'), contents)
   edit(broken)
   editLoader(loader)
+  resetStyles(dir)
   writeFileSync(join(dir,'app/vote/page.tsx'), vote)
   const server = await serve(dir, { engine, mode: 'dev', bin })
   const page = await tab(browser)
@@ -152,6 +191,7 @@ async function development(browser, dir, engine, bin) {
     const restored = () => eventually(() => draft.evaluate(el =>
       el === window.original && el === document.activeElement && el.value === 'unsaved text' &&
       el.selectionStart === 2 && el.selectionEnd === 7))
+    await styleEdits(page, dir, restored)
     edit(broken)
     await dialog(page).waitFor()
     assert.ok(await dialog(page).evaluate(el => el.matches(':modal')))
@@ -279,11 +319,16 @@ async function production(browser, dir, bin) {
 }
 
 mkdirSync(join(root, '.work'), { recursive: true })
-const dir = mkdtempSync(join(root, '.work/overlay-'))
+const workspace = mkdtempSync(join(root, '.work/overlay-'))
+const dir = join(workspace,'site')
 let browser
 try {
   mkdirSync(join(dir, 'app/failure'), { recursive: true })
+  mkdirSync(join(dir, 'theme'))
+  mkdirSync(join(workspace, 'shared'))
+  resetStyles(dir)
   writeFileSync(join(dir, 'app/page.tsx'), app)
+  writeFileSync(join(dir, 'app/css.d.ts'), text(join(root, 'packages/blessjs/src/css.d.ts')))
   writeFileSync(join(dir, 'app/failure/page.tsx'), loader)
   writeFileSync(join(dir, 'tsconfig.json'), text(join(root, 'tests/fixture/tsconfig.json')))
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
@@ -292,8 +337,8 @@ try {
   writeFileSync(join(dir,'app/vote/page.tsx'), vote)
   await production(browser, dir, bin)
   for (const engine of ['node', 'blood']) await development(browser, dir, engine, bin)
-  console.log('Verified dev dialogs, clipboard fallback, focus, draft recovery, safe action recovery and production exclusion')
+  console.log('Verified local and workspace CSS edits, dev dialogs, clipboard fallback, focus, draft recovery, safe action recovery and production exclusion')
 } finally {
   await browser?.close()
-  rmSync(dir, { recursive: true, force: true })
+  rmSync(workspace, { recursive: true, force: true })
 }

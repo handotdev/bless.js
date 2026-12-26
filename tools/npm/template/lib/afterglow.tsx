@@ -24,7 +24,7 @@ const initialFrame = typeof document === "undefined"
   : document.getElementById("afterglow-frame")?.textContent ?? ""
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>("dark")
+  const [theme, setTheme] = useState<Theme | null>(null)
   useLayoutEffect(() => {
     setTheme(savedTheme())
   }, [])
@@ -34,10 +34,10 @@ export function useTheme() {
     setTheme(next)
     try { localStorage.setItem("vessel-theme", next) } catch { /* Private browsing. */ }
   }
-  return [theme, toggle] as const
+  return [theme ?? "dark", toggle, theme !== null] as const
 }
 
-export function Header({ theme, toggle }: { theme: Theme; toggle: () => void }) {
+export function Header({ theme, toggle, ready }: { theme: Theme; toggle: () => void; ready: boolean }) {
   const dark = theme === "dark"
   return (
     <header>
@@ -51,7 +51,7 @@ export function Header({ theme, toggle }: { theme: Theme; toggle: () => void }) 
       <nav>
         <a href="https://vesseljs.com/docs"><span>Documentation</span><span>Docs</span></a>
         <a href="https://github.com/handotdev/vessel.js">GitHub</a>
-        <button onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
+        <button disabled={!ready} onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
             <g className="sun">

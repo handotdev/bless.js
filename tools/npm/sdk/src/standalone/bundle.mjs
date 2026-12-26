@@ -12,7 +12,7 @@ import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
 const documentModule = join(here, '../document.mjs')
-const fallback = 'For Node-only dependencies use vessel build and vessel start --engine node.'
+const fallback = 'For Node dependencies use vessel build and vessel start. Both HTTP listeners run app code in Node.js.'
 const entry = 'bless-bootstrap.mjs'
 const checked = JSON.parse(readFileSync(join(here,'prechecked.json')))
 

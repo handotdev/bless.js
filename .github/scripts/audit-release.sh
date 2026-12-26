@@ -5,6 +5,9 @@ audit=(npm audit --audit=true --package-lock-only --ignore-scripts --include=dev
 echo "Checking workspace dependencies"
 "${audit[@]}"
 
+echo "Checking the offline release compressor"
+(cd tools/npm/compression && "${audit[@]}")
+
 echo "Checking the starter inside the packed installer"
 release=.work/npm-release
 filename=$(node -p "require('./$release/manifest.json').generator.filename")

@@ -11,7 +11,7 @@ import { packageNotices } from './compiler-notices.mjs'
 
 const here = import.meta.dirname
 const documentModule = join(here, '../document.mjs')
-const fallback = 'For Node-only dependencies use bless build and bless start --engine node.'
+const fallback = 'For Node dependencies use bless build and bless start. Both HTTP listeners run app code in Node.js.'
 const entry = 'bless-bootstrap.mjs'
 
 // Literal import() calls let esbuild link every dependency into this script,

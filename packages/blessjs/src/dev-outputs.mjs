@@ -1,5 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { mime } from './assets.mjs'
 import { browserLocation, sourceLocation } from './dev-diagnostics.mjs'
@@ -48,16 +48,28 @@ export function devOutputs(root, dir, results, previous, references = new Map())
     }
   }
   const server = new Map(results[1].outputFiles.map(f => [name(f.path), f.contents]))
-  // Track all root imports plus a bounded subset of active project scripts
-  // for the lower-latency macOS file watchers.
+  // A workspace package can resolve to a sibling of the app. Only track
+  // real inputs in the graph. Never recursively watch a workspace parent.
   const rootInputs = new Set()
-  const scripts = new Set()
+  const direct = new Set(), shared = new Map()
+  const framework = relative(root,import.meta.dirname) + '/'
   for (const {metafile} of results) {
     for (const path of Object.keys(metafile.inputs)) {
-      if (!path.includes('/')) rootInputs.add(path.split(/[?#]/,1)[0])
-      if (process.platform === 'darwin' && scripts.size < 64 &&
-          /^[^./][^:?#]*\.[cm]?[jt]sx?$/.test(path) && !path.includes('node_modules/'))
-        scripts.add(path)
+      const file = path.split(/[?#]/,1)[0]
+      // A module stylesheet also has a physical input. Skip virtual names.
+      if (!file || file.includes(':') || file.startsWith('/') || file.startsWith(framework) ||
+          /(^|\/)(node_modules|\.git|\.vessel|\.bless)\//.test(file)) continue
+      if (!file.includes('/')) rootInputs.add(file)
+      // Linux recursive watches can stay on the old inode after an editor
+      // replaces a file. Watch each active input's parent by name too.
+      // The existing root watcher already covers top-level inputs.
+      if (file.startsWith('../') || (process.platform === 'linux' && file.includes('/'))) {
+        const folder = dirname(file)
+        if (!shared.has(folder)) shared.set(folder,new Set())
+        shared.get(folder).add(file)
+      }
+      if (process.platform === 'darwin' && direct.size < 96 && /\.(?:[cm]?[jt]sx?|css|json)$/.test(file))
+        direct.add(file)
     }
   }
   const imports = new Map()
@@ -86,7 +98,7 @@ export function devOutputs(root, dir, results, previous, references = new Map())
     retained.clear()
   }
   return {
-    root, browser, sizes, rootInputs, scripts,
+    root, browser, sizes, rootInputs, direct, shared,
     locate: sourceLocation(root, dir, server, results[1].metafile.inputs),
     locateBrowser: browserLocation(root, dir, clientMaps, results[0].metafile.inputs, browser),
     // Current and draining requests may share an unchanged dependency.

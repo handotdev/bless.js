@@ -17,12 +17,14 @@ export function addWidgets(app, sdk) {
       return <main><h1>Reading room</h1>{children}</main>
     }`)
   put('star.tsx',`import {useId, useState} from 'react'
+    import { useHydrated } from '${sdk}'
     export function Star({title}:{title:string}) {
       const [saved,set] = useState(false)
-      return <button id={useId()} data-vessel-root="user" title={title} onClick={()=>set(!saved)}>{saved?'Saved':'Save'}</button>
+      const ready = useHydrated()
+      return <button disabled={!ready} id={useId()} data-vessel-root="user" title={title} onClick={()=>set(!saved)}>{saved?'Saved':'Save'}</button>
     }`)
   put('page.tsx',`import {useId, useState} from 'react'
-    import type {PageProps, ActionContext} from '${sdk}'
+    import {useHydrated as useReady, type PageProps, type ActionContext} from '${sdk}'
     import {Star as SaveStory} from './star'
     export function load() {
       return { title:${JSON.stringify(title)}, count:3, body:'ARTICLE_DATA', unused:'NOT_A_WIDGET_PROP',
@@ -33,7 +35,7 @@ export function addWidgets(app, sdk) {
     }
     function Counter(props:{start:number, note?:string}) {
       const [count, change] = useState(props.start)
-      return <button id={useId()} data-note={'note' in props?'set':'absent'} onClick={()=>change(count+1)}>Likes {count}</button>
+      return <button id={useId()} data-ready={useReady()} data-note={'note' in props?'set':'absent'} onClick={()=>change(count+1)}>Likes {count}</button>
     }
     export default function Story({data,actionData}:PageProps<typeof load, typeof action>) {
       return <article>
@@ -106,11 +108,16 @@ export async function checkWidgets(server,route,chrome,mixed) {
     })
     assert.equal(new Set(ids).size,3)
     assert.deepEqual(await controls.allTextContents(),['Likes 3','Save','Likes 4'])
+    assert.equal(await controls.first().getAttribute('data-ready'),'false')
+    assert(await controls.nth(1).isDisabled())
+    assert(await tab.locator('form button').isEnabled())
     assert.equal(await controls.nth(1).getAttribute('title'),title)
     assert.equal(await controls.nth(1).evaluate(b=>getComputedStyle(b).color),'rgb(27, 39, 61)')
     await controls.first().focus()
     resolve()
     await tab.locator('html[data-bless-ready="true"]').waitFor()
+    await tab.locator('article > section > button[data-ready="true"]').waitFor()
+    await tab.locator('article > aside > button:enabled').waitFor()
     assert(await controls.first().evaluate(b=>b===document.activeElement))
     assert.deepEqual(scripts,new Set(route.js))
     for (const index of [0,2,1,0]) await controls.nth(index).click()
@@ -127,6 +134,8 @@ export async function checkWidgets(server,route,chrome,mixed) {
       await tab.waitForURL(url)
       assert(await tab.evaluate(()=>window.incoming))
       assert.equal(await controls.count(),0)
+      assert(await tab.locator('article > aside > button').isEnabled())
+      assert.equal(await tab.locator('article > section > button').getAttribute('data-ready'),'true')
       await tab.locator('article > section > button').click()
       assert.equal(await tab.locator('article > section > button').innerText(),'Likes 4')
       await tab.goBack()

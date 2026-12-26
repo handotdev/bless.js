@@ -188,7 +188,7 @@ test('transitive incompatibilities name the page and dependency, then accept a r
   await assert.rejects(bundle(root,manifest),error=>{
     assert.match(error.message,/app\/page.tsx → lib\/reader.server.ts → node_modules\/incompatible\/index.js/)
     assert.match(error.message,/Unsupported Node import "node:child_process"/)
-    assert.match(error.message,/bless build and bless start --engine node/)
+    assert.match(error.message,/bless build and bless start\. Both HTTP listeners run app code in Node\.js\./)
     assert.equal(error.message.includes(root),false)
     return true
   })

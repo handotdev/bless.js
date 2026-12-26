@@ -16,6 +16,7 @@ const literal = value => ['StringLiteral', 'NumericLiteral', 'BooleanLiteral', '
 
 const controls = new Set('button input label textarea select option optgroup output datalist fieldset legend'.split(' '))
 const binary = new Set(['===','!==','==','!=','>','>=','<','<=','+','-','*','/','%','&&','||','??'])
+const textMethods = new Set(['trim','trimStart','trimEnd','toLowerCase','toUpperCase'])
 const inert = node => ['EmptyStatement','TSTypeAliasDeclaration','TSInterfaceDeclaration'].includes(node.type)
 const safeKey = node => node.type === 'Identifier' && !['constructor','prototype','__proto__'].includes(node.name)
 
@@ -39,6 +40,17 @@ function expression(node, names) {
     case 'Identifier': return names.has(node.name)
     case 'MemberExpression': case 'OptionalMemberExpression':
       return (node.computed ? node.property.type === 'NumericLiteral' : safeKey(node.property)) && expression(node.object,names)
+    case 'CallExpression': case 'OptionalCallExpression': {
+      // A validated JSON value cannot supply its own executable method.
+      // Admit only fixed, locale-independent formatting on proven inputs.
+      const {callee, arguments:args} = node
+      if (!['MemberExpression','OptionalMemberExpression'].includes(callee.type) ||
+          callee.computed || callee.property.type !== 'Identifier') return false
+      const method = callee.property.name
+      const fixed = method === 'toFixed' && (!args.length || (args.length === 1 &&
+        args[0].type === 'NumericLiteral' && Number.isInteger(args[0].value) && args[0].value <= 100))
+      return (fixed || (!args.length && textMethods.has(method))) && expression(callee.object,names)
+    }
     case 'TSAsExpression': case 'TSSatisfiesExpression': case 'TSNonNullExpression':
       return expression(node.expression, names)
     case 'TemplateLiteral': return node.expressions.every(part => expression(part, names))
@@ -113,7 +125,7 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     if (inert(node)) continue
     if (node.type === 'ImportDeclaration') {
       if (node.importKind === 'type') continue
-      if (!node.specifiers.length && /^\.\.?\//.test(node.source.value) && node.source.value.endsWith('.css')) continue
+      if (!node.specifiers.length && node.source.value.endsWith('.css')) continue
     }
     if (node.type !== 'ExportDefaultDeclaration' || fn) return false
     fn = node.declaration
@@ -135,6 +147,10 @@ export function staticView(ast, layout = false, {loader=false, action=false, wid
     if (!props.size || !bind(fn.params[0],names,props,!!widgets)) return false
   }
   const inputs = widgets && new Set(names)
+  // An omitted attribute (e.g. aria-current={active ? 'page' : undefined})
+  // needs no browser code. Keep the global out of serialized widget inputs.
+  // The only other value bindings here are proven data and the view itself.
+  if (fn.id?.name !== 'undefined') names.add('undefined')
   const root = returnValue(fn, names)
   if (!root || !['JSXElement', 'JSXFragment'].includes(root.type)) return false
   let slots = 0
@@ -226,12 +242,13 @@ export function specializeDocument(source, routes) {
 
 // Check the resolved graph too. A tsconfig can supply a different JSX
 // runtime or redirect an import to a file with executable code.
-export function standardInputs(input, widgets) {
+export function standardInputs(input, widgets, sdk) {
   let react = false
   for (const dep of input?.imports ?? []) {
     if (dep.external || dep.kind !== 'import-statement') return false
     if (dep.original === 'react/jsx-runtime' && /(?:^|\/)node_modules\/react\/jsx-runtime\.js$/.test(dep.path)) react = true
     else if (widgets && dep.original === 'react' && /(?:^|\/)node_modules\/react\/index\.js$/.test(dep.path)) continue
+    else if (widgets && sdk && dep.path === sdk) continue
     else if (widgets?.has(dep.original)) continue
     else if (!dep.original?.endsWith('.css') || !dep.path.endsWith('.css')) return false
   }

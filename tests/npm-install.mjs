@@ -89,12 +89,14 @@ try {
   }
   const dockerfile = text(join(app, 'Dockerfile.vercel'))
   const buildImage = text(join(root, 'Dockerfile')).match(/^FROM (node:\S+@sha256:[a-f0-9]{64}) AS base$/m)[1]
-  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS build'))
+  assert.ok(dockerfile.includes('FROM ' + buildImage + ' AS base'))
   assert.match(dockerfile, /^RUN npm ci .*--ignore-scripts(?: |$)/m)
   assert.match(dockerfile, /^USER 65532:65532$/m)
-  assert.ok(dockerfile.includes('npm run build -- --standalone'))
-  assert.ok(dockerfile.includes("require('./.vessel/build/standalone.json').output"))
-  assert.ok(dockerfile.includes('ENTRYPOINT ["/app/server", "--host", "0.0.0.0"]'))
+  assert.match(dockerfile, /^RUN npm run build && npm prune --omit=dev .*--ignore-scripts/m)
+  assert.doesNotMatch(dockerfile, /--standalone/)
+  assert.match(dockerfile, /COPY --from=build \/app\/node_modules\//)
+  assert.match(dockerfile, /--chown=65532:65532 \/app\/\.vessel\/build\//)
+  assert.ok(dockerfile.includes('ENTRYPOINT ["node", "node_modules/.bin/vessel", "start", "--host", "0.0.0.0"]'))
   for (const path of ['.vessel/', '.vercel/', 'dist/']) assert.ok(text(join(app, '.gitignore')).split('\n').includes(path))
   const checkStarter = process.argv.includes('--browser') && (await import('./starter-browser.mjs')).checkStarter
   async function checkGreeting(server) {
@@ -246,6 +248,10 @@ try {
   assert.equal((await invoke('--version')).stdout, version + '\n')
   const help = (await invoke('--help')).stdout
   assert.match(help, /Vessel/)
+  assert.match(help, /Both run app code in Node\.js\./)
+  assert.match((await invoke('build', '--help')).stdout, /limited Node APIs/)
+  for (const [flag, value] of [['--engine', 'node'], ['--host', '127.0.0.1'], ['--port', '0']])
+    await assert.rejects(invoke('build', flag, value), /Both HTTP listeners use the same build.*vessel start/)
   assert.match((await invoke('export', '--help')).stdout, /--concurrency/)
   await assert.rejects(invoke('export', '--concurrency', '0'), error => /whole number from 1 to 16/.test(error.stderr))
   await assert.rejects(invoke('dev', '--concurrency', '2'), error => /with vessel export/.test(error.stderr))
@@ -296,13 +302,36 @@ try {
   // Cross the native preload limit so both engines exercise the renderer.
   const catalog = join(app,'public/catalog.txt')
   const catalogBytes = 2 * 1024 * 1024 + 1
+  // Both regular listeners resolve server packages through Node. Standalone
+  // also accepts npm packages, provided it can link their dependencies.
+  const context = join(app, 'node_modules/@fixture/context')
+  const module = join(context, 'index.js')
+  const api = join(app, 'app/context')
+  mkdirSync(context, { recursive: true })
+  mkdirSync(api)
+  writeFileSync(join(context, 'package.json'), JSON.stringify({
+    name: '@fixture/context', version: '1.0.0', type: 'module', main: './index.js', types: './index.d.ts'
+  }))
+  writeFileSync(join(context, 'index.d.ts'), 'export function label(value: string): Promise<string>')
+  writeFileSync(module, `
+    import { AsyncLocalStorage } from 'node:async_hooks'
+    const local = new AsyncLocalStorage()
+    export function label(value) {
+      return local.run(value, async () => { await Promise.resolve(); return local.getStore() })
+    }
+  `)
+  const contextAPI = `
+    import { label } from '@fixture/context'
+    export async function GET() { return new Response(await label("vessel-package")) }
+  `
+  writeFileSync(join(api, 'route.ts'), contextAPI)
   for (const [mode, engine] of [['dev', 'blood'], ['dev', 'node'], ['start', 'blood'], ['start', 'node']]) {
     // Both production engines must serve the same build.
     if (mode === 'start' && engine === 'blood') {
       addProfile(app, framework.name)
       writeFileSync(catalog,Buffer.alloc(catalogBytes,97))
       const build = await invoke('build')
-      assert.match(build.stdout, /Built 7 routes/)
+      assert.match(build.stdout, /Built 8 routes/)
       assert.match(build.stdout, /JS \(gzip\)/)
       assert.match(build.stdout, /\/hello\/\[name\]/)
       assert.doesNotMatch(build.stdout, /NaN/)
@@ -324,6 +353,7 @@ try {
         await checkRefresh(app, server)
       }
       await checkGreeting(server)
+      assert.equal(await (await server.get('/context')).text(), 'vessel-package')
       if (mode === 'start') {
         const file = await server.get('/catalog.txt',{headers:{'accept-encoding':'gzip'}})
         const tag = file.headers.get('etag')
@@ -415,9 +445,21 @@ try {
   rmSync(catalog)
   rmSync(dist, { recursive: true })
   rmSync(join(home, 'cache'), { recursive: true, force: true })
+  // The runtime installation checks build the starter for every target.
+  // Unused packages can stay installed. Only reachable imports must link.
+  rmSync(join(api, 'route.ts'))
   const runtimeCache = await checkRuntimes({ app, bin, env, fetched, release })
   terminal.VESSEL_RUNTIME_CACHE = runtimeCache
   await invoke('runtime','--offline')
+  writeFileSync(join(api, 'route.ts'), contextAPI)
+  await assert.rejects(invoke('build', '--standalone', '--offline'), error => {
+    assert.match(error.stderr, /@fixture\/context\/index\.js/)
+    assert.match(error.stderr, /Unsupported Node import "node:async_hooks"/)
+    assert.match(error.stderr, /vessel build and vessel start\. Both HTTP listeners run app code in Node\.js\./)
+    assert.doesNotMatch(error.stderr, /--engine node/)
+    return true
+  })
+  writeFileSync(module, 'export async function label(value) { return value }')
   addDatabaseCheck(app)
   await invoke('build', '--standalone', '--offline')
   const report = json(join(app, '.vessel/build/standalone.json'))
@@ -429,6 +471,8 @@ try {
   assert.equal(digest(executable), report.sha256)
   const standalone = await launch(executable, { cwd: home, env: deployment })
   try {
+    assert.equal(await (await standalone.get('/context')).text(), 'vessel-package')
+    console.log('Verified Node-only packages on both listeners, standalone guidance and a linked portable npm package')
     await checkGreeting(standalone)
     await checkViews(standalone)
     await checkProfile(standalone.url)

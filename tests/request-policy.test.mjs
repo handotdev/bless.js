@@ -1,13 +1,62 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
-import { Agent, get } from 'node:http'
+import { Agent, get, request } from 'node:http'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { requestBudget, startRuntime } from '../packages/blessjs/src/runtime.mjs'
 import { requestOrigin, transportOnly, validAuthority } from '../packages/blessjs/src/origin.mjs'
 import { readBuild } from '../packages/blessjs/src/manifest.mjs'
+import { serverLimits } from '../packages/blessjs/src/server-limits.mjs'
+import { needsDocument } from '../packages/blessjs/src/document.mjs'
+import { accessLog, accessLogEnabled } from '../packages/blessjs/src/trace.mjs'
+
+test('JSON access logs are opt-in and drop records while the collector is blocked', () => {
+  assert(!accessLogEnabled({}))
+  assert(!accessLogEnabled({VESSEL_ACCESS_LOG:'off'}))
+  assert(accessLogEnabled({VESSEL_ACCESS_LOG:'json'}))
+  assert.throws(()=>accessLogEnabled({VESSEL_ACCESS_LOG:'private'}),error=>!error.message.includes('private'))
+  const rows = []
+  const sink = {writableNeedDrain:true,write:line=>rows.push(JSON.parse(line))}
+  const begin = accessLog('node',sink)
+  const run = () => {
+    const res = Object.assign(new EventEmitter(),{setHeader(){},headersSent:false})
+    begin({url:'/private',method:'GET'},res)
+    res.emit('close')
+    res.emit('close')
+  }
+  run()
+  run()
+  assert.equal(rows.length,0)
+  sink.writableNeedDrain=false
+  run()
+  run()
+  assert.equal(rows.length,2)
+  assert.equal(rows[0].dropped,2)
+  assert.equal(rows[0].status,null)
+  assert.equal(rows[0].outcome,'disconnected')
+  assert.equal(rows[1].dropped,undefined)
+  assert.doesNotMatch(JSON.stringify(rows),/private/)
+})
+
+test('server limits validate at startup and never silently switch adapters', () => {
+  const defaults = { bodyBytes:1048576, requestMs:9000, streamIdleMs:9000 }
+  const small = { VESSEL_MAX_BODY_BYTES:'17', VESSEL_REQUEST_TIMEOUT_MS:'250', VESSEL_STREAM_IDLE_TIMEOUT_MS:'500' }
+  const large = { VESSEL_MAX_BODY_BYTES:'67108864', VESSEL_REQUEST_TIMEOUT_MS:'120000', VESSEL_STREAM_IDLE_TIMEOUT_MS:'3600000' }
+  for (const engine of ['blood', 'node']) {
+    assert.deepEqual(serverLimits(engine, {}), defaults)
+    assert.deepEqual(serverLimits(engine, small), { bodyBytes:17, requestMs:250, streamIdleMs:500 })
+    for (const [name, value] of Object.entries(large)) {
+      for (const invalid of ['0', '-1', '', '50ms', '1.2', '1e3', ' 5', 'Infinity', '99999999999999999'])
+        assert.throws(() => serverLimits(engine, { [name]:invalid }), new RegExp(name))
+      if (engine === 'blood') assert.throws(() => serverLimits(engine, { [name]:value }), /--engine node/)
+    }
+  }
+  assert.deepEqual(serverLimits('node', large), { bodyBytes:67108864, requestMs:120000, streamIdleMs:3600000 })
+  assert.throws(() => serverLimits('node', { VESSEL_MAX_BODY_BYTES:'67108865' }), /67108864/)
+  assert.throws(() => serverLimits('node', { VESSEL_REQUEST_TIMEOUT_MS:'3600001' }), /3600000/)
+})
 
 test('only Blood owns idle time on its private socket and active requests keep their deadline', async () => {
   for (const engine of ['node', 'blood']) {
@@ -62,15 +111,90 @@ test('trusted deployments canonicalize the public origin and host together', () 
   })
 })
 
+test('lower app limits drain the forwarded body and preserve the paired Blood socket', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'vessel-limits-'))
+  const socketPath = join(directory, 'http.sock')
+  const manifest = { id:'test', routes:[], assets:[] }
+  const previous = process.env.VESSEL_MAX_BODY_BYTES
+  const agent = new Agent({ keepAlive:true, maxSockets:1 })
+  let runtime
+  try {
+    process.env.VESSEL_MAX_BODY_BYTES = '131072'
+    runtime = startRuntime({ directory, manifest, engine:'blood' })
+    const { server } = runtime
+    // A queued request can receive the same socket before the HTTP agent
+    // marks it as reused. Count connections at the renderer itself.
+    let connections = 0
+    server.on('connection', () => { connections++ })
+    server.listen(socketPath)
+    await once(server, 'listening')
+    for (const size of [131073, 1048576, 0]) {
+      const done = new Promise(resolve => server.once('request', (req, res) => {
+        res.once('close', () => resolve({ consumed:req.readableEnded, idle:req.socket.timeout }))
+      }))
+      const call = request({socketPath, agent, path:'/missing', method:size ? 'POST' : 'GET',
+        headers:{'Content-Length':size}, signal:AbortSignal.timeout(5000)})
+      call.end(Buffer.alloc(size))
+      const [reply] = await once(call, 'response')
+      reply.resume()
+      await once(reply, 'end')
+      assert.equal(reply.statusCode, size ? 413 : 404)
+      assert.equal(connections, 1)
+      const { consumed, idle } = await done
+      if (size) assert.ok(consumed)
+      assert.equal(idle, 0)
+    }
+  } finally {
+    if (previous === undefined) delete process.env.VESSEL_MAX_BODY_BYTES
+    else process.env.VESSEL_MAX_BODY_BYTES = previous
+    agent.destroy()
+    await runtime?.close()
+    rmSync(directory, {recursive:true,force:true})
+  }
+})
+
+test('navigation keeps one module graph per document in production', () => {
+  const release = {id:'current'}
+  assert.equal(needsDocument(release,'current','empty'),false)
+  assert.equal(needsDocument(release,'previous','empty'),true)
+  assert.equal(needsDocument(release,'previous',undefined),true)
+  assert.equal(needsDocument(release,undefined,'empty'),true)
+  assert.equal(needsDocument(release,undefined,undefined),false)
+  assert.equal(needsDocument({...release,dev:true},'previous','empty'),false)
+})
+
 test('the direct and embedded renderers agree on hostnames and proxy metadata', () => {
   for (const name of ['localhost:3000', 'shop.example', 'shop.example.', '[::1]:443', '127.0.0.1'])
     assert.ok(validAuthority(name), name)
   for (const name of ['', 'records.example:65536', 'one two', 'sample..example', 'x'.repeat(64)])
     assert.equal(validAuthority(name), false)
   for (const name of ['x-bless-route', 'forwarded', 'x-forwarded-host', 'x-forwarded-proto',
-    'proxy-authorization', 'x-real-ip', 'x-vessel-request-id'])
+    'proxy-authorization', 'x-real-ip', 'x-vessel-request-id', 'x-vessel-build'])
     assert.ok(transportOnly(name), name)
   for (const name of ['cookie', 'authorization', 'accept', 'origin']) assert.ok(!transportOnly(name))
+})
+
+test('direct Node delivers a complete 413 while a multipart client is still writing', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'vessel-reject-'))
+  const manifest = { id:'test', routes:[], assets:[] }
+  const runtime = startRuntime({ directory, manifest, engine:'node' })
+  try {
+    runtime.server.listen(0, '127.0.0.1')
+    await once(runtime.server, 'listening')
+    const url = 'http://127.0.0.1:' + runtime.server.address().port
+    const file = new File([new Uint8Array(1024*1024)],'photo.bin')
+    async function upload() {
+      const body = new FormData()
+      body.append('photo',file)
+      const response = await fetch(url, {method:'POST',body,signal:AbortSignal.timeout(5000)})
+      assert.equal(response.status,413)
+      assert.match(await response.text(), /<\/html>/)
+    }
+    for (let i=0; i<3; i++) await Promise.all([upload(),upload(),upload(),upload()])
+  } finally {
+    await runtime.close()
+    rmSync(directory, {recursive:true,force:true})
+  }
 })
 
 test('upload reservations are bounded per server and released on close', () => {

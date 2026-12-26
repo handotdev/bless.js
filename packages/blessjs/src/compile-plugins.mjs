@@ -62,7 +62,10 @@ function analyzePage(original, file, dev, views) {
   const split = splitPage(original, file, ast)
   const loader = split.exports.includes('load')
   const action = split.exports.includes('action')
-  const policy = { loader, action, seconds: split.seconds, html:false }
+  const multipart = split.exports.includes('multipart')
+  const stream = split.exports.includes('stream')
+  const policy = { loader, action, multipart, stream, seconds: split.seconds, html:false }
+  if (stream) return { contents:split.code, policy }
   if (!dev) {
     // Only analyze what survives the server split. Never reintroduce a
     // loader import, its helpers, or an action in the second browser entry.
@@ -70,7 +73,7 @@ function analyzePage(original, file, dev, views) {
     // Share only syntactic proofs. Resolve the actual imports for every file.
     const prior = views?.get(split.code)
     if (prior && prior.loader === loader && prior.action === action)
-      return { contents:split.code, policy:{ ...prior, seconds:split.seconds } }
+      return { contents:split.code, policy:{ ...prior, multipart, seconds:split.seconds } }
     const client = split.code === original ? ast : parsePage(split.code, file)
     policy.html = staticView(client, false, policy)
     if (!policy.html && /<[A-Z]/.test(split.code)) {
@@ -89,7 +92,7 @@ function analyzePage(original, file, dev, views) {
 export function preparePages(root, routes, runtime) {
   const pages = new Map(), entries = new Map(), sources = new Map()
   const deferred = new Map(), views = new Map()
-  let forms = false
+  let forms = false, streams = false, uploads = false
   for (const route of routes) {
     if (route.kind !== 'page') continue
     const file = route.file
@@ -98,7 +101,7 @@ export function preparePages(root, routes, runtime) {
     // esbuild starts. All other pages still go through the complete split
     // and graph checks in onLoad, in parallel with the server build. A
     // quoted or escaped export name must never drop action support.
-    if (!/action|\\/.test(original) && !possibleWidget(original)) {
+    if (!/action|stream|\\/.test(original) && !possibleWidget(original)) {
       deferred.set(file,original)
       continue
     }
@@ -111,6 +114,8 @@ export function preparePages(root, routes, runtime) {
     }
     pages.set(file,result)
     forms ||= result.policy.action
+    uploads ||= result.policy.multipart
+    streams ||= result.policy.stream
     const widgets = result.policy.widgets
     if (!widgets || route.special) continue
     entries.set(route.id, {
@@ -118,7 +123,7 @@ export function preparePages(root, routes, runtime) {
       loader:'tsx', resolveDir:dirname(resolve(root,file))
     })
   }
-  return { pages, forms, entries, sources, deferred, views }
+  return { pages, forms, streams, uploads, entries, sources, deferred, views }
 }
 
 export function clientBoundary(root, pageFiles, dev, policies, history, layoutFiles, prepared, transformed) {
@@ -216,9 +221,21 @@ export function clientBoundary(root, pageFiles, dev, policies, history, layoutFi
   } }
 }
 
-export function styles(root, browser) {
+export function styles(root, browser, sheets) {
   const sheet = new Map()
   return { name: 'bless-styles', setup(build) {
+    // The Node graph keeps npm dependencies external. Resolve package CSS
+    // through the paired browser graph so both sides use the same package
+    // exports, aliases and physical filenames for CSS module class names.
+    if (sheets && browser) sheets.resolve = build.resolve
+    if (sheets && !browser) build.onResolve({ filter: /\.css([?#].*)?$/ }, async args => {
+      if (args.path.startsWith('.') || args.path.startsWith('/')) return
+      const { kind, importer, resolveDir } = args
+      const result = await sheets.resolve(args.path, { kind, importer, resolveDir, namespace:'file' })
+      if (!result.errors.length && (result.external || !result.path.endsWith('.css')))
+        throw new Error(`Expected ${args.path} to resolve to a stylesheet.`)
+      return result
+    })
     build.onResolve({ filter: /^bless-style:/ }, args => ({ path: args.path.slice('bless-style:'.length), namespace: 'bless-style' }))
     build.onLoad({ filter: /.*/, namespace: 'bless-style' }, ({ path }) => ({
       contents: sheet.get(path), loader: 'css', resolveDir: dirname(resolve(root,path)), watchFiles: [resolve(root,path)]

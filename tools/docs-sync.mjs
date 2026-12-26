@@ -105,6 +105,8 @@ function sdkExample(section, language, index = 1) {
 const delivery = 'Pages that need no browser JavaScript'
 const snippets = {
   preferences:sdkExample('Save a preference with a form','tsx'),
+  upload:sdkExample('Read a file in a page action','tsx'),
+  stream:sdkExample('Stream slower data with Suspense','tsx'),
   plain:sdkExample(delivery,'tsx'),
   vote:sdkExample(delivery,'tsx',2),
   budget:sdkExample(delivery,'json'),

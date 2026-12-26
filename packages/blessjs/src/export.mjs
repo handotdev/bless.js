@@ -12,6 +12,7 @@ import { publicOrigin } from './origin.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
+import { shutdownScope } from './shutdown.mjs'
 
 const stat = path => lstatSync(path, { throwIfNoEntry: false, bigint: true })
 
@@ -66,6 +67,8 @@ async function parameters(route, page) {
     if (page.prerender !== true || typeof page.GET !== 'function' ||
         ['HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].some(method => method in page))
       unsupported(route, 'API handler', 'Export only GET and set export const prerender = true for a public static response.')
+  } else if (route.stream) {
+    unsupported(route, 'streaming HTML', 'Remove export const stream = true to export a static page.')
   } else if (route.browser?.action || typeof page.action === 'function') {
     unsupported(route, 'server action', 'An action() needs a server to receive POST requests.')
   } else if (page.prerender === false) {
@@ -164,7 +167,13 @@ async function renderPaths(records, concurrency, write) {
   if (failure) throw failure.error
 }
 
-export async function exportSite(root, { concurrency = 1 } = {}) {
+export async function exportSite(root, options) {
+  const shutdown = shutdownScope()
+  try { return await shutdown.run(generate, root, options) }
+  finally { await shutdown.close() }
+}
+
+async function generate(root, { concurrency = 1 } = {}) {
   if (typeof concurrency === 'string' && /^\d+$/.test(concurrency)) concurrency = Number(concurrency)
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16)
     throw Error('Use --concurrency with a whole number from 1 to 16.')
