@@ -10,9 +10,77 @@ import { addDatabaseCheck, addProfile } from './packed-privacy.mjs'
 import { testSDK } from './test-sdk.mjs'
 import { nativeInventory } from '../tools/npm/stage-native.mjs'
 
-const base = text(join(root,'tools/npm/template/Dockerfile.vercel')).match(/^FROM (\S+) AS base$/m)[1]
+const template = text(join(root,'tools/npm/template/Dockerfile.vercel'))
+const base = template.match(/^FROM (\S+) AS base$/m)[1]
 const image = process.env.VESSEL_TEST_IMAGE || base
 const release = nativeInventory()
+
+async function probeEntry() {
+  const { default: assert } = await import('node:assert/strict')
+  const { readFileSync } = await import('node:fs')
+  const { setTimeout: wait } = await import('node:timers/promises')
+  assert.equal(process.getuid(),65532)
+  assert.equal(process.env.NODE_ENV,'production')
+  const get = (path,headers) => fetch('http://127.0.0.1' + path,{headers,signal:AbortSignal.timeout(5000)})
+  async function worker(previous) {
+    for (let i=0; i<100; i++) {
+      try {
+        const res = await get('/renderer')
+        if (previous && res.status===502) { await res.text(); await wait(50); continue }
+        assert.equal(res.status,200)
+        const {pid,parent}=await res.json()
+        assert.equal(parent,1)
+        assert.ok(Number.isSafeInteger(pid) && pid>1 && pid!==previous && pid!==process.pid)
+        assert.match(readFileSync('/proc/'+pid+'/cmdline','utf8'),/\/renderer\.mjs\0/)
+        return pid
+      } catch (error) {
+        if (error.cause?.code!=='ECONNREFUSED') throw error
+        await wait(100)
+      }
+    }
+    throw Error('Container entrypoint never became ready')
+  }
+  const first=await worker()
+  assert.match(readFileSync('/proc/1/cmdline','utf8'),/--supervise\0/)
+  const res=await get('/public-page')
+  assert.equal(res.headers.get('x-bless-cache'),'prerender')
+  assert.match(await res.text(),/<main>Public<\/main>/)
+  process.kill(first,'SIGKILL')
+  await worker(first)
+  const live=await get('/public-page',{'x-user':'test'})
+  assert.equal(live.headers.get('x-bless-cache'),'fresh')
+  assert.match(await live.text(),/<main>Private<\/main>/)
+}
+
+// Docker sends stop signals to PID 1, which has special behavior on Linux.
+// Start the template's actual command without an intervening init process.
+// Only the packaged app is streamed in, without mounts or network access.
+function checkEntrypoint(target,platform,input) {
+  const docker=(args,options={})=>execFileSync('docker',args,{
+    encoding:'utf8',timeout:60000,...options
+  }).trim()
+  const entry=JSON.parse(template.match(/^ENTRYPOINT (.*)$/m)[1])
+  const port=template.match(/^ENV NODE_ENV=production PORT=(\d+)$/m)[1]
+  assert.equal(port,'80')
+  const container=docker(['run','--detach','--network=none','--read-only','--cap-drop=ALL',
+    '--user','65532:65532','--pull=never','--platform',platform,
+    '--tmpfs','/tmp:rw,exec,mode=1777,size=64m',
+    '--tmpfs','/app:rw,exec,mode=1777,size=256m','--workdir','/app',
+    '-e','NODE_ENV=production','-e','PORT='+port,'--entrypoint','/bin/sh',image,
+    '-ec','i=0; while [ ! -f .ready ]; do i=$((i+1)); test "$i" -lt 300; sleep 0.1; done; exec "$@"','runner',...entry])
+  assert.match(container,/^[0-9a-f]{64}$/)
+  try {
+    docker(['exec','-i',container,'sh','-ec',
+      'tar -xf - && mkdir -p node_modules/.bin && ln -s ../vessel-react/bin/vessel.mjs node_modules/.bin/vessel && touch .ready'],{input})
+    docker(['exec',container,'node','-e','('+probeEntry.toString()+')()'])
+    docker(['stop','-t','8',container])
+    assert.equal(docker(['inspect','-f','{{.State.ExitCode}}',container]),'0')
+    console.log(target,'verified the generated entrypoint at PID 1, renderer replacement and Docker stop')
+  } catch (error) {
+    console.error(docker(['logs',container]).slice(-1000))
+    throw error
+  } finally { docker(['rm','-f',container]) }
+}
 
 function check(target) {
   const dir = mkdtempSync(join(root,'.work/linux-runtime-'))
@@ -124,6 +192,7 @@ function check(target) {
       'check.mjs','support.mjs','packed-privacy.mjs','service.mjs'],
       {cwd:app,maxBuffer,env:{...process.env,COPYFILE_DISABLE:'1'}})
     const platform = target === 'linux-x64' ? 'linux/amd64' : 'linux/arm64'
+    checkEntrypoint(target,platform,input)
     execFileSync('docker',['run','--rm','--network=none','--read-only','--cap-drop=ALL','--user','65532:65532',
       '--pull=never','--platform',platform,'--tmpfs','/tmp:rw,exec,mode=1777,size=256m',
       '--workdir','/tmp','-i',image,'sh','-c','tar -xf - && node check.mjs'],
