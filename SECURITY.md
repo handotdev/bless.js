@@ -2,7 +2,7 @@
 
 Please report suspected vulnerabilities privately. Keep technical details out of public issues, discussions and pull requests.
 
-Open [Vessel’s Security tab](https://github.com/handotdev/vessel.js/security) and choose **Report a vulnerability**. If that option is unavailable, contact a maintainer privately. If you need a private contact, [ask for one](https://github.com/handotdev/vessel.js/issues/new?title=Request%20for%20a%20private%20security%20contact). Include only the contact request in that issue.
+Open [Vessel’s Security tab](https://github.com/handotdev/vessel/security) and choose **Report a vulnerability**. If that option is unavailable, contact a maintainer privately. If you need a private contact, [ask for one](https://github.com/handotdev/vessel/issues/new?title=Request%20for%20a%20private%20security%20contact). Include only the contact request in that issue.
 
 ## What to include in the private report
 
@@ -16,4 +16,4 @@ Remove credentials, cookies, authorization headers and personal data from exampl
 
 Vessel is in alpha. The [changelog](https://vesseljs.com/changelog) lists current and previous releases. If you observed the issue on an older version, please include that version even if you cannot test the latest release.
 
-For bugs without security implications, use [GitHub Issues](https://github.com/handotdev/vessel.js/issues/new).
+For bugs without security implications, use [GitHub Issues](https://github.com/handotdev/vessel/issues/new).

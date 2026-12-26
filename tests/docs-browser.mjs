@@ -355,7 +355,7 @@ export async function checkBrowser(origin, paths, boot) {
         assert.deepEqual(await page.locator(menu + ' a:not(.brand)').evaluateAll(links =>
           links.map(a => [a.textContent, a.getAttribute('href')])), [
           ['Documentation', '/start'], ['Benchmarks', '/benchmarks'], ['Changelog', '/changelog'],
-          ['GitHub', 'https://github.com/handotdev/vessel.js']
+          ['GitHub', 'https://github.com/handotdev/vessel']
         ], path)
         assert.deepEqual(await page.locator(menu + ' [aria-current="page"]').allTextContents(), active, path)
       }

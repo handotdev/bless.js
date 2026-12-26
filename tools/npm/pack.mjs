@@ -98,6 +98,9 @@ try {
   cpSync(join(import.meta.dirname, 'sdk'), sdk, { recursive: true })
   stageCli(sdk, { live:true })
   await precheck(sdk)
+  // Use the staged SDK's repository for the installer. The pinned runtime
+  // archives must keep their original metadata to reproduce their checksums.
+  const { repository } = json(join(sdk, 'package.json'))
   const runtimes = packRuntimes(sdk, stage, pkg, native, pack)
   // Native runtime archives retain their own versioned license notices.
   copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
@@ -152,7 +155,7 @@ try {
   stageInstaller(entry)
   const tool = {
     name: cliName, version, type: 'module', description: 'Create a Vessel app with React and TypeScript.',
-    homepage: pkg.homepage, repository: pkg.repository, license: pkg.license,
+    homepage: pkg.homepage, repository, license: pkg.license,
     bin: { [cliName]: 'bin/' + cliName + '.mjs' },
     engines: { ...pkg.engines, npm: '>=10' }, files: ['bin', 'template', 'runtime']
   }

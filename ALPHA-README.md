@@ -2,7 +2,7 @@
 
 > **Archived guide · Bless**
 >
-> For a new app, run `npx create-vessel-app@latest my-app` and follow the [Vessel quick start](README.md#create-an-app). These instructions use the [original checkout at `924a60b`](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/README.md).
+> For a new app, run `npx create-vessel-app@latest my-app` and follow the [Vessel quick start](README.md#create-an-app). These instructions use the [original checkout at `924a60b`](https://github.com/handotdev/vessel/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/README.md).
 
 **Bless is a full-stack React framework.** Read from SQLite and call `useState` in the same TypeScript file. The query stays on the server. Run `bless explain` to see what reached the browser and how long it took.
 
@@ -12,7 +12,7 @@
 
 Use **Node 22.18+** and **npm 10**. This local alpha includes the experimental Blood listener for macOS on Apple silicon and Linux arm64 with glibc. You don’t need a global install or a Blood compiler.
 
-Open [**create-bless-0.1.0-alpha.1.tgz**](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/artifacts/create-bless-0.1.0-alpha.1.tgz) and choose **Download raw file**. Save it in a new folder outside any npm project. Open that folder in your terminal.
+Open [**create-bless-0.1.0-alpha.1.tgz**](https://github.com/handotdev/vessel/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/artifacts/create-bless-0.1.0-alpha.1.tgz) and choose **Download raw file**. Save it in a new folder outside any npm project. Open that folder in your terminal.
 
 ```sh
 npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app
@@ -20,7 +20,7 @@ cd my-app
 npm run dev
 ```
 
-**Already at `924a60b`?** From that checkout, replace the first line with `npm run create -- my-app`. Both paths use the [same local packages](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
+**Already at `924a60b`?** From that checkout, replace the first line with `npm run create -- my-app`. Both paths use the [same local packages](https://github.com/handotdev/vessel/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/artifacts/SHA256SUMS). npm downloads the locked dependencies on first use.
 
 Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/page.tsx`, change `greeting` from `"Hello"` to `"Welcome"` and save. The heading and tab title change together. **Both stars stay.**
 
@@ -29,14 +29,14 @@ Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/p
 
 - Choose the direct Node server with `npm run dev -- --engine node` and `npm start -- --engine node`. Bless never switches engines automatically. See [tested platforms](VERIFICATION.md).
 - If port 3000 is busy, use `npm run dev -- --port 3001` and follow the address in the terminal.
-- In a [prepared checkout](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/START-HERE.md#starting-from-a-fresh-checkout) at `924a60b`, use `npm run create -- my-app --offline`. If installation stops after the files appear, run `npm ci --ignore-scripts --userconfig=/dev/null` inside `my-app` when online.
+- In a [prepared checkout](https://github.com/handotdev/vessel/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/START-HERE.md#starting-from-a-fresh-checkout) at `924a60b`, use `npm run create -- my-app --offline`. If installation stops after the files appear, run `npm ci --ignore-scripts --userconfig=/dev/null` inside `my-app` when online.
 - Keep `vendor/blessjs.tgz` with your app. The lockfile refers to it. This alpha uses local artifacts and has no npm release.
 
 </details>
 
 ## Put a query next to a hook
 
-Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
+Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
 
 <details>
 <summary><strong>Copy the page</strong> · <code>app/crate/page.tsx</code></summary>
@@ -216,7 +216,7 @@ Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching reco
 Stop the starter to free port 3000. Open a terminal **outside `my-app`**. The small checkout below gets the apps and packages and skips the raw benchmark archive. If you already have a checkout at `924a60b`, start at `npm ci` in its root.
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.js.git bless
+git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.git bless
 cd bless
 git switch --detach 924a60b
 git sparse-checkout set artifacts docs examples native packages tests tools

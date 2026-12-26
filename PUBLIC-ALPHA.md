@@ -38,7 +38,7 @@ Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/p
 
 ## Put a query next to a hook
 
-Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel.js/blob/a54d6405311c829c85efec611f1e7efc93c3e33b/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
+Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel/blob/a54d6405311c829c85efec611f1e7efc93c3e33b/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
 
 <details>
 <summary><strong>Copy the page</strong> · <code>app/crate/page.tsx</code></summary>
@@ -209,8 +209,8 @@ Reopen [your filtered crate](http://127.0.0.1:3000/crate?q=i). The matching reco
 Stop the starter to free port 3000. This clone includes the examples and raw benchmark data. If you already have the checkout, start at `npm ci` in its root.
 
 ```sh
-git clone https://github.com/handotdev/vessel.js.git
-cd vessel.js
+git clone https://github.com/handotdev/vessel.git
+cd vessel
 npm ci --ignore-scripts --userconfig=/dev/null
 npm run restore
 npm run shop
