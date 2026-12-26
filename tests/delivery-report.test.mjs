@@ -313,6 +313,22 @@ test('gzip recovery needs a compressed and verified response for every private r
   }
 })
 
+test('both 30,000-path builds validate every read and switch adapter order',()=>{
+  const data=load('scale-30k')
+  validateScale(data,true)
+  for (const change of [
+    run=>{run.rows[1].order.reverse()},
+    run=>{run.rows[0].blood.requests--},
+    run=>{run.rows[1].node.clones=60000},
+    run=>{run.integrity=load('scale').integrity},
+    run=>{run.clock[0].wall-=2000},
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateScale(run,true),assert.AssertionError)
+  }
+})
+
 test('scale measurements include two complete, alternating app builds per round',()=>{
   const data=load('scale')
   assert.equal(scaleReport(data),readFileSync(new URL('../native/experiments/phase1/SCALE.md',import.meta.url),'utf8'))
