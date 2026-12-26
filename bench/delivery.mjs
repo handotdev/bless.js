@@ -19,7 +19,10 @@ const hash = data => createHash('sha256').update(data).digest('hex')
 const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
 const ioPressure = process.env.VESSEL_BENCH_GZIP_PRESSURE==='1'
 const compression = ioPressure || process.env.VESSEL_BENCH_COMPRESSION==='1'
-const archiveSRI = compression
+const api = process.env.VESSEL_BENCH_API==='1'
+const archiveSRI = api
+  ? 'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ=='
+  : compression
   ? 'sha512-InFyCjLpGxC42pUksAezKR7kASqHcIeUe89yctK1ObxacpEAPAF9Zsx8EQsT0zXYfK7A2ciys9B+IwLrA4eUxQ=='
   : 'sha512-n07hJ8uXQueJcBkL+Sy9dljQPTNoPo3i5zLZZ7ECD3M+2LLaxDmqNFvSFpnqu8V+xyt/IHccVzb82kGas1nTLQ=='
 const payload = Array.from({length:256},(_,i)=>hash(String(i))).join('').slice(0,8192)
@@ -109,6 +112,15 @@ const reads = [
   ...lanes.filter(([name])=>['oneSmall','one64','small','html256','records','json64','private'].includes(name))
 ]
 
+const handlers = [
+  ['apiPulse','/api/pulse',32,12288],
+  ['apiOne','/api/pulse',1,3072],
+  ['apiList','/api/list',32,12288],
+  ['apiParam','/api/album/498',32,12288],
+  ['apiCookie','/api/viewer',32,12288,{cookie:'session=fixture'}]
+]
+const station={station:'Listening room',tracks:12}
+
 function fixture(dir,routing,loaders) {
   const put = (name, data) => {
     const file = join(dir,name)
@@ -119,6 +131,22 @@ function fixture(dir,routing,loaders) {
   if (routing) put('vessel.config.json',JSON.stringify({trailingSlash:'never',
     redirects:[{source:'/legacy',destination:'/prebuilt'}]}))
   put('app/page.tsx','export default function Page(){return <main>Small response</main>}')
+  if (api) {
+    // Each module numbers its own invocations. Check all calls, including
+    // warmup, even though the JSON itself stays fixed across requests.
+    const reply=`let calls=0
+function send(value:unknown){
+  return Response.json(value,{headers:{'x-handler-call':String(++calls)}})
+}`
+    put('app/api/pulse/route.ts',reply+'\nexport function GET(){return send('+JSON.stringify(station)+')}')
+    put('app/api/list/route.ts',reply+`
+import { content } from '../../../lib/body.server'
+export async function GET(){return send({content:content.slice(0,1536)})}`)
+    put('app/api/album/[id]/route.ts',reply+`
+export function GET(_request:Request,{params}:{params:{id:string}}){return send({album:params.id})}`)
+    put('app/api/viewer/route.ts',reply+`
+export function GET(request:Request){return send({viewer:request.headers.get('cookie')})}`)
+  }
   if (loaders) {
     put('app/entry/[id]/page.tsx',`
 export function load({params}:{params:{id:string}}){return {id:params.id,total:12}}
@@ -211,6 +239,14 @@ async function preflight(port,lane,id) {
   assert.equal(first.status,name==='redirect'?307:200,path)
   const body=first.headers['content-encoding']==='gzip'?gunzipSync(first.body):first.body
   if (path.endsWith('.bin')) assert.equal(hash(body),hash(binary(Number(path.slice(1,-4)))))
+  else if (name.startsWith('api')) {
+    assert.equal(first.headers['x-bless-engine'],engine)
+    assert.match(first.headers['content-type'],/^application\/json/)
+    if (name==='apiCookie') assert.equal(first.headers['cache-control'],'private, no-store')
+    const expected=name==='apiCookie'?{viewer:headers.cookie}:name==='apiList'?{content:payload.slice(0,1536)}:
+      name==='apiParam'?{album:'498'}:station
+    assert.deepEqual(JSON.parse(body),expected)
+  }
   else if (name==='redirect') assert.equal(first.headers.location,'/prebuilt')
   else if (name==='redirectNav') {
     assert.equal(first.headers['x-bless-redirect'],'1')
@@ -278,8 +314,13 @@ async function preflight(port,lane,id) {
     normalized=normalized.replace(hero,'')
   }
   const logical=hash(normalized)
+  const serial=name.startsWith('api')?Number(result.headers['x-handler-call']):undefined
+  if (serial!==undefined) {
+    assert.ok(Number.isSafeInteger(serial) && serial>=2)
+    assert.equal(serial,Number(first.headers['x-handler-call'])+1)
+  }
   return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
-    decodedBytes:body.length,
+    decodedBytes:body.length,serial,
     location:result.headers.location,redirect:result.headers['x-bless-redirect'],
     decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
 }
@@ -337,6 +378,11 @@ async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
         assert.equal(r.headers.location,proof.location)
         assert.equal(r.headers['x-bless-redirect'],proof.redirect)
         assert.equal(hash(r.body),proof.sha)
+        if (proof.calls) {
+          const call=Number(r.headers['x-handler-call'])-proof.serial-1
+          assert.ok(Number.isSafeInteger(call) && call>=0 && call<proof.calls.length)
+          assert.equal(Atomics.exchange(proof.calls,call,1),0,'Repeated API response')
+        }
         assert(r.first>0 && r.elapsed>=r.first)
         if (timed) {
           assert(r.reused)
@@ -394,6 +440,10 @@ async function block(server,engine,lane,meter) {
   const workers=[]
   let ready=0,start,before,after,wall,finished=0
   const n=Math.min(4,clients)
+  if (proof.serial!==undefined) {
+    const warmup=Math.max(clients*2,requests/8)
+    proof.calls=new Uint8Array(new SharedArrayBuffer(requests+warmup))
+  }
   const burst=name==='pacedBurst'
   const competing=burst || name==='pacedSteady'
   const extra=competing ? zipClients : name==='mixed'||name==='fixed'?4:0
@@ -475,10 +525,11 @@ async function block(server,engine,lane,meter) {
     }
     const count=duration?full.length:requests
     assert(count>0 && full.length===count)
+    if (proof.calls) assert.ok(proof.calls.every(v=>v===1),'Missing API response')
     const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
       ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
     return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
-      decodedBytes:proof.decodedBytes,
+      decodedBytes:proof.decodedBytes,calls:proof.calls?.length,
       logical:proof.logical,location:proof.location,redirect:proof.redirect,
       ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
       cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace,traffic}
@@ -639,11 +690,11 @@ async function main() {
   const matched=process.env.VESSEL_BENCH_COMPETITION==='1'
   const loaders=process.env.VESSEL_BENCH_READS==='1'
   const archive=process.env.VESSEL_BENCH_ARCHIVE
-  assert([routing,site,matched,loaders].filter(Boolean).length<=1,'Run each delivery suite separately')
-  if (compression) assert(!routing && !matched && !loaders,'Only the website or the standard fixtures support the compression suite')
+  assert([routing,site,matched,loaders,api].filter(Boolean).length<=1,'Run each delivery suite separately')
+  if (compression) assert(!routing && !matched && !loaders && !api,'Only the website or the standard fixtures support the compression suite')
   if (ioPressure) assert(!site,'Run the file read comparison separately')
   const suite=ioPressure ? fileReads : compression ? (site?compressedSite:compressed) :
-    matched?competition:site?website:routing?configured:loaders?reads:lanes
+    matched?competition:site?website:routing?configured:loaders?reads:api?handlers:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const area=join(root,'.work/delivery')
@@ -676,7 +727,10 @@ async function main() {
     build(dir,process.env,cli)
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
     assert.equal(manifest.prerendered.length,pages)
+    const skipped=api?manifest.routes.filter(r=>r.omitGetRequest).map(r=>r.pattern).sort():undefined
+    if (api) assert.deepEqual(skipped,['/api/album/[id]','/api/list','/api/pulse'])
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
+      skipped,
       archive:archive?archiveSRI:undefined,compression:compression||undefined,ioPressure:ioPressure||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
