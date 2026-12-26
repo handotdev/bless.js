@@ -75,7 +75,7 @@ Both the pull request job and the release build [audit the dependencies](../../.
 3. The publish job verifies the manifest digest and all tarball integrities and the three existing public runtime pins. It publishes `vessel-react` first, verifies it on npm and then publishes `create-vessel-app`. Both use the `latest` tag. Only this job can request a publishing identity.
 4. A separate job runs `npx create-vessel-app@latest my-app` from an empty home and cache against the public registry. It checks the installed CLI and lockfile, type checks, builds verifies a live edit, fetches one runtime and serves an offline-built HTML-only page from the executable.
 
-The SDK and installer must trust GitHub Actions for `handotdev/vessel.js`, workflow `publish-cli.yml`, environment `npm-cli`, with publish permission. Keep that environment restricted to `main`. The workflow has no runtime publishing step.
+The SDK and installer must trust GitHub Actions for `handotdev/vessel`, workflow `publish-cli.yml`, environment `npm-cli`, with publish permission. Keep that environment restricted to `main`. The workflow has no runtime publishing step.
 
 To retry, run **Publish Vessel CLI** on **main** from the Actions tab. Identical packages are verified without publishing again. If only the framework reached npm, the next run can finish the installer when the framework checksum matches. A different build gets a fresh version. The workflow stops if either latest tag leaves the configured alpha line. Update the version guards deliberately when moving to another release line.
 

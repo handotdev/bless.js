@@ -6,7 +6,7 @@ import { Artwork } from "./artwork"
 import { Theme } from "./theme"
 import { benchmarkPage, changelog, command } from "../lib/contents"
 
-export const github = "https://github.com/handotdev/vessel.js"
+export const github = "https://github.com/handotdev/vessel"
 export const siteName = "Vessel"
 
 export function Site({ children }: { children: ReactNode }) {

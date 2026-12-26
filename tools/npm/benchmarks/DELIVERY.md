@@ -1,6 +1,6 @@
 # What does a server form cost?
 
-This study compares the private `0.2.0-alpha.7` preview with [Vessel main at 973f5a2](https://github.com/handotdev/bless.js/commit/973f5a20a51cf4205a3ee9386eb9390758cca1e9) and the earlier private `0.2.0-alpha.6` SDK. All use the same native Blood and V8 host from `0.2.0-alpha.2`. The local build of main has the same `0.2.0-alpha.7` version stamp as the preview. The archive and executable hashes identify which code ran.
+This study compares the private `0.2.0-alpha.7` preview with [Vessel main at 973f5a2](https://github.com/handotdev/vessel/commit/973f5a20a51cf4205a3ee9386eb9390758cca1e9) and the earlier private `0.2.0-alpha.6` SDK. All use the same native Blood and V8 host from `0.2.0-alpha.2`. The local build of main has the same `0.2.0-alpha.7` version stamp as the preview. The archive and executable hashes identify which code ran.
 
 A personalized record page that reads and saves records can open with **zero browser JavaScript**. Adding an independent counter brings React back and uses **70,447 bytes** of external scripts. In the unchanged 100-page app, the median paired clean build was **5.3% shorter than main**. The separate [Next.js comparison](RECORD.md) measures the same record page in the App Router.
 

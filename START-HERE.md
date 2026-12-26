@@ -279,8 +279,8 @@ To try the experimental standalone server, use an unchanged starter and run `npm
 To work on Vessel itself, clone the full repository in a separate directory and run the unit tests. If you only want to run the example apps, skip to the [small checkout](#small-checkout).
 
 ```sh
-git clone https://github.com/handotdev/vessel.js.git
-cd vessel.js
+git clone https://github.com/handotdev/vessel.git
+cd vessel
 npm ci --ignore-scripts --include=dev --include=optional
 npm test
 ```
@@ -292,8 +292,8 @@ The examples below use the built-in Node.js server. On Apple silicon and glibc L
 This downloads the workspace and example apps without the raw benchmarks or standalone builds. Start outside any existing clone.
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.js.git
-cd vessel.js
+git clone --filter=blob:none --sparse https://github.com/handotdev/vessel.git
+cd vessel
 git sparse-checkout set artifacts docs examples native packages tests tools
 npm ci --ignore-scripts --include=dev --include=optional
 ```

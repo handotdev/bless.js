@@ -41,6 +41,7 @@ export function stageFramework(sdk) {
   const { name } = pkg
   if (!['vesseljs','vessel-react'].includes(name)) throw Error('Unrecognized Vessel SDK package.')
   const source = JSON.parse(readFileSync(join(import.meta.dirname, '../../packages/blessjs/package.json'), 'utf8'))
+  pkg.repository = { type: 'git', url: 'git+https://github.com/handotdev/vessel.git' }
   pkg.exports['./server'] = source.exports['./server']
   writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n')
   for (const file of frameworkFiles) {

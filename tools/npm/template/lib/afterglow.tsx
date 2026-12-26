@@ -50,7 +50,7 @@ export function Header({ theme, toggle, ready }: { theme: Theme; toggle: () => v
       </a>
       <nav>
         <a href="https://vesseljs.com/docs"><span>Documentation</span><span>Docs</span></a>
-        <a href="https://github.com/handotdev/vessel.js">GitHub</a>
+        <a href="https://github.com/handotdev/vessel">GitHub</a>
         <button disabled={!ready} onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
