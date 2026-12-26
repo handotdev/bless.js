@@ -4,6 +4,35 @@ namespace bless
 // be reached by URL decoding, including encoded tabs and slashes.
 pub fn data_key(path: str) -> str { "json:$path" }
 
+// Configured public files have already passed redirect resolution for this
+// canonical URL. Other slash forms must go through the app's slash policy.
+pub fn public_target(bytes: [u8], target: str) -> bool {
+    let first = std.bytes.find_byte(bytes, 0, bytes.len, ' ') + 1
+    let last = std.bytes.find_byte2(bytes, first, bytes.len, ' ', '?')
+    std.bytes.eq(bytes[first..last], target)
+}
+
+pub fn redirect(file: StaticFile, mut c: Connection, data: bool) -> bool {
+    if data && c.request.gzip && file.raw.data.len() >= 1024 { return false }
+    if data {
+        c.to_client.push_str("HTTP/1.1 200 OK\r\nX-Bless-Redirect: 1\r\nContent-Type: application/json; charset=utf-8\r\nVary: Accept, Accept-Encoding\r\n")
+    } else {
+        c.to_client.push_str(if file.permanent { "HTTP/1.1 308 Permanent Redirect" } else { "HTTP/1.1 307 Temporary Redirect" })
+        c.to_client.push_str("\r\nVary: Accept\r\nLocation: ")
+        c.to_client.push_str(file.redirect)
+        c.to_client.push_str("\r\n")
+    }
+    c.to_client.push_str("X-Bless-Engine: blood\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\n")
+    if c.request.close { c.to_client.push_str("Connection: close\r\n") }
+    c.to_client.push_str("Content-Length: ")
+    c.to_client.push_u64(if data { file.raw.data.len() } else { 0 })
+    c.to_client.push_str("\r\n\r\n")
+    if data { c.to_client.push_bytes(file.raw.data) }
+    c.to_node.clear()
+    c.phase = COMPLETE
+    true
+}
+
 // Match the regular adapter's publicRead allowlist. Missing or empty identity
 // fields are different. Even an empty custom header forces a dynamic request.
 priv fn public_field(name: [u8]) -> bool {

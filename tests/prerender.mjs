@@ -42,9 +42,14 @@ const post = `
 function fixture() {
   put('tsconfig.json',text(join(root,'tests/fixture/tsconfig.json')))
   put('vessel.config.json',JSON.stringify({ trailingSlash:'never',redirects:[
-    {source:'/legacy',destination:'/posts/one',permanent:true}
+    {source:'/legacy',destination:'/posts/one',permanent:true},
+    {source:'/old.txt',destination:'/posts/one?a=1#anchor'},
+    {source:'/outside',destination:'https://redirect.example/next'},
+    {source:'/stories/:slug',destination:'/posts/[slug]'},
+    {source:'/stories/fixed',destination:'/other'}
   ] }))
   put('public/logo.txt','Logo')
+  put('public/old.txt','Never exposed')
   put('app/page.tsx',`
     import {onShutdown} from '${sdk}/server'
     import {appendFileSync} from 'node:fs'
@@ -148,6 +153,19 @@ async function check(server, engine, first) {
     assert.deepEqual(await res.json(),{reload:true})
   }
   assert.equal((await get('/legacy',{redirect:'manual'})).status,308)
+  for (const [path,location] of [
+    ['/old.txt','/posts/one?a=1#anchor'], ['/old.txt?q=two','/posts/one?a=1&q=two#anchor'],
+    ['/stories/fixed','/posts/fixed'], ['/stories/two','/posts/two'], ['/outside','https://redirect.example/next']
+  ]) {
+    const res = await get(path,{redirect:'manual'})
+    assert.equal(res.status,307,path)
+    assert.equal(res.headers.get('location'),location)
+    const data = await get(path,{headers:nav,redirect:'manual'})
+    assert.equal(data.status,200)
+    assert.equal(data.headers.get('x-bless-redirect'),'1')
+    assert.deepEqual(await data.json(),{redirect:location})
+  }
+  assert.equal((await get('/logo.txt/',{redirect:'manual'})).status,308)
   assert.equal((await get('/posts/one/',{redirect:'manual'})).status,308)
   assert.equal((await get('/posts/one',{method:'POST'})).status,405)
   assert.match(await (await get('/private')).text(),/<main>private<\/main>/)
@@ -164,6 +182,13 @@ async function withoutRenderer(server) {
   const calls = text(join(app,'calls'))
   process.kill(pid,'SIGSTOP')
   try {
+    const timed = (path,headers) => server.get(path,{headers,redirect:'manual',signal:AbortSignal.timeout(2000)})
+    const logo = await timed('/logo.txt?v=1')
+    assert.equal(await logo.text(),'Logo')
+    assert.equal((await timed('/logo.txt',{'if-none-match':logo.headers.get('etag')})).status,304)
+    assert.equal((await timed('/legacy')).status,308)
+    assert.equal((await timed('/stories/fixed')).headers.get('location'),'/posts/fixed')
+    assert.deepEqual(await (await timed('/old.txt',nav)).json(),{redirect:'/posts/one?a=1#anchor'})
     for (const [path,headers] of [['/',{}],['/posts/one',nav],['/posts/caf%C3%A9',{}],['/docs/a/b',nav]]) {
       const response = await server.get(path,{headers,signal:AbortSignal.timeout(2000)})
       assert.equal(response.headers.get('x-bless-cache'),'prerender')

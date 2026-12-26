@@ -20,6 +20,8 @@ pub struct StaticFile {
     vary: bool,
     target: str = "",
     build: str = "",
+    redirect: str = "",
+    permanent: bool = false,
 }
 
 priv fn same_file(info: std.sys.Stat, identity: str) -> bool {
@@ -48,6 +50,21 @@ pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { s
     let remaining = MEMORY_LIMIT
     for line in manifest.lines() {
         let fields = line.split("\t")
+        if fields.len() >= 2 && fields[1] == "redirect" {
+            if fields.len() != 8 || !valid_id(fields[4]) || pathname(fields[3]) != fields[2] ||
+                (fields[5] != "308" && fields[5] != "307") || fields[6].is_empty() ||
+                fields[6].len() > TARGET_LIMIT || fields[6].contains("\r") || fields[7].contains("\r") {
+                fail std.sys.io(.Invalid, "invalid redirect metadata")
+            }
+            let payload = std.bytes.Bytes.new()
+            payload.push_str(fields[7])
+            routes.files.insert_str_view(fields[2], StaticFile {
+                target: fields[3].clone(), build: fields[4].clone(), permanent: fields[5] == "308",
+                redirect: fields[6].clone(), raw: Representation { data: move payload },
+                media: "", cache: "", zipped: Representation {}, vary: false,
+            })
+            continue
+        }
         let page = fields.len() > 1 && fields[1] == "prerender"
         if page && (fields.len() != 13 || !valid_id(fields[11]) ||
                 fields[5] != "private, no-store" || pathname(fields[10]) != fields[2] ||
@@ -58,7 +75,11 @@ pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { s
             if fields[4].contains("\r") || fields[5].contains("\r") {
                 fail std.sys.io(.Invalid, "invalid asset header")
             }
-            let validated = fields.len() == 10 || page
+            let routed = fields[1] == "public" && fields.len() == 11
+            let validated = fields.len() == 10 || routed || page
+            if routed && pathname(fields[10]) != fields[2] {
+                fail std.sys.io(.Invalid, "invalid public URL")
+            }
             let tag = if validated && fields[1] == "public" { fields[7].clone() } else { "" }
             if validated && (fields[8].is_empty() || fields[9].is_empty() ||
                 (fields[1] == "public" && (tag.len() != 45 || !tag.starts_with("\"") ||
@@ -78,7 +99,7 @@ pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { s
             let key = if page && fields[12] == "json" { data_key(fields[2]) } else { fields[2].clone() }
             routes.files.insert_str_view(key, StaticFile {
                 media: fields[4].clone(), cache: fields[5].clone(), tag: move tag, raw: move raw, zipped: move zipped, vary: vary,
-                target: if page { fields[10].clone() } else { "" },
+                target: if page || routed { fields[10].clone() } else { "" },
                 build: if page { fields[11].clone() } else { "" },
             })
         }
@@ -184,13 +205,14 @@ pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.s
     if !file.build.is_empty() {
         let format = page_format(c.inbuf.view_range(0,end), file.target, file.build)
         if format == 0 { return false }
+        if !file.redirect.is_empty() { return redirect(file, mut c, format == 2 && !c.request.head_only) }
         if format == 2 {
             let key = data_key(c.request.path)
             let .Some(data) = routes.files.get_view_str(key) else { return false }
             if data.build != file.build || data.target != file.target { return false }
             return serve_file(data, mut c, end)
         }
-    }
+    } else if !file.target.is_empty() && !public_target(c.inbuf.view_range(0,end), file.target) { return false }
     serve_file(file, mut c, end)
 }
 

@@ -97,49 +97,57 @@ export function readBuild(directory) {
   return manifest
 }
 
-// The private TSV contains no JS module paths. Only literal prebuilt public
-// files can be served directly by the native listener.
+// The private TSV contains no JS module paths. The bundled listener matches
+// terminal catch-alls in manifest order. Only misses need the renderer to
+// check custom 404s, redirects and slash policy.
 export function writeNativeRoutes(file, directory, manifest, prior) {
-  const catchAll = manifest.routes.some(r => r.pattern.includes('[...'))
-  const fallback = catchAll || manifest.routing || manifest.routes.some(r => r.special === '404')
+  const routing = prepareRouting(manifest.routing)
+  const fallback = routing || manifest.routes.some(r => r.special === '404')
   const lines = []
   for (const route of manifest.routes) {
     if (route.special) continue
-    // Older listeners treat [...slug] as a single segment. A competing
-    // dynamic route might win incorrectly, so JS must recheck either winner.
-    const id = catchAll && route.pattern.includes('[') ? '__router' : route.id
-    lines.push([id, route.kind, route.pattern])
+    lines.push([route.id, route.kind, route.pattern])
   }
   if (fallback) {
     if (!manifest.routes.some(r => r.pattern === '/')) lines.push(['__router', 'page', '/'])
-    // Current source accepts the first row for any depth. The remaining
-    // rows let already-distributed, fixed-depth listeners forward misses.
     lines.push(['__router', 'page', '/[...path]'])
-    let pattern = '/[p0]'
-    for (let i = 1; i < 128; i++) {
-      pattern += '/[p' + i + ']'
-      lines.push(['__router', 'page', pattern])
-    }
+  }
+  // Resolve literal sources through the ordinary router so precedence,
+  // parameter substitution and redirect-cycle checks have just one owner.
+  const redirects = new Map()
+  function fixedRedirect(path, target) {
+    const result = routeRedirect(routing,target,path)
+    if (!result) return false
+    if (manifest.id && result.location.length <= 8192)
+      redirects.set(path,['__redirect','redirect',path,target,manifest.id,String(result.status),
+        result.location,JSON.stringify({redirect:result.location})])
+    return true
+  }
+  if (!manifest.dev) for (const {source} of routing?.redirects ?? []) {
+    if (!source.includes('[')) fixedRedirect(source, pageTarget(source,routing))
   }
   if (manifest.dev) lines.push(['__dev', 'dev', '/_bless/dev'], ['__assets', 'asset', '/_bless/*'])
   for (const asset of manifest.assets) {
     if (manifest.dev && asset.kind === 'asset') continue
     const line = [asset.kind === 'asset' ? '__assets' : '__public', asset.kind, asset.path]
-    // A direct reply would bypass configured redirects and slash handling.
-    if (!manifest.dev && !(manifest.routing && asset.kind === 'public')) {
+    const configured = routing && asset.kind === 'public'
+    const target = configured && pageTarget(asset.path,routing)
+    if (!manifest.dev && (!configured || (asset.digest && !fixedRedirect(asset.path,target)))) {
       const raw = join(directory, asset.file)
       const zipped = asset.compressed ? join(directory, asset.compressed) : ''
       line.push(raw, asset.type, asset.cache)
       if (asset.kind === 'asset' || asset.digest)
         line.push(zipped, ...nativeFile(asset, raw, zipped))
       else if (zipped) line.push(zipped)
+      if (configured && routing.trailingSlash !== 'ignore') line.push(target)
     }
     lines.push(line)
   }
-  if (manifest.prerendered) {
+  if (manifest.prerendered || redirects.size) {
     // A separated section keeps these files out of route matching. In
     // particular, an unlisted dynamic parameter must keep working normally.
     lines.push(['__pages','section','/prerender'])
+    for (const redirect of redirects.values()) lines.push(redirect)
     for (const entry of manifest.pageFiles ?? prerenderFiles(manifest)) {
       const raw = join(directory,entry.file)
       const zipped = entry.compressed ? join(directory,entry.compressed) : ''
