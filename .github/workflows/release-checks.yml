@@ -91,7 +91,7 @@ jobs:
           # testSDK checks the locked SHA-512 before unpacking the archive.
           node tests/rollout.mjs --from .work/website.tgz
       - name: Exercise the packed server behind a private nginx TLS proxy
-        run: node tests/delivery-proxy.mjs --pull
+        run: node tests/delivery-proxy.mjs --pull --staging --from .work/website.tgz
       - id: receipt
         run: node .github/scripts/release-receipt.mjs record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

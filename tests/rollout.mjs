@@ -4,22 +4,16 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
-import { basename, dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { testBrowser } from './release-browser.mjs'
 import { build, eventually, json, root, serve, watchErrors } from './support.mjs'
-import { testSDK } from './test-sdk.mjs'
+import { testSDK, websiteSDK } from './test-sdk.mjs'
 
 // Pass --from <published tarball> for an actual SDK upgrade. The local
 // website lock pins both the allowed version and the package integrity.
 const [flag, archive] = process.argv.slice(2)
 assert.ok(process.argv.length === 2 || (process.argv.length === 4 && flag === '--from' && archive), 'Use node tests/rollout.mjs [--from file.tgz]')
-function published() {
-  const {version,integrity} = json(join(root,'examples/docs/package-lock.json')).packages['node_modules/vessel-react']
-  const {runtimes} = json(join(root,'.work/npm-release/manifest.json'))
-  console.log('Starting the rollout from the locked website package',version)
-  return {sdkDir:dirname(archive),manifest:{version,runtimes,framework:{filename:basename(archive),integrity}}}
-}
 
 const home = mkdtempSync(join(root, '.work/rollout-'))
 const assets = new Map()
@@ -29,7 +23,7 @@ function release(version) {
   mkdirSync(app, { recursive:true })
   mkdirSync(join(dir,'public'))
   writeFileSync(join(dir,'public/preview.mp4'),version.repeat(8192))
-  const bin = testSDK(dir, version === 'A' && archive ? published() : undefined)
+  const bin = testSDK(dir, version === 'A' && archive ? websiteSDK(archive) : undefined)
   copyFileSync(join(root, 'tests/fixture/tsconfig.json'), join(dir, 'tsconfig.json'))
   writeFileSync(join(app, 'store.server.ts'), `
     import { DatabaseSync } from 'node:sqlite'

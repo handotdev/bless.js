@@ -29,9 +29,10 @@ export async function eventually(check, ms = 5000) {
   throw error ?? new Error('Condition did not become true before timeout')
 }
 
-export async function serve(cwd, { engine='blood', mode='start', port=0, env=process.env, bin=cli, timeout=15000 }={}) {
+export async function serve(cwd, { engine='blood', mode='start', port=0, host, env=process.env, bin=cli, timeout=15000 }={}) {
   const started = performance.now()
-  const child = spawn(process.execPath,[bin, mode,'--engine',engine,'--port',String(port)],{
+  const binding = host ? ['--host',host] : []
+  const child = spawn(process.execPath,[bin, mode,'--engine',engine,'--port',String(port),...binding],{
     cwd, env, stdio:['ignore','pipe','pipe']
   })
   let log = '', stopped = false, readyMs
