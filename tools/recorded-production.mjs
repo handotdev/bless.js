@@ -2,7 +2,7 @@
 // release verifier. Keep evidence, archives and their checksums separate.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { hash, root } from '../standalone/vessel/shared.mjs'
@@ -13,6 +13,11 @@ assert(['check', 'repack'].includes(action))
 const input = readFileSync(join(root, 'standalone/production/alpha2-source.tar.gz'))
 assert.equal(hash(input), '0e6684dfe748f121bb816117fdf02f0094f9204a48c2d015779a3fda6309fb0f',
   'Recorded alpha.2 sources have changed.')
+// These drivers audited three distinct processes before the listener owned
+// supervision. Retain those checks and the exact inputs in the old receipts.
+const drivers = readFileSync(join(root, 'standalone/production/alpha2-drivers.tar.gz'))
+assert.equal(hash(drivers), '91b6eaa068424eb80911c770999fa3f1b671ddc7365d3fb045ef94d985978d8a',
+  'Recorded alpha.2 benchmark drivers have changed.')
 const view = mkdtempSync(join(tmpdir(), 'vessel-alpha2-'))
 try {
   execFileSync('tar', ['-xzf', '-', '-C', view], { input })
@@ -27,7 +32,7 @@ try {
     symlinkSync(join(root, '.work'), join(view, '.work'), 'dir')
   }
   copyFileSync(join(root, 'package-lock.json'), join(view, 'package-lock.json'))
-  for (const path of ['tools', 'tests', 'examples', 'bench/shared', 'bench/bless', 'bench/next', 'standalone/frameworks',
+  for (const path of ['node_modules', 'tools', 'tests', 'examples', 'bench/shared', 'bench/bless', 'bench/next',
     'standalone/production/faults', 'standalone/production/portable', 'packages/create-bless', 'standalone/engine',
     'standalone/production/native-x64', 'standalone/bench', 'standalone/container', 'standalone/examples',
     'standalone/evidence', 'standalone/tests',
@@ -38,6 +43,9 @@ try {
     if (file === 'system.mjs' || (!file.endsWith('.mjs') && file !== 'meter.c')) continue
     copyFileSync(join(root, 'bench', file), join(view, 'bench', file))
   }
+  // Never unpack the overlay through a symlink into the active checkout.
+  cpSync(join(root,'standalone/frameworks'),join(view,'standalone/frameworks'),{recursive:true})
+  execFileSync('tar',['-xzf','-','-C',view],{input:drivers})
   const result = execFileSync(process.execPath, ['standalone/production/release.mjs', action, ...args],
     { cwd:view, encoding:'utf8', stdio:['ignore','pipe','inherit'] })
   process.stdout.write(result.replaceAll(view, () => root))
