@@ -2,7 +2,8 @@
 // binaries and never apply a patch or download a compiler.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { bloodVersion, runtimeVersion } from '../../native/toolchain.mjs'
@@ -70,9 +71,16 @@ export function stageNative(sdk) {
     const archive = readFileSync(join(directory, filename))
     assert.equal(hash(archive), sha, 'Native input checksum mismatch: ' + filename)
     assert.ok(files.length)
-    execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), '-'], {
-      cwd: sdk, env: gitEnv(sdk), input: gunzipSync(archive, { maxOutputLength: 64 << 20 })
-    })
+    // Large synchronous stdin writes can stall the macOS packer and Git
+    // waiting on one another. Keep the verified input outside the SDK.
+    const scratch = mkdtempSync(join(tmpdir(),'vessel-native-'))
+    try {
+      const input = join(realpathSync(scratch),'native.patch')
+      writeFileSync(input,gunzipSync(archive,{maxOutputLength:64 << 20}),{flag:'wx',mode:0o600})
+      execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), input], {
+        cwd: sdk, env: gitEnv(sdk), timeout:120000
+      })
+    } finally { rmSync(scratch,{recursive:true,force:true}) }
   }
   // Both patches start from the immutable upstream SDK. Never chain a new
   // listener on a prior listener or modify the published V8 runtime.
