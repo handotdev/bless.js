@@ -18,8 +18,14 @@ const labels=['Vessel preview','Vessel alpha.18','Direct Node','Standalone','Nex
 const tags=['ssr32','ssr1','json32','svg32','vary32','paced']
 const workloads=['Live HTML at 32 clients','Live HTML at 1 client','JSON at 32 clients','SVG at 32 clients','Rotating 1,000 URLs at 32 clients','Scheduled 500 reads per second']
 const rounds=24
-const study='1918203af1d469c60768e3ce100711a2af69a1def42aa7a04a0f8a2f31857bc8'
-const input='84e42a1567e036a66c46fca6155adaf08259f8d969b84fa55f341406388be793'
+const studies=new Map([
+  ['84e42a1567e036a66c46fca6155adaf08259f8d969b84fa55f341406388be793',{
+    name:'summary',fixture:'gzip',trace:'1918203af1d469c60768e3ce100711a2af69a1def42aa7a04a0f8a2f31857bc8'
+  }],
+  ['88992f028445c1dde636b862567e03f414818ff87798331c55e0bec0296761b5',{
+    name:'updated',fixture:'api',trace:'83cb00bb65e6be1e734830fb8e7eab250448d12568633650465a5d6f49dcf2cd'
+  }]
+])
 const analyzer='c0ce0b1726f4f872c417d23cd2c3fb866b598942bb21e49de053efeba58d1c76'
 const worker='039fe6f0641fa61d0d065ba5986bf5d59b3273b254dc1f357115a5b25054c860'
 const receipt=new URL('../../../examples/docs/reports/evidence/input-receipt.json',import.meta.url)
@@ -28,8 +34,9 @@ async function capture(folder,stage) {
   const src=resolve(folder,'raw.ndjson')
   const script=resolve(stage,'bench/launch/analyze.mjs')
   const inputs=resolve(folder,'inputs.json')
+  const input=sha(inputs)
   assert.equal(sha(script),analyzer)
-  assert.equal(sha(inputs),input)
+  assert.ok(studies.has(input))
   assert.equal(sha(resolve(stage,'peers.json')),input)
   const {analyze}=await import(pathToFileURL(script))
   const {header,ended,sha256,total,starts,blocks}=await analyze(src)
@@ -106,8 +113,10 @@ export function validatePeers(data) {
   assert.equal(data.host.length,2)
   checkHost(data.host)
   assert.ok(data.host[0].wall<=Date.parse(h.started) && Date.parse(data.ended)<=data.host[1].wall+1000)
-  assert.equal(data.sha256,study)
-  assert.equal(data.input,input)
+  const input=data.input
+  const study=studies.get(input)
+  assert.ok(study)
+  assert.equal(data.sha256,study.trace)
   assert.equal(createHash('sha256').update(JSON.stringify(inputs,null,2)+'\n').digest('hex'),input)
   assert.equal(inputs.original,sha(receipt))
   assert.equal(inputs.files,572)
@@ -132,7 +141,7 @@ export function validatePeers(data) {
   assert.equal(h.builds.reference.build,h.builds.vessel.build)
   assert.match(h.builds.vessel.build,/^[a-f0-9]{16}$/)
   assert.equal(h.builds.standalone.runtime,inputs.runtime)
-  const base=load('gzip/linux-arm64')
+  const base=load(study.fixture+'/linux-arm64')
   assert.equal(inputs.archives.vessel,base.framework.integrity)
   assert.equal(inputs.archives.reference,base.framework.reference)
   const source=read(receipt).sources['bench/shared/catalog.server.ts']
@@ -204,6 +213,7 @@ function table(headers,rows) {
 }
 export function peerReport(data=load('peers/summary')) {
   validatePeers(data)
+  const study=studies.get(data.input)
   const {blocks,header:h,starts,total}=data
   const sections=[]
   const count=x=>x.toLocaleString('en-US')
@@ -225,6 +235,9 @@ export function peerReport(data=load('peers/summary')) {
   }
   return [
     '# Eight production configurations on Linux ARM64','',
+    ...(study.name==='updated'?[
+      'This repeat uses the [API preview](../api/README.md). The [earlier comparison](RESULTS.md) uses the preceding SDK. Each study includes its own controls.',''
+    ]:[]),
     'The [experiment](README.md) checked '+count(total)+' timed responses in '+blocks.length+' blocks across '+starts.length+' fresh process launches. Every block completed without request errors. The pilot and warmups are excluded.','',
     'The largest wall-clock gap outside a measured block was '+Math.round(checkClock(data))+' ms, including setup, teardown and warmup. The host wall and monotonic clocks differed by '+Math.abs(checkHost(data.host))+' ms over the whole run. See the [clock check](../../../../bench/peers/clock.mjs).','',
     'Each cell is the median of '+rounds+' round measurements. All times are in milliseconds. The first three percentiles measure full responses. The next column measures time to the first byte. Wins count the rounds in which the new default Vessel server had a lower p50 than the indicated row. The request counts vary only in the two-second test of 1,000 URLs.','',
@@ -255,7 +268,7 @@ export function peerReport(data=load('peers/summary')) {
       })
     })),
     'A value of 0.0 µs can mean the change was smaller than one 10 ms tick for an entire block. The component medians need not add up to the median of a sum. The memory samples above precede the workload snapshots used in the other tables.','',
-    'The [archived measurements](summary.json.gz) retain each block summary and launch. The original per-request trace had SHA-256 `'+data.sha256+'`. The staged inputs had SHA-256 `'+data.input+'`.',''
+    'The [archived measurements]('+study.name+'.json.gz) retain each block summary and launch. The original per-request trace had SHA-256 `'+data.sha256+'`. The staged inputs had SHA-256 `'+data.input+'`.',''
   ].join('\n')
 }
 
@@ -264,5 +277,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])
     const data=await capture(process.argv[3],process.argv[4])
     validatePeers(data)
     process.stdout.write(gzipSync(JSON.stringify(data)+'\n',{level:9}))
-  } else process.stdout.write(peerReport())
+  } else if (process.argv[2]==='--updated') process.stdout.write(peerReport(load('peers/updated')))
+  else process.stdout.write(peerReport())
 }

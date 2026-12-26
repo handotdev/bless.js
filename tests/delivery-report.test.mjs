@@ -46,6 +46,29 @@ test('the Linux launch study retains every process, ordered block and checked wo
   }
 })
 
+test('the two catalog studies use separate SDKs, locks, inputs and traces',()=>{
+  const first=load('peers/summary'), current=load('peers/updated')
+  const path=new URL('../native/experiments/phase1/peers/UPDATED.md',import.meta.url)
+  assert.equal(peerReport(current),readFileSync(path,'utf8'))
+  assert.notEqual(first.inputs.archives.vessel,current.inputs.archives.vessel)
+  assert.notEqual(first.inputs.locks.vessel,current.inputs.locks.vessel)
+  for (const id of ['pages','next','router','start','reference'])
+    assert.deepEqual(first.header.builds[id],current.header.builds[id])
+  assert.equal(first.header.builds.vessel.build,current.header.builds.vessel.build)
+  for (const change of [
+    d=>{d.input=first.input},
+    d=>{d.inputs=first.inputs},
+    d=>{d.sha256=first.sha256},
+    d=>{d.header.builds=first.header.builds},
+    d=>{d.blocks.pop()},
+    d=>{d.blocks[0].failed++}
+  ]) {
+    const data=structuredClone(current)
+    change(data)
+    assert.throws(()=>validatePeers(data),assert.AssertionError)
+  }
+})
+
 test('host clock differences catch suspensions outside the guest VM',()=>{
   const stamp=(wall,monotonic)=>({wall,monotonic})
   assert.equal(checkHost([stamp(0,100),stamp(15102,15200)]),2)
