@@ -60,15 +60,17 @@ function store(item, dest = output) {
 
 const pack = (dir, expected, dest) => store(archive(dir, expected), dest)
 
-// Spend a little more CPU once on the SDK every developer installs.
-async function packFramework(dir) {
+// Recompress once at release time. The SDK, starter and compact preview
+// still contain npm's exact tar bytes. Keep the large runtime archives
+// on their original compression path so their pinned digests stay valid.
+async function packCompressed(dir, dest = output) {
   const item = archive(dir)
   const path = join(stage, item.filename)
   const gzip = await recompress(readFileSync(path))
   writeFileSync(path, gzip)
   item.integrity = 'sha512-' + createHash('sha512').update(gzip).digest('base64')
   item.size = gzip.length
-  return store(item)
+  return store(item, dest)
 }
 
 // Change module specifiers and framework labels only in the distribution.
@@ -104,7 +106,7 @@ try {
   const runtimes = packRuntimes(sdk, stage, pkg, native, pack)
   // Native runtime archives retain their own versioned license notices.
   copyFileSync(join(root, 'LICENSE'), join(sdk, 'LICENSE'))
-  const framework = await packFramework(sdk)
+  const framework = await packCompressed(sdk)
   assert(framework.size < 1_000_000, 'The core SDK must stay below 1 MB')
 
   const template = join(cli, 'template')
@@ -162,7 +164,7 @@ try {
   save(join(cli, 'package.json'), tool)
   copyFileSync(join(import.meta.dirname, 'generator.md'), join(cli, 'README.md'))
   copyFileSync(join(root, 'LICENSE'), join(cli, 'LICENSE'))
-  const generator = pack(cli)
+  const generator = await packCompressed(cli)
   assert(generator.size < 1024 * 1024, 'The public installer should never bundle the SDK')
   save(join(output, 'manifest.json'), { version, framework, generator, runtimes })
 
@@ -179,7 +181,7 @@ try {
     const readme = join(template,'README.md')
     const body = text(readme)
     writeFileSync(readme, body + '\nKeep `vendor/vessel-react.tgz` with this preview app. Before the runtime archives are public, copy the selected runtime tarball to `vendor/` before running `vessel runtime --offline`.\n')
-    const compact = pack(cli, version, join(preview,'compact'))
+    const compact = await packCompressed(cli, join(preview,'compact'))
     assert(compact.size < 1_000_000, 'The compact installer and SDK together should stay below 1 MB')
     for (const { filename } of Object.values(runtimes))
       copyFileSync(join(output, filename), join(vendor, filename))

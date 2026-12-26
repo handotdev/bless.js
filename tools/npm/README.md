@@ -22,9 +22,9 @@ With Docker running, use `node tests/starter-container.mjs` after packing the pr
 
 For release version selection and npm dry runs without publishing, use `node tools/npm/release.mjs prepare`. This reads public registry metadata.
 
-The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. The packer and checkout generator use Git to reconstruct the current listeners, standalone hosts and notices inside the temporary SDK. Both check the [native input](../../native/prebuilt/manifest.json) and the SHA-256 of each resulting file. This keeps a second full copy of V8 out of the checkout. The resulting npm packages contain complete binaries. They need neither Git nor a Blood compiler to run.
+The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. The packer and checkout generator unpack the same listeners as `npm run restore` and use Git to reconstruct the standalone hosts and notices inside the temporary SDK. Both check the [native input](../../native/prebuilt/manifest.json) and the SHA-256 of each resulting file. This keeps a second full copy of V8 out of the checkout. The resulting npm packages contain complete binaries. They need neither Git nor a Blood compiler to run.
 
-The packer builds the npm tarballs offline. The release tool recompresses only the SDK with Zopfli, checks the uncompressed tar against npm’s original bytes, and pins the final SHA-512 digest in the starter. `npm run prime:npm` installs the compressor from its own lockfile in `tools/npm/compression`. Keep the historical archives, workspace lockfile and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
+The packer builds the npm tarballs offline. The release tool recompresses the SDK, starter and compact preview with Zopfli. It verifies that each uncompressed tar matches npm’s original bytes and pins the final SDK SHA-512 digest in the starter. The standalone runtimes and bundled preview keep npm's compression. `npm run prime:npm` installs the compressor from its own lockfile in `tools/npm/compression`. Keep the historical archives, workspace lockfile and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
 
 The installer test uses a loopback registry. It checks that the standard install skips native archives, then exercises individual downloads, cross-builds, corruption, concurrent preparation, offline reuse and an actual executable. See [the benchmark guide](benchmarks/README.md) for the comparison against the published packages.
 
@@ -49,6 +49,8 @@ npm run build -- --standalone --target linux-x64 --offline
 The executable carries its own runtime. Neither serving nor a cache hit needs a registry connection. See [the SDK guide](framework.md) for HTML-only routes and platform support.
 
 ## Release prerequisites
+
+For changes confined to the default Blood listener, follow the [listener-only rebuild](../../native/README.md#refresh-the-listener-only). Each target has a compressed executable in `native/prebuilt/listeners/`. The original `runtime.patch.gz` still supplies the standalone hosts. The inventory check verifies the two sets of source receipts independently. A shared parser change requires a full rebuild and a new runtime release if the host bytes change.
 
 The [active native manifest](../../native/prebuilt/manifest.json) pins Blood 0.0.23 and runtime version `0.2.0-alpha.3`. Runtime versions are independent of the SDK and CLI. To refresh them, update the compiler pin, archive digests, notices and runtime version, then [rebuild all six binaries](../../native/README.md#rebuild-the-npm-binaries). Review the new host hashes and confirm SQLite capabilities on every target before updating the advisory checks.
 

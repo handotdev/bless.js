@@ -123,23 +123,41 @@ On a hydrated page, an enhanced form warns you before sending files whose combin
 
 ## Prerender public pages
 
-Run `npx vessel export` to write the static site to `dist/`. Fixed pages without loaders export automatically. For a public fixed page with a loader, add `export const prerender = true`. For the example above, add this function to the page.
+Serve public pages and a live app from the same build. Add `export const prerender = true` to a public page. For a dynamic page, also list the paths to build. Add these exports to `app/hello/[name]/page.tsx` from the first example.
 
 ```ts
+export const prerender = true
+
 export function generateStaticParams() {
   return [{ name: "Emi" }, { name: "Han" }]
 }
 ```
 
-For a catch-all such as `app/docs/[...slug]/page.tsx`, use `LoadContext<never, "slug">` and return records such as `{ slug: ["guides", "routing"] }`. The exporter runs the loader once per path and includes its public data in the HTML. For a static feed, opt in with `export const prerender = true` in a GET-only `route.ts` that returns status 200. Use the server for private data, response headers and writes.
+Run `npm run build` and `npm start`. Blood can serve `/hello/Emi` and `/hello/Han` as HTML or navigation JSON without waking React. Other names still run `load()` at request time. For a catch-all such as `app/docs/[...slug]/page.tsx`, use `LoadContext<never, "slug">` and return records such as `{ slug: ["guides", "routing"] }`.
+
+Only opt in when every visitor may read the entire loader result. Navigation JSON can include fields omitted from the HTML, even on a page that sends zero browser JavaScript. Set `VESSEL_ORIGIN` for build-time requests. Avoid side effects and per-visitor content. Pages with actions, streaming, timed caches or loader response headers must stay dynamic.
+
+Vessel uses the built files for anonymous GET and HEAD requests to the exact URL. Cookies, credentials, custom identity headers, cache directives, ranges and query strings take the live path. Rebuild and restart to refresh the public copy. Development stays live. `generateStaticParams()` alone keeps a regular server page dynamic.
+
+Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render.
+
+Run `npx vessel explain /hello/Emi` after building to see both file sizes. On a running server, `curl -i http://localhost:3000/hello/Emi` shows `X-Bless-Cache: prerender`. Retry with `-H 'Cookie: session=test'` to see the live response. Both adapters use `Cache-Control: private, no-store` for page responses. Never publish `.vessel/build` as a static folder.
+
+## Export the entire site
+
+Run `npx vessel export` to write a static site to `dist/`. Fixed pages without loaders export automatically. Public loaders need `prerender = true` or a path list. Unlisted paths have no server fallback on a static host. For a static feed, opt in with `export const prerender = true` in a GET-only `route.ts` that returns status 200. Use the server for private data, response headers and writes.
 
 By default, Vessel renders one path at a time. If independent loaders spend time waiting for data, try `npx vessel export --concurrency 4`. Choose a limit from 1 to 16 that fits your data source. The limit applies to generated paths within each route. Vessel finishes that route before starting another.
 
 Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. Set `redirects` and `trailingSlash` in `vessel.config.json` for server routing. Static hosts handle these HTTP rules and the status codes for `404.html` and `500.html`. Custom errors, catch-all routes and routing configuration require the regular server or a static export.
 
+## Resume public downloads
+
+For a file such as `public/clip.mp4`, the regular production server advertises `Accept-Ranges: bytes` and a strong ETag. Send one `Range` on GET. To continue a download, send the original ETag in `If-Range`. Append only a 206 response with the expected offset. A 200 response contains the whole file. Files with a precompressed copy use a weak ETag and whole responses.
+
 ## Deploy a full-stack app
 
-Use `npm run build` and `npm start`. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. Node.js runs React, loaders, actions and API handlers. To listen directly with Node, run `npm start -- --engine node`. Both listeners use the same build and support the same Node packages.
+Use `npm run build` and `npm start`. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. In production, Blood usually manages one Node.js renderer for React, loaders, actions and API handlers. It can serve public files and prerendered responses while replacing a crashed renderer. Use an external process manager to restart a failed listener or a server that stops after repeated renderer exits. To listen directly with Node, run `npm start -- --engine node`. Both listeners use the same build and support the same Node packages.
 
 Ship `.vessel/build`, `package.json`, the installed production dependencies and any files your code opens at runtime. Make `.vessel` writable. Keep server packages in `dependencies`. Install native addons for the target OS, CPU and Node version. The starter Dockerfile disables package installation scripts, so add an explicit build step for any trusted driver that requires one.
 

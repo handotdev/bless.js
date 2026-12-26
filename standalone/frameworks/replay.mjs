@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {root,common} from '../../bench/fixture.mjs'
-import {checkSamples} from '../../bench/audit.mjs'
+import {bloodProcesses,checkSamples} from '../../bench/audit.mjs'
 import {order} from '../../bench/options.mjs'
 import {spread,processCost} from '../../bench/report.mjs'
 import {rates,throughput} from '../bench/compare.mjs'
@@ -109,7 +109,7 @@ export function auditTiming(run,out,{commands=verifyCommand,responses=protocol,c
     commands(s.id,s.argv,s.port)
     const pids=new Set(Object.values(s.roles))
     assert(pids.has(s.pid)&&pids.has(s.roles.listener))
-    assert.equal(pids.size,responses(s.id)==='blood'?3:1)
+    assert.equal(pids.size,responses(s.id)==='blood'?bloodProcesses(s.roles):1)
     assert.deepEqual(s.idle.cost,processCost(s.idle))
     assert(s.idle.cost.stable&&s.startup.rssMiB>0&&s.idle.ms>=run.test.idleMs-15)
     for(const [workload,concurrency] of order(lanes,s.index)){

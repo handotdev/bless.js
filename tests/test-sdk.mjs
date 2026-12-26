@@ -2,8 +2,17 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { json, root } from './support.mjs'
+
+// The website lock pins both the package version and integrity. Always use
+// the same validation as the candidate before extracting a rollback SDK.
+export function websiteSDK(archive) {
+  const {version,integrity} = json(join(root,'examples/docs/package-lock.json')).packages['node_modules/vessel-react']
+  const {runtimes} = json(join(root,'.work/npm-release/manifest.json'))
+  console.log('Starting the rollout from the locked website package',version)
+  return {sdkDir:dirname(archive),manifest:{version,runtimes,framework:{filename:basename(archive),integrity}}}
+}
 
 // Exercise the checked tarball inside the repository, borrowing the same
 // exact React and TypeScript versions across compiler variants. npm-install

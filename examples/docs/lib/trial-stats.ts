@@ -1,6 +1,17 @@
 // Keep medians and rounding identical in the interactive and Markdown tables.
-export const format = (n: number, places: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places })
+const formats = new Map<number, Intl.NumberFormat>()
+
+export function format(n: number, places: number) {
+  let formatter = formats.get(places)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: places,
+      maximumFractionDigits: places,
+    })
+    formats.set(places, formatter)
+  }
+  return formatter.format(n)
+}
 
 export function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b)

@@ -97,6 +97,8 @@ npm start
 
 For full-stack apps, use the [regular build](tools/npm/RELEASE-READINESS.md#what-to-ship). Blood handles HTTP by default on supported platforms and Node.js runs your application code. The [experimental standalone build](https://vesseljs.com/deployment#part-4) supports a narrower set of server packages and features.
 
+**In the source preview after alpha.18**, add `export const prerender = true` to a public page to serve its HTML and navigation data from Blood. Keep personalized pages live in the same app. [Try a mixed build](examples/docs/public/deployment.md#serve-public-pages-alongside-live-routes) · [Run Side A locally](examples/delivery/README.md) · [See what changed in the benchmarks](native/experiments/phase1/README.md)
+
 [Full walkthrough](START-HERE.md) · [Routing](https://vesseljs.com/routing) · [Deployment](https://vesseljs.com/deployment)
 
 ## Performance

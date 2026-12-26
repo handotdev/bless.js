@@ -285,7 +285,7 @@ npm ci --ignore-scripts --include=dev --include=optional
 npm test
 ```
 
-The examples below use the built-in Node.js server. On Apple silicon and glibc Linux ARM64, run `npm run restore` once to use the archived Blood listener with `npm run shop`. The docs site has its own [published SDK](examples/docs/package.json), including the native Linux x64 listener.
+The examples below use the built-in Node.js server. On Apple silicon and glibc Linux ARM64 or x64, run `npm run restore` once to use the current Blood listener with `npm run shop`. This works offline in a small checkout. The docs site has its own [published SDK](examples/docs/package.json).
 
 ### Small checkout
 
@@ -349,7 +349,7 @@ The [Vercel configuration](vercel.json) publishes only `examples/docs/dist`. Ser
 
 ## More checks
 
-For a benchmark comparison or the full offline verification suite, install the separate Next.js dependencies and restore the native listener on a supported machine.
+For a benchmark comparison, install the separate Next.js dependencies and restore the native listener on a supported machine.
 
 ```sh
 npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --ignore-scripts --no-fund --no-audit
@@ -361,10 +361,11 @@ The original verification used Node 22.18.0 and npm 10.9.3. The [archived releas
 | From the repository root | Purpose |
 | --- | --- |
 | `npm run test:checkout` | Check the workspace, [local SDK](standalone/START-HERE.md), starters and docs export |
+| `npm run test:delivery` | After `npm run restore`, check renderer recovery, public pages and private requests |
 | `npm run test:npm` | Install both [npm packages](tools/npm/README.md) through a temporary local registry |
 | `npm run check:production` | Verify the standalone archive and test records. See [live tests and platform limits](standalone/production/README.md) |
 | `npm run smoke` | Install from tarballs in a fresh temporary directory with Chrome |
-| `npm run verify` | Run the [offline verification suite](VERIFICATION.md), including both servers and evidence checks |
+| `npm run verify` | Reproduce the [historical offline suite](VERIFICATION.md) from the archived release checkout |
 | `npm run bench` | Collect a [fresh comparison](bench/README.md) in a new directory. Stop other project loads first |
 | `npm run docker:smoke -- --https` | Rebuild the Linux arm64 shop and test saved picks across container replacement behind local nginx |
 

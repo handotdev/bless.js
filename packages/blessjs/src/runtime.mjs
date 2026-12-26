@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
-import { DataCache } from './cache.mjs'
+import { DataCache, publicRead } from './cache.mjs'
+import { prerenderFiles } from './manifest.mjs'
 import { runAction } from './action.mjs'
 import { multipartFields } from './multipart.mjs'
 import { pageTree } from './tree.mjs'
@@ -24,28 +25,48 @@ import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 import { defaultBodyBytes, responseDeadline, serverLimits, uploadBudget } from './server-limits.mjs'
 import { shutdownScope } from './shutdown.mjs'
 
+const timingFields = ['routing', 'ingress', 'modules', 'load', 'render', 'handler', 'compilation']
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_TARGET = 8192
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
 const invalidation = Symbol.for('bless.invalidate')
 const compress = compressionBudget()
 
-async function toRequest(req, signal, configured, route, bodyBytes) {
+function toRequest(req, signal, configured, route, body) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
   const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
-  if (pageRead && !route.loader) {
-    // A component cannot observe a Request. Still reject authorities that
-    // pass the HTTP grammar but fail URL parsing, just as Request would.
+  if ((pageRead && (!route.loader || (route.omitRequest === true && !route.stream && !route.seconds))) ||
+      (route.kind === 'api' && req.method === 'GET' && route.omitGetRequest === true)) {
+    // The handler cannot observe a Request. Still reject authorities
+    // that pass the HTTP grammar but fail URL parsing, just as Request would.
     if (!URL.canParse(url)) throw new Response(null, { status: 400 })
     return
   }
-  const headers = new Headers()
-  for (const key of Object.keys(req.headers)) {
-    if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
-    headers.set(key, req.headers[key])
-  }
-  if (configured) headers.set('host', configured.host)
+  try {
+    // A live read owns its Web Request immediately. Fill its headers once
+    // instead of building and then copying a second collection.
+    const live = !route.seconds && (req.method === 'GET' || req.method === 'HEAD')
+      ? new Request(url, { method: req.method, signal }) : undefined
+    const headers = live?.headers ?? new Headers()
+    for (const key of Object.keys(req.headers)) {
+      if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
+      headers.set(key, req.headers[key])
+    }
+    if (configured) headers.set('host', configured.host)
+    if (live) return live
+    // The cache needs a canonical URL, normalized headers and cancellation.
+    // Construct the Web Request only if this read actually runs a loader.
+    if (pageRead && route.seconds)
+      return { url: new URL(url).href, method: req.method, headers, signal }
+    const request = new Request(url, { method: req.method, headers, body, signal })
+    // A page action needs both parsed fields and an untouched Web Request.
+    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
+    return request
+  } catch { throw new Response(null, { status: 400 }) }
+}
+
+async function receiveRequest(req, signal, configured, route, bodyBytes) {
   let body
   if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
     let size = 0
@@ -60,16 +81,7 @@ async function toRequest(req, signal, configured, route, bodyBytes) {
     }
     body = bytes.subarray(0, size)
   }
-  try {
-    // The cache needs a canonical URL, normalized headers and cancellation.
-    // Construct the Web Request only if this read actually runs a loader.
-    if (pageRead && route.seconds)
-      return { url: new URL(url).href, method: req.method, headers, signal }
-    const request = new Request(url, { method: req.method, headers, body, signal })
-    // A page action needs both parsed fields and an untouched Web Request.
-    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
-    return request
-  } catch { throw new Response(null, { status: 400 }) }
+  return toRequest(req, signal, configured, route, body)
 }
 
 function apiMethods(module) {
@@ -84,7 +96,9 @@ function appState(directory, manifest, engine, metadata) {
   const routing = prepareRouting(manifest.routing)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
-  const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
+  const prebuilt = engine === 'node' && manifest.prerendered?.length
+  const files = prebuilt ? manifest.assets.concat(manifest.pageFiles ?? prerenderFiles(manifest)) : manifest.assets
+  const assets = staticStore(directory, files, !manifest.dev && engine === 'node', !manifest.dev)
   if (manifest.memory) {
     manifest.memory.activate()
     for (const entry of assets.values()) {
@@ -108,12 +122,16 @@ function appState(directory, manifest, engine, metadata) {
   function loadModules(route) {
     if (!modules.has(route.id)) {
       manifest.memory?.prepare(route.server)
-      modules.set(route.id, Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file))))))
+      const pending = Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file)))))
+      modules.set(route.id, pending.then(components => {
+        modules.set(route.id, components)
+        return components
+      }))
     }
     return modules.get(route.id)
   }
   const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
-  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
+  return { manifest, cache, actionCache, log, select, assets, prebuilt, loadModules, origin, special, routing, templates: new Map() }
 }
 
 function changedBuild(req, manifest) {
@@ -145,16 +163,36 @@ async function pageFailure(app, req, res, status, changes, hint, issues) {
   } finally { manifest.memory?.end() }
 }
 
+// Node keeps only the first Host in req.headers. Scan the original names
+// without building a second map of every field and all its values.
+function duplicateHost(fields) {
+  let seen = false
+  for (let i = 0; i < fields.length; i += 2) {
+    const name = fields[i]
+    if (name.length !== 4 || name.toLowerCase() !== 'host') continue
+    if (seen) return true
+    seen = true
+  }
+  return false
+}
+
 // Reserve a worst-case body for unknown-length uploads. Admission is per
 // server and released on response close, including errors and disconnects.
 export function requestBudget(engine, limit = uploadBudget, bodyBytes = defaultBodyBytes) {
   let reserved = 0
+  let lastValidHost
   return (req, res) => {
     if (req.url.length > MAX_TARGET) return 414
     const host = req.headers.host
     const legacy = req.httpVersion === '1.0' || (engine === 'blood' && req.headers['x-bless-legacy'] === '1')
-    if (host === undefined ? !legacy : !validAuthority(host)) return 400
-    if (req.headersDistinct.host?.length > 1) return 400
+    if (duplicateHost(req.rawHeaders)) return 400
+    // Reuse only the grammar check for one exact, bounded string.
+    if (host === undefined) {
+      if (!legacy) return 400
+    } else if (host !== lastValidHost) {
+      if (!validAuthority(host)) return 400
+      lastValidHost = host
+    }
     const size = Number(req.headers['content-length'] ?? 0)
     if (!Number.isSafeInteger(size) || size < 0) return 400
     if (size > bodyBytes) return 413
@@ -304,6 +342,14 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (!['GET', 'HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
     return serveStatic(req, res, asset)
   }
+  // Never reconsider a Blood bypass. It may have removed a private header
+  // while constructing the request for the React renderer.
+  if (app.prebuilt) {
+    const data = navigation(req)
+    const page = app.assets.get((data ? 'json:' : 'html:') + req.url)
+    if (page && publicRead(req) && !(data && changedBuild(req,app.manifest)))
+      return serveStatic(req,res,page)
+  }
   let match = app.select(req, path)
   if (!match) return pageFailure(app, req, res, 404, changes)
   const routeMs = engine === 'blood' ? Number(req.headers['x-bless-route-us']) / 1000 : performance.now() - start
@@ -337,14 +383,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     }
     if (!res.headersSent) {
       let header = ''
-      for (const key of Object.keys(timings)) {
+      for (const key of timingFields) {
         const value = timings[key]
         if (value != null) header += (header ? ', ' : '') + key + ';dur=' + value
       }
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
-    traced = app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    traced = app.log.record(req.url, {
+      route: route.id, engine, method:req.method, status, stoppedAt,
+      kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse
+    }, route)
     if (access) access.trace = traced
   }
   // Record before aborting even if application code never settles. A late
@@ -371,7 +420,19 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route, observation.bodyBytes)])
+    let components = app.loadModules(route)
+    let incoming
+    // Skip Promise.all for warm API reads and uncached pages. Cold imports
+    // still overlap body collection and every request has its own signal.
+    const freshRead = (route.kind === 'api' || (!route.seconds && !route.stream)) &&
+      (req.method === 'GET' || req.method === 'HEAD')
+    if (freshRead && Array.isArray(components)) {
+      incoming = toRequest(req, signal, app.origin, route)
+    } else {
+      [components, incoming] = await Promise.all([
+        components, receiveRequest(req, signal, app.origin, route, observation.bodyBytes)
+      ])
+    }
     let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
@@ -440,7 +501,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
-      const result = await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, async (workSignal, shared) => {
+      const load = async (workSignal, shared) => {
         const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
           route.seconds && !submission ? new Request(request.url, request) : request
@@ -460,12 +521,15 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         const encoded = encodeLoader(data, !shared && !wantsJSON, isProxy)
         ownData = encoded.data
         return { json:encoded.json, headers }
-      })
+      }
+      const result = freshRead ? await load(signal, false)
+        : await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, load)
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before
       dataJSON = result.json
       if (!manifest.dev && !changes) entry = result.entry
-      reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
+      reuse = freshRead ? { decision:'fresh', reason:'no shared policy' } :
+        { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
     } else if (submission) outgoing(res, submission.headers)
     // Browser history may remember scroll. A shared proxy must never remember
@@ -521,7 +585,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (signal.aborted || res.destroyed || res.writableEnded) return
     const encodingMs = encoded.encoding === 'gzip' ? roundMs(performance.now() - phaseStart) : undefined
     record(status)
-    traced.reply = { ...sendBody(req, res, status, encoded, wantsJSON), dataBytes }
+    traced.reply = sendBody(req, res, status, encoded, wantsJSON) ?? {}
+    traced.reply.dataBytes = dataBytes
     if (encodingMs !== undefined) {
       traced.timings.encode = encodingMs
       traced.reply.reusedGzip = !!encoded.reused

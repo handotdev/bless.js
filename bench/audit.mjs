@@ -7,6 +7,16 @@ import { gunzipSync } from "node:zlib"
 import { stats, round, timingStats } from "./http.mjs"
 import { processCost, summarize, markdown } from "./report.mjs"
 
+// Archived runs and older Node versions have a separate JS supervisor.
+// On newer versions the native listener also owns the renderer lifecycle.
+export function bloodProcesses(roles) {
+  assert.deepEqual(Object.keys(roles).sort(),['listener','renderer','supervisor'])
+  assert.ok(Object.values(roles).every(pid => Number.isInteger(pid) && pid > 0))
+  assert.notEqual(roles.renderer,roles.supervisor)
+  assert.notEqual(roles.renderer,roles.listener)
+  return roles.listener === roles.supervisor ? 2 : 3
+}
+
 export function checkSamples(row, output, seen) {
   assert.match(row.file, /^samples\/[\w-]+\.json\.gz$/)
   const buffer = readFileSync(join(output, row.file))
@@ -45,7 +55,7 @@ export function checkSamples(row, output, seen) {
   if (row.phases) assert.deepEqual(timingStats(samples), row.phases)
   assert.ok(row.cost.rssMiB > 0)
   assert.ok(row.cost.stable && row.cost.cpuMs >= 0, "Process tree changed during a block")
-  if (row.engine === "blood") assert.ok(row.cost.processes >= 3, "Missing native supervisor, listener or renderer")
+  if (row.engine === "blood") assert.ok(row.cost.processes >= 2, "Missing native listener or renderer")
 }
 
 export function audit(data, output) {
@@ -107,8 +117,7 @@ export function audit(data, output) {
           if (data.format >= 2) {
             const {roles} = one(data.servers,sameTrial,"server process tree")
             if (engine==='blood') {
-              assert.deepEqual(Object.keys(roles).sort(),['listener','renderer','supervisor'])
-              assert.equal(new Set(Object.values(roles)).size,3)
+              assert.ok(row.cost.processes >= bloodProcesses(roles))
             } else assert.ok(roles.main)
             for(const id of Object.values(roles)) for(const block of [row.before,row.after])
               assert.ok(block.processes.some(p=>p[0]===id),"Missing a required server process in "+row.file)

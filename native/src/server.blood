@@ -1,14 +1,15 @@
 namespace bless
 
-// Even keys denote browsers, odd keys their private renderer connection.
+// Each browser owns a block of four tokens. The odd tokens alternate
+// between generations of its private renderer connection.
 priv struct Server {
     clients: Map<u64, Connection>,
-    serial: u64 = 2,
+    serial: u64 = 4,
     stop_after: u64 = 0,
 }
 
 priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
-        needs { std.sys.Net, std.sys.Poll } {
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs } {
     for _ in 0..64 {
         let .Some(peer) = (try std.sys.Net.accept_nonblocking(listener)).ok() else { break }
         if server.clients.len() >= CLIENT_LIMIT {
@@ -16,7 +17,7 @@ priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os
             std.sys.Net.close_quiet(move peer)
         } else {
             let key = server.serial
-            server.serial += 2
+            server.serial += 4
             let c = Connection { key: key, browser: std.os.into_raw(move peer), deadline: now + DEADLINE }
             if (try arm(mut p, mut c)).is_ok() {
                 server.clients.insert(key, move c)
@@ -29,7 +30,7 @@ priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os
 
 priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, ev: std.sys.PollEvent, now: u64)
         needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
-    let key = ev.token.raw - ev.token.raw % 2
+    let key = ev.token.raw - ev.token.raw % 4
     let .Some(c) = server.clients.remove(key) else { return }
     if handle_event(mut runtime, mut p, mut c, ev, now) && (try arm(mut p, mut c)).is_ok() {
         server.clients.insert(key, move c)
@@ -38,8 +39,53 @@ priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.
     }
 }
 
+// Queue membership lives only on active clients. A browser disconnect drops
+// its request immediately. Scan at most CLIENT_LIMIT entries on a probe,
+// oldest deadline first. Stop at the first full backlog or after one batch.
+priv fn resume_pending(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
+    let pending: Vec<(u64, u64)> = []
+    for key in server.clients.keys_view() {
+        if server.clients.get_view(key) is .Some(c) {
+            if c.phase == QUEUED { pending.push((c.deadline, key)) }
+        }
+    }
+    pending.sort()
+    runtime.probe_at = 0
+    let count: u64 = 0
+    for (deadline, key) in pending {
+        if count >= 64 {
+            runtime.probe_at = now + FIRST_PROBE
+            break
+        }
+        let .Some(c) = server.clients.remove(key) else { continue }
+        if now >= deadline {
+            refuse(mut c, 502)
+        } else {
+            let ready = try { open_renderer(runtime.socket, mut c)? }
+                catch { err => { refuse(mut c, err.status); true } }
+            if !ready {
+                server.clients.insert(key, move c)
+                runtime.probe_delay = std.num.min(runtime.probe_delay * 2, FIRST_PROBE * 8)
+                runtime.probe_at = now + runtime.probe_delay
+                return
+            }
+            // The wait counts against the original response deadline.
+            c.deadline = deadline - CONNECT_WAIT + DEADLINE
+        }
+        if advance(mut runtime, mut c, mut p) && (try arm(mut p, mut c)).is_ok() {
+            server.clients.insert(key, move c)
+        } else {
+            end_client(mut p, mut c)
+        }
+        count += 1
+        runtime.probe_delay = FIRST_PROBE
+    }
+    runtime.probe_delay = FIRST_PROBE
+}
+
 priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
-        needs { std.sys.Poll, std.sys.Net } {
+        needs { std.sys.Poll, std.sys.Net, std.sys.Fs } {
     let expired: Vec<u64> = []
     for key in server.clients.keys_view() {
         if server.clients.get_view(key) is .Some(c) {
@@ -56,8 +102,8 @@ priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: boo
     }
 }
 
-priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sys.Poller, watcher: std.sys.SignalWatcher)
-        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock }
+priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sys.Poller, watcher: std.sys.SignalWatcher, mut worker: Supervisor)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock, std.sys.ProcSys, std.sys.Env }
         fails { std.sys.IoError } {
     let server = Server { clients: Map.new() }
     defer sweep(mut server, mut p, 0, true)
@@ -65,9 +111,18 @@ priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sy
     let events = Vec.with_capacity(std.sys.Poll.batch_capacity())
     std.sys.Poll.register_fd(mut p, listener.borrow(), std.sys.Token { raw: 0 }, std.sys.Interest.of(.Readable))?
     let port = std.sys.Net.local_port(listener)?
-    std.sys.Stdio.write_out("READY $port\n")?
+    if worker.endpoint >= 0 {
+        if !start_renderer(mut worker, watcher, port)? { return }
+    } else {
+        std.sys.Stdio.write_out("READY $port\n")?
+    }
     while true {
-        let _ = std.sys.Poll.wait(mut p, mut events, .Some(100000000))?
+        let wait: u64 = 100000000
+        if runtime.probe_at != 0 {
+            let current = std.sys.Clock.now()
+            wait = if runtime.probe_at > current { runtime.probe_at - current } else { 0 }
+        }
+        let _ = std.sys.Poll.wait(mut p, mut events, .Some(wait))?
         let now = std.sys.Clock.now()
         if now >= next_check {
             next_check = now + 100000000
@@ -78,20 +133,53 @@ priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sy
                 server.stop_after = now + 2000000000
             }
             sweep(mut server, mut p, now, false)
+            if worker.endpoint >= 0 && !runtime.draining { supervise(mut worker, now)? }
         }
         if runtime.draining && (server.clients.len() == 0 || now >= server.stop_after) { break }
+        // Service new work and renderer replies before resuming downstream
+        // writes. Both passes finish every batch, even under constant load.
         for ev in events {
             if ev.token.raw == 0 {
                 if !runtime.draining { accept_ready(mut server, mut p, listener, now) }
-            } else {
+            } else if ev.token.raw % 2 == 1 || ev.readable || !ev.writable {
                 dispatch_event(mut runtime, mut server, mut p, ev, now)
             }
+        }
+        for ev in events {
+            if ev.token.raw != 0 && ev.token.raw % 2 == 0 && !ev.readable && ev.writable {
+                dispatch_event(mut runtime, mut server, mut p, ev, now)
+            }
+        }
+        if runtime.probe_at != 0 && now >= runtime.probe_at {
+            resume_pending(mut runtime, mut server, mut p, now)
         }
     }
 }
 
-priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64)
-        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock }
+priv fn busy(err: std.sys.IoError) -> bool {
+    if err.kind is .Other { code } { return code == std.os.EADDRINUSE }
+    false
+}
+
+priv fn bind_port(host: str, port: u16, automatic: bool) -> std.os.Fd
+        needs { std.sys.Net } fails { std.sys.IoError } {
+    let n = port
+    while true {
+        let addr = if host == "0.0.0.0" { std.sys.SocketAddr.unspecified(n) } else { std.sys.SocketAddr.localhost(n) }
+        try {
+            return std.sys.Net.listen(addr, std.sys.ListenOptions { backlog: 256 })?
+        } catch {
+            err => {
+                if !automatic || n == 65535 || !busy(err) { fail err }
+                n += 1
+            },
+        }
+    }
+    fail std.sys.io(.Invalid, "no free port")
+}
+
+priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64, automatic: bool, mut worker: Supervisor)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock, std.sys.ProcSys, std.sys.Env }
         fails { std.sys.IoError } {
     std.sys.Process.ignore_sigpipe()
     let signals = std.sys.Signals.open([.Int, .Term])?
@@ -102,18 +190,57 @@ priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64)
         socket: socket.clone(), manifest: manifest.clone(), routes: move routes,
         stamp: stat.modified.ns, inode: stat.inode,
     }
-    let addr = if host == "0.0.0.0" { std.sys.SocketAddr.unspecified(port) } else { std.sys.SocketAddr.localhost(port) }
-    let listener = std.sys.Net.listen(addr, std.sys.ListenOptions { backlog: 256 })?
+    let listener = bind_port(host, port, automatic)?
     defer std.sys.Net.close_quiet(move listener)
     std.sys.Net.set_nonblocking(listener, true)?
     let p = std.sys.Poll.open()?
     defer std.sys.Poll.close(mut p) ?? ()
-    run(mut runtime, listener, owner, mut p, signals)?
+    if !worker.run.is_empty() {
+        let endpoint = try { std.os.unix_listen_with_mode(socket, 256, 384)? } catch {
+            std.os.Errno { .. } => fail std.sys.io(.Invalid, "unable to bind private socket"),
+        }
+        defer std.os.close(move endpoint) ?? ()
+        if std.os.macos() { renderer_window(endpoint) }
+        worker.endpoint = endpoint.borrow().raw_fd()
+        defer stop_renderer(mut worker)
+        run(mut runtime, listener, owner, mut p, signals, mut worker)?
+    } else {
+        run(mut runtime, listener, owner, mut p, signals, mut worker)?
+    }
+}
+
+// Darwin defaults to 8 KiB. Two relay slabs avoid repeated small writes
+// without letting a single large reply monopolize the renderer under load.
+// This is a hint. Retain the host default if the kernel declines it.
+priv fn renderer_window(listener: std.os.Fd) needs { std.os.Libc } {
+    std.os.set_option(listener, std.os.SOL_SOCKET, std.os.SO_SNDBUF, 64 * 1024) ?? ()
+}
+
+// Hand the listening descriptor over in place so the renderer keeps its PID
+// and IPC channel on the fallback JavaScript supervisor.
+priv fn renderer(argv: Vec<str>) -> u8 needs { std.os.Libc, std.sys.ProcSys, std.sys.Env, std.sys.Stdio } {
+    try {
+        let listener = std.os.unix_listen_with_mode(argv[4], 256, 384)?
+        defer std.os.close(move listener) ?? ()
+        renderer_window(listener)
+        let raw = listener.borrow().raw_fd()
+        let _ = std.os.Libc.fcntl(raw, std.os.F_SETFD, 0)?
+        let args: Vec<str> = [argv[1].clone(), argv[2].clone(), argv[3].clone(), argv[4].clone(), argv[5].clone(), "$raw"]
+        std.sys.exec_replace(argv[1], args, std.sys.Env.snapshot())?
+        1
+    } catch {
+        err => {
+            std.sys.Stdio.eprintln("Renderer socket setup failed (${err.name()}).")
+            1
+        },
+    }
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, std.os.Libc, DarwinClock } {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, DarwinClock } {
         let argv = std.os.args()
+        if argv.len() == 6 && argv[0] == "--renderer" { return renderer(argv) }
+        if argv.len() == 7 && argv[0] == "--supervise" { return production(argv) }
         if argv.len() < 3 || argv.len() > 4 {
             std.sys.Stdio.eprintln("Usage: bless-native PORT SOCKET_PATH MANIFEST_PATH [127.0.0.1|0.0.0.0]")
             return 2
@@ -126,7 +253,8 @@ pub fn main() -> u8 {
             return 2
         }
         try {
-            serve(n.to_u16(), argv[1], argv[2], host, owner)?
+            let worker = Supervisor {}
+            serve(n.to_u16(), argv[1], argv[2], host, owner, false, mut worker)?
             0
         } catch {
             err => {

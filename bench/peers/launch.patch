@@ -1,0 +1,139 @@
+--- a/bench/launch/worker.mjs
++++ b/bench/launch/worker.mjs
+@@ -28,3 +28,5 @@
+  pages:port=>commands.next(port),
+- start:()=>['node','.output/server/index.mjs']
++ start:()=>['node','.output/server/index.mjs'],
++ reference:port=>commands.vessel(port),
++ node:port=>commands.vessel(port).concat('--engine','node')
+ }
+@@ -39,7 +41,10 @@
+ ]
+-const rounds=mode==='study'?12:1
+-// Balanced Williams orders, two complete periods with different neighbour pairs.
++const rounds=mode==='study'?24:1
++// Three complete eight-server cycles and four six-workload cycles.
+ function order(items,i){
+- const seq=[0,1,5,2,4,3],base=i<6?items:[items[3],items[1],items[4],items[0],items[5],items[2]]
+- return seq.map(k=>base[(k+i)%6])
++ const n=items.length
++ const seq=n===8?[0,1,7,2,6,3,5,4]:[0,1,5,2,4,3]
++ const step=n===8?3:5
++ const start=i+Math.floor(i/n)*step
++ return seq.map(k=>items[(k+start)%n])
+ }
+@@ -64,3 +69,4 @@
+ const stamp=()=>new Date().toISOString()
+-const engine=id=>id==='standalone'?'standalone':id==='vessel'?'blood':'next'
++const engine=id=>({standalone:'standalone',node:'node',vessel:'blood',reference:'blood'}[id]??'next')
++const app=id=>'/tmp/apps/'+(id==='node'?'vessel':id)
+ async function server(id,index,run){
+@@ -72,3 +78,3 @@
+  const origin=performance.now()
+- const proc=spawn(cmd[0],cmd.slice(1),{detached:true,cwd:'/tmp/apps/'+id,
++ const proc=spawn(cmd[0],cmd.slice(1),{detached:true,cwd:app(id),
+   env:id==='standalone'?{HOME:'/tmp/home',PATH:'',NODE_ENV:'production'}:env,stdio:['ignore','pipe','pipe']})
+@@ -90,3 +96,3 @@
+   const initial=snapshot(proc.pid)
+-  assert.equal(initial.length,id==='vessel'?3:1)
++  assert.equal(initial.length,({vessel:2,reference:3}[id]??1))
+   await emit({kind:'process',index,id,cmd,initial,firstMs,firstBytes:r.bytes,headers:r.headers,started:stamp()})
+@@ -159,3 +165,3 @@
+ for(const id of ids){
+- const dir='/tmp/apps/'+id,lock=json(dir+'/package-lock.json'),p=json(dir+'/package.json')
++ const dir=app(id),lock=json(dir+'/package-lock.json'),p=json(dir+'/package.json')
+  const versions=Object.fromEntries(Object.keys(p.dependencies).map(dep=>[dep,json(dir+'/node_modules/'+dep+'/package.json').version]))
+@@ -165,4 +171,10 @@
+  builds[id]={versions,loader,lock:sha(readFileSync(dir+'/package-lock.json'))}
++ if (versions['vessel-react']) {
++  builds[id].integrity=lock.packages['node_modules/vessel-react'].integrity
++  builds[id].listener=sha(readFileSync(dir+'/node_modules/vessel-react/bin/vessel-linux-arm64'))
++  if (id!=='standalone') builds[id].build=json(dir+'/.vessel/build/manifest.json').id
++ }
+ }
+-builds.standalone.host=json('/tmp/apps/standalone/node_modules/vessel-react/bin/standalone/linux-arm64/host.json')
++assert.deepEqual(builds.vessel,builds.node)
++builds.standalone.runtime=sha(readFileSync('/tmp/apps/standalone/vendor/vessel-react-runtime-linux-arm64-0.2.0-alpha.3.tgz'))
+ builds.standalone.binary=sha(readFileSync('/tmp/apps/standalone/dist/listening-room'))
+--- a/bench/launch/analyze.mjs
++++ b/bench/launch/analyze.mjs
+@@ -12,3 +12,4 @@
+ const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+-const expectedIds=['standalone','next','router','vessel','pages','start']
++const expectedIds=['standalone','next','router','vessel','pages','start','reference','node']
++const tree=id=>({vessel:2,reference:3}[id]??1)
+ const tags=['ssr32','ssr1','json32','svg32','vary32','paced']
+@@ -22,4 +23,4 @@
+ export function pair(a,b,higher=false){
+- // 12 paired blocks. 1-2*P[Bin(12,.5)<=2] = 96.142578125%.
+- assert.equal(a.length,12);assert.equal(b.length,12)
++ // Order statistics 7 and 18 of the 24 paired differences.
++ assert.equal(a.length,24);assert.equal(b.length,24)
+  if(b.some(v=>v<=0))return null
+@@ -29,4 +30,4 @@
+  return {wins:d.filter(x=>x>0).length,ties:d.filter(x=>x===0).length,
+-  reduction:gain(median(a),median(b)),paired:median(d),interval:[d[2],d[9]],
+-  min:d[0],max:d.at(-1),omit:[omit[0],omit.at(-1)],halves:[median(deltas.slice(0,6)),median(deltas.slice(6))]}
++  reduction:gain(median(a),median(b)),paired:median(d),interval:[d[6],d[17]],
++  min:d[0],max:d.at(-1),omit:[omit[0],omit.at(-1)],halves:[median(deltas.slice(0,12)),median(deltas.slice(12))]}
+ }
+@@ -43,3 +44,3 @@
+  assert.deepEqual(before.map(p=>[p.pid,p.start]),after.map(p=>[p.pid,p.start]))
+- assert.equal(before.length,id==='vessel'?3:1)
++ assert.equal(before.length,tree(id))
+  const compressed=Buffer.from(b.samples,'base64')
+@@ -86,3 +87,3 @@
+    assert.equal(r.mode,pilot?'pilot':'study')
+-   assert.equal(r.rounds,pilot?1:12)
++   assert.equal(r.rounds,pilot?1:24)
+    assert.deepEqual(r.ids,expectedIds)
+@@ -96,3 +97,3 @@
+     const name={next:'next',pages:'next',router:'react-router',start:'@tanstack/react-start'}[id]||'vessel-react'
+-    const v={next:'16.5.3',pages:'16.5.3',router:'8.5.5',start:'1.170.3'}[id]||'0.2.0-alpha.6'
++    const v={next:'16.5.3',pages:'16.5.3',router:'8.5.5',start:'1.170.3',reference:'0.2.0-alpha.18'}[id]||'0.2.0-alpha.19'
+     assert.equal(r.builds[id].versions[name],v)
+@@ -104,10 +105,11 @@
+    assert.equal(blocks.length,starts.length*6)
+-   assert.equal(r.index,Math.floor(starts.length/6))
++   assert.equal(r.index,Math.floor(starts.length/8))
++   assert.equal(r.initial.length,tree(r.id))
+    assert(r.firstMs>0&&r.firstBytes>0)
+-   const key={standalone:'standalone',vessel:'blood'}[r.id]
++   const key={standalone:'standalone',vessel:'blood',reference:'blood',node:'node'}[r.id]
+    if(key)assert.equal(r.headers['x-bless-engine'],key)
+-   current=r;starts.push({index:r.index,id:r.id,position:starts.length%6,firstMs:r.firstMs,bytes:r.firstBytes})
++   current=r;starts.push({index:r.index,id:r.id,position:starts.length%8,firstMs:r.firstMs,bytes:r.firstBytes})
+   }else if(r.kind==='block'){
+    assert.equal(r.index,current.index);assert.equal(r.id,current.id)
+-   assert.equal(r.before[0].pid,current.initial[0].pid)
++   assert.deepEqual(r.before.map(p=>[p.pid,p.start]),current.initial.map(p=>[p.pid,p.start]))
+    blocks.push(block(r,h,h.configs.find(c=>c.tag===r.tag)))
+@@ -118,4 +120,4 @@
+  assert(h&&done,'Incomplete study')
+- assert.equal(starts.length,h.rounds*6)
+- assert.equal(blocks.length,h.rounds*36)
++ assert.equal(starts.length,h.rounds*8)
++ assert.equal(blocks.length,h.rounds*48)
+  assert.equal(new Set(blocks.map(b=>[b.index,b.id,b.tag].join('/'))).size,blocks.length)
+@@ -127,3 +129,3 @@
+   assert.deepEqual(sequence.map(p=>p.index),Array.from({length:h.rounds},(_,i)=>i))
+-  if(!pilot)assert(tally(sequence.map(p=>p.position)).every(n=>n===2))
++  if(!pilot)assert(tally(sequence.map(p=>p.position)).every(n=>n===3))
+  }
+@@ -139,3 +141,3 @@
+    assert.equal(subset.length,h.rounds)
+-   if(!pilot)assert(tally(subset.map(b=>blocks.indexOf(b)%6)).every(n=>n===2))
++   if(!pilot)assert(tally(subset.map(b=>blocks.indexOf(b)%6)).every(n=>n===4))
+    const values={}
+--- a/bench/launch/build.sh
++++ b/bench/launch/build.sh
+@@ -9,3 +9,3 @@
+ cd /tmp/apps
+-for app in vessel next pages router start; do
++for app in vessel reference next pages router start; do
+   cd /tmp/apps/$app
+@@ -18,3 +18,3 @@
+     cd /tmp/apps/standalone
+-    npm run build -- --standalone
++    npm run build -- --standalone --offline
+     ls -lh dist/

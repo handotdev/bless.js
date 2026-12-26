@@ -1,0 +1,174 @@
+namespace bless
+
+// The CLI pins one immutable build, then replaces itself with this listener.
+// Keep the private socket in the parent so a replacement renderer inherits
+// the same endpoint. No shell, path search or application arguments.
+pub struct Supervisor {
+    node: str = "",
+    script: str = "",
+    run: str = "",
+    output: str = "",
+    banner: str = "",
+    endpoint: i32 = -1,
+    child: i32 = 0,
+    restarts: Vec<u64> = [],
+    starting: u64 = 0,
+}
+
+priv fn spawn_renderer(mut worker: Supervisor)
+        needs { std.sys.ProcSys, std.sys.Env, std.sys.Process, std.sys.Clock }
+        fails { std.sys.IoError } {
+    let bad = "could not launch the renderer"
+    let actions = std.sys.SpawnActions { words: [0; 12] }
+    if std.sys.ProcSys.actions_init(mut actions) != 0 { fail std.sys.io(.Invalid, bad) }
+    defer { let _ = std.sys.ProcSys.actions_destroy(mut actions) }
+    let attrs = std.sys.SpawnAttrs { words: [0; 48] }
+    if std.sys.ProcSys.attrs_init(mut attrs) != 0 { fail std.sys.io(.Invalid, bad) }
+    defer { let _ = std.sys.ProcSys.attrs_destroy(mut attrs) }
+    // Do not inherit the poller's signal mask. The renderer owns its own
+    // shutdown hooks and must be able to receive TERM on both platforms.
+    let empty = std.sys.SigSet { words: [0; 16] }
+    if std.sys.ProcSys.actions_dup(mut actions, worker.endpoint, 3) != 0 ||
+        std.sys.ProcSys.attrs_sigmask(mut attrs, mut empty) != 0 ||
+        std.sys.ProcSys.attrs_flags(mut attrs, std.sys.SPAWN_SETSIGMASK) != 0 {
+        fail std.sys.io(.Invalid, bad)
+    }
+    let env: Vec<str> = []
+    for (name, value) in std.sys.Env.vars() { env.push("$name=$value") }
+    let run = worker.run.clone()
+    let base = worker.output.clone()
+    let owner = std.sys.Process.pid()
+    let args: Vec<str> = [worker.node.clone(), worker.script.clone(), "$run/build", "$run/http.sock", "$base/build", "3", "$owner"]
+    let pid = std.sys.SpawnPid { value: 0 }
+    let status = std.sys.ProcSys.spawn_attrs(mut pid, worker.node, .Some(actions), .Some(attrs), args, env) ?? -1
+    if status != 0 || pid.value <= 0 { fail std.sys.io(.Invalid, bad) }
+    worker.child = pid.value
+    worker.starting = std.sys.Clock.now() + 12000000000
+}
+
+priv fn exited(mut worker: Supervisor) -> bool needs { std.sys.ProcSys } {
+    if worker.child <= 0 { return true }
+    let result = std.sys.SpawnStatus { value: 0 }
+    let done = std.sys.ProcSys.wait(worker.child, mut result, std.sys.WNOHANG) ?? 0
+    if done != worker.child { return false }
+    worker.child = 0
+    true
+}
+
+pub fn stop_renderer(mut worker: Supervisor) needs { std.sys.ProcSys, std.sys.Clock } {
+    if exited(mut worker) { return }
+    let _ = std.sys.ProcSys.kill(worker.child, 15)
+    let end = std.sys.Clock.now() + 3200000000
+    while std.sys.Clock.now() < end {
+        if exited(mut worker) { return }
+        std.sys.Clock.sleep(std.time.Duration { ns: 5000000 })
+    }
+    let _ = std.sys.ProcSys.kill(worker.child, std.sys.SIGKILL)
+    let result = std.sys.SpawnStatus { value: 0 }
+    let _ = std.sys.ProcSys.wait(worker.child, mut result, 0) ?? 0
+    worker.child = 0
+}
+
+pub fn renderer_ready(mut worker: Supervisor) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let marker = "${worker.run}/ready"
+    if !std.sys.Fs.exists(marker)? { return false }
+    std.sys.Fs.remove(marker)?
+    worker.starting = 0
+    true
+}
+
+pub fn start_renderer(mut worker: Supervisor, watcher: std.sys.SignalWatcher, port: u16) -> bool
+        needs { std.sys.ProcSys, std.sys.Env, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Signals, std.sys.Stdio }
+        fails { std.sys.IoError } {
+    spawn_renderer(mut worker)?
+    while true {
+        if std.sys.Signals.try_recv(watcher)?.is_some() { return false }
+        if exited(mut worker) || std.sys.Clock.now() > worker.starting {
+            fail std.sys.io(.Invalid, "renderer did not become ready")
+        }
+        if renderer_ready(mut worker)? { break }
+        std.sys.Clock.sleep(std.time.Duration { ns: 2000000 })
+    }
+    std.sys.Fs.rename("${worker.run}/active", "${worker.output}/current")?
+    let parts = worker.banner.split("@port@")
+    for i in 0..parts.len() {
+        if i > 0 { std.sys.Stdio.write_out("$port")? }
+        std.sys.Stdio.write_out(parts[i])?
+    }
+    std.sys.Stdio.write_out("\n")?
+    true
+}
+
+pub fn supervise(mut worker: Supervisor, now: u64)
+        needs { std.sys.ProcSys, std.sys.Env, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
+        fails { std.sys.IoError } {
+    if !exited(mut worker) {
+        if worker.starting != 0 && !renderer_ready(mut worker)? && now > worker.starting {
+            fail std.sys.io(.TimedOut, "replacement renderer did not become ready")
+        }
+        return
+    }
+    let recent: Vec<u64> = []
+    for t in worker.restarts {
+        if t + 30000000000 > now { recent.push(t) }
+    }
+    if recent.len() >= 3 {
+        std.sys.Stdio.eprintln("React renderer exited repeatedly. Inspect the app before restarting.")
+        fail std.sys.io(.Invalid, "renderer restart limit")
+    }
+    recent.push(now)
+    worker.restarts = move recent
+    std.sys.Stdio.eprintln("React renderer exited. Restarting on the same private socket.")
+    let marker = "${worker.run}/ready"
+    if std.sys.Fs.exists(marker)? { std.sys.Fs.remove(marker)? }
+    spawn_renderer(mut worker)?
+}
+
+priv fn owns_run(run: str, original: std.sys.Stat) -> bool needs { std.sys.Fs, std.sys.Process } {
+    let .Some(current) = (try std.sys.Fs.lstat(run)).ok() else { return false }
+    let owner = std.sys.Process.pid()
+    current.kind is .Dir && current.inode == original.inode && current.dev == original.dev &&
+        (std.sys.Fs.read_text("$run/owner") ?? "") == "$owner"
+}
+
+priv fn clean_run(run: str, original: std.sys.Stat) needs { std.sys.Fs, std.sys.Process } {
+    if !owns_run(run, original) { return }
+    std.sys.Fs.remove("$run/http.sock") ?? ()
+    std.sys.Fs.remove_tree(run) ?? ()
+}
+
+pub fn production(argv: Vec<str>) -> u8
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Signals, std.sys.Stdio, std.os.Libc, DarwinClock, std.sys.ProcSys, std.sys.Env } {
+    let automatic = argv[1] == "auto"
+    let port = if automatic { 3000u64 } else { std.num.parse_u64(argv[1]) ?? 65536 }
+    let host = argv[2].clone()
+    let run = argv[3].clone()
+    let parts = run.split("/")
+    if port > 65535 || (host != "127.0.0.1" && host != "0.0.0.0") ||
+        parts.len() != 2 || (parts[0] != ".bless" && parts[0] != ".vessel") ||
+        !parts[1].starts_with("run-") || parts[1].len() != 10 || !valid_id(parts[1]) ||
+        !argv[4].starts_with("/") || !argv[5].starts_with("/") { return 2 }
+    let .Some(original) = (try std.sys.Fs.lstat(run)).ok() else { return 2 }
+    if !owns_run(run, original) { return 2 }
+    defer clean_run(run, original)
+    let worker = Supervisor {
+        node: argv[4].clone(), script: argv[5].clone(), run: run.clone(),
+        output: parts[0].clone(), banner: argv[6].clone(),
+    }
+    try {
+        serve(port.to_u16(), "$run/http.sock", "$run/routes.tsv", host, 0, automatic, mut worker)?
+        0
+    } catch {
+        err => {
+            if busy(err) && automatic {
+                std.sys.Stdio.eprintln("No free port from 3000 to 65535. Choose a different port with --port.")
+            } else if busy(err) {
+                let binding = if host == "0.0.0.0" { " --host 0.0.0.0" } else { "" }
+                std.sys.Stdio.eprintln("Port $port is busy. Stop the other server or retry on a free port.\nnpm start -- --port 0$binding")
+            } else {
+                std.sys.Stdio.eprintln("Blood could not serve $host:$port (${err.kind}). Check the renderer and route manifest.")
+            }
+            1
+        },
+    }
+}

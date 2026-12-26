@@ -1,7 +1,56 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isProxy } from 'node:util/types'
-import { encodeLoader, serialize } from '../packages/blessjs/src/serialize.mjs'
+import { encodeLoader, escapeJSON, serialize } from '../packages/blessjs/src/serialize.mjs'
+
+test('large text leaves produce the exact JSON bytes on either side of both cutoffs', () => {
+  const fragments = ['plain', '"', '\\', 'étude', '雪', '💞', '\ud800', '\udfff', '\u2028', '\u2029',
+    '&&</script><script>', ...Array.from({length:32},(_,i)=>String.fromCharCode(i))]
+  const check = data => {
+    const expected = JSON.stringify(data)
+    for (const render of [false,true]) {
+      const result = encodeLoader(data,render,isProxy)
+      assert.equal(result.json,expected)
+      assert.equal(escapeJSON(result.json).includes('<'),false)
+      assert.deepEqual(result.data,render ? JSON.parse(expected) : undefined)
+    }
+  }
+  for (const fragment of fragments) {
+    const s = 'a'.repeat(8192) + fragment + 'z'.repeat(128)
+    check(s)
+    check({['__proto__']:[{['"\n'+fragment]:s},s], toJSON:false, empty:[], value:null, 3:'third'})
+  }
+  for (const length of [8191,8192,8193]) {
+    for (const n of [127,128,129]) {
+      const list = Array.from({length:n},(_,i)=>i===3 ? {text:'x'.repeat(length)} : i)
+      check(list)
+      check({ ...list })
+    }
+  }
+})
+
+test('large text encoding never revisits the original record or an inherited JSON hook', () => {
+  const long = 'x'.repeat(16000)
+  let reads = 0
+  const row = new Proxy({title:long},{
+    get() { assert.fail('read application property') },
+    getOwnPropertyDescriptor(target,key) {
+      reads++
+      return Object.getOwnPropertyDescriptor(target,key)
+    }
+  })
+  const saved = Object.getOwnPropertyDescriptor(Object.prototype,'toJSON')
+  try {
+    Object.defineProperty(Object.prototype,'toJSON',{configurable:true,value(){assert.fail('inherited hook ran')}})
+    const { json, data } = encodeLoader({list:[row],body:long},true,isProxy)
+    assert.equal(reads,1)
+    assert.equal(json,'{"list":[{"title":"'+long+'"}],"body":"'+long+'"}')
+    assert.deepEqual(data,JSON.parse(json))
+  } finally {
+    if (saved) Object.defineProperty(Object.prototype,'toJSON',saved)
+    else delete Object.prototype.toJSON
+  }
+})
 
 test('the Node record lookup preserves all own fields and observes proxy keys once', () => {
   for (const render of [false, true]) {

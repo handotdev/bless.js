@@ -9,7 +9,7 @@ const scalar = value => value === null || typeof value === 'string' || typeof va
 
 // Copy only validated descriptors. Never read a value a second time from the
 // application object. Track the active path only, and format it on failure.
-function validatedCopy(value, records, isProxy) {
+function validatedCopy(value, records, isProxy, plan) {
   if (scalar(value)) return value
   const parents = [], path = []
   function invalid(reason, depth) {
@@ -61,6 +61,10 @@ function validatedCopy(value, records, isProxy) {
         if (depth === 96) invalid('deeply nested data', depth + 1)
         result[key] = copy(item, depth + 1)
       }
+      // Leave wide collections on the native JSON encoder. Track only the
+      // small containers between a large string and the root of this copy.
+      if (plan && count <= 128 && (largeText(item) || plan.branches?.has(result[key])))
+        (plan.branches ??= new Set()).add(result)
     }
     parents.pop()
     records?.push(result)
@@ -73,13 +77,35 @@ export function serialize(value) {
   return JSON.stringify(validatedCopy(value))
 }
 
+// Node 22 spends a sizeable fraction of a large loader reply copying and
+// quoting strings. A validated string needs no JSON work if it contains no
+// control, quote, backslash or surrogate. Never run this on app objects.
+// More recent engines have their own faster JSON string encoder.
+const node22 = typeof process === 'object' && process?.versions?.node?.startsWith('22.')
+const largeText = value => typeof value === 'string' && value.length >= 8192
+
+function snapshotJSON(value, branches) {
+  if (largeText(value) && !/[\x00-\x1f"\\\ud800-\udfff]/.test(value)) return '"' + value + '"'
+  if (!branches?.has(value)) return JSON.stringify(value)
+  if (Array.isArray(value)) {
+    let text = '['
+    for (let i = 0; i < value.length; i++) text += (i ? ',' : '') + snapshotJSON(value[i], branches)
+    return text + ']'
+  }
+  let text = '{'
+  for (const key of Object.keys(value))
+    text += (text.length > 1 ? ',' : '') + JSON.stringify(key) + ':' + snapshotJSON(value[key], branches)
+  return text + '}'
+}
+
 // For request-local HTML only, hand React the same validated values without
 // parsing the JSON again. Restore ordinary JSON.parse prototypes only AFTER
 // encoding. Shared loads and navigations retain just the immutable bytes.
 export function encodeLoader(value, renderHere, isProxy) {
   const records = renderHere ? [] : undefined
-  const data = validatedCopy(value, records, isProxy)
-  const json = JSON.stringify(data)
+  const plan = node22 && isProxy ? { branches:null } : undefined
+  const data = validatedCopy(value, records, isProxy, plan)
+  const json = plan && (plan.branches || largeText(data)) ? snapshotJSON(data, plan.branches) : JSON.stringify(data)
   if (!records) return { json, data: undefined }
   for (let i = 0; i < records.length; i++) {
     const record = records[i]

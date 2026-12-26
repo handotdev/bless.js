@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { nativeInventory } from '../../tools/npm/stage-native.mjs'
+import { readListeners } from '../../native/listener-inputs.mjs'
 import { current, digest, evidence, json, label, replay, root, targets } from '../../standalone/vessel/shared.mjs'
 
 const sqlite = 'https://github.com/sqlite/sqlite'
@@ -30,9 +31,12 @@ export function inventory() {
   const record = join(evidence, 'packs', label(release.pack) + '.json')
   assert.equal(digest(manifest), release.manifest)
   assert.equal(digest(record), release.receipt)
-  const { hosts, listeners, version, run, base, patch, blood } = nativeInventory()
+  const inputs = nativeInventory()
+  const { hosts, listeners, version, run, listenerBuild, base, patch, blood } = inputs
   assert.equal(base, json(manifest).framework.sha256)
   assert.equal(patch, digest(join(root, 'native/prebuilt/runtime.patch.gz')))
+  readListeners(inputs)
+  const listenerRun = listenerBuild.run
   label(run)
   const lock = join(root, 'standalone/vessel/notice-lock.json')
   const { pinned, crates, temporal, v8, rust } = json(lock)
@@ -42,10 +46,10 @@ export function inventory() {
   const git = (name, version) => components.set(name, { package: { ecosystem: 'GIT', name }, version })
   for (const target of targets) {
     const build = json(join(evidence, 'hosts', run, target + '.json'))
-    const listener = json(join(evidence, 'listeners', run, target + '.json'))
+    const listener = json(join(evidence, 'listeners', listenerRun, target + '.json'))
     const { info, source } = build
     for (const item of [build, listener]) {
-      assert.equal(item.run, run)
+      assert.equal(item.run, item === listener ? listenerRun : run)
       assert.equal(item.target, target)
       replay(item.source)
     }

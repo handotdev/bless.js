@@ -7,6 +7,26 @@ const anonymous = new Set([
   'sec-ch-ua-platform','sec-fetch-dest','sec-fetch-mode','sec-fetch-site','sec-fetch-user'
 ])
 
+// These exact fields are already discarded by both request adapters. A
+// proxy may append them to every visit. Never use them to infer a host,
+// user or scheme, and never match an entire prefix such as x-forwarded-.
+const forwarding = new Set([
+  'forwarded','x-real-ip','x-forwarded-for','x-forwarded-host','x-forwarded-port','x-forwarded-proto'
+])
+
+// Check incoming fields before stripping framework and proxy headers. Only
+// exact, anonymous reads may skip the server loader. A custom identity field
+// is private even if it has an empty value.
+export function publicRead(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false
+  for (const name of Object.keys(req.headers)) {
+    if (name === 'connection' || name === 'x-vessel-build' || forwarding.has(name) ||
+        (name === 'content-length' && req.headers[name] === '0')) continue
+    if (name === 'cache-control' || name === 'pragma' || !anonymous.has(name)) return false
+  }
+  return true
+}
+
 // Cookie and authorization fields are private even when their value is empty.
 // The direct HTTP adapter uses lowercase keys. Fetch and standalone use Headers.
 export function hasCredentials(headers) {
@@ -54,6 +74,7 @@ export function pendingFor(promise, signal, release) {
 export class DataCache {
   entries = new Map()
   compressed = new Map()
+  identity = new Map()
   pending = new Map()
   bytes = 0
   epoch = 0
@@ -68,6 +89,7 @@ export class DataCache {
     this.epoch++
     this.entries.clear()
     this.compressed.clear()
+    this.identity.clear()
     this.pending.clear()
     this.bytes = 0
   }
@@ -82,16 +104,26 @@ export class DataCache {
     this.bytes += body.length
   }
 
-  dropGzip(entry) {
-    const saved = this.compressed.get(entry)
+  // Reuse the exact UTF-8 bytes of large public navigation responses only.
+  // Never retain a pooled backing buffer or displace a loader entry for this.
+  rememberIdentity(entry, body) {
+    if (entry.bytes < 16384 || this.entries.get(entry.key) !== entry || this.identity.has(entry) ||
+        body.buffer.byteLength !== body.length || this.bytes + body.length > this.maxBytes) return
+    this.identity.set(entry, { body, decodedBytes:body.length, encoding:'identity' })
+    this.bytes += body.length
+  }
+
+  dropEncoding(encodings, entry) {
+    const saved = encodings.get(entry)
     if (!saved) return
     this.bytes -= saved.body.length
-    this.compressed.delete(entry)
+    encodings.delete(entry)
   }
 
   evict(key) {
     const entry = this.entries.get(key)
-    this.dropGzip(entry)
+    this.dropEncoding(this.identity, entry)
+    this.dropEncoding(this.compressed, entry)
     if (entry) this.bytes -= entry.bytes
     this.entries.delete(key)
   }
@@ -128,8 +160,10 @@ export class DataCache {
           bytes > this.maxBytes ? 'data exceeds cache budget' : null
         if (blocked) return { ...result, decision: 'bypass', reason: blocked }
         // Always sacrifice optional encodings before evicting reusable data.
+        while (this.identity.size && this.bytes + bytes > this.maxBytes)
+          this.dropEncoding(this.identity, this.identity.keys().next().value)
         while (this.compressed.size && this.bytes + bytes > this.maxBytes)
-          this.dropGzip(this.compressed.keys().next().value)
+          this.dropEncoding(this.compressed, this.compressed.keys().next().value)
         while (this.entries.size >= this.maxEntries || this.bytes + bytes > this.maxBytes)
           this.evict(this.entries.keys().next().value)
         const stored = { key, json, bytes, expiry: this.now() + seconds * 1000 }

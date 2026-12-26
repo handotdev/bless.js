@@ -4,6 +4,12 @@ Vessel uses [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.
 
 The [compiler pin](blood.version) selects the same release for the local build, the Docker builds and the [npm runtime inputs](prebuilt/manifest.json). Historical installers and benchmark reports retain the versions they measured.
 
+The [compression study](experiments/phase1/gzip/README.md) covers live pages, concurrent file reads, CPU and memory. The [live loader tests](experiments/phase1/reads/README.md) cover forwarded requests, the Vessel website and recovery from renderer loss. The [delivery study](experiments/phase1/archive/README.md) includes large transfers, competing downloads and idle memory. All three compare the default server with alpha.18, direct Node and the standalone executable.
+
+## Run the default server from source
+
+After installing the workspace dependencies, run `npm run restore` and `npm run test:delivery`. Restore checks the three compressed listeners and their executable bytes against [the npm manifest](prebuilt/manifest.json). It stages them under `native/bin` and `packages/blessjs/bin`, even in a sparse checkout. It works offline without the Blood compiler or V8. If you already have a different local build, move it aside before restoring or keep testing it with `npm run native`.
+
 ## Run the standalone proof
 
 From the checkout root after installing the workspace dependencies, run these on the tested Apple Silicon host with Xcode Command Line Tools.
@@ -26,11 +32,12 @@ node native/reliability.mjs
 node native/time-build.mjs
 ```
 
-The build verifies the pinned archive, checks and lints the package, runs Blood release tests, then runs both wire checks on the candidate. A passing candidate replaces the previous executable in `native/bin`. To exercise a particular packaged file without recompilation, pass its path to each test.
+The build verifies the pinned archive, checks and lints the package, runs Blood release tests, then tests forwarding, static responses and a full private socket queue. A passing candidate replaces the previous executable in `native/bin`. To exercise a particular packaged file without recompilation, pass its path to each test.
 
 ```sh
 node native/check.mjs packages/blessjs/bin/bless-darwin-arm64
 node native/static-check.mjs packages/blessjs/bin/bless-darwin-arm64
+node native/backlog-check.mjs packages/blessjs/bin/bless-darwin-arm64
 node native/reliability.mjs packages/blessjs/bin/bless-darwin-arm64
 ```
 
@@ -50,6 +57,28 @@ npm run pack:npm -- --preview
 ```
 
 The listener builds optimize for size and use full link-time optimization. The standalone V8 builds keep their own compiler settings. Each build writes a receipt under `standalone/evidence/vessel`. The final two steps record and verify the changes from the archived SDK. See [npm packaging](../tools/npm/README.md#release-prerequisites) for the separate runtime release process.
+
+### Refresh the listener only
+
+Use this shorter path when the compiler, embedded runtime and shared parser inputs are unchanged. Keep `runtime.patch.gz` and the standalone receipts pinned. Replace `my-listener` with a fresh run name.
+
+```sh
+node standalone/vessel/listeners.mjs my-listener all
+node native/prebuild.mjs my-listener --listeners-only
+node .github/scripts/native-inventory.mjs
+npm run pack:npm -- --preview
+node tests/native-supervisor.mjs --packed
+node tests/prerender-archive.mjs --packed
+node tests/prerender.mjs --packed --browser
+node tests/prerender-docs.mjs --browser
+node tests/linux-runtime.mjs
+```
+
+Commit the three listener receipts, `native/prebuilt/manifest.json` and the three files under `native/prebuilt/listeners/` together. An inventory mismatch in the V8 host inputs requires a full rebuild. Before releasing, verify both preview installers and run `node tests/npm-install.mjs --browser`. These are local checks and do not publish packages.
+
+The [Linux check](../tests/linux-runtime.mjs) also runs the generated Dockerfile’s entry command as PID 1 on each target. It streams a packaged app into a non-root, network-disabled container with temporary filesystems. It verifies a public response, forces renderer replacement, checks a private request and requires a clean exit on `docker stop`. Run this on native hardware before release. A translated x64 test on an ARM Mac only checks compatibility.
+
+The optional [HTTP/2 check](../tests/delivery-proxy.mjs) puts the packed app behind nginx. It pauses the renderer while reading public HTML, navigation data and a byte range, then checks session isolation, form retries, upload limits and streaming on the same TLS session. After terminating the renderer, it verifies a new process serves the same saved record. See [local requirements](../tools/npm/RELEASE-READINESS.md#reproduce-locally).
 
 ### Linux arm64 with Docker BuildKit
 
@@ -80,11 +109,45 @@ Only these two platforms were exercised. The upstream Linux x86-64 toolchain tar
 
 ## What the process does
 
-1. It accepts IPv4 HTTP on `127.0.0.1` by default. The only explicit wider bind is `0.0.0.0`, used inside containers. A successful bind prints `READY <port>`, including the selected port for port zero. A failed bind exits nonzero.
+1. It accepts IPv4 HTTP on `127.0.0.1` by default. The only explicit wider bind is `0.0.0.0`, used inside containers. The production CLI prints the URL once the listener and renderer are ready. A directly launched listener prints `READY <port>`, including the selected port for port zero. A failed bind exits nonzero.
 2. [routes.blood](src/routes.blood) reads the compiler's sorted tab-separated table. Fields are public route ID, kind and URL pattern. Literal matches win. Parameterized paths run in manifest order. An optional final slash is ignored. Repeated slashes, malformed UTF-8 or percent escapes, encoded separators, dot segments, controls and raw fragments return 400. Each path segment decodes once. The original query travels to Node and does not enter matching. A miss gets a local 404 with a Home link. A dev table uses file identity and modification time to recognize atomic replacement before selecting a route.
-3. An asset entry can also specify a trusted absolute file path, MIME type, cache policy and optional precompressed sibling. [static.blood](src/static.blood) opens regular files with no-follow on the final component. The compiler rejects symlinks in the source tree. The native process never joins a user URL to a path. It preloads up to 2 MiB per file and 32 MiB of content overall. A GET or HEAD can finish in Blood, including gzip and `Vary` when available. Large assets and development assets go through the renderer's allowlist. The dev-only wildcard covers compiler outputs under `/_bless/`, which the renderer validates against its own table.
+3. A production asset entry can specify a trusted absolute path, MIME type, cache policy, optional gzip sibling and the identity of each pinned file. [static.blood](src/static.blood) opens regular files with no-follow on the final component. It never joins a URL to a path. The listener preloads up to 2 MiB per file and 32 MiB overall. For larger files it checks the opened descriptor against the build before replying, then transfers at most 256 KiB per turn with socket backpressure. Entries without a pinned identity that exceed the budget and development assets still use the renderer's allowlist.
 4. [http.blood](src/http.blood) validates framing and strips inbound `X-Bless-*` fields. [chunks.blood](src/chunks.blood) handles fragmented chunked uploads and tracks streamed responses. [transport.blood](src/transport.blood) forwards only matched requests to the private Unix stream. It places the route ID and two timing fields in the private request. Node validates the selected pattern and extracts parameters. The renderer sends ordinary HTTP back, preserving status and repeated cookie fields byte-for-byte.
-5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A dead renderer yields 502 before the response starts. After output has begun the listener can only close the incomplete response. The CLI owns restarts. SIGINT or SIGTERM stops new accepts and allows two seconds for active responses. An optional supervisor PID check also stops a listener whose parent disappeared.
+5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A lost renderer can yield 502 before the response starts. After output has begun the listener closes an incomplete response. It retries a stale upstream only when the first write accepted zero bytes.
+
+### Resumable downloads
+
+The default listener and the [direct Node adapter](../packages/blessjs/src/assets.mjs) bind public ETags to the content digest and the pinned files. Both check `If-Match` and `If-None-Match` on GET and HEAD before considering any range. Replacing a file can invalidate a tag even if the byte count stays the same. A file with a gzip sibling uses a shared weak tag and whole responses for both encodings.
+
+For a single stored representation, look for `Accept-Ranges: bytes` and a strong ETag. [The range parser](src/range.blood) accepts one closed, open-ended or suffix byte range on GET. A valid selection returns 206 with an inclusive `Content-Range`. An unsatisfiable range on a nonempty file returns 416 with the total size. Empty files, unsupported units and multiple ranges get the ordinary response. To resume safely, send the exact strong ETag in [If-Range](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5). Weak tags, dates, multiple guards and stale tags select the complete representation.
+
+The [listener check](static-check.mjs) needs no renderer and includes cancellation and file replacement during a partial transfer. The [rollout test](../tests/rollout.mjs) changes the bytes at one URL while keeping the file size fixed. This feature applies to public files in the regular server. Versioned bundles, prerendered pages, development and standalone have separate handling.
+
+### Fresh connections
+
+The operating system can accept fewer pending connections on the private socket than the number of active browsers. If that queue fills, Blood keeps the complete unsent request on its existing client and continues serving other traffic. One timer probes the queue after 1 ms, backs off to at most 8 ms between probes and resumes up to 64 clients in deadline order per turn. Accepted requests and open connections to the renderer can keep making progress. Browser disconnects discard pending work.
+
+An unsent request can wait 500 ms for a connection. That interval counts toward the response deadline and the ingress timing. A busy queue that never clears yields 502. On macOS, a stale socket file can also return `ECONNREFUSED` and incur this wait. A missing path fails immediately. No request is replayed after a successful or partial write.
+
+Blood gives a replacement renderer connection a different poll token. A disconnect event for the previous connection can arrive in the same batch as a new browser request. The old event must never cancel the new response, even when the kernel has already reused the file descriptor.
+
+The [queue test](backlog-check.mjs) pauses a disposable renderer, fills its private socket and checks expiration, cancellation, direct files, fixed and chunked POST bodies, and pipelined replies. The [CLI test](../tests/native-supervisor.mjs) opens all 256 clients at once, validates a unique response for each, then repeats twice over the same connections. On Linux it also forces two renderer replacements on one browser connection and verifies that each new write is acknowledged once. A separate test kills the worker after a write commits and checks that the listener returns 502 without replaying it.
+
+### Production ownership
+
+The regular CLI pins the build before replacing itself with Blood using `process.execve`. The listener keeps the CLI PID, the public port and the private listening socket. [The supervisor](src/supervisor.blood) passes that socket to one Node renderer. A replacement can accept queued connections on the same socket while files and public snapshots remain available. Three replacement attempts are allowed within 30 seconds. Further exits stop the server with a failure status. SIGINT and SIGTERM stop new accepts, allow two seconds for active responses and then stop the renderer and release the private build. If the parent disappears, the renderer also checks ownership before cleanup.
+
+Development, embedded callers, IPC launches and Node versions without `process.execve` retain the JavaScript supervisor. The direct Node adapter runs in one Node process. The standalone executable runs a different runtime with an embedded JavaScript engine.
+
+### Public pages in a live app
+
+The regular compiler reads an explicit `export const prerender = true` on each page. [The builder](../packages/blessjs/src/export.mjs) writes public snapshots and includes their contents in the build ID. [The delivery check](src/prerender.blood) requires the exact target and an anonymous GET or HEAD. Credentials, custom fields, query strings and cache directives fall through to the renderer. A stale navigation uses the regular document reload contract. Literal redirects can also bypass React when the configured rule and target are known. Dynamic data caches stay with the renderer.
+
+HTML and navigation JSON share one private `prerender.bin`. The URL table follows the route patterns, so listing one parameter never changes which route owns the others. Each pair stores HTML, optional compressed HTML, JSON and optional compressed JSON in order. Both readers derive offsets from validated lengths and check the total against the opened file. They share the asset preload budget, applying the 2 MiB limit per representation. A disk response reads only its own slice of the pinned build. The [archive test](../tests/prerender-archive.mjs) checks concurrent transfers, gzip, replacement and reads beyond the 32 MiB budget.
+
+The server starts each poll batch with incoming requests and renderer replies. It then resumes writable downloads in the same batch. A continuous stream of new work cannot starve those writes.
+
+Files in memory use vectored writes above 32 KiB. Each paused reader keeps its offsets while the route table owns the shared bytes. Files on disk use the same 256 KiB per-turn bound. The renderer connection can relay up to four 32 KiB reads per poll event for a fixed-length response. Partial writes, chunk boundaries and end-of-response checks take precedence over this limit.
 
 The private socket name can be relative to the common process directory. The shared 103-byte bound avoids platform truncation. The CLI creates a private directory and writes the manifest atomically. Only a trusted application and local operator may change generated files or the executable. Filesystem isolation between local users is part of that trust boundary.
 

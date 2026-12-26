@@ -78,7 +78,6 @@ function tree(pid){
 function identify(server,initial){
   const {pid,id,port}=server
   const rows=initial.processes
-  assert.equal(rows.length,id==='blood'?3:1)
   const expected=port.toString(16).toUpperCase().padStart(4,'0')
   const entry=text('/proc/net/tcp').trim().split('\n').slice(1).map(s=>s.trim().split(/\s+/))
     .find(row=>row[1]==='0100007F:'+expected&&row[3]==='0A')
@@ -93,9 +92,11 @@ function identify(server,initial){
   }
   assert.equal(new Set(sockets).size,1)
   const [listener]=sockets
-  if(id!=='blood'){assert.equal(listener,pid);return {listener}}
+  if(id!=='blood'){assert.equal(rows.length,1);assert.equal(listener,pid);return {listener}}
+  assert.equal(rows.length,listener===pid?2:3)
+  if(listener===pid)assert(text('/proc/'+pid+'/cmdline').includes('\0--supervise\0'))
   const renderer=rows.find(([v])=>v!==pid&&v!==listener)[0]
-  assert(listener!==pid&&text('/proc/'+renderer+'/cmdline').includes('renderer.mjs'))
+  assert(text('/proc/'+renderer+'/cmdline').includes('renderer.mjs'))
   assert.equal(rows.find(([v])=>v===listener)[6],'vessel-linux-arm64')
   return {listener,renderer,supervisor:pid}
 }

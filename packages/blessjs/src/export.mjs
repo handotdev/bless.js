@@ -1,14 +1,20 @@
 import {
   constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
-  readFileSync, renameSync, rmSync, writeFileSync
+  readFileSync, renameSync, rmSync, writeFileSync, openSync, closeSync
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
+import { gzipSync } from 'node:zlib'
+import { readSlice } from './assets.mjs'
 import { buildApp } from './build.mjs'
 import { preparePage, problemDetails } from './document.mjs'
+import { pageArchive, pageTarget } from './manifest.mjs'
 import { serverRouter } from './match.mjs'
 import { publicOrigin } from './origin.mjs'
+import { hash } from './routes.mjs'
+import { prepareRouting, routeRedirect } from './routing-config.mjs'
 import { encodeLoader } from './serialize.mjs'
 import { pageTree } from './tree.mjs'
 import { renderWidgets } from './widget-server.mjs'
@@ -129,22 +135,115 @@ async function render(template, route, modules, path, request, params) {
     checkHeaders(path, response.headers, true)
     return new Uint8Array(await response.arrayBuffer())
   }
+  const { markup, state, json } = await publicPage(route, modules, path, request, params)
+  return template.document(markup, state ?? (route.js.length && template.prefix + json + '}'))
+}
+
+async function publicPage(route, modules, path, request, params) {
   let snapshot = { data: null, json: 'null' }
   if (route.special) {
     const data = problemDetails(route.special === '404' ? 404 : 500)
     snapshot = { data, json: JSON.stringify(data) }
   } else if (route.loader) {
     const headers = new Headers()
-    const value = await page.load({ params, request, headers })
+    const value = await modules.at(-1).load({ params, request, headers })
     checkHeaders(path, headers, false)
-    snapshot = encodeLoader(value, true)
+    snapshot = encodeLoader(value, true, isProxy)
   }
   if (route.browser.islands) {
     const { markup, state } = renderWidgets(modules,snapshot.data,undefined,route.browser.islands,renderToString)
-    return template.document(markup, state)
+    return { markup, state, json:snapshot.json }
   }
-  const state = route.js.length && template.prefix + snapshot.json + '}'
-  return template.document(renderToString(pageTree(modules, snapshot.data)), state)
+  return { markup:renderToString(pageTree(modules, snapshot.data)), json:snapshot.json }
+}
+
+// Regular builds opt in one page at a time. Never import arbitrary pages to
+// discover their flags. Only the compiler can grant permission to run a loader.
+export async function prerenderPages(build, manifest) {
+  const shutdown = shutdownScope()
+  const scratch = join(build,'prerender.tmp')
+  const spool = openSync(scratch,'wx+',0o600)
+  try { await shutdown.run(generatePages, build, manifest, spool) }
+  finally {
+    try {
+      closeSync(spool)
+      rmSync(scratch)
+    } finally { await shutdown.close() }
+  }
+}
+
+async function generatePages(build, manifest, spool) {
+  const origin = publicOrigin(process.env.VESSEL_ORIGIN ?? process.env.BLESS_ORIGIN) ?? 'http://localhost'
+  const routing = prepareRouting(manifest.routing)
+  const match = serverRouter(manifest.routes)
+  const taken = new Set(manifest.assets.map(asset => asset.path))
+  const pending = []
+  let at = 0
+  for (const route of manifest.routes) {
+    if (!route.prerender) continue
+    if (route.stream || route.browser.action || route.seconds)
+      throw Error(`Cannot prerender ${route.file} with streaming, an action or a timed cache. Remove prerender to keep this page dynamic.`)
+    const modules = await Promise.all(route.server.map(file => import(pathToFileURL(join(build,file)))))
+    const page = modules.at(-1)
+    if (page.prerender !== true) throw Error(`Expected export const prerender = true in ${route.file}.`)
+    if (route.pattern.includes('[') && typeof page.generateStaticParams !== 'function')
+      throw Error(`Cannot prerender ${route.file}. Export generateStaticParams() to list public paths or remove prerender.`)
+    const records = await parameters(route,page)
+    for (const record of records) {
+      const path = destination(route,record)
+      const target = pageTarget(path, routing)
+      const selected = match(path)
+      if (taken.has(path) || selected?.route !== route || routeRedirect(routing, target, path) ||
+          path === '/_bless' || path.startsWith('/_bless/') || target.length > 8192)
+        throw Error(`Duplicate, shadowed or invalid prerender path ${path} from ${route.file}.`)
+      taken.add(path)
+      const request = new Request(origin + target)
+      const result = await publicPage(route,modules,path,request,selected.params).catch(error => {
+        if (error instanceof Response)
+          throw Error(`Cannot prerender ${path}. ${route.file} threw an HTTP ${error.status} response. Only public, successful pages can be prerendered.`)
+        throw error
+      })
+      // The build ID covers external data as well as application code. Spool
+      // one page at a time until the final ID can go into both representations.
+      const body = Buffer.from(JSON.stringify(result))
+      writeFileSync(spool,body)
+      pending.push({route, path, offset:at, bytes:body.length, digest:hash(body)})
+      at += body.length
+    }
+  }
+  if (!pending.length) return
+  manifest.id = hash(JSON.stringify([manifest.id, pending.map(p => [p.path,p.digest])]))
+  const errorRoute = manifest.routes.find(r => r.special === 'error')?.browser
+  // One inode to pin across deploys, regardless of how many paths the app
+  // builds. Both readers derive offsets by adding the lengths in order.
+  const archive = openSync(join(build,pageArchive),'wx',0o600)
+  let size = 0
+  function append(text) {
+    const raw = Buffer.from(text)
+    const bytes = raw.length
+    writeFileSync(archive,raw)
+    size += bytes
+    if (bytes >= 1024 && bytes < 16 * 1024 * 1024) {
+      const gzip = gzipSync(raw,{ level:6 })
+      if (gzip.length < bytes) {
+        writeFileSync(archive,gzip)
+        size += gzip.length
+        return { bytes, gzip:gzip.length }
+      }
+    }
+    return { bytes }
+  }
+  try {
+    manifest.prerendered = pending.map(({route,path,offset,bytes}) => {
+      const { markup, state, json } = JSON.parse(readSlice(spool,offset,bytes))
+      const template = preparePage(manifest,route,{errorRoute})
+      const navigation = template.prefix + json + '}'
+      const html = template.document(markup, state ?? (route.js.length && navigation))
+      return { path, route:route.id, html:append(html), json:append(navigation) }
+    })
+    manifest.prerenderBytes = size
+  } finally { closeSync(archive) }
+  writeFileSync(join(build,'manifest.json'),JSON.stringify(manifest,null,2) + '\n', {mode:0o600})
 }
 
 // Only overlap records within a route. Stop taking work on failure and wait

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { readBuild } from './manifest.mjs'
+import { pageTarget, readBuild } from './manifest.mjs'
 import { pathname, router } from './match.mjs'
 import { section } from './nav-index.mjs'
 import { inspectTrace } from './trace.mjs'
@@ -63,12 +63,16 @@ export function describe(root, target) {
     return { prefix, url, bytes:entry.bytes, gzip:entry.gzip ?? null,
       wireBytesWithGzip:entry.compressed ? entry.gzip : entry.bytes }
   })
+  const entry = build.prerendered?.find(page => page.path === path)
+  const canonical = entry && pageTarget(path,build.routing)
+  const direct = entry && canonical === target
   const fact = {
     ...(executable && {executable}),
     id: build.id, mode: build.dev ? 'development' : 'production',
     route: route.pattern, kind: route.kind, file: route.file, layouts: route.layouts,
     precedence: route.pattern.includes('[') ? 'First match, literals before parameters at each segment' : 'Exact literal wins before parameters',
     serverOnly: route.serverOnly, loader: !!route.loader, action: !!route.browser?.action,
+    ...(entry && { prerender:{ target:canonical, eligible:direct, html:entry.html, json:entry.json } }),
     browser: {
       mode:route.delivery?.mode ?? (route.kind==='api' ? 'none' : chunks.length ? 'full' : 'html'),
       reason:route.delivery?.reason ?? (build.dev && route.kind==='page' ? 'Development includes React Refresh' : null),
@@ -83,10 +87,11 @@ export function describe(root, target) {
     },
     cache: {
       seconds: route.seconds ?? null, source: route.file,
-      policy: route.seconds ? 'Public loader data by route and full URL. Cookie, authorization, range, custom or no-cache requests and response headers bypass.' :
+      policy: direct ? 'Built HTML and navigation data for anonymous reads. Private requests render fresh.' :
+        route.seconds ? 'Public loader data by route and full URL. Cookie, authorization, range, custom or no-cache requests and response headers bypass.' :
         route.kind === 'api' ? 'Handler controls its response. No shared loader data.' :
           route.loader ? 'Fresh loader on every request by default.' : 'No loader data.',
-      invalidation: route.seconds ? 'Expiry, invalidate(), rebuild or process restart.' : null
+      invalidation: direct ? 'Rebuild and start the new release.' : route.seconds ? 'Expiry, invalidate(), rebuild or process restart.' : null
     }
   }
   const trace = lastObservation(directory,executable,route.id) ?? inspectTrace(directory, build.id, target)
@@ -114,6 +119,11 @@ export function formatExplanation({ build: b, observed: t }) {
   ].join('\n')
   if (b.layouts.length) lines.push(`  Layouts  ${b.layouts.join(' → ')}`)
   if (b.pending) return [...lines,'','UNCOMPILED  ·  Visit this route in dev or run bless build. No request was sent.'].join('\n')
+  if (b.prerender) {
+    const { target, eligible, html, json } = b.prerender
+    lines.push(eligible ? `  Delivery Prerendered · ${bytes(html.bytes)} HTML · ${bytes(json.bytes)} navigation JSON` :
+      '  Delivery Only the canonical URL is prerendered · ' + target)
+  }
   if (b.loader || b.action || b.serverOnly.length)
     lines.push('  Server   ' + [...(b.loader ? ['load()'] : []), ...(b.action ? ['action() · POST'] : []), ...b.serverOnly].join('  '))
   const browser = b.browser

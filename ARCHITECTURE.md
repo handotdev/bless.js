@@ -1,6 +1,6 @@
 # How Bless serves a page
 
-> This document describes Vessel’s original Bless runtime. For the current server and build options, see [Deploying Vessel](https://vesseljs.com/deployment).
+> This document describes Vessel’s original Bless runtime. For the current server and build options, see [Deploying Vessel](https://vesseljs.com/deployment). The source preview now [supervises the renderer](native/README.md#production-ownership), [serves large files](native/README.md#resumable-downloads) and [prerenders public pages](native/README.md#public-pages-in-a-live-app) in the regular server.
 
 The application author owns two exports. The default React component renders on the server and hydrates in the browser. A named `load` function runs on the server. The public value it returns determines the component’s `data` type.
 

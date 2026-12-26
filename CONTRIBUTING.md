@@ -32,6 +32,7 @@ The [record shop](examples/shop/) uses the local framework, so you can test chan
 Choose the checks closest to your change. Run commands from the repository root.
 
 - For [framework changes](packages/blessjs/src/), add a regression test under [`tests/`](tests/). Run it directly, for example `node --test tests/routing.test.mjs`, then run `npm test`.
+- For the default server on Apple silicon or glibc Linux ARM64 or x64, run `npm run restore` and `npm run test:delivery`. To test native source changes, [rebuild the listener](native/README.md) first.
 - For the [starter, CLI or packaging](tools/npm/), run `npm run test:npm -- --browser` with Chrome installed. It builds and tests local preview packages.
 - For the [docs site](examples/docs/), preview with `npm run docs -- --engine node`. Run `node tools/docs-sync.mjs` and `npm run build:docs` to check the examples and export.
 - For the [experimental standalone build](standalone/), run `npm run test:standalone` and `npm run check:production`.

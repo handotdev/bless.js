@@ -6,6 +6,6 @@ import zopfli from '@gfx/zopfli'
 export async function recompress(archive) {
   const tar = gunzipSync(archive)
   const gzip = await zopfli.gzipAsync(tar, { numiterations:3 })
-  assert(tar.equals(gunzipSync(gzip)), 'SDK contents changed during compression')
+  assert(tar.equals(gunzipSync(gzip)), 'Package contents changed during compression')
   return gzip
 }

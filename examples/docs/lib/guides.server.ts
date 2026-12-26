@@ -264,6 +264,8 @@ const pages: Record<string,Section[]> = {
       "Push the starter to GitHub with `Dockerfile.vercel`, `.dockerignore`, `.vercelignore` and `package-lock.json`. In [Vercel](https://vercel.com/new), import the repository. Set Root Directory to the folder containing `package.json` and `Dockerfile.vercel`.",
       "Use the [Container preset](https://vercel.com/docs/functions/runtimes/container). Leave build and output overrides off. Select Deploy, then open the deployed URL and click Add a star.",
       "The starter runs the [regular server](#part-2). Blood listens on port 80 by default. Node.js runs React, loaders, actions and API handlers. Set `VESSEL_ORIGIN` to your public HTTPS origin for form submissions. Keep runtime packages in `dependencies` and persistent data outside the container. If an older Dockerfile passes `--standalone`, replace it with the new starter file to use Node.js.",
+      "Give slow operations a deadline. The Container preset can keep a request open after the browser disconnects. Pass `AbortSignal.any([request.signal, AbortSignal.timeout(5000)])` to a fetch that should stop after five seconds. Vercel’s [request cancellation setting](https://vercel.com/docs/functions/functions-api-reference#cancel-requests) applies to its Node.js runtime.",
+      "Check `X-Bless-Cache` on the deployed URL. A protected preview can render a public page live because the proxy adds headers. Keep the privacy checks in place.",
       "To deploy without Git, run the [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) from the app root. A new project’s first deployment goes to production. Later runs create previews unless you add `--prod`."
     ], examples:[shell("npx vercel@latest deploy")],
       after:"If your starter still publishes static files, [check the older starter settings](#older-starters)." },
@@ -300,7 +302,21 @@ const pages: Record<string,Section[]> = {
         ["Custom error pages","Yes","HTML files","No"]
       ]
     }, after:"Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic." },
+    { id:"mixed-pages", title:"Serve public pages alongside live routes", text:[
+      "Preview feature in source builds after `0.2.0-alpha.18`. On alpha.18, prerendering applies to [static export](#prerender).",
+      "In the regular server build, add `export const prerender = true` to a public page. Use a literal boolean. For `app/posts/[slug]/page.tsx`, also export `generateStaticParams()` and return a list such as `[{ slug: \"hello\" }]`. Without the opt-in, the page stays dynamic even if it ships zero JavaScript.",
+      "Run `npm run build` and `npm start`. Anonymous visitors to `/posts/hello` get the generated HTML or navigation JSON. Other slugs still run `load()`. Use `npx vessel explain /posts/hello` to see both sizes. Rebuild and restart to refresh the public copy.",
+      "Treat the entire loader result as public, including fields absent from the HTML. Set `VESSEL_ORIGIN` for build-time requests. Keep actions, streams, timed caches and loaders that set response headers on live pages.",
+      "Only GET and HEAD requests to the exact public URL qualify. Cookies, authorization, custom identity headers, cache directives, ranges and query strings use the live path. On a built response, look for `X-Bless-Cache: prerender`. The server keeps `Cache-Control: private, no-store` on these pages.",
+      "Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render."
+    ] },
+    { id:"resume", title:"Resume a public download", text:[
+      "In the source preview after `0.2.0-alpha.18`, put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. Both Blood and the direct Node adapter can serve a slice of the file.",
+      "Run `curl -sS -H 'Range: bytes=0-1023' http://localhost:3000/clip.mp4 -o clip.part -D -`. For a file larger than 1 KiB, expect `206 Partial Content` and a 1,024-byte body. To continue, send `Range: bytes=1024-` with the original ETag in `If-Range`. If the server returns 200, replace the earlier download with the complete response.",
+      "Look for `Accept-Ranges: bytes`. The regular server supports one byte range per request on public files without a precompressed copy. Your CDN or static host may handle ranges separately."
+    ] },
     { id:"prerender", title:"Prerender pages and feeds", text:[
+      "Use `npm run export` when the whole site can live in `dist/`. A static host has no live fallback for an unlisted path.",
       "For a fixed page with a public loader, add `export const prerender = true`. Its result appears in the HTML. For a dynamic page, export `generateStaticParams()` and return an array with one object per path.",
       "Use `{ slug: \"blue-hour\" }` for `[slug]` or `{ slug: [\"guides\", \"routing\"] }` for `[...slug]`. Each [catch-all entry](/routing#catch-all) needs a non-empty array of segments. Exported pages start any interactive controls in place and use ordinary links between documents.",
       "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` for build-time requests.",
@@ -309,7 +325,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { id:"part-2", title:"Choose an engine", text:[
       "Run `npm run build` to create the private server build in `.vessel/build/`. Use `npm start` to serve it. For a hosted service, push the app and `package-lock.json` to GitHub and set the service root to the folder containing `package.json`.",
-      "Blood serves static files directly and matches requests such as `/records/blue-hour` to their routes. In a regular production build it sends page requests to a separate Node.js process that runs the loaders and renders React. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "Blood serves static files and [prerendered pages](#mixed-pages) directly. It matches requests such as `/records/blue-hour` and sends live routes to a separate Node.js process that runs loaders and renders React. The production listener can replace a crashed renderer while continuing to serve files. Use a process manager to recover from repeated crashes or a stopped listener. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "If the first request after a few idle seconds sometimes returns a 502 on Blood, [upgrade Vessel](/start#upgrade) and restart the server. Starting in alpha.16, Blood manages the idle timeout on its connection to the renderer. Active request deadlines stay in place.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },

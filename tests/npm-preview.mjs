@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { digest, execute, explain, json, root, text } from './support.mjs'
+import { digest, execute, explain, json, root, serve, text, watchErrors } from './support.mjs'
 import { launch } from '../standalone/tests/service.mjs'
 
 const release = join(root,'.work/npm-release')
@@ -15,7 +15,40 @@ const local = process.platform + '-' + process.arch
 const pin = runtimes[local]
 assert.equal(previews.version,version)
 assert(previews.compact.size < 1_000_000)
-function checkProject(cwd,env) {
+
+async function browseProject(url) {
+  const { chromium } = await import('playwright')
+  const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'})
+  try {
+    const visitor=await browser.newPage()
+    const errors=watchErrors(visitor)
+    const checkTempo=async expected=>{
+      const response=await visitor.goto(url+'/tempo')
+      assert.equal(response.status(),200)
+      assert.equal(response.headers()['x-bless-cache']==='prerender',expected)
+      const tap=visitor.getByRole('button',{name:'Tap the beat'})
+      await tap.click()
+      await tap.press('Space')
+      assert.match(await visitor.locator('output').innerText(),/\d+ BPM/)
+    }
+    await checkTempo(true)
+    await visitor.goto(url+'/')
+    await visitor.getByLabel('Record title').fill('Blue Hour')
+    await visitor.getByRole('button',{name:'Save'}).click()
+    await visitor.getByText('Saved records (1)',{exact:true}).waitFor()
+    await checkTempo(false)
+    await visitor.goto(url+'/search')
+    await visitor.getByText('Blue Hour',{exact:true}).waitFor()
+    const stranger=await browser.newPage({javaScriptEnabled:false})
+    await stranger.goto(url+'/')
+    await stranger.getByText('Saved records (0)',{exact:true}).waitFor()
+    assert.deepEqual(await stranger.locator('li').allTextContents(),[])
+    assert.deepEqual(errors,[])
+    console.log('Verified meter hydration on public and live visits, an HTML form and isolated shelves')
+  } finally { await browser.close() }
+}
+
+async function checkProject(cwd,env) {
   const project=join(cwd,'side a')
   const create=[join(root,'examples/delivery/project.mjs'),project]
   execute(process.execPath,create,cwd,env)
@@ -30,10 +63,30 @@ function checkProject(cwd,env) {
   execute('npm',['run','check'],project,env)
   execute('npm',['run','build'],project,env)
   for (const [path,mode] of [['/','html'],['/tempo','islands'],['/search','full']]) {
-    const analysis=explain(project,path,env,bin).build.browser
-    assert.equal(analysis.mode,mode)
-    assert(analysis.wireBytesWithGzip<=analysis.maxInitialJsBytes)
+    const {browser,prerender}=explain(project,path,env,bin).build
+    assert.equal(browser.mode,mode)
+    assert(browser.wireBytesWithGzip<=browser.maxInitialJsBytes)
+    assert.equal(prerender?.eligible,path==='/tempo'?true:undefined)
   }
+  // A script-free shelf still uses a live loader. The public tempo page
+  // can bypass React on the server while its meter hydrates in the browser.
+  const server=await serve(project,{bin,env})
+  try {
+    const shelf=await server.get('/')
+    assert.equal(shelf.status,200)
+    assert.notEqual(shelf.headers.get('x-bless-cache'),'prerender')
+    assert.doesNotMatch(await shelf.text(),/<script|modulepreload/i)
+    const tempo=await server.get('/tempo')
+    assert.equal(tempo.status,200)
+    assert.equal(tempo.headers.get('x-bless-cache'),'prerender')
+    const html=await tempo.text()
+    assert.match(html,/data-vessel-root="0"/)
+    const live=await server.get('/tempo',{headers:{cookie:'member=1'}})
+    assert.equal(live.status,200)
+    assert.notEqual(live.headers.get('x-bless-cache'),'prerender')
+    assert.equal(await live.text(),html)
+    if (process.argv.includes('--browser')) await browseProject(server.url)
+  } finally { await server.stop() }
   const manifest=join(project,'.vessel/build/manifest.json')
   const working=digest(manifest)
   writeFileSync(page,'"use client"\n'+source)
@@ -77,6 +130,10 @@ function checkGuide(app,env,bin) {
   assert.throws(()=>execute(bin,['export'],app,env),/action\(\) needs a server/)
   assert.equal(digest(page('plain')),published)
   execute(bin,['build'],app,env)
+  const pageInfo=explain(app,'/hello/Emi',env,bin).build.prerender
+  assert.equal(pageInfo.eligible,true)
+  assert(pageInfo.html.bytes>0 && pageInfo.json.bytes>0)
+  assert.equal(explain(app,'/hello/Unlisted',env,bin).build.prerender,undefined)
   const prefs=explain(app,'/preferences',env,bin).build
   assert(prefs.action)
   assert.equal(prefs.browser.mode,'html')
@@ -135,7 +192,7 @@ for (const kind of ['compact','bundled']) {
       assert.match(await response.text(),/Add a star/)
     } finally { await server.stop() }
     if (kind==='compact') {
-      checkProject(cwd,{...env,npm_config_cache:cache})
+      await checkProject(cwd,{...env,npm_config_cache:cache})
       // Keep the previous standalone out of the static export directory.
       renameSync(file,join(home,'previous-standalone'))
       checkGuide(app,env,bin)

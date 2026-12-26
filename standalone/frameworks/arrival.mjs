@@ -9,6 +9,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {request,round,stats,validate} from '../../bench/http.mjs'
 import {order} from '../../bench/options.mjs'
 import {processCost,spread} from '../../bench/report.mjs'
+import {bloodProcesses} from '../../bench/audit.mjs'
 import {snapshot,prepareMeter} from '../../bench/system.mjs'
 import {stamp,save,path,root,label,json,digest,files,replay,print} from '../vessel/shared.mjs'
 import {area} from './setup.mjs'
@@ -221,7 +222,7 @@ export function audit(tag){
       verifyProgram({id:uid(id),exe:appName},proc.argv,proc.port)
       const ids=[...new Set(Object.values(proc.roles))].sort()
       assert.equal(proc.pid,proc.roles.main??proc.roles.supervisor)
-      assert.equal(ids.length,id==='blood'?3:1)
+      assert.equal(ids.length,id==='blood'?bloodProcesses(proc.roles):1)
       assert(proc.roles.listener>0)
       for(const lane of sequence(id,i)){
         const b=r.http[k++]

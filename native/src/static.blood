@@ -1,77 +1,409 @@
 namespace bless
 
-// The compiler emits exact files, never a directory or URL-derived path. Skip
-// preloading if the snapshot exceeds either memory budget. The regular private
-// renderer path still knows how to stream each manifest entry.
+// The compiler emits exact files, never a directory or URL-derived path.
+// Beyond the preload budgets keep just a path and pinned file identity.
 priv const FILE_LIMIT: u64 = 2 * 1024 * 1024
 priv const MEMORY_LIMIT: u64 = 32 * 1024 * 1024
+
+pub struct Representation {
+    data: std.bytes.Bytes = std.bytes.Bytes.new(),
+    path: str = "",
+    identity: str = "",
+    offset: u64 = 0,
+    bytes: u64 = 0,
+}
 
 pub struct StaticFile {
     media: str,
     cache: str,
-    raw: std.bytes.Bytes,
-    zipped: std.bytes.Bytes,
+    tag: str = "",
+    raw: Representation,
+    zipped: Representation,
+    vary: bool,
+    target: str = "",
+    build: str = "",
+    redirect: str = "",
+    permanent: bool = false,
 }
 
-priv fn load_file(path: str, budget: u64) -> Option<std.bytes.Bytes> needs { std.sys.Fs } fails { std.sys.IoError } {
+priv fn same_file(info: std.sys.Stat, identity: str) -> bool {
+    identity.is_empty() || identity == "${info.dev}/${info.inode}/${info.modified.ns}/${info.len}"
+}
+
+priv fn load_file(path: str, identity: str, budget: u64) -> Option<Representation> needs { std.sys.Fs } fails { std.sys.IoError } {
     if !path.starts_with("/") { fail std.sys.io(.Invalid, "absolute asset path required") }
     let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
     defer std.sys.Fs.close_quiet(move fd)
     let info = std.sys.Fs.stat_fd(fd)?
-    if !(info.kind is .File) { fail std.sys.io(.Invalid, "asset must be a regular file") }
-    if info.len > budget || info.len > FILE_LIMIT { return .None }
-    let data = std.bytes.Bytes.with_capacity(info.len)
-    if info.len > 0 && std.sys.Fs.read_at(fd, 0, info.len, mut data)? != info.len {
+    if !(info.kind is .File) || !same_file(info, identity) { fail std.sys.io(.Invalid, "asset differs from pinned file") }
+    if identity.is_empty() && (info.len > budget || info.len > FILE_LIMIT) { return .None }
+    .Some(load_slice(fd, path, identity, 0, info.len, budget)?)
+}
+
+priv fn load_slice(fd: std.os.Fd, path: str, identity: str, start: u64, bytes: u64, budget: u64)
+        -> Representation needs { std.sys.Fs } fails { std.sys.IoError } {
+    if bytes > budget || bytes > FILE_LIMIT {
+        return Representation { path: path.clone(), identity: identity.clone(), offset: start, bytes: bytes }
+    }
+    let data = std.bytes.Bytes.with_capacity(bytes)
+    if bytes > 0 && std.sys.Fs.read_at(fd, start, bytes, mut data)? != bytes {
         fail std.sys.io(.UnexpectedEof, "asset changed during startup")
     }
-    .Some(move data)
+    Representation { data: move data }
 }
 
 pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     if routes.dev { return }
     let remaining = MEMORY_LIMIT
-    for line in manifest.lines() {
+    let marker = manifest.find("\n__pack\tarchive\t") ?? manifest.len()
+    for line in manifest[0..marker].lines() {
         let fields = line.split("\t")
+        if fields.len() >= 2 && fields[1] == "redirect" {
+            if fields.len() != 8 || !valid_id(fields[4]) || pathname(fields[3]) != fields[2] ||
+                (fields[5] != "308" && fields[5] != "307") || fields[6].is_empty() ||
+                fields[6].len() > TARGET_LIMIT || fields[6].contains("\r") || fields[7].contains("\r") {
+                fail std.sys.io(.Invalid, "invalid redirect metadata")
+            }
+            let payload = std.bytes.Bytes.new()
+            payload.push_str(fields[7])
+            routes.files.insert_str_view(fields[2], StaticFile {
+                target: fields[3].clone(), build: fields[4].clone(), permanent: fields[5] == "308",
+                redirect: fields[6].clone(), raw: Representation { data: move payload },
+                media: "", cache: "", zipped: Representation {}, vary: false,
+            })
+            continue
+        }
         if fields.len() >= 6 && (fields[1] == "asset" || fields[1] == "public") {
             if fields[4].contains("\r") || fields[5].contains("\r") {
                 fail std.sys.io(.Invalid, "invalid asset header")
             }
-            let .Some(raw) = load_file(fields[3], remaining)? else { continue }
-            let zipped = std.bytes.Bytes.new()
-            if fields.len() == 7 && !fields[6].is_empty() {
-                let .Some(z) = load_file(fields[6], remaining - raw.len())? else { continue }
+            let routed = fields[1] == "public" && fields.len() == 11
+            let validated = fields.len() == 10 || routed
+            if routed && pathname(fields[10]) != fields[2] {
+                fail std.sys.io(.Invalid, "invalid public URL")
+            }
+            let tag = if validated && fields[1] == "public" { fields[7].clone() } else { "" }
+            if validated && (fields[8].is_empty() || fields[9].is_empty() ||
+                (fields[1] == "public" && (tag.len() != 45 || !tag.starts_with("\"") ||
+                    !tag.ends_with("\"") || !valid_id(tag[1..44])))) {
+                fail std.sys.io(.Invalid, "invalid pinned file metadata")
+            }
+            let identity = if validated { fields[8].clone() } else { "" }
+            let .Some(raw) = load_file(fields[3], identity, remaining)? else { continue }
+            let zipped = Representation {}
+            let vary = fields.len() >= 7 && !fields[6].is_empty()
+            if vary {
+                let gzip_id = if validated { fields[9].clone() } else { "" }
+                let .Some(z) = load_file(fields[6], gzip_id, remaining - raw.data.len())? else { continue }
                 zipped = move z
             }
-            remaining -= raw.len() + zipped.len()
+            remaining -= raw.data.len() + zipped.data.len()
             routes.files.insert_str_view(fields[2], StaticFile {
-                media: fields[4].clone(), cache: fields[5].clone(), raw: move raw, zipped: move zipped,
+                media: fields[4].clone(), cache: fields[5].clone(), tag: move tag, raw: move raw, zipped: move zipped, vary: vary,
+                target: if routed { fields[10].clone() } else { "" },
             })
         }
     }
+    if marker < manifest.len() { preload_pages(mut routes, manifest[marker + 1..manifest.len()], remaining)? }
 }
 
-// Both kinds of reply use the gzip decision from request_head.
-pub fn direct(routes: Routes, mut c: Connection) -> bool {
+// One private archive, one open at startup. Derive offsets, never read them
+// from the table. Check both lengths before advancing so no slice can wrap.
+priv fn preload_pages(mut routes: Routes, table: str, budget: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let end = table.find("\n") ?? table.len()
+    let first = table[0..end].clone()
+    let header = first.split("\t")
+    if end == table.len() || header.len() != 5 || !header[2].starts_with("/") ||
+            header[3].is_empty() || !valid_id(header[4]) {
+        fail std.sys.io(.Invalid, "invalid prerender archive")
+    }
+    let fd = std.sys.Fs.open(header[2], .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let info = std.sys.Fs.stat_fd(fd)?
+    if !(info.kind is .File) || !same_file(info, header[3]) {
+        fail std.sys.io(.Invalid, "prerender archive differs from pinned file")
+    }
+    let at = 0u64
+    let remaining = budget
+    let previous = ""
+    for line in table[end + 1..table.len()].lines() {
+        let fields = line.split("\t")
+        let json = !previous.is_empty()
+        if fields.len() != 5 || !fields[0].starts_with("/") || pathname(fields[1]) != fields[0] ||
+                (json && (fields[2] != "json" || fields[1] != previous)) || (!json && fields[2] != "html") {
+            fail std.sys.io(.Invalid, "invalid prerender metadata")
+        }
+        let bytes = std.num.parse_u64(fields[3]) ?? 0
+        let gzip = std.num.parse_u64(fields[4]) ?? bytes
+        if bytes == 0 || bytes > info.len - at || gzip >= bytes || gzip > info.len - at - bytes {
+            fail std.sys.io(.Invalid, "invalid prerender length")
+        }
+        let key = if json { data_key(fields[0]) } else { fields[0].clone() }
+        if routes.files.get_view_str(key) is .Some {
+            fail std.sys.io(.Invalid, "duplicate prerender entry")
+        }
+        let raw = load_slice(fd, header[2], header[3], at, bytes, remaining)?
+        at += bytes
+        remaining -= raw.data.len()
+        let zipped = Representation {}
+        if gzip > 0 {
+            zipped = load_slice(fd, header[2], header[3], at, gzip, remaining)?
+            at += gzip
+            remaining -= zipped.data.len()
+        }
+        routes.files.insert_str_view(key, StaticFile {
+            raw: move raw, zipped: move zipped, vary: gzip > 0,
+            media: if json { "application/json; charset=utf-8" } else { "text/html; charset=utf-8" },
+            cache: "private, no-store", target: fields[1].clone(), build: header[4].clone(),
+        })
+        previous = if json { "" } else { fields[1].clone() }
+    }
+    if at == 0 || at != info.len || !previous.is_empty() {
+        fail std.sys.io(.Invalid, "incomplete prerender archive")
+    }
+}
+
+// A comma inside a quoted opaque tag is data. Validate the whole list even
+// after a match. A malformed value must not turn a fresh 200 into a 304.
+priv fn tag_matches(value: [u8], tag: str, allow_weak: bool) -> bool {
+    if std.bytes.eq(value, "*") || std.bytes.eq(value, tag) { return true }
+    let i: u64 = 0
+    let hit = false
+    while i < value.len {
+        let b = value[i]
+        if b == ' ' || b == '\t' || b == ',' { i += 1; continue }
+        let weak = i + 1 < value.len && b == 'W' && value[i + 1] == '/'
+        if weak { i += 2 }
+        if i >= value.len || value[i] != '"' { return false }
+        let start = i
+        i += 1
+        while i < value.len && value[i] != '"' {
+            if value[i] < 33 || value[i] == 127 { return false }
+            i += 1
+        }
+        if i == value.len { return false }
+        i += 1
+        if (allow_weak || !weak) && std.bytes.eq(value[start..i], tag) { hit = true }
+        while i < value.len && (value[i] == ' ' || value[i] == '\t') { i += 1 }
+        if i < value.len && value[i] != ',' { return false }
+    }
+    hit
+}
+
+// Check the opened file before any headers, even for HEAD or 304. Never
+// reopen after validation. Each connection owns at most one descriptor.
+priv fn open_asset(rep: Representation, mut c: Connection) -> bool needs { std.sys.Fs } {
+    let .Some(fd) = (try std.sys.Fs.open(rep.path, .ReadNonBlockNoFollow)).ok() else { return false }
+    c.file = std.os.into_raw(move fd)
+    let source = std.os.from_raw(c.file)
+    defer { let _ = std.os.into_raw(move source) }
+    let .Some(info) = (try std.sys.Fs.stat_fd(source)).ok() else { return false }
+    if !(info.kind is .File) || !same_file(info, rep.identity) { return false }
+    if rep.offset > info.len || rep.bytes > info.len - rep.offset { return false }
+    c.file_at = rep.offset
+    c.file_end = rep.offset + rep.bytes
+    true
+}
+
+pub fn close_asset(mut c: Connection) needs { std.sys.Fs } {
+    if c.file >= 0 {
+        std.sys.Fs.close_quiet(std.os.from_raw(c.file))
+        c.file = -1
+    }
+    c.file_end = 0
+    c.file_at = 0
+    c.file_json = false
+}
+
+// Preloaded bytes belong to the immutable production route table. Borrow
+// them only for this syscall. A slow socket retains two offsets, never a
+// private copy of the whole file, even if the first write split the header.
+pub fn pump_memory(routes: Routes, mut c: Connection) -> bool needs { std.sys.Net, std.sys.Clock } {
+    let file = if c.file_json { routes.files.get_view_str(data_key(c.request.path)) }
+        else { routes.files.get_view_str(c.request.path) }
+    let .Some(item) = file else { return false }
+    let last = std.num.min(c.file_at + 262144, c.file_end)
+    let header = c.to_client.len() - c.sent
+    let sock = std.os.from_raw(c.browser)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let head = c.to_client.view_range(c.sent, c.to_client.len())
+        let body = if c.request.gzip && item.vary { item.zipped.data.view_range(c.file_at, last) }
+            else { item.raw.data.view_range(c.file_at, last) }
+        let n = std.sys.Net.send_vectored2(sock, head, body)?
+        if n == 0 || n > header + last - c.file_at { return false }
+        c.sent += std.num.min(header, n)
+        if n > header { c.file_at += n - header }
+        c.deadline = std.sys.Clock.now() + DEADLINE
+        true
+    } catch { err => transient(err) }
+}
+
+// Yield to the poller after a bounded write. Slow readers retain a file
+// descriptor and an offset, never a response-sized buffer.
+pub fn pump_asset(mut c: Connection) -> bool needs { std.sys.Fs, std.sys.Net, std.sys.Clock } {
+    let sock = std.os.from_raw(c.browser)
+    let source = std.os.from_raw(c.file)
+    defer { let _ = std.os.into_raw(move source); let _ = std.os.into_raw(move sock) }
+    let amount = std.num.min(c.file_end - c.file_at, 262144)
+    try {
+        let n = std.sys.Net.sendfile(sock, source, c.file_at, amount)?
+        if n == 0 || n > amount { return false }
+        c.file_at += n
+        c.deadline = std.sys.Clock.now() + DEADLINE
+        true
+    } catch { err => transient(err) }
+}
+
+priv struct Conditions {
+    match_seen: bool = false,
+    if_match: std.bytes.Bytes = std.bytes.Bytes.new(),
+    none_seen: bool = false,
+    if_none_match: std.bytes.Bytes = std.bytes.Bytes.new(),
+    range: ByteRange = ByteRange {},
+    range_seen: bool = false,
+    if_range_seen: bool = false,
+    ignore_range: bool = false,
+}
+
+// Only inspect these fields for a pinned file. request_head has already
+// validated and bounded this complete header, including duplicate lines.
+priv fn conditions(bytes: [u8], tag: str, total: u64) -> Conditions {
+    let result = Conditions {}
+    let at = std.bytes.find(bytes, 0, bytes.len, "\r\n") + 2
+    while at < bytes.len {
+        let stop = std.bytes.find(bytes, at, bytes.len, "\r\n")
+        if stop == at { break }
+        let colon = std.bytes.find_byte(bytes, at, stop, ':')
+        let name = bytes[at..colon]
+        if equal(name, "if-none-match") {
+            if result.none_seen { result.if_none_match.push_byte(',') }
+            result.none_seen = true
+            result.if_none_match.push_bytes(trim_field(bytes[colon + 1..stop]))
+        } else if equal(name, "if-match") {
+            if result.match_seen { result.if_match.push_byte(',') }
+            result.match_seen = true
+            result.if_match.push_bytes(trim_field(bytes[colon + 1..stop]))
+        } else if total > 0 && equal(name, "range") {
+            if result.range_seen { result.ignore_range = true }
+            result.range_seen = true
+            result.range = byte_range(trim_field(bytes[colon + 1..stop]), total)
+        } else if total > 0 && equal(name, "if-range") {
+            // No Last-Modified date. Only a single exact strong tag works.
+            if result.if_range_seen || !std.bytes.eq(trim_field(bytes[colon + 1..stop]), tag) {
+                result.ignore_range = true
+            }
+            result.if_range_seen = true
+        }
+        at = stop + 2
+    }
+    result
+}
+
+pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.sys.Fs } {
     if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
     let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
-    let compressed = file.zipped.len() > 0 && c.request.gzip
-    c.to_client.push_str("HTTP/1.1 200 OK\r\nX-Bless-Engine: blood\r\nX-Content-Type-Options: nosniff\r\nContent-Type: ")
-    c.to_client.push_str(file.media)
-    c.to_client.push_str("\r\nCache-Control: ")
-    c.to_client.push_str(file.cache)
-    c.to_client.push_str("\r\n")
-    if file.zipped.len() > 0 { c.to_client.push_str("Vary: Accept-Encoding\r\n") }
-    if compressed { c.to_client.push_str("Content-Encoding: gzip\r\n") }
-    if c.request.close { c.to_client.push_str("Connection: close\r\n") }
-    c.to_client.push_str("Content-Length: ")
-    c.to_client.push_u64(if compressed { file.zipped.len() } else { file.raw.len() })
-    c.to_client.push_str("\r\n\r\n")
-    if !c.request.head_only {
-        if compressed { c.to_client.push_bytes(file.zipped) } else { c.to_client.push_bytes(file.raw) }
+    if !file.build.is_empty() {
+        let format = page_format(c.inbuf.view_range(0,end), file.target, file.build)
+        if format == 0 { return false }
+        if !file.redirect.is_empty() { return redirect(file, mut c, format == 2 && !c.request.head_only) }
+        if format == 2 {
+            let key = data_key(c.request.path)
+            let .Some(data) = routes.files.get_view_str(key) else { return false }
+            if data.build != file.build || data.target != file.target { return false }
+            return serve_file(data, mut c, end, true)
+        }
+    } else if !file.target.is_empty() && !public_target(c.inbuf.view_range(0,end), file.target) { return false }
+    serve_file(file, mut c, end, false)
+}
+
+priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) -> bool needs { std.sys.Fs } {
+    let compressed = file.vary && c.request.gzip
+    let disk = if compressed { !file.zipped.path.is_empty() } else { !file.raw.path.is_empty() }
+    if disk {
+        let ok = if compressed { open_asset(file.zipped, mut c) } else { open_asset(file.raw, mut c) }
+        if !ok {
+            close_asset(mut c)
+            refuse(mut c, 404)
+            return true
+        }
     }
+    let total = if disk { c.file_end - c.file_at } else if compressed { file.zipped.data.len() } else { file.raw.data.len() }
+    let strong = !file.tag.is_empty() && !file.vary
+    let cond = if file.tag.is_empty() { Conditions {} } else {
+        conditions(c.inbuf.view_range(0, end), file.tag, if strong && !c.request.head_only { total } else { 0 })
+    }
+    let failed = cond.match_seen && !std.bytes.eq(cond.if_match, "*") &&
+        (!strong || !tag_matches(cond.if_match, file.tag, false))
+    let cached = !failed && cond.none_seen && tag_matches(cond.if_none_match, file.tag, true)
+    let partial = !failed && !cached && cond.range.present && !cond.ignore_range
+    let outside = partial && cond.range.end == 0
+    let size = if partial { cond.range.end - cond.range.first } else { total }
+    c.to_client.push_str(if failed { "HTTP/1.1 412 Precondition Failed" }
+        else if cached { "HTTP/1.1 304 Not Modified" }
+        else if outside { "HTTP/1.1 416 Range Not Satisfiable" }
+        else if partial { "HTTP/1.1 206 Partial Content" } else { "HTTP/1.1 200 OK" })
+    c.to_client.push_str("\r\nX-Bless-Engine: blood\r\nX-Content-Type-Options: nosniff\r\nCache-Control: ")
+    c.to_client.push_str(if failed || outside { "no-store" } else { file.cache })
+    c.to_client.push_str("\r\n")
+    if !file.tag.is_empty() {
+        c.to_client.push_str(if strong { "Accept-Ranges: bytes\r\nETag: " } else { "ETag: W/" })
+        c.to_client.push_str(file.tag)
+        c.to_client.push_str("\r\n")
+    }
+    if !file.build.is_empty() {
+        c.to_client.push_str("X-Bless-Cache: prerender\r\nVary: Accept, Accept-Encoding, Cookie, Authorization, X-Vessel-Build, Sec-Fetch-Dest\r\n")
+    } else if file.vary { c.to_client.push_str("Vary: Accept-Encoding\r\n") }
+    if c.request.close { c.to_client.push_str("Connection: close\r\n") }
     c.to_node.clear()
     c.phase = COMPLETE
+    if disk && (failed || cached || c.request.head_only || size == 0) { close_asset(mut c) }
+    if partial {
+        c.to_client.push_str("Content-Range: bytes ")
+        if outside { c.to_client.push_str("*") }
+        else {
+            c.to_client.push_u64(cond.range.first)
+            c.to_client.push_str("-")
+            c.to_client.push_u64(cond.range.end - 1)
+            if disk {
+                c.file_at += cond.range.first
+                c.file_end = c.file_at + size
+            }
+        }
+        c.to_client.push_str("/")
+        c.to_client.push_u64(total)
+        c.to_client.push_str("\r\n")
+    }
+    if failed || outside { c.to_client.push_str("Content-Length: 0\r\n\r\n"); return true }
+    if cached { c.to_client.push_str("\r\n"); return true }
+    c.to_client.push_str("Content-Type: ")
+    c.to_client.push_str(file.media)
+    c.to_client.push_str("\r\n")
+    if compressed { c.to_client.push_str("Content-Encoding: gzip\r\n") }
+    c.to_client.push_str("Content-Length: ")
+    c.to_client.push_u64(size)
+    c.to_client.push_str("\r\n\r\n")
+    if !disk && !c.request.head_only {
+        if size > SLAB {
+            c.file_at = if partial { cond.range.first } else { 0 }
+            c.file_end = c.file_at + size
+            c.file_json = json
+        } else if partial {
+            c.to_client.push_bytes(file.raw.data.view_range(cond.range.first, cond.range.end))
+        } else if compressed { c.to_client.push_bytes(file.zipped.data) } else { c.to_client.push_bytes(file.raw.data) }
+    }
     true
+}
+
+test "conditional public reads require one complete list" {
+    for value in ["*", "\"abc\"", "W/\"abc\"", "\"a,b\", W/\"abc\", \"c\"", ",,\"abc\","] {
+        assert tag_matches(value, "\"abc\"", true)
+    }
+    for value in ["", "\"ABC\"", "w/\"abc\"", "\"abc\" junk", "\"abc\",*", "\"a,\"abc\"", "bad,\"abc\""] {
+        assert !tag_matches(value, "\"abc\"", true)
+    }
+    assert !tag_matches("W/\"abc\"", "\"abc\"", false)
+    assert tag_matches("W/\"abc\", \"abc\"", "\"abc\"", false)
 }
 
 test "gzip agreement" {

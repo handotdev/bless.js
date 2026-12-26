@@ -59,7 +59,7 @@ try {
   run('npm',['ci','--prefix','examples/docs','--ignore-scripts','--userconfig=/dev/null','--no-fund','--no-audit'])
   run('npm',['ci','--prefix','bench/next','--cache','.work/bench-npm','--userconfig=/dev/null','--ignore-scripts','--no-fund','--no-audit'])
   env.npm_config_offline='true'
-  run('npm',['run','restore'])
+  run('npm',['run','restore:legacy'])
   run('npm',['run','pack:local'])
   assert.deepEqual(hashes(),record.archives)
   assert.deepEqual(json(join(app,'artifacts/manifest.json')),inventory)

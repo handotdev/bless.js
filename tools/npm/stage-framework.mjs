@@ -62,18 +62,11 @@ export function stageFramework(sdk) {
       code = "import { buildModeDefines } from '../split.mjs'\n" +
         release.replace(hint, () => fallback).replace(entry, () => bootstrap).replace(define,'...buildModeDefines(false)')
     }
-    if (file === 'build.mjs') {
-      // Retain the release SDK's parallel standalone linker and publish step.
-      const marker = 'export async function buildApp('
-      const release = readFileSync(dest, 'utf8')
-      if (!code.includes(marker) || !release.includes(marker)) throw Error('Review the Vessel build entry point.')
-      code = code.slice(0, code.indexOf(marker)) + release.slice(release.indexOf(marker))
-      code = code.replaceAll('.bless-gzip', '.vessel-gzip')
-    }
+    if (file === 'build.mjs') code = code.replaceAll('.bless-gzip', '.vessel-gzip')
     if (['compile-plugins.mjs', 'footprint.mjs', 'widget-plan.mjs'].includes(file)) code = code.replaceAll("'blessjs/", "'" + name + "/")
       .replaceAll("'blessjs'", "'" + name + "'")
     // The workspace renderer already uses the standalone request optimizations.
-    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'responses.mjs', 'serve.mjs', 'explain.mjs'].includes(file))
+    if (['assets.mjs', 'manifest.mjs', 'origin.mjs', 'serve.mjs', 'explain.mjs'].includes(file))
       code = sourceFile('src/' + file, code)
     if (file === 'runtime.mjs' || file === 'shutdown.mjs' || file === 'standalone/renderer.mjs') code = code.replaceAll('Bless ·', 'Vessel ·')
     if (file === 'client.mjs') code = code.replace("'Bless'", "'Vessel'")

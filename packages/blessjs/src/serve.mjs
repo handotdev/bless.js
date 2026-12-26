@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { spawn, fork } from 'node:child_process'
-import { outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
+import { buildManifestPath, outputRoot, pinBuild, readBuild, writeNativeRoutes } from './manifest.mjs'
 import { publicOrigin } from './origin.mjs'
 import { serverLimits } from './server-limits.mjs'
 import { accessLogEnabled } from './trace.mjs'
@@ -41,7 +41,7 @@ async function stopChild(child) {
   clearTimeout(timer)
 }
 
-export async function serve({ root, dev, engine, port: requestedPort, host, debug = false, noOpen = false }) {
+export async function serve({ root, dev, engine, port: requestedPort, host, debug = false, noOpen = false, nativeReady }) {
   let port = Number(requestedPort ?? 3000)
   if (requestedPort !== undefined && (!/^\d+$/.test(requestedPort) || port > 65535))
     throw new Error('Use a port from 0 to 65535.')
@@ -55,7 +55,7 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
   const out = outputRoot(root, mode)
   const metadata = join(out, mode)
   if (dev) mkdirSync(metadata, {recursive:true,mode:0o700})
-  else readBuild(metadata)
+  else buildManifestPath(metadata) // Validate and index once, from the pinned copy below.
   let nativeRoutes
   let renderer, native, runtime, dispose, stopping = false, ready = false, cancelled = false
   let restarts = []
@@ -95,7 +95,8 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     if (stopping) return
     if (existsSync(socket)) unlinkSync(socket)
     const proc = renderer = fork(join(here, 'renderer.mjs'), [directory, socket, metadata], {
-      cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: []
+      cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: [],
+      ...(process.platform === 'darwin' && { execPath:binary, execArgv:['--renderer', process.execPath] })
     })
     await waitFor(proc, once(proc, 'message'), 'React renderer')
     proc.once('exit', () => {
@@ -140,6 +141,20 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     if (engine === 'blood') nativeRoutes = writeNativeRoutes(table, directory, manifest, nativeRoutes)
     if (runtime) return runtime.update(manifest,activation)
     if (engine === 'blood' && !dev) {
+      // Only the dedicated CLI may hand its PID to Blood. Keep the JS
+      // supervisor for embedded callers and older Node releases.
+      if (nativeReady && typeof process.execve === 'function' && !process.connected) {
+        accessSync(binary, constants.X_OK)
+        writeFileSync(join(run,'active'), 'build')
+        writeFileSync(join(run,'owner'), String(process.pid))
+        // Flush the CLI header and deliver any interrupt queued during pinning.
+        await new Promise(resolve => process.stdout.write('', resolve))
+        await new Promise(resolve => setTimeout(resolve, 5))
+        if (cancelled) return
+        process.execve(binary, [binary, '--supervise', requestedPort === undefined ? 'auto' : String(port),
+          host, relative(root, run), process.execPath, join(here,'renderer.mjs'), nativeReady], process.env)
+        throw new Error('Could not transfer control to the Blood listener.')
+      }
       await startWorker()
     } else {
       const { startRuntime } = await import('./runtime.mjs')

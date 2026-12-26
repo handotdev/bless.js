@@ -38,6 +38,11 @@ node standalone/tests/payload-sanitizer.mjs
 node tests/dev-overlay.mjs --packed
 node tests/server-limits.mjs
 node tests/shutdown.mjs --packed
+node tests/native-supervisor.mjs --packed
+node tests/prerender.mjs --packed --browser
+node tests/prerender-archive.mjs --packed
+node tests/prerender-docs.mjs --browser
+node tests/delivery-demo.mjs --packed
 node tests/uploads.mjs --browser
 node tests/stream-pages.mjs --browser
 node tests/forms.mjs --packed --browser
@@ -47,7 +52,11 @@ node tools/docs-test.mjs --packed
 ```
 
 - Repeat the upload, streaming and rollout browser checks with `VESSEL_TEST_BROWSER=firefox` and `VESSEL_TEST_BROWSER=webkit` where the matching Playwright browsers are installed. The rollout test uses a local HTTP proxy, two separately compiled versions, SQLite and fixture sessions. It keeps hashed assets from both builds available.
+- To rehearse a change of SDK, run `node tests/rollout.mjs --from .work/vessel-react-0.2.0-alpha.18.tgz` with a local copy of the SDK pinned by the [website lockfile](../../examples/docs/package-lock.json). The test checks the archive before extracting it. One anonymous tab visits a live page, navigates to two prerendered guides after the upgrade and returns to live rendering after rollback. Another tab saves a record across the upgrade. A second user's write must finish while the new server shuts down.
 - With Docker running, use `node tests/starter-container.mjs` for the generated image. Run `node tests/linux-runtime.mjs` with both architectures of the pinned image available locally. It disables pulls and network access. `VESSEL_TEST_IMAGE` can select another installed test image. Record the actual version and any emulation.
+- Optionally run `node tests/delivery-proxy.mjs` after packing. It needs Docker, OpenSSL, tar and local copies of the [starter's Node image](template/Dockerfile.vercel) and the [pinned nginx image](../../tests/delivery-proxy.mjs) for the host architecture. It shares a loopback network between two unprivileged containers, opens no host ports and trusts a temporary certificate only in the test client. It exercises default Vessel and direct Node over HTTP/2 with a 128 KiB body limit and response buffering off. Check your deployment separately with its own proxy, timeouts, storage and certificates.
+- For the hosted staging test, run `node tests/delivery-proxy.mjs --staging --from .work/website.tgz` with the SDK pinned by the website. Add `--pull` to download both pinned images. The test creates a private Docker network, checks TLS and host filtering across separate nginx and app containers, and measures delivery of the React shell. It keeps an HTTP/2 session open across the SDK upgrade, a renderer crash and rollback. Both versions read the same disposable database outside the application directories. The test removes its containers and network on exit.
+- On a managed host, check whether disconnects reach the renderer. For example, Vercel’s Container preset can keep a stream open after its client leaves. Use a deadline on expensive work and verify cleanup on the deployed URL. Test disconnect propagation behind a proxy that supports it before relying on automatic cancellation.
 - Keep the commit, manifest, receipt, audit output, platform, proxy settings and redacted canary results together. Never publish the private installers.
 
 ## P1 - Before recommending general availability

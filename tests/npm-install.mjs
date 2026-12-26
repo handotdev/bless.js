@@ -299,7 +299,8 @@ try {
     const fixed = await session({ mode: 'start', env: { ...terminal, PORT }, args: [] })
     try { assert.equal(fixed.url, url) } finally { await fixed.stop() }
   } finally { await Promise.all(held.map(server => server[Symbol.asyncDispose]())) }
-  // Cross the native preload limit so both engines exercise the renderer.
+  // Cross the preload limit. Blood serves the pinned representation itself
+  // and the direct Node adapter must agree on compression and revalidation.
   const catalog = join(app,'public/catalog.txt')
   const catalogBytes = 2 * 1024 * 1024 + 1
   // Both regular listeners resolve server packages through Node. Standalone

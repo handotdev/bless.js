@@ -49,6 +49,9 @@ jobs:
       - run: node tests/npm-install.mjs
       - run: node tests/server-limits.mjs
       - run: node tests/shutdown.mjs --packed
+      - run: node tests/native-supervisor.mjs --packed
+      - run: node tests/prerender.mjs --packed
+      - run: node tests/prerender-archive.mjs --packed
       - run: node tests/uploads.mjs
       - run: node tests/stream-pages.mjs
       - run: node tests/forms.mjs --packed

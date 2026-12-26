@@ -55,14 +55,18 @@ try{
       for(const [path,sha] of Object.entries({...runtime.members,...native})){
         if(path==='bin/vessel.mjs'||hooks.has(path))continue
         if(path==='package.json') {
-          // The Node-only shutdown API is the sole addition to the archived
-          // SDK metadata. Verify its resolution order and every other byte.
+          // Verify both intentional changes, then reproduce the frozen
+          // metadata byte for byte, including the original repository URL.
           const file=join(sdk,path)
-          const server=json(file).exports['./server']
+          const metadata=json(file)
+          const server=metadata.exports['./server']
           assert.deepEqual(Object.keys(server),['types','node','default'])
           assert.equal(server.node,'./src/server-node.mjs')
           assert(existsSync(join(sdk,server.node)))
-          const original=readFileSync(file,'utf8').replace('      "node": "./src/server-node.mjs",\n','')
+          assert.deepEqual(metadata.repository,{type:'git',url:'git+https://github.com/handotdev/vessel.git'})
+          const original=readFileSync(file,'utf8')
+            .replace('      "node": "./src/server-node.mjs",\n','')
+            .replace(metadata.repository.url,'git+https://github.com/handotdev/vessel.js.git')
           assert.equal(createHash('sha256').update(original).digest('hex'),sha,path)
           continue
         }

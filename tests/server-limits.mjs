@@ -122,6 +122,28 @@ async function checkSmall(server, id, build, engine) {
   await assert.rejects(interrupted.text())
   assert.equal((await log(interrupted)).outcome,'interrupted')
   const headers = {'X-Vessel-Request-Id':'PRIVATE_ID',authorization:'Bearer PRIVATE_TOKEN',cookie:'key=PRIVATE_COOKIE'}
+  // No request access until the loader has resumed after its deadline.
+  // The signal must already be aborted, even for a warm parameter route.
+  const data = {accept:'application/vnd.vessel+json'}
+  const count = async () => (await (await server.get('/context/count',{headers:data})).json()).data.aborted
+  assert.equal(await count(),0)
+  const expired = await server.get('/context/expired')
+  assert.equal(expired.status,504)
+  await expired.text()
+  assert.equal((await log(expired)).outcome,'timeout')
+  await eventually(async () => (await count()) === 1)
+  for (const method of ['GET','HEAD','GET']) {
+    const user = 'PRIVATE_'+method
+    const current = await server.get('/context/read?source=PRIVATE_QUERY',{
+      method,headers:{...data,...headers,cookie:user}
+    })
+    assert.equal(current.status,200)
+    const row = await log(current)
+    assert.equal(row.route,'/context/[id]')
+    assert.equal(current.headers.get('x-observed'),row.requestId+' '+method+' '+user)
+    if (method==='HEAD') assert.equal(await current.text(),'')
+    else assert.equal((await current.json()).data.aborted,1)
+  }
   const api = await server.get('/feed?mode=id&key=PRIVATE_QUERY',{headers})
   const record = await log(api)
   assert.equal(record.outcome,'complete')
@@ -155,6 +177,26 @@ try {
   copyFileSync(join(root, 'tests/fixture/tsconfig.json'), join(app,'tsconfig.json'))
   writeFileSync(join(app,'app/page.tsx'), 'export default function Home(){return <main>Limits</main>}')
   writeFileSync(join(app,'app/feed/route.ts'), source)
+  mkdirSync(join(app,'app/context/[id]'),{recursive:true})
+  writeFileSync(join(app,'app/context/[id]/page.tsx'),`
+    import type { LoadContext } from "vessel-react"
+    let aborted = 0
+    export async function load(ctx:LoadContext<'id'>) {
+      if (ctx.params.id === 'expired') {
+        await new Promise(resolve => setTimeout(resolve,950))
+        if (ctx.request.signal.aborted) aborted++
+      } else if (ctx.params.id === 'read') {
+        await Promise.resolve()
+        const { request, headers, requestId } = {...ctx}
+        if (!(request instanceof Request) || request !== ctx.request || request.signal.aborted ||
+            request.headers.has('x-vessel-request-id') || new URL(request.url).search !== '?source=PRIVATE_QUERY')
+          throw Error('wrong request')
+        headers.set('X-Observed',requestId+' '+request.method+' '+request.headers.get('cookie'))
+      }
+      return {aborted}
+    }
+    export default function Page(){return <main>Context</main>}
+  `)
   mkdirSync(join(app,'app/read/[item]'),{recursive:true})
   writeFileSync(join(app,'app/read/[item]/page.tsx'),`
     import type { LoadContext, ActionContext } from "vessel-react"

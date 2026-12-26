@@ -52,7 +52,18 @@ jobs:
       - run: npm run --if-present prime:npm
       - run: npm test
       - run: npm run check:production
-      - run: npm run pack:npm
+      # Use the same read-only version selection and dry runs as the release.
+      # Local packing alone uses a preview version unrelated to the registry.
+      - id: candidate
+        run: node tools/npm/release.mjs prepare
+      - run: node tools/npm/release.mjs check-runtimes
+      - name: Identify the archives under test
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: |
+          printf 'Vessel %s\n\nManifest SHA-256 (base64) `%s`\n' "$VERSION" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          node -e "for (const i of ['framework','generator']) { const p=require('./.work/npm-release/manifest.json')[i]; console.log(p.name,p.version,p.integrity) }"
       - run: bash .github/scripts/audit-release.sh
       - name: Check native dependencies against OSV
         run: node .github/scripts/native-inventory.mjs --audit > .work/npm-release/native-advisories.json
@@ -61,11 +72,26 @@ jobs:
       - run: node tests/dev-overlay.mjs --packed
       - run: node tests/server-limits.mjs
       - run: node tests/shutdown.mjs --packed
+      - run: node tests/native-supervisor.mjs --packed
+      - run: node tests/prerender.mjs --packed --browser
+      - run: node tests/prerender-archive.mjs --packed
+      - run: node tests/prerender-docs.mjs --browser
+      - run: node tests/delivery-demo.mjs --packed
       - run: node tests/uploads.mjs --browser
       - run: node tests/stream-pages.mjs --browser
       - run: node tests/forms.mjs --packed --browser
       - run: node tests/shop-actions.mjs --packed --browser
       - run: node tests/rollout.mjs
+      - name: Rehearse upgrade and rollback from the website's pinned SDK
+        run: |
+          version=$(node -p "require('./examples/docs/package-lock.json').packages['node_modules/vessel-react'].version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
+          curl --fail --silent --show-error --retry 2 --max-time 30 \
+            "https://registry.npmjs.org/vessel-react/-/vessel-react-$version.tgz" -o .work/website.tgz
+          # testSDK checks the locked SHA-512 before unpacking the archive.
+          node tests/rollout.mjs --from .work/website.tgz
+      - name: Exercise the packed server behind a private nginx TLS proxy
+        run: node tests/delivery-proxy.mjs --pull --staging --from .work/website.tgz
       - id: receipt
         run: node .github/scripts/release-receipt.mjs record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -76,7 +102,8 @@ jobs:
             .work/npm-release/manifest.json
             .work/npm-release/receipt.json
             .work/npm-release/native-advisories.json
-            .work/npm-release/*.tgz
+            .work/npm-release/vessel-react-runtime-*.tgz
+            .work/npm-release/*-${{ steps.candidate.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0

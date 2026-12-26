@@ -1,5 +1,15 @@
 # Reproduce the comparison
 
+Start with [the default server results](../native/experiments/phase1/README.md). The [live read study](../native/experiments/phase1/headers/README.md) separates the first private request after public traffic from warm page and API reads. The [burst study](../native/experiments/phase1/burst/README.md) counts every connection attempt, including the warmup.
+
+The [API study](../native/experiments/phase1/api/README.md) compares GET handlers that use a cookie, read route parameters or need no request data. Use the [offline replay](../native/experiments/phase1/api/README.md#reproduce) to check all bodies, handler counts and trial schedules.
+
+The [Phase 1 comparison](../native/experiments/phase1/peers/README.md) reruns the launch catalog with the private Vessel preview, alpha.18, direct Node, standalone, Next.js App and Pages, React Router and TanStack Start. [Regenerate the tables](../native/experiments/phase1/peers/README.md#check-the-results) from the archived summaries or run the pinned Linux ARM64 experiment.
+
+See the [live catalog results](../native/experiments/phase1/reads/CATALOG.md) for a six-round run of this harness with Vessel, direct Node and Next.js. The catalog harness uses the source checkout. The [live loader comparison](../native/experiments/phase1/reads/README.md) and [delivery study](../native/experiments/phase1/archive/README.md) exercise packaged servers with alpha.18, direct Node and standalone.
+
+The [compression study](../native/experiments/phase1/gzip/README.md) compares the packaged servers on gzip responses. Its [fixed-rate tests](../native/experiments/phase1/gzip/PRESSURE.md) track small file reads while larger pages compete for CPU. To check the saved results locally, run `node --test tests/delivery-report.test.mjs`.
+
 Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a verified platform binary in `packages/blessjs/bin/`. On macOS the HTTP meter also needs Clang and the macOS SDK. The benchmark only binds to loopback. Keep one run active at a time. Quit other builds, load generators and media processing before collecting numbers.
 
 Install both locks once. The second command has its own dependency tree and npm cache. Network access is only required for uncached packages.
@@ -10,7 +20,7 @@ npm ci --prefix bench/next --cache .work/bench-npm --userconfig=/dev/null --igno
 npm run restore
 ```
 
-Restore verifies the packaged listeners and stages the matching binary without compiling Blood. To test a new native build separately, see the [native guide](../native/README.md). With packages in place, run the full comparison locally.
+Restore verifies and stages the same three listeners as the npm SDK without compiling Blood. It preserves different local builds. To test a new native build separately, see the [native guide](../native/README.md). With packages in place, run the full comparison locally.
 
 ```sh
 npm run bench
@@ -58,7 +68,7 @@ The default suite generates 100 real interactive page files, including the index
 | hit | `/archive/[slug]` | Prime once under a unique key, then require that same UUID for the whole block |
 | miss | `/archive/[slug]` | A never-used key and a new UUID on every request |
 
-Bless uses a single production build with two runtime modes. Node accepts requests, selects routes and renders in one process. In Blood mode a Node supervisor starts the native listener and a warm Node renderer. Public files can stay in Blood. The HTTP client checks `X-Bless-Engine` for every response and the corresponding `X-Bless-Cache` decision for every page. The production meter requires the native process tree to be present.
+The checkout uses one production build for both runtime modes. Direct Node accepts requests, selects routes and renders in one process. In the current default CLI, Blood owns the public socket and supervises one Node renderer. Historical builds and the compatibility fallback have a separate Node supervisor. The process meter verifies both arrangements. The HTTP client checks `X-Bless-Engine` on every response and `X-Bless-Cache` on every page. All catalog pages render on demand, including the ones that reuse loader data.
 
 The stable control uses the Next.js App Router with Turbopack, `next start`, a client view and a server page that awaits [connection()](https://nextjs.org/docs/app/api-reference/functions/connection) before reading data. Both archives cache **only loader data** for 60 seconds. Next wraps the read in [unstable_cache](https://nextjs.org/docs/app/api-reference/functions/unstable_cache) outside the page. This lets the page render dynamically on every request without opting into a static shell. Its cache can persist on disk. Bless uses an in-process cache. Unique prefixes prevent an earlier run from warming the timed keys. The two cache timings therefore include different storage costs and are separate from fresh SSR.
 

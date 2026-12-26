@@ -6,7 +6,7 @@ import { problemDetails, problemDocument } from './document.mjs'
 import { escapeHTML, escapeJSON } from './serialize.mjs'
 
 const ignored = new Set(['connection', 'content-length', 'transfer-encoding', 'keep-alive', 'te', 'trailer', 'upgrade'])
-export const navigation = req => req.headers.accept === 'application/vnd.bless+json'
+export const navigation = req => req.headers.accept === 'application/vnd.bless+json' || req.headers.accept === 'application/vnd.vessel+json'
 
 export function outgoing(res, headers, allowCachePolicy = false) {
   if (!headers) return
@@ -22,13 +22,14 @@ export function outgoing(res, headers, allowCachePolicy = false) {
 const zip = promisify(gzip)
 const level = 4
 
-// The first large response in an idle turn can finish directly. Offload
-// overlapping work without keeping an unbounded queue of response bodies.
+// Keep small replies and the first compression in an idle turn synchronous.
+// Overlapping medium-sized pages can otherwise hold up unrelated renders.
+// The limits count both queued and running inputs, before compression.
 export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024) {
   let jobs = 0, bytes = 0
   return raw => {
     const size = raw.length
-    if (size < 128 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
+    if (size < 16 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
     if (!jobs) {
       jobs++
       setImmediate(() => { jobs-- }).unref()
@@ -41,13 +42,19 @@ export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024) {
 }
 
 export function prepareBody(req, text, { cache, entry, compress } = {}) {
-  const saved = entry && cache.compressed.get(entry)
   const accept = req.headers['accept-encoding']
-  if (saved && acceptsGzip(accept)) return { ...saved, encoding: 'gzip', reused: true }
-  const raw = Buffer.from(text)
+  const gzip = entry ? acceptsGzip(accept) : undefined
+  const identity = entry && cache.identity.get(entry)
+  if (gzip) {
+    const saved = cache.compressed.get(entry)
+    if (saved) return { ...saved, encoding:'gzip', reused:true }
+  } else if (identity) return identity
+  const raw = identity?.body ?? Buffer.from(text)
   const decodedBytes = raw.length
-  if (saved || decodedBytes < 1024 || !acceptsGzip(accept))
+  if (decodedBytes < 1024 || !(gzip ?? acceptsGzip(accept))) {
+    if (entry) cache.rememberIdentity(entry, raw)
     return { body: raw, decodedBytes, encoding: 'identity' }
+  }
   // Finish a reusable encoding once before another observer can start it.
   const work = !entry && compress?.(raw)
   if (work) return work.then(body => ({ body, decodedBytes, encoding: 'gzip' }))

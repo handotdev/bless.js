@@ -2,14 +2,15 @@
 // binaries and never apply a patch or download a compiler.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { bloodVersion, runtimeVersion } from '../../native/toolchain.mjs'
-import { current, digest, hash, json, print, root, targets } from '../../standalone/vessel/shared.mjs'
+import { notices, readListeners } from '../../native/listener-inputs.mjs'
+import { current, digest, hash, json, label, print, root, targets } from '../../standalone/vessel/shared.mjs'
 
 const directory = join(root, 'native/prebuilt')
-export const notices = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt']
 
 // Keep local Git configuration and the index out of both diff and apply.
 export function gitEnv(cwd) {
@@ -23,6 +24,8 @@ export function nativeInventory() {
   assert.equal(release.blood, bloodVersion)
   assert.deepEqual(Object.keys(release.hosts), targets)
   assert.deepEqual(Object.keys(release.listeners), targets)
+  label(release.listenerBuild.run)
+  assert.deepEqual(Object.keys(release.listenerBuild.archives),targets)
   for (const target of targets) {
     const host = release.hosts[target]
     assert.equal(host.target, target)
@@ -62,11 +65,22 @@ export function stageNative(sdk) {
     }
   }
   check(framework.members)
-  const archive = readFileSync(join(directory, 'runtime.patch.gz'))
-  assert.equal(hash(archive), release.patch, 'Native input checksum mismatch')
-  execFileSync('git', ['apply', '--whitespace=nowarn', ...names.map(name => '--include=' + name), '-'], {
-    cwd: sdk, env: gitEnv(sdk), input: gunzipSync(archive, { maxOutputLength: 64 << 20 })
-  })
+  const listeners = readListeners(release)
+  // Older host patches also contain obsolete listeners. Only apply the
+  // pinned hosts and notices, then use the same listener bytes as restore.
+  const files = names.filter(name => !name.startsWith('bin/vessel-'))
+  const archive = readFileSync(join(directory,'runtime.patch.gz'))
+  assert.equal(hash(archive),release.patch,'Native runtime input checksum mismatch')
+  // Passing a large patch on stdin can stall the macOS packer and Git.
+  const scratch = mkdtempSync(join(tmpdir(),'vessel-native-'))
+  try {
+    const input = join(realpathSync(scratch),'native.patch')
+    writeFileSync(input,gunzipSync(archive,{maxOutputLength:64 << 20}),{flag:'wx',mode:0o600})
+    execFileSync('git', ['apply', '--whitespace=nowarn', ...files.map(name => '--include=' + name), input], {
+      cwd: sdk, env: gitEnv(sdk), timeout:120000
+    })
+  } finally { rmSync(scratch,{recursive:true,force:true}) }
+  for (const [target,bytes] of listeners) writeFileSync(join(sdk,'bin/vessel-'+target),bytes)
   check(members)
   return release
 }

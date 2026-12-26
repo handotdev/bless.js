@@ -114,7 +114,7 @@ test('root status pages use the root layout and cannot be requested directly', t
   assert.match(text, /^__router\tpage\t\/\[\.\.\.path\]$/m)
 })
 
-test('native listeners forward competing dynamic routes and configured public paths', t => {
+test('native listeners select competing catch-alls directly and only forward unresolved paths', t => {
   const root = fixture(t, ['app/page.tsx','app/docs/[...parts]/page.tsx','app/[a]/[b]/[c]/route.ts'])
   const { routes } = discover(root)
   const table = join(root, 'routes.tsv')
@@ -122,15 +122,15 @@ test('native listeners forward competing dynamic routes and configured public pa
   writeNativeRoutes(table, root, { routes, assets })
   const lines = readFileSync(table, 'utf8').trim().split('\n').map(line => line.split('\t'))
   assert.deepEqual(lines.filter(line => line[2] === '/'), [[routes[0].id,'page','/']])
-  assert.ok(lines.some(([id,kind]) => id === '__router' && kind === 'api'))
+  for (const route of routes) assert.ok(lines.some(([id,kind]) => id === route.id && kind === route.kind))
   assert.equal(lines.find(line => line[2] === '/logo').length, 6)
-  const depths = new Set(lines.filter(([id]) => id === '__router').map(line => line[2].split('/').length - 1))
-  for (let i = 1; i <= 128; i++) assert.ok(depths.has(i))
+  assert.equal(lines.length,routes.length + 1)
 
   writeNativeRoutes(table, root, { routes:[routes[0]], assets, routing:{ trailingSlash:'always', redirects:[] } })
   const configured = readFileSync(table, 'utf8')
   assert.match(configured, /^__public\tpublic\t\/logo$/m)
   assert.match(configured, /^__router\tpage\t/m)
+  assert.equal(configured.split('__router').length - 1,1)
   writeNativeRoutes(table, root, { routes:[routes[0]], assets })
   assert.doesNotMatch(readFileSync(table, 'utf8'), /__router/)
 })

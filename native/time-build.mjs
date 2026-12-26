@@ -30,7 +30,8 @@ try {
   await mkdir(cwd)
   await mkdir(temp, { recursive: true })
   await copyFile(join(cache, file), join(temp, file))
-  for (const path of ['src', 'blood.sh', 'setup.sh', 'blood.version', 'package.blood', 'check.mjs', 'static-check.mjs']) {
+  const checks = ['check.mjs', 'static-check.mjs', 'backlog-check.mjs']
+  for (const path of ['src', 'blood.sh', 'setup.sh', 'blood.version', 'package.blood', ...checks]) {
     await cp(join(here, path), join(cwd, path), { recursive: true })
   }
   const hashes = {}
@@ -42,7 +43,7 @@ try {
   const clean = timed('./blood.sh', args)
   const warm = timed('./blood.sh', args)
   const binary = await readFile(join(cwd, 'bin', 'bless-' + key))
-  const tests = ['check.mjs', 'static-check.mjs'].map(script => JSON.parse(timed(process.execPath, [script]).stdout))
+  const tests = checks.map(script => JSON.parse(timed(process.execPath, [script, 'bin/bless-' + key]).stdout))
   console.log(JSON.stringify({
     time: new Date(), host: { key, release: release(), cpu: cpus()[0].model, cores: cpus().length, ram: totalmem(), node: process.version },
     compiler: timed(env.BLOOD_CC || 'clang', ['--version']).stdout.split('\n')[0],
