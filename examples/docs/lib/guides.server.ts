@@ -321,6 +321,7 @@ const pages: Record<string,Section[]> = {
       "Use `{ slug: \"blue-hour\" }` for `[slug]` or `{ slug: [\"guides\", \"routing\"] }` for `[...slug]`. Each [catch-all entry](/routing#catch-all) needs a non-empty array of segments. Exported pages start any interactive controls in place and use ordinary links between documents.",
       "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` for build-time requests.",
       "When paths wait on independent data fetches, try `npm run export -- --concurrency 4`. The default is one path at a time. Choose a limit from 1 to 16 that fits your data source. Vessel finishes each route before starting the next.",
+      "An export stops if `dist/` holds files that are new or edited since the last one. If a post-build step writes there, use `npm run export -- --force` in source builds after `0.2.0-alpha.18`. It replaces everything in `dist/`.",
       "Configure redirects and trailing slash rules on the host. If you define `app/404.tsx` or `app/error.tsx`, serve the exported `404.html` or `500.html` with its matching HTTP status."
     ] },
     { id:"part-2", title:"Choose an engine", text:[

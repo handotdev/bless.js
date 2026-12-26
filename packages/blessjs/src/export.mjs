@@ -36,18 +36,18 @@ function inventory(dir) {
   return files
 }
 
-function publish(dist, stage, record) {
+function publish(dist, stage, record, force) {
   const previous = stat(dist)
   const saved = stat(record)
   if (saved && !saved.isFile()) throw Error('Expected a regular file at ' + record)
-  if (previous) {
-    if (!previous.isDirectory()) throw Error('Move the file or symlink at dist/ before exporting.')
+  if (previous && !previous.isDirectory()) throw Error('Move the file or symlink at dist/ before exporting.')
+  if (previous && !force) {
     const old = saved ? JSON.parse(readFileSync(record, 'utf8')) : []
     // The original starter exporter recorded names only.
     const owned = Array.isArray(old) ? new Map(old.map(name => [name, undefined])) : new Map(old.files)
     for (const [name, identity] of inventory(dist)) {
       if (!owned.has(name) || (owned.get(name) !== undefined && owned.get(name) !== identity))
-        throw Error(`Move dist/${name} outside dist/ before exporting. It is new or has changed since the last export.`)
+        throw Error(`Move dist/${name} outside dist/ before exporting. It is new or has changed since the last export. To replace everything in dist/, use --force.`)
     }
   }
   writeFileSync(stage + '.json', JSON.stringify({ files: [...inventory(stage)] }), { flag: 'wx' })
@@ -272,7 +272,7 @@ export async function exportSite(root, options) {
   finally { await shutdown.close() }
 }
 
-async function generate(root, { concurrency = 1 } = {}) {
+async function generate(root, { concurrency = 1, force = false } = {}) {
   if (typeof concurrency === 'string' && /^\d+$/.test(concurrency)) concurrency = Number(concurrency)
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16)
     throw Error('Use --concurrency with a whole number from 1 to 16.')
@@ -331,7 +331,7 @@ async function generate(root, { concurrency = 1 } = {}) {
           else pages++
         })
       }
-      return () => publish(join(root, 'dist'), stage, join(dirname(build), 'static-files.json'))
+      return () => publish(join(root, 'dist'), stage, join(dirname(build), 'static-files.json'), force)
     })
     rmSync(stage + '.old', { recursive: true, force: true })
     return { ...result, pages, endpoints, warnings }

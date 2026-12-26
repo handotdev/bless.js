@@ -58,7 +58,8 @@ function help(command) {
     ...(onDemand ? [['--offline', 'Use prepared or locally cached runtimes only']] : [])
   ])
   if (command === 'export') out.group('Export', [
-    ['--concurrency <n>', 'Render 1 to 16 paths at a time per route (default 1)']
+    ['--concurrency <n>', 'Render 1 to 16 paths at a time per route (default 1)'],
+    ['--force', 'Replace dist/ even if its files have changed']
   ])
   if (!command || command === 'explain') out.group('Inspection', [['--json', 'Print machine-readable route data']])
   if (!command) out.group('General', [['-h, --help', 'Show command help'], ['-v, --version', 'Print the installed version']])
@@ -189,7 +190,7 @@ async function main() {
     help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }, json: { type: 'boolean' },
     ...(onDemand && {offline: { type:'boolean' }}),
     standalone: { type: 'boolean' }, target: { type: 'string' }, 'no-open': { type: 'boolean' }, debug: { type: 'boolean' },
-    concurrency: { type: 'string' }
+    concurrency: { type: 'string' }, force: { type: 'boolean' }
   } })
   if (values.version) return console.log(version)
   if (!command || command === 'help') return help()
@@ -210,6 +211,7 @@ async function main() {
     throw Error('Use vessel build --standalone [--target PLATFORM].')
   if (values['no-open'] && command !== 'dev') throw Error('Use --no-open with vessel dev.')
   if (values.concurrency !== undefined && command !== 'export') throw Error('Use --concurrency with vessel export.')
+  if (values.force && command !== 'export') throw Error('Use --force with vessel export.')
   if (values.debug && command !== 'dev') throw Error('Use --debug only with vessel dev.')
   if (command === 'explain') {
     if (args.length !== 1) throw Error('Provide a path. For example, vessel explain /records/blue-hour')
@@ -223,7 +225,7 @@ async function main() {
     header(labels.export)
     const { exportSite } = await import('../src/export.mjs')
     const { finishProcess } = await import('../src/shutdown.mjs')
-    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency }).finally(finishProcess)
+    const { pages, endpoints, warnings, totalMs } = await exportSite(root, { concurrency: values.concurrency, force: values.force }).finally(finishProcess)
     for (const warning of warnings) err.write(clean(warning))
     const files = endpoints ? ' and ' + endpoints + (endpoints === 1 ? ' endpoint' : ' endpoints') : ''
     const summary = 'Exported ' + pages + (pages === 1 ? ' static page' : ' static pages') + files + ' to dist/'
