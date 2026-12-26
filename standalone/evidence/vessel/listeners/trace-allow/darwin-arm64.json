@@ -1,0 +1,99 @@
+{
+  "run": "trace-allow",
+  "target": "darwin-arm64",
+  "blood": "0.0.23",
+  "started": "2026-12-26T19:02:56.040Z",
+  "ended": "2026-12-26T19:03:07.186Z",
+  "source": {
+    ".work/blood/0.0.23/macos-arm64/blood": "afa1d66753c45e036ff0764befcddab2395ea34f7819cd72b9e70ff7fcab03e3",
+    "native/blood.version": "f068779e0494295597aa26e6d873a9d5585a5f7056773e056bb2f89247505326",
+    "native/toolchain.mjs": "d36c62f9458d1861f4b5388e9146f7c4f1f1721a45e67dd6706d81396168da66",
+    "standalone/vessel/listeners.mjs": "992948a75b481f4fabfda8d06f2925e60ae8e13a2839e6c954dc0db3167f5199",
+    "standalone/vessel/shared.mjs": "ea0bd4a3d8fd22dfc2d26b0ce56594eb20d2a8e6cf227eb34497f87292a2185e",
+    "standalone/vessel/host-id.mjs": "573ae5ca2b0388c02c105733f05e100a60f8fde3e083994f8bbe89f72577c77a",
+    "native/package.blood": "017069d519ec1f6340ec14b01342de7c84ea4d3cc1feddedc9a8600a20bbcff8",
+    "native/src/chunks.blood": "9ad7e1a0fcb3610a5ce2ea2fdc3ccb6e5a22f6353beb6f12b479d7397cdc731b",
+    "native/src/clock.blood": "bb61d1412100ea8139b00585dadb0446fe5be93fd2fa264d2885a4cbc38a8af5",
+    "native/src/http.blood": "1e992917d8d1f07f463f430b7e944c9139ac7e29d09031e6025ec02efa8e7f25",
+    "native/src/prerender.blood": "038f5b531e2bd30db0e15a09f329f65139e3409be646e90d893550fe88e6ea56",
+    "native/src/probe.blood": "24d90bf0bbfaa1c4c93ed0a8ba8cfd934f22a3c54d8097bf5349aadf7a1407a3",
+    "native/src/range.blood": "e4ad9685f0db1dcd4631b83fca20a001c7e1c613431f399035b6141eefba34bc",
+    "native/src/reply.blood": "6080b4a23e55037819bde41586f5f38e30b788686f9361cf1323d071f816eac1",
+    "native/src/routes.blood": "61ea073390d29ec78a6e9e09a00d9a0a7a2bfa549d1b6a16371f2b76ccf1ea10",
+    "native/src/server.blood": "47d353ff0716eca5471218ae4759a0464409f47d06d7fbe9eb0ae6b995083097",
+    "native/src/static.blood": "b6a9d54348ed0e0e1a11f13f97a31c6ffdcd696d994ed0b234b75e54b5a88973",
+    "native/src/supervisor.blood": "8c34e88dfd494dda91788480233ab3ab6372a826c2436895e38e41376d7c874d",
+    "native/src/transport.blood": "f2ddda7214d311b334098c4c3614434a0c3f0baf47c86b2a3622482bf23e7f90",
+    "native/check.mjs": "efdbfdcd5226df8509dcfab73378a2e4483869192e5425c57896f591a29a97fa",
+    "native/static-check.mjs": "8affe054ca41e2bbef44dd749d150851c11d3cb2591cc67e7ba8592fe11032b9",
+    "native/backlog-check.mjs": "1ac0088fdebb14ee9326617cc8eecab7e7ea6e055c21112cb3214d519d4924d8"
+  },
+  "data": {
+    "system": "26.6.2",
+    "libs": [
+      "/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)"
+    ],
+    "uuid": "2dff2e2cbe608650a48ab4d5385a1d82",
+    "tests": [
+      {
+        "args": [
+          "check"
+        ],
+        "data": "ok: check"
+      },
+      {
+        "args": [
+          "lint"
+        ],
+        "data": "ok: 0 lint findings"
+      },
+      {
+        "args": [
+          "test",
+          "--release"
+        ],
+        "data": "ok listed=0 picked=13 executed=13 passed=13 failed=0 skipped=0 refused=0"
+      }
+    ],
+    "checks": [
+      {
+        "engine": "blood",
+        "calls": 275,
+        "connections": 45,
+        "cancelled": 1,
+        "medianIngressUs": 636
+      },
+      {
+        "engine": "blood",
+        "directStatic": true,
+        "gzip": true,
+        "revalidation": true,
+        "ranges": true,
+        "streamedBytes": 4194345,
+        "renderer": "absent",
+        "busyPort": 1,
+        "orphanExit": 0
+      },
+      {
+        "filled": 3,
+        "expiryMs": 511,
+        "writes": 48,
+        "cancelled": true,
+        "direct": true,
+        "pipelined": true
+      }
+    ],
+    "options": [
+      "--opt",
+      "z",
+      "--lto",
+      "full"
+    ],
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)"
+  },
+  "output": {
+    "name": "listener",
+    "sha256": "4d86458bcbdcb4b148796981859032b66c21f11f20055750451df69228710b23",
+    "bytes": 420992
+  }
+}
