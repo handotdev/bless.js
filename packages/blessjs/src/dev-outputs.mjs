@@ -60,7 +60,10 @@ export function devOutputs(root, dir, results, previous, references = new Map())
       if (!file || file.includes(':') || file.startsWith('/') || file.startsWith(framework) ||
           /(^|\/)(node_modules|\.git|\.vessel|\.bless)\//.test(file)) continue
       if (!file.includes('/')) rootInputs.add(file)
-      if (file.startsWith('../')) {
+      // Linux recursive watches can stay on the old inode after an editor
+      // replaces a file. Watch each active input's parent by name too.
+      // The existing root watcher already covers top-level inputs.
+      if (file.startsWith('../') || (process.platform === 'linux' && file.includes('/'))) {
         const folder = dirname(file)
         if (!shared.has(folder)) shared.set(folder,new Set())
         shared.get(folder).add(file)

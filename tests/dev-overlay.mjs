@@ -147,7 +147,11 @@ async function styleEdits(page, dir, restored) {
       const source = name.endsWith('base.css') ? '@import "./tokens.css";' : ''
       writeFileSync(atomic ? file+'.new' : file, source + ' :root { '+key+': yes }')
       if (atomic) renameSync(file+'.new',file)
-      await eventually(() => draft.evaluate((el,k) => getComputedStyle(el).getPropertyValue(k).trim() === 'yes',key))
+      await eventually(async () => {
+        const value = await draft.evaluate((el,k) => getComputedStyle(el).getPropertyValue(k).trim(), key)
+        assert.equal(value, 'yes', name + ' did not refresh after ' + (atomic ? 'rename' : 'write') + ' ' + key)
+        return true
+      })
       await restored()
     }
   }
