@@ -217,6 +217,12 @@ async function host() {
   assert.ok(['arm64','x64'].includes(arch))
   const node=text(join(root,'tools/npm/template/Dockerfile.vercel')).match(/^FROM (\S+) AS base$/m)[1]
   const nginx='nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce'
+  if (process.argv.includes('--pull')) {
+    for (const image of [node,nginx]) {
+      assert.match(image,/^(?:node|nginx):[a-z0-9.-]+@sha256:[a-f0-9]{64}$/)
+      execFileSync('docker',['pull',image],{stdio:'inherit',timeout:120000})
+    }
+  }
   const flags=['--pull','never','--platform',arch==='arm64'?'linux/arm64':'linux/amd64',
     '--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128',
     '--user','65532:65532']
