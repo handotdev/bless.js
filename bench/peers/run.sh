@@ -11,6 +11,8 @@ out=$2
 test -f "$input/peers.json"
 mkdir "$out"
 cp "$input/peers.json" "$out/inputs.json"
+clock="$(dirname "$0")/clock.mjs"
+node "$clock" --stamp > "$out/host.ndjson"
 docker run --rm --init --entrypoint /bin/sh --pull never --platform linux/arm64 \
   --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
   --pids-limit 512 --user 65532:65532 \
@@ -25,5 +27,7 @@ docker run --rm --init --entrypoint /bin/sh --pull never --platform linux/arm64 
   node:22.18.0-bookworm-slim@sha256:752ea8a2f758c34002a0461bd9f1cee4f9a3c36d48494586f60ffce1fc708e0e \
   -ec 'sh /input/bench/launch/build.sh >&2
        exec node /input/bench/launch/worker.mjs "$1"' runner "$3" > "$out/raw.ndjson"
+node "$clock" --stamp >> "$out/host.ndjson"
 
 node "$input/bench/launch/analyze.mjs" "$out/raw.ndjson" "$out" ${flag:+"$flag"}
+node "$clock" "$out/linux.json" "$out/host.ndjson"

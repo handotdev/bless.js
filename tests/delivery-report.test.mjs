@@ -4,6 +4,23 @@ import { test } from 'node:test'
 import { load, median, report, validate, validateSoak } from '../native/experiments/phase1/report.mjs'
 import { scaleReport, validateScale } from '../native/experiments/phase1/scale.mjs'
 import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
+import { checkClock, checkHost } from '../bench/peers/clock.mjs'
+
+test('host clock differences catch suspensions outside the guest VM',()=>{
+  const stamp=(wall,monotonic)=>({wall,monotonic})
+  assert.equal(checkHost([stamp(0,100),stamp(15102,15200)]),2)
+  assert.throws(()=>checkHost([stamp(0,100),stamp(615002,15200)]),/Host wall time/)
+  assert.throws(()=>checkHost([stamp(0,100),stamp(1,0)]),/Host wall time/)
+})
+
+test('a stopped VM invalidates the complete measurement even if request timings are short',()=>{
+  const stamp=n=>new Date(n).toISOString()
+  const data={header:{started:stamp(0)},blocks:[{at:stamp(1500),ms:125.6}],ended:stamp(1750)}
+  assert.equal(checkClock(data),1500)
+  assert.throws(()=>checkClock({...data,ended:stamp(640000)}),/Clock discontinuity/)
+  assert.throws(()=>checkClock({...data,ended:stamp(1400)}),/Clock discontinuity/)
+  assert.throws(()=>checkClock({...data,ended:'invalid'}),/Clock discontinuity/)
+})
 
 test('live catalog compares every request type on the same builds and two-process Blood server',()=>{
   const data=load('archive/catalog')
