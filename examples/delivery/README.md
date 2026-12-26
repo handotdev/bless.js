@@ -11,20 +11,33 @@ All three pages use Vessel's file-based router. Use a direct visit or reload to 
 The [generator](create.mjs) shares the standalone shelf's SQLite code with this application. Use a checkout with dependencies installed and a Node runtime that provides `node:sqlite`. Run the following from the repository root.
 
 ```sh
+npm run restore
 npm run create:delivery
 cd .work/listening-shelf
 ../../node_modules/.bin/bless build
 ../../node_modules/.bin/bless explain /
 ../../node_modules/.bin/bless explain /tempo
 ../../node_modules/.bin/bless explain /search
-../../node_modules/.bin/bless start --engine node
+../../node_modules/.bin/bless start
 ```
+
+On a platform without a bundled Blood listener, skip `npm run restore` and add `--engine node` to the start command. Use the URL printed at startup for these checks.
+
+```sh
+curl -sI http://127.0.0.1:3000/tempo
+curl -sI -H 'Cookie: member=1' http://127.0.0.1:3000/tempo
+curl -sI http://127.0.0.1:3000/
+```
+
+Only the first response has `X-Bless-Cache: prerender`. The [tempo page](app/tempo/page.tsx) opts in with `export const prerender = true`. The button still hydrates. A cookie sends the request through the live renderer. The shelf runs its loader on each visit and reads SQLite for returning visitors, even though it sends zero JavaScript.
 
 The checkout CLI still uses its original binary name. An installed app uses `vessel`. The example creates `shelf.sqlite` in its working directory unless you set `SHELF_DB`. Session cookies belong to the current profile. Use disposable data and local access only.
 
 ## Create an editable preview outside this checkout
 
 After `npm run pack:npm -- --preview`, run `node examples/delivery/project.mjs /path/to/side-a` with an unused destination. It uses the checked compact installer to generate a standalone npm project with the same sources, budgets, SDK and lockfile. Follow the [playground instructions](PLAYGROUND.md) in that project's README.
+
+With Chrome installed and the npm cache primed, run `node tests/npm-preview.mjs --browser`. It checks the meter before and after saving a record and confirms a second visitor has an empty shelf with JavaScript off.
 
 ## Check the packed standalone executable
 

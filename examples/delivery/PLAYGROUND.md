@@ -32,6 +32,8 @@ npm start
 | [Tempo](app/tempo/page.tsx) | Enable JavaScript. The meter uses hooks in a single React root. The rest of the page stays HTML. |
 | [Search](app/search/page.tsx) | Type to filter as you go. Follow the shelf link to see an in-app navigation. Reload there to get a script-free document. |
 
+In a second terminal, run `curl -sI http://127.0.0.1:3000/tempo` using the port printed by the server. Look for `X-Bless-Cache: prerender`. The [tempo page](app/tempo/page.tsx) opts into a public build with `export const prerender = true`. A request with a session cookie gets a live render instead. The shelf reads saved records on the server, even with zero browser scripts.
+
 To see a build fail before shipping unplanned scripts, add `"use client"` as the first line of `app/page.tsx`. Its zero-byte limit in [vessel.config.json](vessel.config.json) will reject the new build. Remove that line to restore the original behavior.
 
 The demo uses `shelf.sqlite` in this directory by default. A local browser cookie selects your shelf. Use disposable data on loopback. The demo has no account or recovery system. A standalone production build additionally needs the matching platform archive. Static export cannot run this app's server action.

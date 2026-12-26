@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+export const prerender = true
+
 function Meter() {
   const [taps, setTaps] = useState<number[]>([])
   const [ready, setReady] = useState(false)
