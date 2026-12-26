@@ -61,6 +61,8 @@ jobs:
       - run: node tests/dev-overlay.mjs --packed
       - run: node tests/server-limits.mjs
       - run: node tests/shutdown.mjs --packed
+      - run: node tests/native-supervisor.mjs --packed
+      - run: node tests/prerender.mjs --packed --browser
       - run: node tests/uploads.mjs --browser
       - run: node tests/stream-pages.mjs --browser
       - run: node tests/forms.mjs --packed --browser

@@ -35,13 +35,27 @@ function check(target) {
       mkdirSync(join(app,'app',route))
       writeFileSync(join(app,'app',route,'page.tsx'),source)
     }
+    mkdirSync(join(app,'app/public-page'))
+    mkdirSync(join(app,'app/renderer'))
+    mkdirSync(join(app,'public'),{recursive:true})
+    writeFileSync(join(app,'public/bulk.bin'),Buffer.alloc(2 * 1024 * 1024 + 101,73))
+    writeFileSync(join(app,'app/renderer/route.ts'),
+      'export function GET(){return Response.json({pid:process.pid,parent:process.ppid})}')
+    writeFileSync(join(app,'app/public-page/page.tsx'),`
+      import type { LoadContext, PageProps } from 'vessel-react'
+      export const prerender=true
+      export function load({request}:LoadContext){
+        return {title:request.headers.has('x-user')?'Private':'Public'}
+      }
+      export default function Page({data}:PageProps<typeof load>){return <main>{data.title}</main>}
+    `)
     build(app, env, bin)
     copyFileSync(join(root,'tests/support.mjs'),join(app,'support.mjs'))
     copyFileSync(join(root,'tests/packed-privacy.mjs'),join(app,'packed-privacy.mjs'))
     copyFileSync(join(root,'standalone/tests/service.mjs'),join(app,'service.mjs'))
     writeFileSync(join(app,'check.mjs'), `
       import { launch } from './service.mjs'
-      import { serve } from './support.mjs'
+      import { serve, eventually } from './support.mjs'
       import { checkDatabase, checkProfile, checkNavigations, deployment } from './packed-privacy.mjs'
       import assert from 'node:assert/strict'
       const host = ${JSON.stringify(release.hosts[target])}
@@ -55,6 +69,36 @@ function check(target) {
         const server = await serve(process.cwd(),{ engine,bin:'node_modules/vessel-react/bin/vessel.mjs',
           env:{...process.env,...deployment,VESSEL_ACCESS_LOG:'json'} })
         try {
+          const worker = async () => (await server.get('/renderer')).json()
+          const managed = engine === 'blood' && typeof process.execve === 'function'
+          const { pid, parent } = await worker()
+          if (managed) {
+            assert.equal(parent,server.pid)
+            assert.notEqual(pid,server.pid)
+            process.kill(pid,'SIGSTOP')
+          }
+          try {
+            const get = (path,headers) => server.get(path,{headers,signal:AbortSignal.timeout(3000)})
+            const page = await get('/public-page')
+            assert.equal(page.headers.get('x-bless-cache'),'prerender')
+            assert.match(await page.text(),/<main>Public<\\/main>/)
+            const data = await get('/public-page',{accept:'application/vnd.vessel+json'})
+            assert.equal((await data.json()).data.title,'Public')
+            const file = await get('/bulk.bin')
+            assert.equal(Buffer.from(await file.arrayBuffer()).equals(Buffer.alloc(2*1024*1024+101,73)),true)
+            assert.equal((await get('/bulk.bin',{'if-none-match':file.headers.get('etag')})).status,304)
+          } finally { if (managed) process.kill(pid,'SIGCONT') }
+          if (managed) {
+            process.kill(pid,'SIGKILL')
+            await eventually(async()=>{
+              const next = await worker()
+              return next.pid !== pid && next.parent === server.pid
+            },10000)
+            assert.match(server.logs(),/Restarting/)
+          }
+          const fresh = await server.get('/public-page',{headers:{'x-user':'test'}})
+          assert.match(await fresh.text(),/<main>Private<\\/main>/)
+          console.log(host.target,engine,'verified hybrid delivery, private fallback and pinned file revalidation',managed?'after renderer replacement':'')
           await checkProfile(server.url)
           await checkNavigations(server.url)
           const html = await server.get('/stream')
