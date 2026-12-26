@@ -1,0 +1,482 @@
+// Local transport experiment. Same compiled pages, fixed bytes and loopback
+// keep-alive clients. Nothing is published and only one server runs at a time.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { Agent, request } from 'node:http'
+import { dirname, join, resolve } from 'node:path'
+import { availableParallelism, cpus, loadavg, release } from 'node:os'
+import { setTimeout as tick } from 'node:timers/promises'
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { gunzipSync } from 'node:zlib'
+import { root, build, serve, json } from '../tests/support.mjs'
+import { testSDK } from '../tests/test-sdk.mjs'
+import { launch } from '../standalone/tests/service.mjs'
+import { prepareMeter, snapshot } from './system.mjs'
+
+const hash = data => createHash('sha256').update(data).digest('hex')
+const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
+const payload = Array.from({length:256},(_,i)=>hash(String(i))).join('').slice(0,8192)
+const binary = n => Buffer.from(payload.repeat(n/8))
+const lanes = [
+  ['oneSmall','/',1,2048],
+  ['one64','/fresh/64',1,1024],
+  ['one256','/fresh/256',1,512],
+  ['oneFile','/4096.bin',1,96],
+  ['paced256','/fresh/256',4,512,{},512],
+  ['pacedFile','/4096.bin',4,96,{},96],
+  ['small', '/', 32, 4096],
+  ['mixed','/',4,2048],
+  ['html64', '/fresh/64', 16, 1024],
+  ['html256','/fresh/256',16,512],
+  ['records','/records',16,512],
+  ['gzip256','/fresh/256',16,512,{'accept-encoding':'gzip'}],
+  ['json64','/cached/64',32,1024,{accept:'application/vnd.bless+json'}],
+  ['json256','/cached/256',16,512,{accept:'application/vnd.vessel+json'}],
+  ['jsonGzip','/cached/256',16,512,{accept:'application/vnd.vessel+json','accept-encoding':'gzip'}],
+  ['file256','/256.bin',16,512],
+  ['file2048','/2048.bin',8,192],
+  ['repeat','/256.bin',16,512],
+  ['file4096','/4096.bin',8,128],
+  ['prebuilt','/prebuilt',32,4096],
+  ['prebuiltData','/prebuilt',32,4096,{accept:'application/vnd.vessel+json'}],
+  ['private','/prebuilt',32,4096,{cookie:'session=fixture'}]
+]
+
+// Standalone has no config redirect support. Measure these separately so
+// all four engines can use the same unconfigured fixture in the main run.
+const configured = [
+  ['redirect','/legacy',32,4096],
+  ['redirectNav','/legacy',32,4096,{accept:'application/vnd.vessel+json'}],
+  ['file256','/256.bin',16,512]
+]
+
+function fixture(dir,routing) {
+  const put = (name, data) => {
+    const file = join(dir,name)
+    mkdirSync(dirname(file), {recursive:true})
+    writeFileSync(file,data)
+  }
+  put('package.json',JSON.stringify({name:'transport',type:'module',private:true}))
+  put('tsconfig.json',readFileSync(join(root,'tests/fixture/tsconfig.json')))
+  if (routing) put('vessel.config.json',JSON.stringify({trailingSlash:'never',
+    redirects:[{source:'/legacy',destination:'/prebuilt'}]}))
+  put('app/page.tsx','export default function Page(){return <main>Small response</main>}')
+  put('app/prebuilt/page.tsx',`export const prerender=true
+export async function load({request}:{request:Request}) {
+  return {title:request.headers.has('cookie')?'Private read':'Build once'}
+}
+export default function Page({data}:{data:{title:string}}){return <main>{data.title}</main>}`)
+  put('lib/body.server.ts','export const content='+JSON.stringify(payload))
+  for (const type of ['cached','fresh']) put('app/'+type+'/[size]/page.tsx', `
+import { useState } from 'react'
+import { content } from '../../../lib/body.server'
+${type==='cached' ? 'export const cache={seconds:3600} as const' : ''}
+export async function load({params}:{params:{size:string}}) {
+  const size=Number(params.size)
+  return {size,payload:content.repeat(size/8)}
+}
+export default function Page({data}:{data:Awaited<ReturnType<typeof load>>}) {
+  const [n,set]=useState(0)
+  return <main data-kib={data.size}><button onClick={()=>set(n+1)}>{n}</button>{data.payload.slice(0,32)}</main>
+}`)
+  put('app/records/page.tsx',`
+import { useState } from 'react'
+import { content } from '../../lib/body.server'
+export async function load() {
+  return {records:Array.from({length:192},(_,id)=>({
+    id, title:'Album '+id, artist:{name:'Artist '+id%12,featured:id%2===1},
+    description: content.slice(id,id+160), tags:['ambient','chamber']
+  }))}
+}
+export default function Page({data}:{data:Awaited<ReturnType<typeof load>>}) {
+  const [short,filter]=useState(false)
+  return <main><button onClick={()=>filter(!short)}>Featured</button><ul>
+    {data.records.filter(r=>!short||r.artist.featured).map(r=>
+      <li key={r.id}><a href={'/albums/'+r.id}>{r.title}</a><span>{r.artist.name}</span></li>)}
+  </ul></main>
+}`)
+  for (const n of [256,2048,4096]) put('public/'+n+'.bin',binary(n))
+}
+
+function get(port, path, headers, agent) {
+  return new Promise((resolve,reject) => {
+    const chunks=[]
+    let first, bytes=0
+    const start=performance.now()
+    const req=request({host:'127.0.0.1',port,path,headers:{'accept-encoding':'identity',...headers},agent})
+    const timer=setTimeout(()=>req.destroy(Error('Request deadline')),15000)
+    req.once('socket',sock=>sock.prependOnceListener('data',()=>{ first=performance.now()-start }))
+    req.once('error',error=>{ clearTimeout(timer); reject(error) })
+    req.once('response',res=>{
+      res.on('data',chunk=>{
+        bytes+=chunk.length
+        if (bytes>5*1024*1024) req.destroy(Error('Unexpected response size'))
+        else chunks.push(chunk)
+      })
+      res.once('error',reject)
+      res.once('end',()=>{
+        const elapsed=performance.now()-start
+        clearTimeout(timer)
+        resolve({elapsed,first,status:res.statusCode,headers:res.headers,reused:req.reusedSocket,body:Buffer.concat(chunks)})
+      })
+    })
+    req.end()
+  })
+}
+
+async function preflight(port,lane,id) {
+  const [name,path,,,original]=lane
+  const headers={...original}
+  const first=await get(port,path,headers,false)
+  assert.equal(first.status,name==='redirect'?307:200,path)
+  const body=first.headers['content-encoding']==='gzip'?gunzipSync(first.body):first.body
+  if (path.endsWith('.bin')) assert.equal(hash(body),hash(binary(Number(path.slice(1,-4)))))
+  else if (name==='redirect') assert.equal(first.headers.location,'/prebuilt')
+  else if (name==='redirectNav') {
+    assert.equal(first.headers['x-bless-redirect'],'1')
+    assert.deepEqual(JSON.parse(body),{redirect:'/prebuilt'})
+  }
+  else {
+    assert.equal(first.headers['x-bless-engine'],id==='reference'?'blood':id)
+    if (name.startsWith('json')) assert.equal(JSON.parse(body.toString()).data.payload,payload.repeat(name==='json64'?8:32))
+    else if (name==='prebuiltData') assert.equal(JSON.parse(body.toString()).data.title,'Build once')
+    else {
+      assert(body.includes('</html>'))
+      if (path==='/') assert(body.includes('Small response'))
+      else if (name==='records') {
+        assert(body.includes('Album 191'))
+        assert.equal(body.toString().split('<li>').length,193)
+      }
+      else if (name==='prebuilt') assert(body.includes('Build once'))
+      else if (name==='private') assert(body.includes('Private read'))
+      else assert(body.includes(payload.repeat(Number(path.split('/').at(-1))/8)))
+    }
+  }
+  if (headers['accept-encoding']==='gzip') assert.equal(first.headers['content-encoding'],'gzip')
+  const current=id==='blood'||id==='node'
+  if (name==='prebuilt'||name==='prebuiltData'||name==='private')
+    assert.equal(first.headers['x-bless-cache']==='prerender',current && name!=='private')
+  if (name==='repeat') {
+    if (current) assert.match(first.headers.etag,/^W\/"/)
+    if (first.headers.etag) headers['if-none-match']=first.headers.etag
+  }
+  const result=await get(port,path,headers,false)
+  assert.equal(result.status,headers['if-none-match'] ? 304 : first.status)
+  assert.equal(result.headers.location,first.headers.location)
+  assert.equal(result.headers['x-bless-redirect'],first.headers['x-bless-redirect'])
+  if (result.status===304) {
+    assert.equal(result.body.length,0)
+    assert.equal(result.headers.etag,first.headers.etag)
+  } else assert.equal(hash(result.body),hash(first.body))
+  const logical=path.endsWith('.bin') ? hash(body)
+    : hash(body.toString().replace(/"build":"[0-9a-f]{16}"/g,'"build":"IDENTITY"'))
+  return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
+    location:result.headers.location,redirect:result.headers['x-bless-redirect'],
+    decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
+}
+
+const monotonic=()=>Number(process.hrtime.bigint())/1e6
+
+async function client({port,proof,clients,count,gate,bulk,pace}) {
+  const agent=new Agent({keepAlive:true,maxSockets:clients,maxFreeSockets:clients})
+  const samples=new Float64Array(count*3)
+  if (pace) assert.equal(clients,1)
+  let completed=0
+  async function drive(total,timed) {
+    let index=0
+    await Promise.all(Array.from({length:clients},async()=>{
+      while (timed && bulk ? Atomics.load(gate,0)===1 : index<total) {
+        const i=index++
+        // One independent socket per paced driver. A late reply delays
+        // its next send, but the original schedule never shifts or skips.
+        let lateness=0
+        if (timed && pace) {
+          const due=new Float64Array(gate.buffer,8)[0]+(i*pace.width+pace.slot)*1000/pace.rate
+          const delay=due-monotonic()
+          if (delay>0) Atomics.wait(gate,0,1,delay)
+          lateness=Math.max(0,monotonic()-due)
+        }
+        const r=await get(port,proof.path,proof.headers,agent)
+        assert.equal(r.status,proof.status)
+        assert.equal(r.headers['content-encoding']??'identity',proof.encoding)
+        assert.equal(r.headers['x-bless-cache'],proof.decision)
+        assert.equal(r.headers.location,proof.location)
+        assert.equal(r.headers['x-bless-redirect'],proof.redirect)
+        assert.equal(hash(r.body),proof.sha)
+        assert(r.first>0 && r.elapsed>=r.first)
+        if (timed) {
+          assert(r.reused)
+          if (bulk) {
+            if (Atomics.load(gate,0)===1) completed++
+            continue
+          }
+          samples[i*3]=r.first
+          samples[i*3+1]=r.elapsed
+          samples[i*3+2]=lateness
+        }
+      }
+    }))
+  }
+  try {
+    await drive(Math.max(clients*2,count/8),false)
+    parentPort.postMessage('ready')
+    Atomics.wait(gate,0,0,30000)
+    assert(Atomics.load(gate,0)>0)
+    await drive(count,true)
+    if (bulk) parentPort.postMessage(completed)
+    else parentPort.postMessage(samples,[samples.buffer])
+  } finally { agent.destroy() }
+}
+
+function quantile(list,p) {
+  return list.slice().sort((a,b)=>a-b)[Math.ceil(list.length*p)-1]
+}
+
+async function block(server,engine,lane,meter) {
+  const port=Number(new URL(server.url).port)
+  const proof=await preflight(port,lane,engine)
+  const [name,,clients,count,,target]=lane
+  const gate=new Int32Array(new SharedArrayBuffer(16))
+  const workers=[]
+  let ready=0,start,before,after,wall,finished=0
+  const n=Math.min(4,clients)
+  const extra=name==='mixed'?4:0
+  const background=extra && await preflight(port,lanes.find(item=>item[0]==='file4096'),engine)
+  try {
+    const pieces=await Promise.all(Array.from({length:n+extra},(_,i)=>new Promise((resolve,reject)=>{
+      const data=i<n ? {port,proof,clients:clients/n,count:count/n,gate}
+        : {port,proof:background,clients:1,count:16,bulk:true,gate}
+      if (target) data.pace={width:n,slot:i,rate:target}
+      const w=new Worker(new URL(import.meta.url),{workerData:data})
+      workers.push(w)
+      w.once('error',reject)
+      w.once('exit',code=>reject(Error('Driver ended early with '+code)))
+      w.on('message',packet=>{
+        try {
+          if (packet!=='ready') {
+            if (i<n && ++finished===n) {
+              wall=performance.now()-start
+              Atomics.store(gate,0,2)
+              after=snapshot(server.pid,meter)
+            }
+            return resolve(packet)
+          }
+          if (++ready===n+extra) {
+            before=snapshot(server.pid,meter)
+            start=performance.now()
+            new Float64Array(gate.buffer,8)[0]=monotonic()
+            Atomics.store(gate,0,1)
+            Atomics.notify(gate,0)
+          }
+        } catch (error) { reject(error) }
+      })
+    })))
+    const pids=x=>x.processes.map(proc=>proc[0]).sort()
+    assert.deepEqual(pids(before),pids(after))
+    const transfers=pieces.splice(n).reduce((total,value)=>total+value,0)
+    if (extra) assert(transfers>0)
+    const bulk=extra ? {clients:extra,count:transfers,bytes:background.bytes,mibPerSecond:transfers*4*1000/wall} : undefined
+    const full=[],first=[],late=[],scheduled=[],scheduledFirst=[]
+    for (const samples of pieces) for (let i=0;i<samples.length;i+=3) {
+      first.push(samples[i])
+      full.push(samples[i+1])
+      if (target) {
+        late.push(samples[i+2])
+        scheduled.push(samples[i+1]+samples[i+2])
+        scheduledFirst.push(samples[i]+samples[i+2])
+      }
+    }
+    assert.equal(full.length,count)
+    const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
+      ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
+    return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
+      logical:proof.logical,location:proof.location,redirect:proof.redirect,
+      ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
+      cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace}
+  } finally { await Promise.all(workers.map(w=>w.terminate())) }
+}
+
+function standalone(dir,cli,target) {
+  execFileSync(process.execPath,[cli,'build','--standalone','--target',target,'--offline'],{
+    cwd:dir,env:{...process.env,VESSEL_RUNTIME_CACHE:join(dir,'runtime')},timeout:90000
+  })
+}
+
+function control(dir,archive) {
+  const bytes=readFileSync(resolve(archive))
+  assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),referenceSRI)
+  const sdk=join(dir,'reference')
+  mkdirSync(sdk)
+  execFileSync('tar',['-xzf','-','--strip-components','1','-C',sdk],{input:bytes})
+  assert.equal(json(join(sdk,'package.json')).version,'0.2.0-alpha.18')
+}
+
+// Pause every consumer once the response head arrives. Measure the whole
+// process tree at the same barrier, then resume and hash all 96 MiB of data.
+async function pressure(server,meter) {
+  const clients=48
+  const before=snapshot(server.pid,meter)
+  const expected=hash(binary(2048))
+  const open=[]
+  const signal=AbortSignal.timeout(15000)
+  try {
+    const arrivals=await Promise.all(Array.from({length:clients},()=>new Promise((resolve,reject)=>{
+      const req=request(server.url+'/2048.bin',{agent:false,headers:{'accept-encoding':'identity'},signal},res=>{
+        res.pause()
+        resolve(res)
+      })
+      open.push(req)
+      req.on('error',reject)
+      req.end()
+    })))
+    await tick(200)
+    const paused=snapshot(server.pid,meter)
+    await Promise.all(arrivals.map(async res=>{
+      assert.equal(res.statusCode,200)
+      const digest=createHash('sha256')
+      for await (const chunk of res) digest.update(chunk)
+      assert.equal(digest.digest('hex'),expected)
+    }))
+    const after=snapshot(server.pid,meter)
+    for (const tree of [paused,after])
+      assert.deepEqual(tree.processes.map(p=>p[0]).sort(),before.processes.map(p=>p[0]).sort())
+    return {clients,bytes:2097152,sha:expected,before:before.rssMiB,paused:paused.rssMiB,after:after.rssMiB}
+  } finally { for (const req of open) req.destroy() }
+}
+
+async function measure(dir,{framework,rounds,includeReference,includeStandalone,chosen,image,slowReaders}) {
+  const host={node:process.version,os:process.platform,arch:process.arch,cpus:availableParallelism(),cpu:cpus()[0].model,
+    release:release(),started:new Date().toISOString(),load:loadavg(),image}
+  const meter=join(dir,'meter')
+  host.meter=prepareMeter(meter)
+  const cli=join(dir,'node_modules/vessel-react/bin/vessel.mjs')
+  const previous=join(dir,'reference/bin/vessel.mjs')
+  const executable=join(dir,'dist/transport')
+  const servers={blood:()=>serve(dir,{bin:cli}),node:()=>serve(dir,{engine:'node',bin:cli})}
+  if (includeReference) servers.reference=()=>serve(dir,{bin:previous})
+  if (includeStandalone) servers.standalone=()=>launch(executable,{cwd:dir})
+  const rows=[],idle=[],slow=[],ids=Object.keys(servers)
+  const binaries={}
+  for (const id of ids) {
+    const file=id==='standalone'?executable:
+      id==='node'?process.execPath:join(dirname(id==='reference'?previous:cli),'vessel-'+process.platform+'-'+process.arch)
+    binaries[id]=hash(readFileSync(file))
+  }
+  const rotate=(arr,index)=>[...arr.slice(index%arr.length),...arr.slice(0,index%arr.length)]
+  for (let i=0;i<rounds;i++) {
+    const order=rotate(ids,i)
+    if (Math.floor(i/ids.length)%2) order.reverse()
+    for (const id of order) {
+      const server=await servers[id]()
+      try {
+        await tick(200)
+        const tree=snapshot(server.pid,meter)
+        const expected={blood:typeof process.execve==='function'?2:3,reference:3,node:1,standalone:1}
+        assert.equal(tree.processes.length,expected[id])
+        idle.push({round:i+1,id,rss:tree.rssMiB,processes:tree.processes.length,
+          main:tree.processes.find(row=>row[0]===server.pid)[2]/1048576})
+        for (const lane of rotate(chosen,i)) {
+          const result=await block(server,id,lane,meter)
+          assert.equal(result.processes,tree.processes.length)
+          rows.push({round:i+1,id,...result})
+          console.error(i+1,id,result.name,result.status,result.bytes,result.p50.toFixed(3),result.p95.toFixed(3))
+        }
+      } finally { await server.stop() }
+      // Use another process so warm-up, high-water RSS and heap reuse do
+      // not obscure the cost of the stalled clients, or affect timed blocks.
+      if (slowReaders) {
+        const other=await servers[id]()
+        try {
+          await tick(200)
+          slow.push({round:i+1,id,...await pressure(other,meter)})
+        } finally { await other.stop() }
+      }
+    }
+  }
+  host.finished=new Date().toISOString()
+  for (const [name] of chosen) {
+    const group=rows.filter(r=>r.name===name)
+    const regular=group.filter(r=>r.id!=='standalone')
+    // The standalone compiler has its own build ID. Each worker validates
+    // the precise bytes from that build after checking its logical content.
+    assert.equal(new Set(regular.map(r=>r.source)).size,1,'Different decoded bodies for '+name)
+    assert.equal(new Set(group.map(r=>r.logical)).size,1,'Different normalized bodies for '+name)
+    for (const id of ids) assert.equal(new Set(group.filter(r=>r.id===id).map(r=>r.sha)).size,1)
+  }
+  return {host,framework,binaries,rounds,idle,slow,rows}
+}
+
+function container(dir,options) {
+  const paths=['package.json','node_modules','.vessel/build','config.json']
+  if (options.includeReference) paths.push('reference')
+  if (options.includeStandalone) paths.push('dist/transport')
+  for (const file of ['bench/delivery.mjs','bench/fixture.mjs','bench/http.mjs','bench/system.mjs',
+    'bench/shared/poster.svg','tests/support.mjs','tests/test-sdk.mjs','standalone/tests/service.mjs']) {
+    mkdirSync(dirname(join(dir,file)),{recursive:true})
+    copyFileSync(join(root,file),join(dir,file))
+    paths.push(file)
+  }
+  writeFileSync(join(dir,'config.json'),JSON.stringify(options))
+  const maxBuffer=160*1024*1024
+  const input=execFileSync('tar',['--format=ustar','-cf','-',...paths],{
+    cwd:dir,maxBuffer,env:{...process.env,COPYFILE_DISABLE:'1'}
+  })
+  const platform=process.arch==='x64'?'linux/amd64':'linux/arm64'
+  const output=execFileSync('docker',['run','--rm','--init','--network=none','--read-only','--cap-drop=ALL',
+    '--user','65532:65532','--pull=never','--platform',platform,'--tmpfs','/tmp:rw,exec,mode=1777,size=256m',
+    '--workdir','/tmp','-i',options.image,'sh','-c','tar -xf - && node bench/delivery.mjs --measure'],{
+    input,maxBuffer,stdio:['pipe','pipe','inherit'],timeout:180000+120000*options.rounds
+  })
+  return JSON.parse(output)
+}
+
+async function main() {
+  const [label,roundsText='8',reference,selection]=process.argv.slice(2)
+  const rounds=Number(roundsText)
+  assert.match(label,/^[a-z0-9-]+$/)
+  assert(Number.isSafeInteger(rounds)&&rounds>0&&rounds<=100)
+  const routing=process.env.VESSEL_BENCH_ROUTING==='1'
+  const suite=routing?configured:lanes
+  const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
+  assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
+  const area=join(root,'.work/delivery')
+  mkdirSync(area,{recursive:true})
+  const dir=mkdtempSync(join(area,'trial-'))
+  const report=join(area,label+'.json')
+  try {
+    assert(!existsSync(report),'Choose a fresh benchmark label')
+    const docker=process.env.VESSEL_BENCH_DOCKER==='1'
+    const image=docker?readFileSync(join(root,'tools/npm/template/Dockerfile.vercel'),'utf8').match(/^FROM (\S+) AS base$/m)[1]:undefined
+    const target=(docker?'linux':process.platform)+'-'+process.arch
+    const sdk=json(join(root,'.work/npm-release/manifest.json'))
+    const cli=testSDK(dir,{manifest:sdk,target})
+    fixture(dir,routing)
+    const includeReference=!!reference && reference!=='-'
+    const includeStandalone=process.env.VESSEL_BENCH_STANDALONE==='1'
+    assert(!routing||!includeStandalone,'Use the unconfigured fixture for standalone')
+    if (includeReference) control(dir,reference)
+    if (includeStandalone) standalone(dir,cli,target)
+    // Both listeners, the control and direct Node read the same pinned
+    // regular build. The separate V8 executable used the same sources.
+    build(dir,process.env,cli)
+    const manifest=json(join(dir,'.vessel/build/manifest.json'))
+    assert.equal(manifest.prerendered.length,1)
+    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,
+      revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
+      driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
+      target,react:json(join(dir,'node_modules/react/package.json')).version}
+    const options={rounds,framework,includeReference,includeStandalone,chosen,image,slowReaders:chosen.some(([name])=>name==='file2048')}
+    const data=docker?container(dir,options):await measure(dir,options)
+    assert.equal(data.host.os+'-'+data.host.arch,target)
+    writeFileSync(report,JSON.stringify(data,null,2)+'\n',{flag:'wx'})
+    console.log('Verified',data.rows.reduce((n,r)=>n+r.count,0),'timed responses in',report)
+  } finally { rmSync(dir,{recursive:true,force:true}) }
+}
+
+if (!isMainThread) await client(workerData)
+else if (process.argv[2]==='--measure') {
+  const data=await measure(root,json(join(root,'config.json')))
+  process.stdout.write(JSON.stringify(data))
+} else await main()

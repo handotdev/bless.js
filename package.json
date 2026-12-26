@@ -32,6 +32,8 @@
     "shop:standalone": "cd examples/shop && bless build --standalone",
     "smoke": "node tools/smoke.mjs",
     "bench": "node bench/run.mjs",
+    "bench:delivery": "node bench/delivery.mjs",
+    "soak:delivery": "node bench/delivery-soak.mjs",
     "shop": "cd examples/shop && bless dev",
     "docs": "node tools/docs-sdk.mjs && npm --prefix examples/docs run dev -- --port 3100",
     "build:docs": "node tools/export-docs.mjs && node tests/docs-export.mjs",
