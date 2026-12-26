@@ -5,7 +5,7 @@ ENV BLOOD_CC=/usr/bin/clang-19
 WORKDIR /build
 ARG BLOOD_VERSION
 COPY native/setup.sh native/blood.sh native/blood.version native/
-COPY native/package.blood native/build.sh native/check.mjs native/static-check.mjs native/
+COPY native/package.blood native/build.sh native/check.mjs native/static-check.mjs native/backlog-check.mjs native/
 COPY native/src/ native/src/
 # Keep the compiler and its generated store out of persistent image layers.
 RUN --network=none \

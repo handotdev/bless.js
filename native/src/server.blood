@@ -38,6 +38,51 @@ priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.
     }
 }
 
+// Queue membership lives only on active clients. A browser disconnect drops
+// its request immediately. Scan at most CLIENT_LIMIT entries on a probe,
+// oldest deadline first. Stop at the first full backlog or after one batch.
+priv fn resume_pending(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, now: u64)
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
+    let pending: Vec<(u64, u64)> = []
+    for key in server.clients.keys_view() {
+        if server.clients.get_view(key) is .Some(c) {
+            if c.phase == QUEUED { pending.push((c.deadline, key)) }
+        }
+    }
+    pending.sort()
+    runtime.probe_at = 0
+    let count: u64 = 0
+    for (deadline, key) in pending {
+        if count >= 64 {
+            runtime.probe_at = now + FIRST_PROBE
+            break
+        }
+        let .Some(c) = server.clients.remove(key) else { continue }
+        if now >= deadline {
+            refuse(mut c, 502)
+        } else {
+            let ready = try { open_renderer(runtime.socket, mut c)? }
+                catch { err => { refuse(mut c, err.status); true } }
+            if !ready {
+                server.clients.insert(key, move c)
+                runtime.probe_delay = std.num.min(runtime.probe_delay * 2, FIRST_PROBE * 8)
+                runtime.probe_at = now + runtime.probe_delay
+                return
+            }
+            // The wait counts against the original response deadline.
+            c.deadline = deadline - CONNECT_WAIT + DEADLINE
+        }
+        if advance(mut runtime, mut c, mut p) && (try arm(mut p, mut c)).is_ok() {
+            server.clients.insert(key, move c)
+        } else {
+            end_client(mut p, mut c)
+        }
+        count += 1
+        runtime.probe_delay = FIRST_PROBE
+    }
+    runtime.probe_delay = FIRST_PROBE
+}
+
 priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
         needs { std.sys.Poll, std.sys.Net, std.sys.Fs } {
     let expired: Vec<u64> = []
@@ -71,7 +116,12 @@ priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sy
         std.sys.Stdio.write_out("READY $port\n")?
     }
     while true {
-        let _ = std.sys.Poll.wait(mut p, mut events, .Some(100000000))?
+        let wait: u64 = 100000000
+        if runtime.probe_at != 0 {
+            let current = std.sys.Clock.now()
+            wait = if runtime.probe_at > current { runtime.probe_at - current } else { 0 }
+        }
+        let _ = std.sys.Poll.wait(mut p, mut events, .Some(wait))?
         let now = std.sys.Clock.now()
         if now >= next_check {
             next_check = now + 100000000
@@ -98,6 +148,9 @@ priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sy
             if ev.token.raw != 0 && ev.token.raw % 2 == 0 && !ev.readable && ev.writable {
                 dispatch_event(mut runtime, mut server, mut p, ev, now)
             }
+        }
+        if runtime.probe_at != 0 && now >= runtime.probe_at {
+            resume_pending(mut runtime, mut server, mut p, now)
         }
     }
 }

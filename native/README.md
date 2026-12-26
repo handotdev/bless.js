@@ -32,11 +32,12 @@ node native/reliability.mjs
 node native/time-build.mjs
 ```
 
-The build verifies the pinned archive, checks and lints the package, runs Blood release tests, then runs both wire checks on the candidate. A passing candidate replaces the previous executable in `native/bin`. To exercise a particular packaged file without recompilation, pass its path to each test.
+The build verifies the pinned archive, checks and lints the package, runs Blood release tests, then tests forwarding, static responses and a full private socket queue. A passing candidate replaces the previous executable in `native/bin`. To exercise a particular packaged file without recompilation, pass its path to each test.
 
 ```sh
 node native/check.mjs packages/blessjs/bin/bless-darwin-arm64
 node native/static-check.mjs packages/blessjs/bin/bless-darwin-arm64
+node native/backlog-check.mjs packages/blessjs/bin/bless-darwin-arm64
 node native/reliability.mjs packages/blessjs/bin/bless-darwin-arm64
 ```
 
@@ -111,6 +112,14 @@ Only these two platforms were exercised. The upstream Linux x86-64 toolchain tar
 3. A production asset entry can specify a trusted absolute path, MIME type, cache policy, optional gzip sibling and the identity of each pinned file. [static.blood](src/static.blood) opens regular files with no-follow on the final component. It never joins a URL to a path. The listener preloads up to 2 MiB per file and 32 MiB overall. For larger files it checks the opened descriptor against the build before replying, then transfers at most 256 KiB per turn with socket backpressure. Public files share a weak validator across encodings. Both GET and HEAD honor If-Match and If-None-Match. Entries without a pinned identity that exceed the budget and development assets still use the renderer's allowlist.
 4. [http.blood](src/http.blood) validates framing and strips inbound `X-Bless-*` fields. [chunks.blood](src/chunks.blood) handles fragmented chunked uploads and tracks streamed responses. [transport.blood](src/transport.blood) forwards only matched requests to the private Unix stream. It places the route ID and two timing fields in the private request. Node validates the selected pattern and extracts parameters. The renderer sends ordinary HTTP back, preserving status and repeated cookie fields byte-for-byte.
 5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A lost renderer can yield 502 before the response starts. After output has begun the listener closes an incomplete response. It retries a stale upstream only when the first write accepted zero bytes.
+
+### Fresh connections
+
+The operating system can accept fewer pending connections on the private socket than the number of active browsers. If that queue fills, Blood keeps the complete unsent request on its existing client and continues serving other traffic. One timer probes the queue after 1 ms, backs off to at most 8 ms between probes and resumes up to 64 clients in deadline order per turn. Accepted requests and open connections to the renderer can keep making progress. Browser disconnects discard pending work.
+
+An unsent request can wait 500 ms for a connection. That interval counts toward the response deadline and the ingress timing. A busy queue that never clears yields 502. On macOS, a stale socket file can also return `ECONNREFUSED` and incur this wait. A missing path fails immediately. No request is replayed after a successful or partial write.
+
+The [queue test](backlog-check.mjs) pauses a disposable renderer, fills its private socket and checks expiration, cancellation, direct files, fixed and chunked POST bodies, and pipelined replies. The [CLI test](../tests/native-supervisor.mjs) also opens all 256 clients at once, validates a unique response for each, then repeats twice over the same connections.
 
 ### Production ownership
 

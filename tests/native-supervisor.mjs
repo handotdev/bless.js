@@ -5,7 +5,8 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { Agent, get as httpGet } from 'node:http'
+import { dirname, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { build, cli, eventually, root } from './support.mjs'
 import { testSDK } from './test-sdk.mjs'
@@ -55,6 +56,41 @@ async function launch({ legacy = false, port = 0 } = {}) {
   } catch (error) {
     await stop()
     throw error
+  }
+}
+
+// All clients on the first wave need a new public and private connection.
+// Keep the same agents for two more waves and verify every uncached reply.
+async function firstWave() {
+  const server = await launch()
+  const clients = Array.from({length:256}, () => new Agent({keepAlive:true,maxSockets:1,maxFreeSockets:1}))
+  const seen = new Set(), workers = new Set()
+  try {
+    for (let wave=0;wave<3;wave++) {
+      const attempts = await Promise.allSettled(clients.map(async agent => {
+        const req = httpGet({host:'127.0.0.1', port:server.port, path:'/identity', agent, signal:AbortSignal.timeout(15000)})
+        const [res] = await once(req,'response')
+        let data = ''
+        for await (const bytes of res) data += bytes.toString()
+        assert.equal(req.reusedSocket,wave>0)
+        assert.equal(res.statusCode,200)
+        assert.equal(res.headers['x-bless-engine'],'blood')
+        const value = JSON.parse(data)
+        assert.equal(value.token,token)
+        assert.equal(typeof value.serial,'string')
+        assert(!seen.has(value.serial))
+        seen.add(value.serial)
+        workers.add(value.pid)
+      }))
+      const errors = attempts.filter(result => result.status==='rejected')
+      assert.equal(errors.length,0,'Wave '+(wave+1)+' had '+errors.length+' failures. '+errors[0]?.reason+'\n'+server.logs())
+    }
+    assert.equal(seen.size,768)
+    assert.equal(workers.size,1)
+    console.log('256 fresh clients and two reuse waves served 768 unique replies')
+  } finally {
+    for (const agent of clients) agent.destroy()
+    assert.deepEqual(await server.stop(),[0,null],server.logs())
   }
 }
 
@@ -149,6 +185,10 @@ async function restart() {
 }
 
 try {
+  if (packed) {
+    const listener = join(dirname(binary),'vessel-'+process.platform+'-'+process.arch)
+    execFileSync(process.execPath,[join(root,'native/backlog-check.mjs'),listener],{stdio:'inherit',timeout:20000})
+  }
   mkdirSync(join(app,'app/identity'),{recursive:true})
   mkdirSync(join(app,'public'))
   copyFileSync(join(root,'tests/fixture/tsconfig.json'),join(app,'tsconfig.json'))
@@ -161,11 +201,12 @@ try {
       return new Response('ok')
     }
     export function GET() {
-      return Response.json({pid:process.pid,ppid:process.ppid,token:process.env.SUPERVISION_TEST})
+      return Response.json({pid:process.pid,ppid:process.ppid,token:process.env.SUPERVISION_TEST,serial:crypto.randomUUID()})
     }
   `)
   writeFileSync(join(app,'public/native.txt'), token)
   build(app,process.env,binary)
+  await firstWave()
   const fallback = await launch({legacy:true})
   try {
     assert.doesNotMatch(ps(fallback.child.pid,'command'),/ --supervise /)

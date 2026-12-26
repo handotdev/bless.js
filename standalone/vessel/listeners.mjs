@@ -9,7 +9,7 @@ import {bloodVersion, macCompiler as compiler} from '../../native/toolchain.mjs'
 import {here,root,area,evidence,targets,stamp,make,label,print,text,json,hash,save,copy,recording,
   replay,replace,file,digest} from './shared.mjs'
 
-const scripts=['check.mjs','static-check.mjs']
+const scripts=['check.mjs','static-check.mjs','backlog-check.mjs']
 const stage=(run,t)=>join(area,'listeners',label(run),t)
 export const listener=(run,t)=>join(stage(run,t),'out/listener')
 export const proof=(run,t)=>join(evidence,'listeners',label(run),t+'.json')
@@ -60,7 +60,7 @@ function linux(test){
   const libs=line('libs').split('\n').filter(s=>s.includes('(NEEDED)')).map(s=>s.match(/\[(.+?)\]/)[1])
   assert(libs.includes('libc.so.6')&&libs.every(f=>/^(lib[cm]|libgcc_s|ld-linux-[a-z0-9_-]+)\.so\.\d+$/.test(f)))
   return {triple,platform,system:line('system'),compiler:line('compiler').split('\n')[0],
-    recipe:hash(dockerfile),libs,checks:['dynamic','static'].map(f=>JSON.parse(line(f))),ir:hash(sums)}
+    recipe:hash(dockerfile),libs,checks:['dynamic','static','backlog'].map(f=>JSON.parse(line(f))),ir:hash(sums)}
 }
 export function buildListener(run,target){
   assert(targets.includes(target))
@@ -93,9 +93,11 @@ export function verifyListener(run,target,exe=listener(run,target)){
   assert.equal(r.blood,bloodVersion)
   assert.equal(digest(exe),r.output.sha256)
   assert(statSync(exe).mode&0o111)
-  const [wire,assets]=r.data.checks
+  const [wire,assets,pressure]=r.data.checks
   assert(wire.calls>250&&wire.cancelled>=1)
   assert(assets.directStatic&&assets.renderer==='absent'&&assets.gzip&&assets.busyPort===1&&assets.orphanExit===0)
+  assert(pressure.filled>0&&pressure.expiryMs>=450&&pressure.expiryMs<3000)
+  assert(pressure.writes===48&&pressure.cancelled&&pressure.pipelined&&pressure.direct)
   replay(r.source)
   return r
 }

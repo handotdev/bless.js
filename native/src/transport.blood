@@ -9,11 +9,14 @@ pub const WAIT: u8 = 2
 pub const STREAM: u8 = 3
 pub const COMPLETE: u8 = 4
 pub const CLOSING: u8 = 5
+pub const QUEUED: u8 = 6
 pub const READABLE: u8 = 1
 pub const WRITABLE: u8 = 2
 pub const DEADLINE: u64 = 10000000000
 pub const SLAB: u64 = 32768
 pub const CLIENT_LIMIT: u64 = 256
+pub const CONNECT_WAIT: u64 = 500000000
+pub const FIRST_PROBE: u64 = 1000000
 
 pub struct Connection {
     key: u64,
@@ -47,6 +50,8 @@ pub struct Runtime {
     inode: u64,
     stamp: i64,
     draining: bool = false,
+    probe_at: u64 = 0,
+    probe_delay: u64 = FIRST_PROBE,
 }
 
 pub fn read_manifest(path: str) -> Routes needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -218,17 +223,25 @@ priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
     c.inbuf.len() >= c.request.body_len
 }
 
-priv fn connect_renderer(socket: str, mut c: Connection) needs { std.os.Libc } fails { Refusal } {
-    let .Some(sock) = (try std.os.unix_connect_nonblocking(socket)).ok() else {
-        fail Refusal { status: 502 }
+// A full Unix accept queue can report ECONNREFUSED on Darwin, EAGAIN on
+// Linux. The failed descriptor is already closed. Only an entirely unsent
+// request can wait for a new connection. A write failure is final here.
+pub fn open_renderer(socket: str, mut c: Connection) -> bool needs { std.os.Libc, std.sys.Net } fails { Refusal } {
+    let sock = try { std.os.unix_connect_nonblocking(socket)? } catch {
+        std.os.Errno { code } => {
+            if code == std.os.EAGAIN || code == std.os.EINPROGRESS ||
+                (std.os.target() is .MacOs && code == std.os.ECONNREFUSED) { return false }
+            fail Refusal { status: 502 }
+        },
     }
     c.upstream = std.os.into_raw(move sock)
+    c.phase = WAIT
+    if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
+    true
 }
 
-priv fn dispatch(runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
+priv fn dispatch(mut runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
         needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.os.Libc, DarwinClock } fails { Refusal } {
-    let reused = c.upstream >= 0
-    if !reused { connect_renderer(runtime.socket, mut c)? }
     c.to_node.push_str("X-Bless-Route-Us: ")
     c.to_node.push_u64(c.route_ns / 1000)
     c.to_node.push_str("\r\nX-Bless-Sent-Us: ")
@@ -244,15 +257,20 @@ priv fn dispatch(runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
     }
     c.phase = WAIT
     c.deadline = start + DEADLINE
-    if !send(c.upstream, mut c.to_node, mut c.sent) {
+    if c.upstream >= 0 {
+        if send(c.upstream, mut c.to_node, mut c.sent) { return }
         // A private keep-alive can close between poll and the first write.
         // Reconnect only if this syscall accepted zero bytes. Never retry a
         // partial write or a request with an unknown application outcome.
-        if !reused || c.sent != 0 { fail Refusal { status: 502 } }
+        if c.sent != 0 { fail Refusal { status: 502 } }
         detach(mut p, mut c)
-        connect_renderer(runtime.socket, mut c)?
-        if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
     }
+    if runtime.probe_at == 0 {
+        if open_renderer(runtime.socket, mut c)? { return }
+        runtime.probe_at = start + FIRST_PROBE
+    }
+    c.phase = QUEUED
+    c.deadline = start + CONNECT_WAIT
 }
 
 priv fn new_cycle(mut c: Connection, now: u64) {
@@ -274,7 +292,7 @@ priv fn new_cycle(mut c: Connection, now: u64) {
 pub fn advance(mut runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
         -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Fs, std.os.Libc, DarwinClock } {
     while true {
-        if c.phase == WAIT { return true }
+        if c.phase == WAIT || c.phase == QUEUED { return true }
         if c.file_end > 0 && c.file < 0 {
             if !pump_memory(runtime.routes, mut c) { return false }
             if c.file_at < c.file_end { return true }
@@ -305,7 +323,7 @@ pub fn advance(mut runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
         if c.phase == UPLOAD && c.to_client.len() == 0 {
             let waiting = try {
                 if body_ready(mut c)? {
-                    dispatch(runtime, mut c, mut p)?
+                    dispatch(mut runtime, mut c, mut p)?
                     false
                 } else { true }
             } catch { err => { refuse(mut c, err.status); false } }
@@ -399,8 +417,8 @@ pub fn handle_event(mut runtime: Runtime, mut p: std.sys.Poller, mut c: Connecti
 }
 
 pub fn timeout(mut c: Connection) needs { std.sys.Net } {
-    if c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
-        let status: u16 = if c.phase == WAIT { 504 } else { 408 }
+    if c.phase == QUEUED || c.phase == WAIT || c.phase == UPLOAD || (c.phase == REQUEST && c.inbuf.len() > 0) {
+        let status: u16 = if c.phase == QUEUED { 502 } else if c.phase == WAIT { 504 } else { 408 }
         refuse(mut c, status)
         let _ = send(c.browser, mut c.to_client, mut c.sent)
     }

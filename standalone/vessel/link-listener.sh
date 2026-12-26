@@ -31,4 +31,6 @@ node check.mjs /out/listener > /out/dynamic.txt
 cat /out/dynamic.txt
 node static-check.mjs /out/listener > /out/static.txt
 cat /out/static.txt
+node backlog-check.mjs /out/listener > /out/backlog.txt
+cat /out/backlog.txt
 sha256sum /out/listener
