@@ -466,8 +466,13 @@ export async function checkBrowser(origin, paths, boot) {
       if (path === '/cache') await checkOutline(page)
       if (path === '/' || path.startsWith('/benchmarks')) {
         await page.locator('main details').evaluateAll(details => details.forEach(d => { d.open = true }))
-        // The SDK changes and static export tables label workloads and versions instead of frameworks.
-        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]:not(#release th, #static-export th, #package-versions th)')
+        // The connection table is indexed by client count. Its row labels need no framework logo.
+        if (path === '/benchmarks') {
+          assert.deepEqual(await page.locator('#stress-18 th[scope="row"]').allTextContents(), ['32', '64', '128', '256'])
+          assert.equal(await page.locator('#downloads a[href="/benchmarks-stress-18.json"][download]').count(), 1)
+        }
+        // SDK changes, static exports and package sizes also use non-framework row labels.
+        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]:not(#release th, #static-export th, #package-versions th, #stress-18 th)')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
           const logo = row.querySelector('.frameworkLogo[aria-hidden="true"]')
           if (!logo || !logo.offsetWidth || !logo.offsetHeight) return null

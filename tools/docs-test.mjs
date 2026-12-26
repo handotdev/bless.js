@@ -164,7 +164,7 @@ async function checkCharts(tab,{metrics,frameworks,headline,cloud,sizes},full=fa
   if(full) {
     const downloads=await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href')))
     assert.deepEqual([...new Set(downloads)],[
-      '/benchmarks-linux-18.json','/benchmarks-alpha-18.json','/benchmarks-dev-18.json',
+      '/benchmarks-linux-18.json','/benchmarks-alpha-18.json','/benchmarks-stress-18.json','/benchmarks-dev-18.json',
       '/benchmarks-linux-17.json','/benchmarks-alpha-17.json','/benchmarks-dev-17.json','/benchmarks-alpha-16.json',
       '/benchmarks.json','/delivery.json','/benchmark-cloud.json',
     ])
