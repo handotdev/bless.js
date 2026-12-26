@@ -62,7 +62,7 @@ compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='
 const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
   '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
 const report = read('BENCHMARKS.md')
-const benchmarks = get('examples/docs/public/benchmarks.json')
+const benchmarks = get('examples/docs/public/benchmarks-linux-18.json')
 for (const mobile of [false, true]) {
   const chart = responseChart(benchmarks, mobile)
   const path = mobile ? 'docs/response-time-mobile.svg' : 'docs/response-time.svg'
@@ -70,8 +70,9 @@ for (const mobile of [false, true]) {
   assert.equal(read(path), chart.svg, 'Refresh the benchmark chart with node tools/docs-sync.mjs --write')
   assert.ok(report.includes(path) && report.includes('alt="' + chart.alt + '"'), 'Keep the benchmark chart description in sync')
   assert.ok(report.includes('**' + chart.median + '**'), 'Update the reported response time alongside the chart')
+  assert.ok(report.includes(chart.change + ' time than Next.js App Router'), 'Match the response time comparison to this chart')
 }
-assert.ok(report.includes('`' + benchmarks.frameworks.vessel.version + '`'), 'Name the Vessel version used for the benchmark')
+assert.ok(report.includes('`' + benchmarks.servers.vessel.version + '`'), 'Name the Vessel version used for the benchmark')
 const guide = read('START-HERE.md')
 const hello = listing(guide, 'app/hello/[name]/page.tsx')
 const staticParams = listing(guide, 'app/hello/[name]/page.tsx', 'ts')

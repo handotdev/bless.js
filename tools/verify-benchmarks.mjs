@@ -392,22 +392,381 @@ export function verifyLocal(report) {
   }
 }
 
-export function verifyPublic(report, delivery, blocks) {
+// Read only the anonymous local release observations. Do not use these
+// observations as extra samples for the registered server comparison.
+export function verifyFollowup(data, report, edition = "16") {
+  const editions = {
+    "16": ["2026-12-25T19:44:18.215Z", 912554, 80085],
+    "17": ["2026-12-25T23:35:22.090Z", 882674, 80089],
+    "18": ["2026-12-26T02:06:50.551Z", 837453, 80292]
+  }
+  assert.ok(Object.hasOwn(editions, edition))
+  const [published, sdk, generator] = editions[edition]
+  assert.equal(data.protocol, "local-alpha" + edition + "-1")
+  assert.equal(data.node, "26.15.1")
+  assert.equal(data.rounds, 12)
+  assert.equal(data.clients, 32)
+  assert.equal(data.label, "Apple M4 Pro · macOS ARM64")
+  assert.ok(Date.parse(data.first) > Date.parse(published))
+  assert.ok(Date.parse(data.lastStart) > Date.parse(data.first))
+  const prior = "0.2.0-alpha.15", current = "0.2.0-alpha." + edition
+  assert.equal(report.frameworks.vessel.version, prior)
+  assert.deepEqual(data.packages.map(p => [p.framework.version,p.framework.size,p.generator.version,p.generator.size]), [
+    [prior, 912391, prior, 80085], [current, sdk, current, generator]
+  ])
+  const pins = {
+    "0.2.0-alpha.15": {
+      "framework": "sha512-BYi1uYaOXlSz8GZgSmk13f5JkG5owG6t28v32o4p8tc8LVYmB0YPtvD1AIThLyxUZF4lE0O+ziY8RZYRxpShFw==",
+      "generator": "sha512-fRMPKC+8BgtjE4LE12xS5sntplIkQ2b6OYdIXljGTlPSl458CUgSmR3Aj9UvZV3NDPIcSf4Ubve0bAotwi+aWw=="
+    },
+    "0.2.0-alpha.16": {
+      "framework": "sha512-jId+NdtPKSXFzjgwsya3ZG6MWRbMm1sucUaEg5Ph3SIvtN127QIvrbBf0M6sfbAnd3kE/Y1OFRat3MvXCN5nlQ==",
+      "generator": "sha512-uEx3SbOpQFHVskCOBfR4CyJqAzD+R5nqc8GZzr0ajGGzIZ1rCvlwszQLpd6G9TjuPcEk20fcTybvL6QOl/yOrQ=="
+    },
+    "0.2.0-alpha.17": {
+      "framework": "sha512-DNeqig8IvwK7QrgOWjWafiL9d+G4G2arB5WI/WKshSZ9RKhTHkmqkkNEKrn2M4zHMBXoIfdIM2mwbVwgc9BODg==",
+      "generator": "sha512-mBED1n2Sr5taycIC3aarkERraNQdcm3EiI76Ti4H84iJXA1FqcgxcOBNCKb4XI7nsN9BHBJOuJzCxsSomz2J+w=="
+    },
+    "0.2.0-alpha.18": {
+      "framework": "sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg==",
+      "generator": "sha512-QQsSZy5HlkcN4QbGQVVZSPairgtFkbdjo9faqM8H0TA5HfL4caS5PDsMZV1X9wnnj2tyymef+kvlK6W/QG55UQ=="
+    }
+  }
+  for (const entry of data.packages) {
+    for (const key of ["framework","generator"]) assert.equal(entry[key].integrity, pins[entry[key].version][key])
+  }
+  assert.equal(data.runtimes, undefined)
+  const other = ["next","pages","start","router-node","astro","nuxt","svelte"]
+  const ids = ["vessel","previous",...other]
+  const modes = ["current-blood","prior-blood"]
+  assert.deepEqual(Object.keys(data.servers).sort(), [...ids].sort())
+  for (const id of ids) {
+    const app = data.servers[id]
+    assert.match(app.lock,/^[a-f0-9]{64}$/)
+    if (other.includes(id)) {
+      assert.equal(app.version, report.frameworks[id].version)
+    } else {
+      assert.equal(app.version, id === "previous" ? prior : current)
+      assert.equal(app.name, "Vessel")
+    }
+  }
+  assert.notEqual(data.servers.previous.lock, data.servers.vessel.lock)
+  const seen = new Set()
+  function panel({ id,name,configurations }, keys, columns) {
+    assert.ok(!seen.has(id))
+    seen.add(id)
+    assert.deepEqual(Object.keys(configurations).sort(), [...keys].sort())
+    const slots = keys === modes ? 4 : 12
+    const grid = Array.from({length:12},()=>Array(slots).fill(null))
+    for (const key of keys) {
+      const item = configurations[key]
+      assert.equal(item.rounds.length, 12)
+      assert.equal(item.position.length, 12)
+      for (const [i,r] of item.rounds.entries()) {
+        assert.equal(r.length, columns)
+        for (const v of r) assert.ok(Number.isFinite(v) && v>0)
+        if (columns===6 || keys===modes) assert.ok(r[0]<=r[1] && r[1]<=r[2])
+        const pos=item.position[i]
+        assert.ok(Number.isInteger(pos) && pos>=1 && pos<=slots)
+        assert.equal(grid[i][pos-1],null)
+        grid[i][pos-1]=key
+      }
+    }
+    const counts=new Map()
+    for (let i=0; i<slots; i++) {
+      for (const a of keys) assert.equal(grid.filter(row=>row[i]===a).length,12/slots)
+      if(i===0)continue
+      for(const row of grid) {
+        if (!row[i-1] || !row[i]) continue
+        const pair=row[i-1]+"/"+row[i]
+        counts.set(pair,(counts.get(pair)||0)+1)
+      }
+    }
+    assert.equal(counts.size,keys.length*(keys.length-1))
+    for (const count of counts.values()) assert.equal(count,12/slots)
+    return {id,name,columns,rows:keys.map(key=>({
+      id:key, metrics:Array.from({length:columns},(_,i)=>{
+        const x=configurations[key].rounds.map(t=>t[i])
+        return [median(x),Math.min(...x),Math.max(...x)]
+      })
+    }))}
+  }
+  const http=["p50 ms","p95 ms","p99 ms","Valid req/s","CPU µs/req","RSS MiB"]
+  const expected={html:http,api:http,shop:http,browser:["Page JS kB","HTML kB","Cold click ms"],warm:["First click ms","FCP ms"],build:["Seconds","Output MB"],edit:["Seconds"],
+    "single-html":http,"single-api":http,"single-shop":http,"single-static":http,static:http,wave:http,
+    launch:["TCP ready ms","RSS MiB"],index:["Page JS kB","HTML kB","Cold click ms"],repeat:["Seconds"]}
+  assert.deepEqual(data.tests.map(t=>t.id),Object.keys(expected))
+  const panels=data.tests.map(t=>{
+    assert.deepEqual(t.columns,expected[t.id])
+    return panel(t,ids,t.columns.length)
+  })
+  assert.deepEqual(data.listColumns,["p50 ms","p95 ms","p99 ms","CPU µs/req"])
+  assert.equal(data.lists.length,12)
+  let issued=0
+  for(const item of data.lists) {
+    assert.equal(item.id,[item.response,item.records,item.encoding].join("-"))
+    assert.ok(["html","nav"].includes(item.response))
+    assert.ok(["identity","gzip"].includes(item.encoding))
+    assert.ok([8,128,1024].includes(item.records))
+    assert.equal(item.count,({8:2048,128:1024,1024:512})[item.records])
+    issued+=item.count*modes.length*12
+    panels.push(panel(item,modes,data.listColumns.length))
+  }
+  assert.equal(data.requests.lists,issued)
+  assert.equal(data.requests.catalog,10000*12*ids.length*7)
+  assert.equal(data.requests.shop,10240*12*ids.length*2)
+  const paths = {
+    first:[32,1024,8192], literal:[32,1024,8192], action:[16,512,4096], nav8:[32,512,4096],
+    nav64:[32,512,2048], raw64:[32,512,2048], html64:[16,128,1024], html256:[16,64,512],
+    gzip256:[16,64,512], asset:[16,64,512], repeat:[16,64,512], stream:[8,16,128]
+  }
+  assert.deepEqual(data.pathColumns,http)
+  assert.deepEqual(data.paths.map(t=>t.id),Object.keys(paths).map(k=>"path-"+k))
+  let routeRequests = 0
+  for (const item of data.paths) {
+    const key = item.id.slice(5)
+    assert.deepEqual([item.clients,item.warmup,item.count],paths[key])
+    panels.push(panel(item,modes,http.length))
+    for (const arm of modes) {
+      const allowed = key==="action" ? [303] : key==="repeat" ? [200,304] : [200]
+      assert.ok(allowed.includes(item.configurations[arm].status))
+    }
+    routeRequests += item.count * modes.length * 12
+  }
+  assert.equal(data.requests.paths,routeRequests)
+  function effect(id,who,control) {
+    const values=data.tests.find(t=>t.id===id).configurations
+    const changes=values[who].rounds.map((row,i)=>100*(1-row[0]/values[control].rounds[i][0]))
+    return {medianPct:median(changes),wins:changes.filter(v=>v>0).length}
+  }
+  const effects=Object.fromEntries(["html","shop"].map(id=>[id,{
+    vessel:effect(id,"vessel","previous")
+  }]))
+  return {panels,effects}
+}
+
+// Independent check of every development attempt and every number displayed
+// on the home page. No React, Node packages or product source tree required.
+export function verifyLatest(data, dev, linux) {
+  const edition = data.servers.vessel.version.split(".").at(-1)
+  assert.ok(edition === "17" || edition === "18")
+  assert.equal(linux.protocol, "linux-catalog-" + edition + "-1")
+  assert.equal(linux.label, "Linux ARM64 VM")
+  assert.equal(linux.node, data.node)
+  assert.deepEqual(linux.servers, data.servers)
+  assert.ok(Date.parse(linux.first) > Date.parse(edition === "18" ? "2026-12-26T02:06:50.551Z" : "2026-12-25T23:35:22.090Z"))
+  assert.ok(Date.parse(linux.last) > Date.parse(linux.first))
+  assert.deepEqual([linux.warmup,linux.perBlock,linux.rounds,linux.errors],[1024,10000,12,0])
+  assert.equal(linux.requests,10000*12*9*4)
+  assert.deepEqual(linux.tests.map(t=>[t.id,t.clients]), [["html",32],["single-html",1],["api",32],["static",32]])
+  // Keep the original slots, so omitted neighbors do not turn into new pairs.
+  function verifyOrder(grid, ids) {
+    const pairs = new Set()
+    for (const row of grid) {
+      assert.deepEqual(row.filter(Boolean).toSorted(), ids.toSorted())
+      for (let i = 1; i < row.length; i++) {
+        if (row[i-1] && row[i]) pairs.add(row[i-1] + "|" + row[i])
+      }
+    }
+    assert.equal(pairs.size, ids.length * (ids.length - 1))
+  }
+  const linuxPanels = linux.tests.map(test => {
+    assert.deepEqual(test.columns, ["p50 ms","p95 ms","p99 ms","Valid req/s","CPU µs/req","RSS MiB"])
+    assert.deepEqual(Object.keys(test.configurations).sort(),Object.keys(linux.servers).sort())
+    const order=range(12).map(()=>Array(12))
+    const rows=Object.entries(test.configurations).map(([id,s])=>{
+      assert.deepEqual(s.position.toSorted((a,b)=>a-b),range(12))
+      assert.deepEqual(s.position,linux.tests[0].configurations[id].position)
+      assert.equal(s.rounds.length,12)
+      for(const [i,values] of s.rounds.entries()){
+        assert.equal(order[i][s.position[i]-1],undefined)
+        order[i][s.position[i]-1]=id
+        assert.equal(values.length,6)
+        assert.ok(values.every(v=>Number.isFinite(v)&&v>0))
+        assert.ok(values[0]<=values[1] && values[1]<=values[2])
+      }
+      const metrics=test.columns.map((_,column)=>{
+        const ns=s.rounds.map(r=>r[column])
+        return [median(ns),Math.min(...ns),Math.max(...ns)]
+      })
+      return {id,metrics}
+    })
+    verifyOrder(order, Object.keys(linux.servers))
+    return {id:test.id,columns:test.columns.length,rows}
+  })
+  assert.equal(data.protocol, "local-alpha" + edition + "-1")
+  assert.equal(dev.protocol, "dev-ready-" + edition + "-1")
+  assert.equal(dev.chrome, data.chrome)
+  assert.equal(dev.label, data.label)
+  assert.equal(dev.node, data.node)
+  assert.equal(dev.pages, 100)
+  assert.equal(dev.rounds, 12)
+  assert.equal(dev.savesPerLaunch, 10)
+  assert.ok(Date.parse(dev.first) > Date.parse(data.lastStart))
+  assert.ok(Date.parse(dev.last) > Date.parse(dev.first))
+  const prior = "0.2.0-alpha.15", current = "0.2.0-alpha." + edition
+  const ids = ["vessel","prior","next","pages","router","start","astro","svelte","nuxt"]
+  assert.deepEqual(Object.keys(dev.servers).sort(), [...ids].sort())
+  const sequences = range(12).map(()=>Array(12))
+  const valid = n => Number.isFinite(n) && n > 0
+  const chart = []
+  const launches = {}
+  let saved = 0, retained = 0
+  for (const id of ids) {
+    const row = dev.servers[id]
+    const ref = data.servers[id === "router" ? "router-node" : id]
+    const version = id === "vessel" ? current : id === "prior" ? prior : ref.version
+    const label = ({vessel:"Vessel",prior:"Vessel",router:"React Router"})[id] ?? ref.name
+    assert.deepEqual([row.name,row.version], [label,version])
+    assert.equal(row.attempts.length,12)
+    assert.deepEqual(row.attempts.map(r=>r.position).sort((a,b)=>a-b),range(12))
+    const clicks = [], edits = []
+    let kept = 0, total = 0
+    for (const [round,x] of row.attempts.entries()) {
+      assert.equal(sequences[round][x.position-1], undefined)
+      sequences[round][x.position-1] = id
+      assert.ok(x.click === null || valid(x.click))
+      assert.equal(x.click === null,x.status === "initial visit incomplete")
+      if (x.click !== null) clicks.push(x.click)
+      assert.ok(x.saves.length<=10)
+      if (x.click === null) assert.equal(x.saves.length,0)
+      for(const entry of x.saves) {
+        assert.equal(entry.length,2)
+        assert.ok(valid(entry[0]) && [0,1].includes(entry[1]))
+        kept+=entry[1]
+        total++
+      }
+      assert.ok(["passed","state reset","document changed","initial visit incomplete","no verified state-preserving edit","hydrate check failed","launch check failed","search check failed","shutdown check failed"].includes(x.status))
+      if(x.status === "passed") {
+        assert.equal(x.saves.length,10)
+        assert.ok(x.saves.every(s=>s[1]===1))
+        edits.push(median(x.saves.map(s=>s[0])))
+      }
+      if(x.status === "state reset") assert.ok(x.saves.some(s=>s[1]===0))
+    }
+    const startup = clicks.length === 12 ? median(clicks) : null
+    const edit = edits.length === 12 ? median(edits) : null
+    launches[id] = {label,version,startup,edit,kept,total}
+    saved+=total
+    retained+=kept
+    if(edit !== null && !["prior","pages"].includes(id)) {
+      chart.push({id,version,value:edit})
+    }
+  }
+  verifyOrder(sequences, ids)
+  const brand = k => k === "router-node" ? "router" : k
+  const frameworks = {}
+  const metrics = []
+  let headline
+  for (const [key,unit,precision,suite,index] of [
+    ["latency","ms",2,"html",0],["memory","MiB",1,"html",5],["js","kB",1,"browser",0],
+    ["build","s",3,"build",0],["edit","ms",1,null,0]
+  ]) {
+    const values=[]
+    if (suite === null) {
+      values.push(...chart)
+    } else {
+      const cells=(suite==="html"?linux:data).tests.find(t=>t.id===suite).configurations
+      for (const [arm,sample] of Object.entries(cells)) {
+        if (["previous","pages"].includes(arm)) continue
+        const id=brand(arm), {name,version}=data.servers[arm]
+        frameworks[id]={name:arm==="router-node"?"React Router":name,version}
+        assert.equal(sample.rounds.length,12)
+        const ns=sample.rounds.map(r=>r[index])
+        assert.ok(ns.every(valid))
+        values.push({id,version,value:median(ns)})
+      }
+      assert.equal(values.length,7)
+    }
+    values.sort((a,b)=>a.value-b.value)
+    if (key==="latency") {
+      const p=values.find(r=>r.id==="vessel").value
+      const q=values.find(r=>r.id==="next").value
+      headline={median:p,reduction:100*(1-p/q)}
+    }
+    metrics.push({key,unit,precision,values})
+  }
+  assert.equal(frameworks.vessel.version,current)
+  const linuxP50 = linux.tests.find(test=>test.id==="html").configurations
+  const difference = (a,b) => {
+    const deltas = linuxP50[a].rounds.map(([x],i)=>100*(1-x/linuxP50[b].rounds[i][0]))
+    return {median:median(deltas),wins:deltas.filter(x=>x>0).length,min:Math.min(...deltas),max:Math.max(...deltas)}
+  }
+  const sensitivity = range(12).map(round => {
+    const without = id => median(linuxP50[id].rounds.filter((_, i) => i + 1 !== round).map(([value]) => value))
+    return 100 * (1 - without("vessel") / without("next"))
+  })
+  const linuxChanges = {
+    next: difference("vessel", "next"),
+    vessel: difference("vessel", "previous"),
+    leaveOneOut: [Math.min(...sensitivity), Math.max(...sensitivity)]
+  }
+  return {headline,frameworks,metrics,launches,saved,retained,linuxPanels,linuxChanges}
+}
+
+export function readSession(read, edition) {
+  const dataset = kind => read("benchmarks-" + kind + "-" + edition + ".json")
+  return { mac: dataset("alpha"), dev: dataset("dev"), linux: dataset("linux") }
+}
+
+export function verifyPublic(report, delivery, blocks, followup, earlier, latest) {
+  const mac = [followup, earlier.mac, latest.mac]
+  const sessions = [...mac, earlier.dev, earlier.linux, latest.dev, latest.linux]
+  const ledgers = new Set()
+  for (const sample of sessions) {
+    const { planned, planSHA256, ledgerSHA256 } = sample.source
+    assert.ok(Date.parse(planned) < Date.parse(sample.first))
+    assert.match(planSHA256, /^[0-9a-f]{64}$/)
+    const hashes = Object.values(ledgerSHA256)
+    assert.equal(hashes.length, mac.includes(sample) ? 7 : 1)
+    for (const digest of hashes) {
+      assert.match(digest, /^[0-9a-f]{64}$/)
+      assert.ok(!ledgers.has(digest), "Each measurement log can belong to only one study")
+      ledgers.add(digest)
+    }
+  }
+  const interruption = latest.linux.source.excludedAttempt
+  assert.match(interruption.ledgerSHA256, /^[0-9a-f]{64}$/)
+  assert.ok(!ledgers.has(interruption.ledgerSHA256))
+  assert.deepEqual([interruption.blocks, interruption.required, interruption.responses], [399, 576, 3990000])
+  const chronology = [latest.linux.source.planned, interruption.start, interruption.last, latest.linux.first].map(Date.parse)
+  assert.ok(chronology.every((x, i) => Number.isFinite(x) && (i === 0 || x > chronology[i - 1])))
   assert.equal(delivery.date, report.date)
-  for (const evidence of [report, delivery, blocks]) {
+  for (const evidence of [report, delivery, blocks, ...sessions]) {
     assert.doesNotMatch(JSON.stringify(evidence), /\bvite\b|standalone|Vessel default|Vessel on Node/i)
+  }
+  for (const { mac: data } of [earlier, latest]) {
+    assert.deepEqual(data.packages[0], followup.packages[0])
+    for (const id of Object.keys(followup.servers)) {
+      if (id !== "vessel") assert.deepEqual(data.servers[id], followup.servers[id])
+    }
   }
   return {
     catalog: verifyLocal(report),
     personalized: verifyDelivery(delivery, report.frameworks.vessel.version),
-    cloud: verifyCloud(blocks, report)
+    cloud: verifyCloud(blocks, report),
+    followup: verifyFollowup(followup, report),
+    previous: verifyFollowup(earlier.mac, report, "17"),
+    previousSummary: verifyLatest(earlier.mac, earlier.dev, earlier.linux),
+    latest: verifyFollowup(latest.mac, report, "18"),
+    current: verifyLatest(latest.mac, latest.dev, latest.linux)
   }
 }
 
-// Put all three downloads in one directory. No network or npm install needed.
+// Put all ten downloads in one directory. No network or npm install needed.
 if (import.meta.main) {
   const directory = process.argv[2] ?? "examples/docs/public"
   const read = file => JSON.parse(readFileSync(join(directory, file), "utf8"))
-  const summary = verifyPublic(read("benchmarks.json"), read("delivery.json"), read("benchmark-cloud.json"))
-  console.log(JSON.stringify(summary, null, 2))
+  const summary = verifyPublic(read("benchmarks.json"), read("delivery.json"), read("benchmark-cloud.json"),
+    read("benchmarks-alpha-16.json"), readSession(read, "17"), readSession(read, "18"))
+  const summaryOf = ({ panels, effects }) => ({ panelCount: panels.length, effects })
+  const numbers = ({ headline, linuxChanges, retained, saved }) => ({ ...headline, linuxChanges, retained, saved })
+  console.log(JSON.stringify({
+    ...summary,
+    current: numbers(summary.current),
+    previousSummary: numbers(summary.previousSummary),
+    followup: summaryOf(summary.followup),
+    previous: summaryOf(summary.previous),
+    latest: summaryOf(summary.latest)
+  }, null, 2))
 }

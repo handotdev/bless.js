@@ -6,6 +6,8 @@
   --rv-faint: #87626f;
   --rv-accent: #ab0730;
   --rv-rule: #5b122421;
+  --rv-bar: #786d75;
+  --rv-vessel: #b61140;
   --rv-code: #f7dfe0;
 }
 :root:not(.light),
@@ -18,6 +20,8 @@
   --rv-faint: #a58c95;
   --rv-accent: #ff7789;
   --rv-rule: #ffced01e;
+  --rv-bar: #958790;
+  --rv-vessel: #ff6479;
   --rv-code: #321c24;
 }
 #top:has(.river) {
@@ -414,6 +418,9 @@
   align-items: center;
   padding: 28px 32px;
   min-height: 226px;
+  --rv-rule: #ffced01e;
+  --rv-bar: #958790;
+  --rv-vessel: #ff6479;
   background: radial-gradient(ellipse at 38% 65%, #8d0b26, #420f20 42%, #210e17 75%);
 }
 .trials .lead:before {
@@ -439,8 +446,26 @@
   color: var(--rv-body);
   margin: 0;
 }
+.trials .series {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+/* Share title and description heights across a pair, including when text wraps. */
+@media (min-width: 981px) {
+  @supports (grid-template-rows: subgrid) {
+    .trials > .trial {
+      grid-row: span 3;
+      display: grid;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      align-items: start;
+    }
+  }
+}
 .trials .trial p {
   margin-bottom: 14px;
+  text-wrap: pretty;
 }
 .frameworkLabel {
   display: inline-flex;
@@ -487,8 +512,8 @@
 .trials .result {
   display: grid;
   align-items: center;
-  grid-template-columns: 165px minmax(0, 1fr) 92px;
-  gap: 14px;
+  grid-template-columns: 176px minmax(0, 1fr) 92px;
+  gap: 10px;
   min-height: 46px;
 }
 .trials .result span {
@@ -515,11 +540,10 @@
 .trials .result b {
   display: block;
   height: 100%;
-  background: #958790;
-  transform-origin: left;
+  background: var(--rv-bar);
 }
 .trials .result[data-series="vessel"] b {
-  background: #ff6479;
+  background: var(--rv-vessel);
 }
 .trials .result[data-series="vessel"] span {
   font-weight: 670;
@@ -541,6 +565,14 @@
   font: 400 18px/20px Inter;
   margin-left: 5px;
 }
+.river .method a {
+  color: var(--rv-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--underline);
+  white-space: nowrap;
+}
+.river .method a:hover { text-decoration-color: currentColor }
 .river .afterglow {
   position: relative;
   padding-top: 444px;
@@ -576,21 +608,9 @@
   font: 500 14px Inter;
   color: inherit;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .river:not(.still) .entered b {
-    animation: grow 0.96s cubic-bezier(0.27, 0.64, 0.19, 1) both;
-  }
-  .river:not(.still) .entered .result:nth-child(4) b {
-    animation-delay: 80ms;
-  }
-  .river:not(.still) .entered .result:nth-child(5) b {
-    animation-delay: 160ms;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
+@media (forced-colors: active) {
+  .trials .result b { forced-color-adjust: none; background: CanvasText }
+  .trials .result[data-series="vessel"] b { background: Highlight }
 }
 #top #topbar #theme:before {
   height: 16px;
@@ -738,9 +758,10 @@
   .signals .signal .drawing {
     max-width: 470px;
   }
+  .trials .lead .trial h3 { display: none }
   .trials .lead {
     grid-template-columns: 100%;
-    gap: 18px;
+    gap: 8px;
   }
   .trials .lead:before {
     background: linear-gradient(#210e1788, #210e1766 38%, #210e17f5 65%);

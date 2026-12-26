@@ -55,10 +55,10 @@ function measurements({ study, table: workload }, { release, frameworks, studies
   const rows = result.series.map(row => {
     const framework = frameworks[row.id]
     const version = row.id === 'vessel' ? result.vesselVersion : framework.version
-    return [framework.name + ' ' + version, format(median(row.rate), 0), format(median(row.median), 2),
-      format(median(row.end), 2), format(median(row.cpu), 1), format(median(row.rss), 1)]
+    return [framework.name + ' ' + version, format(median(row.median), 2), format(median(row.end), 2),
+      format(median(row.rate), 0), format(median(row.cpu), 1), format(median(row.rss), 1)]
   })
-  return table(['Server', 'Req/s', 'p50 ms', 'p95 ms', 'CPU µs/req', 'RSS MiB'], rows) +
+  return table(['Server', 'Median (ms)', 'p95 (ms)', 'Requests/s', 'CPU (µs/req)', 'Memory (MiB)'], rows) +
     '\n\n32 clients · ' + result.rounds + ' rounds · ' + format(result.samples, 0) + ' requests per server per round'
 }
 
@@ -97,16 +97,17 @@ export function benchmarkMarkdown(page) {
     for (const section of group.sections) {
       if (section.title) blocks.push('### ' + section.title)
       for (const line of section.text ?? []) blocks.push(absolute(line))
-      for (const chart of section.charts ?? []) {
+      for (const chart of section.latest ?? section.charts ?? []) {
         const rows = chart.values.map(row => {
-          const framework = page.frameworks[row.id]
+          const framework = (section.latest ? page.latest.frameworks : page.frameworks)[row.id]
           return [framework.name, row.version ?? framework.version, format(row.value, chart.precision)]
         })
         blocks.push((section.title ? '#### ' : '### ') + chart.label, chart.detail,
           table(['Framework', 'Version', chart.unit], rows))
       }
+      if (section.download) blocks.push('[' + section.download.label + '](' + siteOrigin + section.download.path + ')')
       if (section.explorer) {
-        blocks.push('[Compare workloads and individual rounds](' + url + '#' + section.id + ')')
+        blocks.push('[Compare server tests and individual rounds](' + url + '#' + section.id + ')')
       }
       if (section.comparison) blocks.push(table(section.comparison.headings, section.comparison.rows))
       if (section.cloud) {
@@ -129,13 +130,23 @@ export function benchmarkMarkdown(page) {
         blocks.push('#### ' + panel.label, table(['Configuration', ...panel.columns.map(c => c + ' ' + panel.unit)],
           panel.rows.map(r => [page.trials.frameworks[r.id].name, ...r.values.map(v => format(v / panel.divisor, 3))])))
       }
+      if (section.followup) {
+        for (const view of section.followup) {
+          const rows = view.rows.map(row => [row.name + ' ' + row.version,
+            ...row.metrics.map(([v], i) => format(v, view.columns[i] === 'Valid req/s' ? 0 : view.columns[i] === 'RSS MiB' ? 1 : 3))])
+          blocks.push('#### ' + view.name, ...(view.detail ? [view.detail] : []), table(['Configuration', ...view.columns], rows))
+        }
+        const [kind, version] = section.id.split('-')
+        const platform = kind === 'linux' ? 'Linux' : 'macOS'
+        blocks.push('[Download alpha.' + version + ' measurements on ' + platform + ' (JSON)](' + siteOrigin + '/benchmarks-' + section.id + '.json)')
+      }
       if (section.changes) blocks.push('[Explore matched release comparisons](' + url + '#' + section.id + ')')
       if (section.study || section.table) blocks.push(measurements(section, page.trials))
       if (section.after) blocks.push(absolute(section.after))
     }
   }
   blocks.push('[Download catalog data (JSON)](' + siteOrigin + '/benchmarks.json) · [Download record data (JSON)](' + siteOrigin + '/delivery.json)')
-  blocks.push('## Historical studies', studies.map(s =>
+  blocks.push('## Earlier studies', studies.map(s =>
     '- [Vessel ' + s.version + ' · ' + s.topic + '](' + siteOrigin + s.path + ') ' + s.hint +
     ' [Data](' + siteOrigin + s.download + ')' +
     (s.cloudDownload ? ' [Cloud data](' + siteOrigin + s.cloudDownload + ')' : '')).join('\n'))

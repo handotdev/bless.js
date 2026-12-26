@@ -2,6 +2,7 @@
 // the documentation site itself with and without JavaScript on both engines.
 import { checkDocsSdk, docs as src, vessel as bin } from './docs-sdk.mjs'
 import './docs-sync.mjs'
+import { verifyLatest } from './verify-benchmarks.mjs'
 import { studies as history } from '../examples/docs/lib/studies.ts'
 import { chapters } from '../examples/docs/lib/contents.ts'
 import { guide } from '../examples/docs/lib/guides.server.ts'
@@ -154,21 +155,28 @@ function median(values) {
   const sorted=values.toSorted((a,b)=>a-b)
   return (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2
 }
-async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
+async function checkCharts(tab,{metrics,frameworks,headline,cloud,sizes},full=false,latest) {
   const section=tab.locator(full?'.benchmarkPage':'#benchmarks')
   assert.equal(await section.locator('[role="tab"],[role="tablist"],.benchmarkNav').count(),0)
   assert.equal(await section.locator('.lead .trial').getAttribute('data-metric'),'latency')
-  assert.ok((await section.locator('.lead').innerText()).includes(Math.abs(headline.reduction).toFixed(1)+'%'))
-  const keys=locator=>locator.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric))
+  assert.ok((await section.locator('.lead').innerText()).includes(Math.abs((full ? latest.headline : headline).reduction).toFixed(1)+'%'))
+  const keys=locator=>locator.locator('.trial').evaluateAll(rows=>rows.map(row=>row.dataset.metric))
   if(full) {
-    assert.deepEqual(await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-      ['/benchmark-cloud.json','/benchmarks.json','/delivery.json'])
-    assert.deepEqual(await keys(section.locator('#server')),['latency','cpu','memory','median','rss'])
-    assert.deepEqual(await keys(section.locator('#browser')),['js','click','html','nav','paint','resident','initial-form','initial-control'])
-    assert.deepEqual(await keys(section.locator('#development')),['edit','startup','build','rebuild'])
-    for(const [key,reduction] of [['cpu',headline.cpuReduction],['memory',headline.memoryReduction]]) {
-      assert.ok((await section.locator('[data-metric="'+key+'"]').innerText()).includes(reduction.toFixed(1)+'%'))
-    }
+    const downloads=await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href')))
+    assert.deepEqual([...new Set(downloads)],[
+      '/benchmarks-linux-18.json','/benchmarks-alpha-18.json','/benchmarks-dev-18.json',
+      '/benchmarks-linux-17.json','/benchmarks-alpha-17.json','/benchmarks-dev-17.json','/benchmarks-alpha-16.json',
+      '/benchmarks.json','/delivery.json','/benchmark-cloud.json',
+    ])
+    assert.deepEqual(await keys(section.locator('#current')),['latency','cpu','memory'])
+    assert.deepEqual(await keys(section.locator('#browser')),['js','click','paint','resident','initial-form','initial-control'])
+    assert.deepEqual(await keys(section.locator('#development')),['build','build-size','startup','edit'])
+    assert.deepEqual(await keys(section.locator('#machines')),['cloud-p50','cloud-p95'])
+    assert.deepEqual(await keys(section.locator('#server')),['latency','cpu','memory','median','rss','js','click','html','nav','paint','resident','build','build-size','startup','edit','rebuild'])
+    assert.deepEqual(await section.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric)),
+      ['latency','cpu','memory','js','click','initial-form','initial-control','build','build-size','startup','edit','cloud-p50','cloud-p95'])
+    for(const reduction of [headline.cpuReduction,headline.memoryReduction])
+      assert.ok((await section.locator('#part-1').textContent()).includes(reduction.toFixed(1)+'%'))
     const forms=section.locator('#browser [data-metric^="initial-"]')
     assert.deepEqual(await forms.locator('.result code').allTextContents(),['0 B','136,735 B','70,447 B','137,040 B'])
     for(const target of ['/data#forms','/rendering#islands'])
@@ -179,33 +187,70 @@ async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
     assert.equal(await section.getByRole('link',{name:'See all benchmarks'}).getAttribute('href'),'/benchmarks')
     assert.deepEqual(await keys(section),['latency','memory','js','build','edit'])
   }
-  const charts=section.locator('.trial:visible:not([data-metric^="initial-"])')
-  assert.equal(metrics.length,15)
-  const shown=(await keys(section)).filter(key=>!key.startsWith('initial-')).map(key=>metrics.find(m=>m.key===key))
+  const archive=full ? section.locator('#machines,#server') : section
+  const charts=archive.locator('.trial')
+  assert.equal(metrics.length,full?15:5)
+  if(full) {
+    for(const m of latest.metrics) {
+      const current=section.locator('#current,#browser,#development').locator('[data-metric="'+m.key+'"]')
+      assert.deepEqual(await current.locator('.result code').allTextContents(),m.values.map(row=>format(row.value,m.precision)+' '+m.unit))
+      assert.deepEqual(await current.locator('.result small').allTextContents(),m.values.map(row=>'v'+row.version))
+    }
+  }
+  const builds=sizes?.find(p=>p.id==='darwin')
+  const servers=cloud?.registered.cells.find(c=>c.key==='all').servers
+  const all=full?[...metrics,
+    {key:'build-size',unit:'MB',precision:2,values:builds.rows.map(row=>({id:row.id,value:row.values[3]/1e6}))},
+    ...['p50','p95'].map(field=>({key:'cloud-'+field,unit:'ms',precision:2,
+      values:servers.map(row=>({id:row.id,value:row[field]}))})),
+  ]:metrics
+  const shown=(await keys(archive)).filter(key=>!key.startsWith('initial-')).map(key=>all.find(m=>m.key===key))
   const rows=shown.flatMap(m=>m.values
     .filter(row=>(row.id!=='router'||!m.values.some(r=>r.id==='router-node'))&&(full||row.id!=='pages'))
     .sort((a,b)=>a.value-b.value)
     .map(({id,value,version})=>({version:'v'+(version??frameworks[id].version), value:format(value,m.precision)+' '+m.unit})))
-  const codes=await charts.locator('.result code:visible').allTextContents()
+  const codes=await charts.locator('.result code').allTextContents()
   assert.deepEqual(codes.map(s=>s.trim().replace(/\s+/g,' ')),rows.map(r=>r.value))
-  assert.deepEqual(await charts.locator('.result small:visible').allTextContents(),rows.map(r=>r.version))
-  const colors=await charts.locator('.result:not([data-series="vessel"]) b').evaluateAll(
-    bars=>bars.map(b=>getComputedStyle(b).backgroundColor))
-  assert.deepEqual(new Set(colors),new Set(['rgb(149, 135, 144)']))
+  assert.deepEqual(await charts.locator('.result small').allTextContents(),rows.map(r=>r.version))
+  // Chart descriptions can wrap independently. Rows in side-by-side charts
+  // should still start on the same baseline.
+  const aligned=await section.locator('.trials').evaluateAll(groups=>groups.every(group=>{
+    const charts=[...group.querySelectorAll(':scope > .trial')]
+    return charts.every((chart,i)=>{
+      if(!i || !chart.offsetWidth || chart.offsetTop!==charts[i-1].offsetTop) return true
+      const first=el=>el.querySelector('.result').getBoundingClientRect().top
+      return Math.abs(first(chart)-first(charts[i-1]))<1
+    })
+  }))
+  assert.ok(aligned,'First result rows should line up')
+  const issues=await section.locator('.trial .result b').evaluateAll(bars=>bars.flatMap(b=>{
+    const dark=b.closest('.lead')||!document.documentElement.classList.contains('light')
+    const color=b.closest('[data-series="vessel"]') ?
+      (dark?'rgb(255, 100, 121)':'rgb(182, 17, 64)') : (dark?'rgb(149, 135, 144)':'rgb(120, 109, 117)')
+    const width=b.parentElement.getBoundingClientRect().width*parseFloat(b.style.width)/100
+    return getComputedStyle(b).backgroundColor===color && Math.abs(width-b.getBoundingClientRect().width)<0.1 ?
+      []:[b.closest('.trial').dataset.metric]
+  }))
+  assert.deepEqual(issues,[], 'Bars should show their actual lengths and theme colors immediately')
 }
 // Compare the same round across servers before taking the median. A ratio
 // of two medians can give a different answer.
 async function readEveryPair(tab,engine,studies) {
-  const workload=tab.getByRole('combobox',{name:'Workload'})
-  const clients=tab.getByRole('combobox',{name:'Clients'})
+  const task=tab.getByRole('combobox',{name:'Server test'})
+  const os=tab.getByRole('combobox',{name:'Operating system'})
+  const clients=tab.getByRole('combobox',{name:'Clients at once'})
   const measurement=tab.getByRole('combobox',{name:'Measurement'})
   const compare=tab.getByRole('combobox',{name:'Compare with'})
   await tab.getByRole('button',{name:'Median',exact:true}).click()
   let combinations=0,changes=0
   for (const {key,clients:count,rounds,series} of studies) {
-    await workload.selectOption(key)
-    if(count!==32) await clients.selectOption(String(count))
+    const platform=key.startsWith('linux')?'Linux':'macOS'
+    await task.selectOption(['ssr','linux'].includes(key)?'page':key.replace(/^linux-/,''))
+    if(await os.inputValue()!==platform) await os.selectOption(platform)
+    if(await clients.inputValue()!==String(count)) await clients.selectOption(String(count))
     assert.deepEqual(await tab.locator('#part-2 .facts tbody td:first-of-type').allTextContents(),
+      series.map(row=>format(median(row.median),2)),key+' '+count)
+    assert.deepEqual(await tab.locator('#part-2 .facts tbody td:nth-of-type(3)').allTextContents(),
       series.map(row=>format(median(row.rate),0)),key+' '+count)
     const vessel=series.find(row=>row.id==='vessel')
     const peers=series.filter(row=>row.id!=='vessel')
@@ -256,6 +301,11 @@ async function site(engine) {
     await tab.screenshot({path:join(out,name+'.jpg'),quality:94,scale:'css',animations:'disabled'})
     report.screenshots.push(name+'.jpg')
   }
+  // Capture after any native disclosure animation so the next section is also in place.
+  const settle=locator=>locator.evaluate(async el=>{
+    await new Promise(resolve=>requestAnimationFrame(resolve))
+    await Promise.allSettled(el.getAnimations({subtree:true}).filter(a=>a instanceof CSSTransition).map(a=>a.finished))
+  })
   // Exercise the real copy handler without touching the system clipboard.
   const checkPrompts=async (prompts,denied=false)=>{
     await tab.evaluate(blocked=>{
@@ -328,8 +378,12 @@ async function site(engine) {
     assert.match(await tab.locator('#player-code .watch').textContent(),/data.records\[1\].*After Rain/)
     await tab.keyboard.press('Escape')
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
-    const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
-    await checkCharts(tab,trials)
+    const results=async path=>await (await tab.request.get(server.url+path)).json()
+    const trials=await results('/benchmarks.json')
+    const latest=verifyLatest(await results('/benchmarks-alpha-18.json'),await results('/benchmarks-dev-18.json'),await results('/benchmarks-linux-18.json'))
+    await checkCharts(tab,latest)
+    await tab.locator('#benchmarks').evaluate(el=>el.scrollIntoView())
+    await shot('benchmark-highlights')
     const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.vessel+json'}})
     assert.equal(migration.status(),200)
     const prompts=(await migration.json()).data.sections.filter(s=>s.prompt)
@@ -413,12 +467,26 @@ async function site(engine) {
     await tab.waitForURL(server.url+'/benchmarks')
     await tab.locator('#history').waitFor()
     await clean('/benchmarks')
-    await checkCharts(tab,trials,true)
+    await checkCharts(tab,trials,true,latest)
+    await shot('benchmarks')
+    await tab.locator('#linux-18 > summary').click()
+    await settle(tab.locator('#linux-18'))
+    await tab.locator('#linux-18').evaluate(el=>el.scrollIntoView())
+    await shot('compare-linux')
+    await tab.locator('#linux-18 > summary').click()
+    await settle(tab.locator('#linux-18'))
+    await tab.locator('#browser').evaluate(el=>el.scrollIntoView())
+    await shot('browser-results')
+    await tab.locator('#machines').evaluate(el=>el.scrollIntoView())
+    await shot('benchmarks-cloud')
+    await tab.locator('#development').evaluate(el=>el.scrollIntoView())
+    await shot('benchmarks-builds')
     {
       assert.equal(await tab.locator('.madeWith').innerText(),'Made with Vessel')
       await tab.locator('#part-1 > summary').click()
       await tab.locator('#browser-bytes > summary').click()
-      assert.equal(await tab.locator('#part-1 td').first().innerText(),'22,939')
+      await tab.locator('#requests > summary').click()
+      assert.equal(await tab.locator('#part-1 td').nth(2).innerText(),'22,939')
       assert.deepEqual(await tab.locator('#browser-bytes tbody tr td:first-of-type').allTextContents(),['0','136,735','70,447','137,040'])
       const rate=tab.locator('#requests td').first()
       assert.equal(await rate.innerText(),'10,098')
@@ -431,21 +499,23 @@ async function site(engine) {
       assert.equal(await tab.locator('#package dl dd').count(),4)
       check(engine+' showed both browser payloads and switched between release trials')
       const study=(key,n)=>trials.studies.find(row=>row.key===key&&row.clients===n)
+      await tab.locator('#part-2 > summary').click()
       await tab.locator('#part-2 > details > summary').click()
       const view=tab.locator('[data-engine="vessel"] strong')
-      const heading=tab.getByRole('heading',{name:'Compare workloads'})
+      const heading=tab.locator('#part-2 > summary')
       await heading.evaluate(h=>h.scrollIntoView())
       const latency=study('linux',32).series.find(row=>row.id==='vessel').median
       assert.equal(await view.innerText(),format(median(latency),3)+' ms')
       assert.equal(await tab.getByRole('combobox',{name:'Compare with'}).inputValue(),'next')
       await shot('trials')
       const third=tab.getByRole('button',{name:'Round 3',exact:true})
-      await tab.getByRole('combobox',{name:'Results'}).selectOption('3')
+      await third.click()
       assert.equal(await third.getAttribute('aria-pressed'),'true')
-      assert.equal(await tab.locator('#part-2 .facts td').first().innerText(),format(study('linux',32).series[0].rate[2],0))
+      assert.equal(await tab.locator('#part-2 .facts td').nth(2).innerText(),format(study('linux',32).series[0].rate[2],0))
       assert.equal(await view.innerText(),format(latency[2],3)+' ms')
-      await tab.getByRole('combobox',{name:'Workload'}).selectOption('static')
-      await tab.getByRole('combobox',{name:'Clients'}).selectOption('1')
+      await tab.getByRole('combobox',{name:'Server test'}).selectOption('static')
+      await tab.getByRole('combobox',{name:'Operating system'}).selectOption('macOS')
+      await tab.getByRole('combobox',{name:'Clients at once'}).selectOption('1')
       await tab.getByRole('combobox',{name:'Measurement'}).selectOption('end')
       await third.click()
       const changed=study('static',1)
@@ -481,7 +551,7 @@ async function site(engine) {
     for (const width of [390,320]) {
       await tab.setViewportSize({width,height:844})
       await clean('/ · '+width)
-      await checkCharts(tab,trials)
+      await checkCharts(tab,latest)
       if(width===390) await shot('guide-mobile')
       await tab.locator('#navToggle').click()
       await tab.locator('#phoneNav a[href="/changelog"]').click()
@@ -497,7 +567,10 @@ async function site(engine) {
       await tab.waitForURL(server.url+'/benchmarks#part-2')
       await tab.locator('html[data-bless-ready=true] #part-2 > details > summary').click()
       await tab.getByRole('button',{name:'Round 4'}).click()
+      await tab.locator('#cloud > summary').click()
+      await tab.locator('#sizes > summary').click()
       await tab.locator('#browser-bytes > summary').click()
+      await tab.locator('#requests > summary').click()
       await clean('/benchmarks · '+width)
       const widths=await tab.locator('#browser-bytes .table-scroll,#requests .table-scroll')
         .evaluateAll(rows=>rows.map(row=>row.scrollWidth<=row.clientWidth))
@@ -506,14 +579,32 @@ async function site(engine) {
         tables.length>0 && tables.every(table=>table.scrollWidth<=table.clientWidth))
       assert.ok(await tablesFit(),'Workload table should fit at '+width+'px')
       assert.ok(await tab.locator('#part-2').getByRole('rowheader').first().isVisible())
-      await tab.getByRole('heading',{name:'Compare workloads'}).evaluate(h=>h.scrollIntoView())
+      await tab.locator('#linux-18 > summary').click()
+      await tab.locator('#alpha-18 > summary').click()
+      await tab.locator('#dev-18 > summary').click()
+      await settle(tab.locator('#dev-18'))
+      const currentTables=tab.locator('#linux-18 .table-scroll,#alpha-18 .table-scroll,#dev-18 .table-scroll')
+      assert.deepEqual(await currentTables.evaluateAll(rows=>rows.map(row=>row.scrollWidth<=row.clientWidth)),[true,true,true])
+      const together=await tab.locator('[data-session] table:visible tbody tr').evaluateAll(rows=>rows.every(row=>{
+        const values=[...row.querySelectorAll('td')]
+        return values.length===3 && values.every(td=>td.offsetTop===values[0].offsetTop && td.scrollWidth<=td.clientWidth+1)
+      }))
+      assert.ok(together,'Median and both endpoints should fit on one line at '+width)
+      await clean('/benchmarks comparison · '+width)
+      await tab.locator('#linux-18').evaluate(h=>h.scrollIntoView())
+      if(width===390) await shot('compare-linux-mobile')
+      await tab.locator('#alpha-18').evaluate(h=>h.scrollIntoView())
+      if(width===390) await shot('compare-mac-mobile')
+      await tab.locator('#current').evaluate(h=>h.scrollIntoView())
+      if(width===390) await shot('benchmarks-mobile')
+      await tab.locator('#part-2 > summary').evaluate(h=>h.scrollIntoView())
       if(width===390) await shot('trials-mobile')
       for(const item of history) {
         await tab.locator('#history a[href="'+item.path+'"]').click()
         await tab.waitForURL(server.url+item.path)
         await clean(item.path+' · '+width)
         if(item.cloudDownload) {
-          await tab.getByRole('combobox',{name:'Workload'}).selectOption('linux-static')
+          await tab.getByRole('combobox',{name:'Server test'}).selectOption('static')
           assert.ok(await tablesFit(),'Cloud and local study tables should fit at '+width+'px')
         }
         await tab.locator('.studyBack').click()
@@ -545,10 +636,10 @@ async function site(engine) {
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
       if(path==='') {
-        await checkCharts(plain,trials)
+        await checkCharts(plain,latest)
         assert.ok(await plain.locator('#resources a[href="/changelog"]').isVisible())
       }
-      if(path==='benchmarks') await checkCharts(plain,trials,true)
+      if(path==='benchmarks') await checkCharts(plain,trials,true,latest)
       if(path.startsWith('benchmarks/')) {
         assert.ok(await plain.locator('.studyHighlights').isVisible())
         assert.ok(await plain.locator('main a[download]').first().isVisible())

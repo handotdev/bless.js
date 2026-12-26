@@ -20,7 +20,27 @@
   letter-spacing: -0.02em;
   text-wrap: pretty;
 }
-.benchmarkDownloads a:last-child {
+.benchmarkJump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  margin: 12px 0 0;
+  padding: 0 0 10px;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+  font: var(--doc-action);
+}
+.benchmarkJump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rv-accent);
+  text-underline-offset: 0.3em;
+}
+.benchmarkJump a:hover { text-decoration: underline }
+.benchmarkPage :is(.benchmarkBlock, .benchmarkDetails) { scroll-margin-top: 1rem }
+.benchmarkDownloads a.arrowLink {
   margin-left: auto;
   font: var(--doc-action);
   color: var(--rv-accent);
@@ -35,10 +55,10 @@
 .benchmarkPage section:has(> .benchmarkDetails:last-child) {
   padding-bottom: 0;
 }
-.benchmarkBlock,
-.benchmarkDetails,
-.benchmarkBlock > h3 {
-  scroll-margin-top: 24px;
+.benchmarkBlock > h3 { scroll-margin-top: 5rem }
+section > .benchmarkDetails + .benchmarkBlock {
+  padding-top: 36px;
+  border-top: 1px solid var(--rv-rule);
 }
 section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
   margin-top: 40px;
@@ -81,6 +101,16 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
 .benchmarkPage .facts {
   margin: 20px 0 0;
 }
+.benchmarkPage .workload > .footnote {
+  max-width: none;
+  margin-bottom: 4px;
+  text-wrap: pretty;
+}
+.benchmarkDetails > h3 {
+  margin: 28px 0 12px;
+  font: 550 1.125rem/1.45 Sora, sans-serif;
+  letter-spacing: -0.035em;
+}
 .benchmarkDetails {
   border-top: 1px solid var(--rv-rule);
 }
@@ -106,18 +136,17 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
 .benchmarkDownloads {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 28px;
-  border-top: 1px solid var(--rule);
-  padding: 22px 0 0;
+  gap: 12px 22px;
+  padding-top: 20px;
   font: var(--doc-action);
 }
+.benchmarkDownloads + .footnote { margin: 24px 0 0 }
+.benchmarkPage .footnote + .benchmarkDownloads { padding-top: 4px }
 .benchmarkDownloads a:hover,
 .benchmarkPage p a:hover {
   text-decoration-color: currentColor;
 }
 .benchmarkPage #history {
-  margin-top: 62px;
-  border-top: 1px solid var(--rule);
   padding-bottom: 12px;
 }
 .studyLinks {
@@ -168,7 +197,6 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
   text-wrap: pretty;
 }
 @media (max-width: 900px) {
-  .benchmarkPage #history { margin-top: 38px }
   .studyLinks { grid-template-columns: 1fr; margin-top: 2px }
   .studyLinks a { padding: 22px 0 }
   .studyLinks a + a { border-left: 0; border-top: 1px solid var(--rule) }
@@ -184,9 +212,11 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
   section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) { margin-top: 32px }
 }
 @media (max-width: 560px) {
+  .benchmarkJump { column-gap: 18px }
   .benchmarkDownloads { flex-direction: column; gap: 4px }
+  section > .benchmarkDetails + .benchmarkBlock { padding-top: 26px }
   .benchmarkDownloads a { padding-block: 9px }
-  .benchmarkDownloads a:last-child { margin: 0 }
+  .benchmarkDownloads a.arrowLink { margin: 0 }
 }
 /* On small screens each server sits above its values. Subgrid keeps
    measurements aligned across servers without cloning the table. */
@@ -244,8 +274,4 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
   }
 }
 
-.benchmarkPage .benchmarkHeading { scroll-margin-top: 6rem }
-.benchmarkPage > section { scroll-margin-top: 5rem }
-.benchmarkPage .facts > p a[download] { font: var(--doc-action) }
-.benchmarkPage .facts > p:has(a[download]) { margin-top: 16px }
 .benchmarkPage .benchmarkBlock + .benchmarkBlock { margin-top: 36px }
