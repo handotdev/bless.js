@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -18,6 +18,11 @@ const cache = 'public, max-age=31536000, immutable'
 const mime = 'text/javascript; charset=utf-8'
 const large = Buffer.alloc(2 * 1024 * 1024, 77)
 const args = [dir + '/unused.sock', manifest]
+const tag = '"' + 'a'.repeat(43) + '"'
+async function identity(path) {
+  const s = await stat(path, { bigint:true })
+  return [s.dev, s.ino, s.mtimeNs, s.size].join('/')
+}
 let child
 let exit
 try {
@@ -27,6 +32,8 @@ try {
   const routes = [
     ['__assets', 'asset', '/_bless/app.js', asset, mime, cache, asset + '.gz'],
     ['__public', 'public', '/record case.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate'],
+    ['__public', 'public', '/tag.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate',
+      asset + '.gz', tag, await identity(asset), await identity(asset + '.gz')],
     ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate'],
     ['r2', 'page', '/records/[slug]'],
   ]
@@ -40,8 +47,8 @@ try {
   assert.match(line, /^READY \d+$/)
   const port = line.split(' ')[1]
   const origin = 'http://127.0.0.1:' + port
-  function request(path, encoding = 'identity', method = 'GET') {
-    return fetch(origin + path, { signal: AbortSignal.timeout(3000), headers: { 'accept-encoding': encoding }, method })
+  function request(path, encoding = 'identity', method = 'GET', headers = {}) {
+    return fetch(origin + path, { signal: AbortSignal.timeout(3000), headers: { 'accept-encoding': encoding, ...headers }, method })
   }
   for (const coding of ['identity', 'gzip', 'gzip;q=0', 'deflate, GZip; q=1']) {
     const response = await request('/_bless/app.js', coding)
@@ -65,6 +72,32 @@ try {
   const publicFile = await request('/record%20case.txt?q=1')
   assert.equal(publicFile.status, 200)
   assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), body)
+  assert.equal(publicFile.headers.get('etag'), null)
+  for (const method of ['GET','HEAD']) {
+    for (const coding of ['identity','gzip']) {
+      for (const value of ['*', tag, 'W/' + tag, '"a,b", W/' + tag + ', "other"']) {
+        const cached = await request('/tag.txt', coding, method, { 'If-None-Match': value })
+        assert.equal(cached.status, 304)
+        assert.equal(cached.headers.get('etag'), 'W/' + tag)
+        assert.equal(cached.headers.get('vary'), 'Accept-Encoding')
+        assert.equal(cached.headers.get('cache-control'), 'public, max-age=0, must-revalidate')
+        for (const field of ['content-type','content-encoding','content-length']) assert.equal(cached.headers.get(field), null)
+        assert.equal((await cached.arrayBuffer()).byteLength, 0)
+      }
+    }
+  }
+  for (const value of ['"other"', tag + ',*', 'broken,' + tag, 'w/' + tag]) {
+    const fresh = await request('/tag.txt', 'gzip', 'GET', { 'If-None-Match': value })
+    assert.equal(fresh.status, 200)
+    assert.equal(fresh.headers.get('etag'), 'W/' + tag)
+    assert.equal(fresh.headers.get('content-encoding'), 'gzip')
+    assert.deepEqual(Buffer.from(await fresh.arrayBuffer()), body)
+  }
+  const failed = await request('/tag.txt', 'identity', 'GET', { 'If-Match': tag, 'If-None-Match': '*' })
+  assert.equal(failed.status, 412)
+  assert.equal(failed.headers.get('cache-control'), 'no-store')
+  assert.equal((await failed.arrayBuffer()).byteLength, 0)
+  assert.equal((await request('/tag.txt', 'identity', 'GET', { 'If-Match':'*', 'If-None-Match':'*' })).status, 304)
   assert.deepEqual(Buffer.from(await (await request('/large.bin')).arrayBuffer()), large)
   const busy = spawn(bin, [port, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
   const diagnostics = []

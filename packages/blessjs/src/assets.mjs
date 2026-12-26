@@ -103,6 +103,16 @@ function publicTag(entry) {
   return '"' + tag.digest('base64url') + '"'
 }
 
+// Only the private, pinned copy of a production build has stable file IDs.
+// Derive the same validator as serveStatic and let the listener check those
+// IDs against open descriptors before it uses the validator.
+export function nativePublicFile(entry, raw, zipped) {
+  const identity = fileIdentity(raw, entry.bytes)
+  const gzipIdentity = zipped ? fileIdentity(zipped, entry.gzip) : '-'
+  const tag = publicTag({ digest:entry.digest, identity, zipped, gzipIdentity })
+  return [tag, identity, gzipIdentity]
+}
+
 // If-None-Match uses weak comparison. A comma inside an opaque tag is
 // ordinary data, so walk complete quoted tags and ignore malformed lists.
 function matches(value, tag) {

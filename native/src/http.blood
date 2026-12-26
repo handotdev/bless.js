@@ -17,6 +17,10 @@ pub struct RequestHead {
     path: str = "",
     read: bool = false,
     gzip: bool = false,
+    if_match: bool = false,
+    match_failed: bool = false,
+    none_seen: bool = false,
+    if_none_match: std.bytes.Bytes = std.bytes.Bytes.new(),
 }
 
 // Return the position just past the last LF, or zero if incomplete.
@@ -225,6 +229,15 @@ pub fn request_head(bytes: [u8], routes: Routes, mut send: std.bytes.Bytes) -> R
             copy = false
         } else if equal(name, "accept-encoding") {
             req.gzip = req.gzip || accepts_gzip(value)
+        } else if equal(name, "if-none-match") {
+            // Preserve duplicate field lines as a single list, including
+            // empty elements. The complete request is bounded by HEAD_LIMIT.
+            if req.none_seen { req.if_none_match.push_byte(',') }
+            req.none_seen = true
+            req.if_none_match.push_bytes(value)
+        } else if equal(name, "if-match") {
+            req.match_failed = req.if_match || !std.bytes.eq(value, "*")
+            req.if_match = true
         } else if equal(name, "expect") {
             if legacy || req.expect || !equal(value, "100-continue") { fail Refusal { status: 417 } }
             req.expect = true

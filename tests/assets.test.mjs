@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { mkdirSync,mkdtempSync,renameSync,rmSync,symlinkSync,truncateSync,writeFileSync } from 'node:fs'
+import { mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,truncateSync,writeFileSync } from 'node:fs'
 import { Writable } from 'node:stream'
 import { inventory,staticStore,serveStatic } from '../packages/blessjs/src/assets.mjs'
+import { writeNativeRoutes } from '../packages/blessjs/src/manifest.mjs'
 import { digest } from './support.mjs'
 
 function fixture(t) {
@@ -180,6 +181,26 @@ test('public revalidation handles lists, weak comparison, coding and strong prec
     assert.equal(failed.status,412)
     assert.equal(failed.fields.get('cache-control'),'no-store')
     assert.equal((await readAsset(entry,{'if-match':'*','if-none-match':tag})).status,304)
+  }
+})
+
+test('public files use the same validators through both production listeners', async t => {
+  const root = fixture(t), file = 'public/file.txt'
+  for (const size of [9,4096]) {
+    writeFileSync(join(root,file),Buffer.alloc(size,97))
+    const asset = inventory('/file.txt','public',file,root,false)
+    const table = async () => {
+      writeNativeRoutes(join(root,'routes.tsv'),root,{ routes:[],assets:[asset] })
+      const fields = readFileSync(join(root,'routes.tsv'),'utf8').trimEnd().split('\t')
+      const entry = staticStore(root,[asset],true,true).get(asset.path)
+      assert.deepEqual(fields.slice(8),[entry.identity,entry.gzipIdentity ?? '-'])
+      assert.equal('W/'+fields[7],(await readAsset(entry)).fields.get('etag'))
+      return fields[7]
+    }
+    const first = await table()
+    renameSync(join(root,file), join(root,'replaced-'+size))
+    writeFileSync(join(root,file),Buffer.alloc(size,98))
+    assert.notEqual(await table(),first)
   }
 })
 
