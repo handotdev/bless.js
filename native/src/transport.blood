@@ -190,7 +190,9 @@ priv fn begin_request(mut runtime: Runtime, mut c: Connection)
     if !current { fail Refusal { status: 503 } }
     c.request = request_head(c.inbuf.view_range(0, end), runtime.routes, mut c.to_node)?
     c.route_ns = std.sys.Clock.now() - before
+    let handled = direct(runtime.routes, mut c, end)
     c.inbuf.consume(end)
+    if handled { return }
     c.phase = UPLOAD
     c.scan = 0
     if c.request.expect && (c.request.chunked || c.request.body_len > c.inbuf.len()) {
@@ -220,8 +222,7 @@ priv fn connect_renderer(socket: str, mut c: Connection) needs { std.os.Libc } f
 }
 
 priv fn dispatch(runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
-        needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Fs, std.os.Libc, DarwinClock } fails { Refusal } {
-    if direct(runtime.routes, mut c) { return }
+        needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.os.Libc, DarwinClock } fails { Refusal } {
     let reused = c.upstream >= 0
     if !reused { connect_renderer(runtime.socket, mut c)? }
     c.to_node.push_str("X-Bless-Route-Us: ")

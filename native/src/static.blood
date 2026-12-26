@@ -137,7 +137,37 @@ pub fn pump_asset(mut c: Connection) -> bool needs { std.sys.Fs, std.sys.Net, st
     } catch { err => transient(err) }
 }
 
-pub fn direct(routes: Routes, mut c: Connection) -> bool needs { std.sys.Fs } {
+priv struct Conditions {
+    if_match: bool = false,
+    failed: bool = false,
+    none_seen: bool = false,
+    if_none_match: std.bytes.Bytes = std.bytes.Bytes.new(),
+}
+
+// Only inspect these fields for a pinned file. request_head has already
+// validated and bounded this complete header, including duplicate lines.
+priv fn conditions(bytes: [u8]) -> Conditions {
+    let result = Conditions {}
+    let at = std.bytes.find(bytes, 0, bytes.len, "\r\n") + 2
+    while at < bytes.len {
+        let stop = std.bytes.find(bytes, at, bytes.len, "\r\n")
+        if stop == at { break }
+        let colon = std.bytes.find_byte(bytes, at, stop, ':')
+        let name = bytes[at..colon]
+        if equal(name, "if-none-match") {
+            if result.none_seen { result.if_none_match.push_byte(',') }
+            result.none_seen = true
+            result.if_none_match.push_bytes(trim_field(bytes[colon + 1..stop]))
+        } else if equal(name, "if-match") {
+            result.failed = result.if_match || !std.bytes.eq(trim_field(bytes[colon + 1..stop]), "*")
+            result.if_match = true
+        }
+        at = stop + 2
+    }
+    result
+}
+
+pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.sys.Fs } {
     if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
     let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
     let compressed = file.vary && c.request.gzip
@@ -150,8 +180,9 @@ pub fn direct(routes: Routes, mut c: Connection) -> bool needs { std.sys.Fs } {
             return true
         }
     }
-    let failed = !file.tag.is_empty() && c.request.match_failed
-    let cached = !failed && !file.tag.is_empty() && unchanged(c.request.if_none_match, file.tag)
+    let cond = if file.tag.is_empty() { Conditions {} } else { conditions(c.inbuf.view_range(0, end)) }
+    let failed = cond.failed
+    let cached = !failed && cond.none_seen && unchanged(cond.if_none_match, file.tag)
     c.to_client.push_str(if failed { "HTTP/1.1 412 Precondition Failed" }
         else if cached { "HTTP/1.1 304 Not Modified" } else { "HTTP/1.1 200 OK" })
     c.to_client.push_str("\r\nX-Bless-Engine: blood\r\nX-Content-Type-Options: nosniff\r\nCache-Control: ")
