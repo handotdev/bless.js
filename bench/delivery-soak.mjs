@@ -25,6 +25,9 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 const nav = {accept:'application/vnd.vessel+json'}
 const summary = {target:process.platform+'-'+process.arch,node:process.version,seconds,windows:[]}
 const compressPrivate=process.env.VESSEL_BENCH_COMPRESSION==='1'
+const ranges=process.env.VESSEL_BENCH_RANGES==='1'
+const media=Buffer.alloc(4*1024*1024+83,'media')
+if (ranges) for (let at=0;at+4<=media.length;at+=4) media.writeUInt32LE(at,at)
 if (compressPrivate) summary.gzip={requests:0,decoded:0,wire:0,min:Infinity,max:0}
 
 function fixture() {
@@ -34,7 +37,7 @@ function fixture() {
     writeFileSync(file,data)
   }
   put('tsconfig.json',readFileSync(join(root,'tests/fixture/tsconfig.json')))
-  put('public/stream.bin',Buffer.alloc(4*1024*1024+83,'media'))
+  put('public/stream.bin',media)
   put('app/page.tsx','export const prerender=true; export default function Page(){return <p>Public home</p>}')
   put('app/identity/route.ts',`
     export function GET(){
@@ -140,18 +143,31 @@ async function check(bin) {
     stats.min=Math.min(stats.min,bytes)
     stats.max=Math.max(stats.max,bytes)
   }
-  const cancel=()=>new Promise((resolve,reject)=>{
-    httpGet(server.url+'/stream.bin',{agent:false,signal:AbortSignal.timeout(3000)},res=>{
+  const cancel=partial=>new Promise((resolve,reject)=>{
+    const headers=partial?{range:'bytes=1907-'}:{}
+    httpGet(server.url+'/stream.bin',{agent:false,headers,signal:AbortSignal.timeout(3000)},res=>{
       res.destroy()
-      if(res.statusCode!==200) reject(Error('Unexpected download status '+res.statusCode))
+      if(res.statusCode!==(partial?206:200)) reject(Error('Unexpected download status '+res.statusCode))
       else resolve()
     }).on('error',reject)
   })
   try {
     let worker=await identify()
     const tag=(await server.get('/stream.bin',{method:'HEAD'})).headers.get('etag')
-    assert.match(tag,/^W\/"/)
+    assert.match(tag,ranges?/^"[A-Za-z0-9_-]{43}"$/:/^(?:W\/)?"/)
     const count={public:0,private:0,conditional:0,stale:0,cancelled:0,large:0}
+    if (ranges) count.partial=0
+    async function seek(i) {
+      const first=i*104729%(media.length-65536)
+      const last=first+65535
+      const headers={range:'bytes='+first+'-'+last,'if-range':tag}
+      const res=await server.get('/stream.bin',{headers})
+      assert.equal(res.status,206)
+      assert.equal(res.headers.get('etag'),tag)
+      assert.equal(res.headers.get('content-range'),'bytes '+first+'-'+last+'/'+media.length)
+      assert.ok(Buffer.from(await res.arrayBuffer()).equals(media.subarray(first,last+1)))
+      count.partial++
+    }
     const start=performance.now()
     let batch=0,next=0,progress=60000,large=0,replaced=false
     while(performance.now()-start<seconds*1000) {
@@ -173,10 +189,11 @@ async function check(bin) {
           assert.deepEqual(await res.json(),{reload:true})
         })
       ]
+      if (ranges) jobs.push(seek(batch))
       if(batch%10===0) {
         // Cycle independently over pages, formats and content encodings.
         jobs.push(probe('/books/'+large%18,Math.floor(large/18)%2?'json':'html',Math.floor(large/36)%2?'gzip':'identity'))
-        jobs.push(cancel())
+        jobs.push(cancel(ranges && large%2===1))
         large++
         count.large++
         count.cancelled++
@@ -194,7 +211,7 @@ async function check(bin) {
         assert.equal(await identify(),worker)
         const restart=performance.now()
         process.kill(worker,'SIGKILL')
-        await Promise.all([probe('/','html'),probe('/books/0','json'),probe('/books/17','html')])
+        await Promise.all([probe('/','html'),probe('/books/0','json'),probe('/books/17','html'),...(ranges?[seek(batch)]:[])])
         count.public++
         count.large+=2
         const nextWorker=await eventually(async()=>{
@@ -204,7 +221,7 @@ async function check(bin) {
         worker=nextWorker
         summary.replaceMs=Math.round(performance.now()-restart)
         replaced=true
-        console.log('Replaced renderer and verified three public reads in',summary.replaceMs,'ms')
+        console.log('Replaced renderer and verified',ranges?4:3,'public reads in',summary.replaceMs,'ms')
       }
       if(elapsed>=next) {
         const tree=stats()

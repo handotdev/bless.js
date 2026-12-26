@@ -20,7 +20,10 @@ const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/
 const ioPressure = process.env.VESSEL_BENCH_GZIP_PRESSURE==='1'
 const compression = ioPressure || process.env.VESSEL_BENCH_COMPRESSION==='1'
 const api = process.env.VESSEL_BENCH_API==='1'
-const archiveSRI = api
+const ranges = process.env.VESSEL_BENCH_RANGES==='1'
+const archiveSRI = ranges
+  ? 'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w=='
+  : api
   ? 'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ=='
   : compression
   ? 'sha512-InFyCjLpGxC42pUksAezKR7kASqHcIeUe89yctK1ObxacpEAPAF9Zsx8EQsT0zXYfK7A2ciys9B+IwLrA4eUxQ=='
@@ -50,6 +53,16 @@ const lanes = [
   ['prebuilt','/prebuilt',32,4096],
   ['prebuiltData','/prebuilt',32,4096,{accept:'application/vnd.vessel+json'}],
   ['private','/prebuilt',32,4096,{cookie:'session=fixture'}]
+]
+
+// Ask for the same unaligned 64 KiB on both sides of the preload limit.
+// Check the complete source before issuing the identical Range request
+// to every engine. The previous servers return the full file.
+const seekAt = 1572997, seekBytes = 65536
+const downloads = [
+  ['seek2048','/2048.bin',8,192],
+  ['seek4096','/4096.bin',8,128],
+  ...lanes.filter(([name])=>['file256','file2048','file4096','repeat','prebuilt','prebuiltData','private','small','html256','json256'].includes(name))
 ]
 
 // Standalone has no config redirect support. Measure these separately so
@@ -290,16 +303,31 @@ async function preflight(port,lane,id) {
   if (name==='prebuilt'||name==='prebuiltData'||name==='private')
     assert.equal(first.headers['x-bless-cache']==='prerender',current && name!=='private')
   if (name==='repeat') {
-    if (current) assert.match(first.headers.etag,/^W\/"/)
+    if (current) {
+      const tag = first.headers.etag
+      assert.match(tag,/^(?:W\/)?"[A-Za-z0-9_-]{43}"$/)
+      if (!tag.startsWith('W/')) assert.equal(first.headers['accept-ranges'],'bytes')
+    }
     if (first.headers.etag) headers['if-none-match']=first.headers.etag
   }
+  const seek = name==='seek2048' || name==='seek4096'
+  const partial = seek && (id==='blood' || id==='node')
+  const interval = seekAt+'-'+(seekAt+seekBytes-1)
+  if (seek) headers.range='bytes='+interval
   const result=await get(port,path,headers,false)
-  assert.equal(result.status,headers['if-none-match'] ? 304 : first.status)
+  assert.equal(result.status,partial ? 206 : headers['if-none-match'] ? 304 : first.status)
+  const contentRange = partial ? 'bytes '+interval+'/'+body.length : undefined
+  assert.equal(result.headers['content-range'],contentRange)
   assert.equal(result.headers.location,first.headers.location)
   assert.equal(result.headers['x-bless-redirect'],first.headers['x-bless-redirect'])
   if (result.status===304) {
     assert.equal(result.body.length,0)
     assert.equal(result.headers.etag,first.headers.etag)
+  } else if (partial) {
+    assert.equal(result.headers.etag,first.headers.etag)
+    assert.equal(result.headers['accept-ranges'],'bytes')
+    assert.equal(result.headers['content-length'],String(seekBytes))
+    assert.equal(hash(result.body),hash(body.subarray(seekAt,seekAt+seekBytes)))
   } else assert.equal(hash(result.body),hash(first.body))
   let normalized=path.endsWith('.bin') ? body
     : body.toString().replace(/"build":"[0-9a-f]{16}"/g,'"build":"IDENTITY"')
@@ -320,7 +348,7 @@ async function preflight(port,lane,id) {
     assert.equal(serial,Number(first.headers['x-handler-call'])+1)
   }
   return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
-    decodedBytes:body.length,serial,
+    decodedBytes:body.length,serial,contentRange,
     location:result.headers.location,redirect:result.headers['x-bless-redirect'],
     decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
 }
@@ -377,6 +405,10 @@ async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
         assert.equal(r.headers['x-bless-cache'],proof.decision)
         assert.equal(r.headers.location,proof.location)
         assert.equal(r.headers['x-bless-redirect'],proof.redirect)
+        if (proof.headers.range) {
+          assert.equal(r.headers['content-range'],proof.contentRange)
+          assert.equal(Number(r.headers['content-length']),proof.bytes)
+        }
         assert.equal(hash(r.body),proof.sha)
         if (proof.calls) {
           const call=Number(r.headers['x-handler-call'])-proof.serial-1
@@ -529,7 +561,7 @@ async function block(server,engine,lane,meter) {
     const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
       ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
     return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
-      decodedBytes:proof.decodedBytes,calls:proof.calls?.length,
+      decodedBytes:proof.decodedBytes,calls:proof.calls?.length,range:proof.headers.range,contentRange:proof.contentRange,
       logical:proof.logical,location:proof.location,redirect:proof.redirect,
       ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
       cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace,traffic}
@@ -698,11 +730,11 @@ async function main() {
   const matched=process.env.VESSEL_BENCH_COMPETITION==='1'
   const loaders=process.env.VESSEL_BENCH_READS==='1'
   const archive=process.env.VESSEL_BENCH_ARCHIVE
-  assert([routing,site,matched,loaders,api].filter(Boolean).length<=1,'Run each delivery suite separately')
-  if (compression) assert(!routing && !matched && !loaders && !api,'Only the website or the standard fixtures support the compression suite')
+  assert([routing,site,matched,loaders,api,ranges].filter(Boolean).length<=1,'Run each delivery suite separately')
+  if (compression) assert(!routing && !matched && !loaders && !api && !ranges,'Only the website or the standard fixtures support the compression suite')
   if (ioPressure) assert(!site,'Run the file read comparison separately')
   const suite=ioPressure ? fileReads : compression ? (site?compressedSite:compressed) :
-    matched?competition:site?website:routing?configured:loaders?reads:api?handlers:lanes
+    matched?competition:site?website:routing?configured:loaders?reads:api?handlers:ranges?downloads:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const passes=Number(process.env.VESSEL_BENCH_PASSES??1)
@@ -741,7 +773,7 @@ async function main() {
     const skipped=api?manifest.routes.filter(r=>r.omitGetRequest).map(r=>r.pattern).sort():undefined
     if (api) assert.deepEqual(skipped,['/api/album/[id]','/api/list','/api/pulse'])
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
-      skipped,passes:passes===1?undefined:passes,
+      skipped,passes:passes===1?undefined:passes,ranges:ranges||undefined,
       archive:archive?archiveSRI:undefined,compression:compression||undefined,ioPressure:ioPressure||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
