@@ -71,6 +71,8 @@ function check(target) {
         try {
           const worker = async () => (await server.get('/renderer')).json()
           const managed = engine === 'blood' && typeof process.execve === 'function'
+          const proxy = {forwarded:'for=192.0.2.7;proto=http','x-forwarded-for':'192.0.2.7',
+            'x-forwarded-proto':'http','x-forwarded-host':'ignored.example','x-real-ip':'192.0.2.7'}
           const { pid, parent } = await worker()
           if (managed) {
             assert.equal(parent,server.pid)
@@ -82,7 +84,8 @@ function check(target) {
             const page = await get('/public-page')
             assert.equal(page.headers.get('x-bless-cache'),'prerender')
             assert.match(await page.text(),/<main>Public<\\/main>/)
-            const data = await get('/public-page',{accept:'application/vnd.vessel+json'})
+            const data = await get('/public-page',{...proxy,accept:'application/vnd.vessel+json'})
+            assert.equal(data.headers.get('x-bless-cache'),'prerender')
             assert.equal((await data.json()).data.title,'Public')
             const file = await get('/bulk.bin')
             assert.equal(Buffer.from(await file.arrayBuffer()).equals(Buffer.alloc(2*1024*1024+101,73)),true)
@@ -96,7 +99,8 @@ function check(target) {
             },10000)
             assert.match(server.logs(),/Restarting/)
           }
-          const fresh = await server.get('/public-page',{headers:{'x-user':'test'}})
+          const fresh = await server.get('/public-page',{headers:{...proxy,'x-user':'test'}})
+          assert.equal(fresh.headers.get('x-bless-cache'),'fresh')
           assert.match(await fresh.text(),/<main>Private<\\/main>/)
           console.log(host.target,engine,'verified hybrid delivery, private fallback and pinned file revalidation',managed?'after renderer replacement':'')
           await checkProfile(server.url)

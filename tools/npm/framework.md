@@ -139,6 +139,8 @@ Only opt in when every visitor may read the entire loader result. Navigation JSO
 
 Vessel uses the built files for anonymous GET and HEAD requests to the exact URL. Cookies, credentials, custom identity headers, cache directives, ranges and query strings take the live path. Rebuild and restart to refresh the public copy. Development stays live. `generateStaticParams()` alone keeps a regular server page dynamic.
 
+Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render.
+
 Run `npx vessel explain /hello/Emi` after building to see both file sizes. On a running server, `curl -i http://localhost:3000/hello/Emi` shows `X-Bless-Cache: prerender`. Retry with `-H 'Cookie: session=test'` to see the live response. Both adapters use `Cache-Control: private, no-store` for page responses. Never publish `.vessel/build` as a static folder.
 
 ## Export the entire site

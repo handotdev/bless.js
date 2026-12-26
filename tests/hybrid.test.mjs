@@ -6,6 +6,7 @@ import test from 'node:test'
 import { splitPage } from '../packages/blessjs/src/split.mjs'
 import { prerenderFiles, readBuild, writeNativeRoutes } from '../packages/blessjs/src/manifest.mjs'
 import { publicRead } from '../packages/blessjs/src/cache.mjs'
+import { transportOnly } from '../packages/blessjs/src/origin.mjs'
 import { staticStore } from '../packages/blessjs/src/assets.mjs'
 
 function manifest() {
@@ -138,4 +139,16 @@ test('an empty private header is enough to bypass a prerendered page', () => {
     assert.equal(publicRead({method,headers:{...headers,'content-length':'1'}}),false)
   }
   for (const method of ['POST','PUT','OPTIONS']) assert.equal(publicRead({method,headers}),false)
+})
+
+test('anonymous pages can ignore only the forwarding fields hidden from loaders', () => {
+  const proxy = ['forwarded','x-real-ip','x-forwarded-for','x-forwarded-host','x-forwarded-proto','x-forwarded-port']
+  const headers = {host:'localhost',...Object.fromEntries(proxy.map(key=>[key,'untrusted']))}
+  for (const key of proxy) assert.equal(transportOnly(key),true,key)
+  for (const method of ['GET','HEAD']) {
+    assert.equal(publicRead({method,headers}),true)
+    for (const key of ['authorization','cookie','proxy-authorization','x-forwarded-user','x-forwarded-client-cert',
+      'x-forwarded-email','x-forwarded-for-tenant','x-vessel-request-id','x-private','range','if-match','pragma'])
+      assert.equal(publicRead({method,headers:{...headers,[key]:''}}),false,key)
+  }
 })

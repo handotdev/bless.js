@@ -150,6 +150,17 @@ try {
   }
   assert.deepEqual(Buffer.from(await (await request('/records/a','gzip')).arrayBuffer()),body)
   assert.deepEqual(Buffer.from(await (await request('/records/b','identity','GET',nav)).arrayBuffer()),tail)
+  const proxy = {...nav,forwarded:'for=192.0.2.7;proto=https','x-real-ip':'192.0.2.7',
+    'x-forwarded-for':'192.0.2.7','x-forwarded-host':'ignored.example','x-forwarded-port':'443','x-forwarded-proto':'https'}
+  assert.deepEqual(Buffer.from(await (await request('/records/b','identity','GET',proxy)).arrayBuffer()),tail)
+  // There is no renderer in this test. A 502 proves that the public copy
+  // cannot escape through a forwarding field mixed with private headers.
+  for (const key of ['cookie','authorization','proxy-authorization','x-forwarded-client-cert','x-forwarded-user']) {
+    const res = await request('/records/b','identity','GET',{...proxy,[key]:'private'})
+    assert.equal(res.status,502,key)
+    assert.equal(res.headers.has('x-bless-cache'),false)
+    await res.arrayBuffer()
+  }
   const diskHead = await request('/disk.bin', 'identity', 'HEAD')
   assert.equal(diskHead.headers.get('content-length'), String(movie.length))
   assert.equal((await diskHead.arrayBuffer()).byteLength, 0)

@@ -33,6 +33,14 @@ pub fn redirect(file: StaticFile, mut c: Connection, data: bool) -> bool {
     true
 }
 
+// These exact transport fields are stripped by request_head and never set
+// the app's origin. Other forwarding fields can carry identity, even when
+// the renderer cannot see them. Do not allow an entire prefix here.
+priv fn forwarding_field(name: [u8]) -> bool {
+    equal(name, "forwarded") || equal(name, "x-real-ip") || equal(name, "x-forwarded-for") ||
+    equal(name, "x-forwarded-host") || equal(name, "x-forwarded-port") || equal(name, "x-forwarded-proto")
+}
+
 // Match the regular adapter's publicRead allowlist. Missing or empty identity
 // fields are different. Even an empty custom header forces a dynamic request.
 priv fn public_field(name: [u8]) -> bool {
@@ -74,7 +82,7 @@ pub fn page_format(bytes: [u8], target: str, build: str) -> u8 {
             fetched = fetched || std.bytes.eq(value, "empty")
         } else if equal(name, "content-length") {
             if !std.bytes.eq(value, "0") { return 0 }
-        } else if !public_field(name) { return 0 }
+        } else if !public_field(name) && !forwarding_field(name) { return 0 }
         at = stop + 2
     }
     if !nav { return 1 }
@@ -98,4 +106,12 @@ test "page delivery never serves a different URL, private read or stale navigati
     assert page_format("GET /read?q HTTP/1.1\r\nHost: localhost\r\n\r\n", "/read", "now") == 0
     let browser = "Sec-Fetch-Dest: empty\r\nX-Vessel-Build: now\r\n"
     assert page_format("$header$json$browser\r\n", "/read", "now") == 2
+    let proxy = "Forwarded: for=192.0.2.7\r\nX-REAL-IP: ignored\r\nX-Forwarded-For: ignored\r\nX-Forwarded-Port: 443\r\nX-Forwarded-Host: untrusted\r\nX-Forwarded-Proto: https\r\n"
+    assert page_format("$header$proxy\r\n", "/read", "now") == 1
+    assert page_format("$header$json$browser$proxy\r\n", "/read", "now") == 2
+    for field in ["Cookie:", "Authorization: x", "Proxy-Authorization: x", "X-Forwarded-Client-Cert: x",
+        "X-Forwarded-User:", "X-Forwarded-For-Tenant: x", "X-User: x", "Cache-Control: no-cache"] {
+        assert page_format("$header$proxy$field\r\n\r\n", "/read", "now") == 0
+        assert page_format("$header$json$field\r\n$proxy\r\n", "/read", "now") == 0
+    }
 }

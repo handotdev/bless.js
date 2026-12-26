@@ -2,6 +2,8 @@
 // private API, islands, and a dynamic route with only some known parameters.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer, request } from 'node:http'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build, cli, command, explain, json, root, serve, text, watchErrors } from './support.mjs'
@@ -18,6 +20,11 @@ const bin = packed ? testSDK(app) : cli
 const env = { ...process.env, SITE_PHASE:'live', VESSEL_ORIGIN:'https://site.example' }
 const compile = rev => build(app,{...env,SITE_PHASE:rev},bin)
 const nav = {accept:'application/vnd.vessel+json'}
+const forwarded = {
+  forwarded:'for=192.0.2.7;host=ignored.example;proto=http',
+  'x-forwarded-for':'192.0.2.7, 192.0.2.8', 'x-real-ip':'192.0.2.7',
+  'x-forwarded-proto':'http', 'x-forwarded-host':'ignored.example', 'x-forwarded-port':'8090'
+}
 const put = (file,source) => {
   const path = join(app,file)
   mkdirSync(dirname(path),{recursive:true})
@@ -31,9 +38,10 @@ const post = `
   export const generateStaticParams = () => [{slug:'one'},{slug:'café'}]
   export function load({params,request}:LoadContext<'slug'>) {
     const phase = process.env.SITE_PHASE
+    if (${JSON.stringify(Object.keys(forwarded))}.some(key=>request.headers.has(key))) throw Error('Unexpected proxy field')
     appendFileSync('calls',phase+' '+params.slug+'\\n')
     return {name:phase+' '+params.slug,cookie:request.headers.get('cookie'),
-      target:new URL(request.url).pathname, payload:'x'.repeat(262145)}
+      origin:new URL(request.url).origin,target:new URL(request.url).pathname, payload:'x'.repeat(262145)}
   }
   export default function Page({data}:PageProps<typeof load>) {
     const [n,inc] = useState(0)
@@ -123,6 +131,51 @@ function fixture() {
   `)
 }
 
+async function behindProxy(server, engine, first) {
+  // Exercise an actual extra HTTP hop. A proxy may append forwarding fields
+  // even on anonymous navigations. Their contents never select the origin.
+  const proxy = createServer((incoming,outgoing)=>{
+    const upstream = request(server.url+incoming.url,{
+      method:incoming.method, headers:{...incoming.headers,...forwarded}
+    }, response=>{
+      outgoing.writeHead(response.statusCode,response.headers)
+      response.pipe(outgoing)
+    })
+    upstream.on('error',()=>outgoing.destroy())
+    incoming.pipe(upstream)
+  })
+  proxy.listen(0,'127.0.0.1')
+  await once(proxy,'listening')
+  try {
+    const base = 'http://127.0.0.1:'+proxy.address().port+'/posts/one'
+    const read = (headers,method='GET',suffix='')=>fetch(base+suffix,{headers,method,signal:AbortSignal.timeout(4000)})
+    const html = await read({})
+    assert.equal(html.headers.get('x-bless-cache'),'prerender',engine+' behind proxy')
+    assert.match(await html.text(),/first one/)
+    const head = await read(nav,'HEAD')
+    assert.equal(head.headers.get('x-bless-cache'),'prerender')
+    assert.equal(await head.text(),'')
+    const browser = {...nav,'x-vessel-build':first.id,'sec-fetch-dest':'empty'}
+    for (const extra of [null,{cookie:'uid=member'},{authorization:'Bearer local'},{'x-forwarded-user':'a'},
+      {'x-forwarded-client-cert':'certificate'},{'x-forwarded-for-user':''},{'x-tenant':'alpha'},
+      {'cache-control':'no-cache'},null]) {
+      const response = await read({...browser,...extra})
+      assert.equal(response.headers.get('x-bless-cache'),extra?'fresh':'prerender',JSON.stringify(extra))
+      assert.equal(response.headers.get('cache-control'),'private, no-store')
+      const {data} = await response.json()
+      assert.equal(data.origin,'https://site.example')
+      assert.equal(data.name,extra?'live one':'first one')
+      assert.equal(data.cookie,extra?.cookie??null)
+    }
+    assert.equal((await (await read(nav,'GET','?preview')).json()).data.name,'live one')
+    assert.deepEqual(await (await read({...browser,'x-vessel-build':'previous'})).json(),{reload:true})
+    console.log(engine,'verified anonymous and private reads through a forwarding proxy')
+  } finally {
+    proxy.closeAllConnections()
+    await new Promise(resolve=>proxy.close(resolve))
+  }
+}
+
 async function check(server, engine, first) {
   const { get } = server
   const raw = await get('/')
@@ -158,6 +211,7 @@ async function check(server, engine, first) {
       assert.equal(await head.text(),'')
     }
   }
+  await behindProxy(server,engine,first)
   for (const extra of [{cookie:'uid=private'},{cookie:''},{authorization:'Bearer local'},
     {'x-private-key':'abc'},{'x-forwarded-user':'x'},{'x-bless-route':'__public'},{range:'bytes=0-4'},
     {'cache-control':'no-cache'},{pragma:'no-cache'},{'if-none-match':'*'}]) {
@@ -242,7 +296,7 @@ async function withoutRenderer(server) {
     assert.equal((await timed('/logo.txt',{'if-none-match':logo.headers.get('etag')})).status,304)
     assert.equal((await timed('/legacy')).status,308)
     assert.equal((await timed('/stories/fixed')).headers.get('location'),'/posts/fixed')
-    const large = await timed('/posts/one',{...nav,'accept-encoding':'identity'})
+    const large = await timed('/posts/one',{...nav,...forwarded,'accept-encoding':'identity'})
     assert.equal((await large.json()).data.payload.length,262145)
     assert.deepEqual(await (await timed('/old.txt',nav)).json(),{redirect:'/posts/one?a=1#anchor'})
     for (const [path,headers] of [['/',{}],['/posts/one',nav],['/posts/caf%C3%A9',{}],['/docs/a/b',nav]]) {

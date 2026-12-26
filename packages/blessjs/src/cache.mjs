@@ -7,13 +7,20 @@ const anonymous = new Set([
   'sec-ch-ua-platform','sec-fetch-dest','sec-fetch-mode','sec-fetch-site','sec-fetch-user'
 ])
 
+// These exact fields are already discarded by both request adapters. A
+// proxy may append them to every visit. Never use them to infer a host,
+// user or scheme, and never match an entire prefix such as x-forwarded-.
+const forwarding = new Set([
+  'forwarded','x-real-ip','x-forwarded-for','x-forwarded-host','x-forwarded-port','x-forwarded-proto'
+])
+
 // Check incoming fields before stripping framework and proxy headers. Only
 // exact, anonymous reads may skip the server loader. A custom identity field
 // is private even if it has an empty value.
 export function publicRead(req) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false
   for (const name of Object.keys(req.headers)) {
-    if (name === 'connection' || name === 'x-vessel-build' ||
+    if (name === 'connection' || name === 'x-vessel-build' || forwarding.has(name) ||
         (name === 'content-length' && req.headers[name] === '0')) continue
     if (name === 'cache-control' || name === 'pragma' || !anonymous.has(name)) return false
   }
