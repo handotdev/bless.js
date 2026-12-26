@@ -58,6 +58,11 @@ const website = [
   ['siteReport','/benchmarks',8,192],
   ['sitePrivate','/',16,768,{cookie:'session=fixture'}]
 ]
+// A bandwidth-controlled repeat of the maximum-throughput mixed trial.
+// Four foreground sockets run for two seconds. Each background socket
+// completes 16 staggered 4 MiB requests, or 128 MiB/s in aggregate.
+const competition = [['quiet','/',4,0],['fixed','/',4,0]]
+const intervalMs=2000, downloadsPerSecond=32
 
 function fixture(dir,routing) {
   const put = (name, data) => {
@@ -208,15 +213,20 @@ async function preflight(port,lane,id) {
 
 const monotonic=()=>Number(process.hrtime.bigint())/1e6
 
-async function client({port,proof,clients,count,gate,bulk,pace}) {
+async function client({port,proof,clients,count,gate,bulk,pace,duration}) {
   const agent=new Agent({keepAlive:true,maxSockets:clients,maxFreeSockets:clients})
-  const samples=new Float64Array(count*3)
+  const samples=duration?[]:new Float64Array(count*3)
   if (pace) assert.equal(clients,1)
-  let completed=0
+  let completed=0,end,maxLate=0
   async function drive(total,timed) {
     let index=0
     await Promise.all(Array.from({length:clients},async()=>{
-      while (timed && bulk ? Atomics.load(gate,0)===1 : index<total) {
+      function more() {
+        if (timed && duration) return monotonic()<end
+        if (timed && bulk && !pace) return Atomics.load(gate,0)===1
+        return index<total
+      }
+      while (more()) {
         const i=index++
         // One independent socket per paced driver. A late reply delays
         // its next send, but the original schedule never shifts or skips.
@@ -239,6 +249,7 @@ async function client({port,proof,clients,count,gate,bulk,pace}) {
           assert(r.reused)
           if (bulk) {
             if (Atomics.load(gate,0)===1) completed++
+            maxLate=Math.max(maxLate,lateness)
             continue
           }
           samples[i*3]=r.first
@@ -249,13 +260,18 @@ async function client({port,proof,clients,count,gate,bulk,pace}) {
     }))
   }
   try {
-    await drive(Math.max(clients*2,count/8),false)
+    await drive(duration?256:Math.max(clients*2,count/8),false)
     parentPort.postMessage('ready')
     Atomics.wait(gate,0,0,30000)
     assert(Atomics.load(gate,0)>0)
+    const base=new Float64Array(gate.buffer,8)[0]
+    if (duration) end=base+duration
     await drive(count,true)
-    if (bulk) parentPort.postMessage(completed)
-    else parentPort.postMessage(samples,[samples.buffer])
+    if (bulk) parentPort.postMessage({completed,maxLate,last:monotonic()-base})
+    else {
+      const data=duration?Float64Array.from(samples):samples
+      parentPort.postMessage(data,[data.buffer])
+    }
   } finally { agent.destroy() }
 }
 
@@ -266,18 +282,23 @@ function quantile(list,p) {
 async function block(server,engine,lane,meter) {
   const port=Number(new URL(server.url).port)
   const proof=await preflight(port,lane,engine)
-  const [name,,clients,count,,target]=lane
+  const [name,,clients,requests,,target]=lane
+  const duration=competition.some(([key])=>key===name)?intervalMs:0
   const gate=new Int32Array(new SharedArrayBuffer(16))
   const workers=[]
   let ready=0,start,before,after,wall,finished=0
   const n=Math.min(4,clients)
-  const extra=name==='mixed'?4:0
+  const extra=name==='mixed'||name==='fixed'?4:0
   const background=extra && await preflight(port,lanes.find(item=>item[0]==='file4096'),engine)
   try {
     const pieces=await Promise.all(Array.from({length:n+extra},(_,i)=>new Promise((resolve,reject)=>{
-      const data=i<n ? {port,proof,clients:clients/n,count:count/n,gate}
+      const data=i<n ? {port,proof,clients:clients/n,count:requests/n,gate,duration}
         : {port,proof:background,clients:1,count:16,bulk:true,gate}
       if (target) data.pace={width:n,slot:i,rate:target}
+      if (duration && i>=n) {
+        data.count=downloadsPerSecond*duration/1000/extra
+        data.pace={width:extra,slot:i-n,rate:downloadsPerSecond}
+      }
       const w=new Worker(new URL(import.meta.url),{workerData:data})
       workers.push(w)
       w.once('error',reject)
@@ -285,7 +306,9 @@ async function block(server,engine,lane,meter) {
       w.on('message',packet=>{
         try {
           if (packet!=='ready') {
-            if (i<n && ++finished===n) {
+            // The uncapped mixed case stops background work at the last
+            // foreground response. Fixed traffic must finish every download.
+            if ((i<n || duration>0) && ++finished===n+(duration?extra:0)) {
               wall=performance.now()-start
               Atomics.store(gate,0,2)
               after=snapshot(server.pid,meter)
@@ -304,9 +327,16 @@ async function block(server,engine,lane,meter) {
     })))
     const pids=x=>x.processes.map(proc=>proc[0]).sort()
     assert.deepEqual(pids(before),pids(after))
-    const transfers=pieces.splice(n).reduce((total,value)=>total+value,0)
+    const downloads=pieces.splice(n)
+    const transfers=downloads.reduce((total,job)=>total+job.completed,0)
     if (extra) assert(transfers>0)
     const bulk=extra ? {clients:extra,count:transfers,bytes:background.bytes,mibPerSecond:transfers*4*1000/wall} : undefined
+    if (extra && duration) {
+      assert.equal(transfers,downloadsPerSecond*duration/1000)
+      bulk.targetMiB=downloadsPerSecond*background.bytes/1048576
+      bulk.maxLate=Math.max(...downloads.map(job=>job.maxLate))
+      bulk.last=Math.max(...downloads.map(job=>job.last))
+    }
     const full=[],first=[],late=[],scheduled=[],scheduledFirst=[]
     for (const samples of pieces) for (let i=0;i<samples.length;i+=3) {
       first.push(samples[i])
@@ -317,7 +347,8 @@ async function block(server,engine,lane,meter) {
         scheduledFirst.push(samples[i]+samples[i+2])
       }
     }
-    assert.equal(full.length,count)
+    const count=duration?full.length:requests
+    assert(count>0 && full.length===count)
     const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
       ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
     return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
@@ -468,8 +499,9 @@ async function main() {
   assert(Number.isSafeInteger(rounds)&&rounds>0&&rounds<=100)
   const routing=process.env.VESSEL_BENCH_ROUTING==='1'
   const site=process.env.VESSEL_BENCH_SITE==='1'
-  assert(!routing || !site,'Run the two suites separately')
-  const suite=site?website:routing?configured:lanes
+  const matched=process.env.VESSEL_BENCH_COMPETITION==='1'
+  assert([routing,site,matched].filter(Boolean).length<=1,'Run each delivery suite separately')
+  const suite=matched?competition:site?website:routing?configured:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const area=join(root,'.work/delivery')
@@ -484,9 +516,11 @@ async function main() {
     const sdk=json(join(root,'.work/npm-release/manifest.json'))
     const cli=testSDK(dir,{manifest:sdk,target})
     writeFileSync(join(dir,'package.json'),JSON.stringify({name:'transport',type:'module',private:true}))
+    let pages=1
     if (site) {
       process.env.VERCEL_ENV='test'
-      const { site:prepare }=await import('../tests/site-fixture.mjs')
+      const { site:prepare, paths }=await import('../tests/site-fixture.mjs')
+      pages=paths.length
       prepare(dir)
     } else fixture(dir,routing)
     const includeReference=!!reference && reference!=='-'
@@ -498,8 +532,8 @@ async function main() {
     // regular build. The separate V8 executable used the same sources.
     build(dir,process.env,cli)
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
-    assert.equal(manifest.prerendered.length,site?16:1)
-    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,
+    assert.equal(manifest.prerendered.length,pages)
+    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
       target,react:json(join(dir,'node_modules/react/package.json')).version}
