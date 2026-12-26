@@ -10,13 +10,9 @@
 #include <string>
 #include <cmath>
 #include <algorithm>
-#include <thread>
 #include <map>
-#include <atomic>
 #include <array>
 #include <chrono>
-#include <mutex>
-#include <condition_variable>
 using namespace std;
 using F = double;
 using Pt = CGPoint;
@@ -148,8 +144,8 @@ Path svg(const string &str) {
 }
 Path logo, word;
 CTFontRef fonts[3];
-CGImageRef joinFrame, sleeve, secondSleeve;
-void assets(const string &out) {
+CGImageRef sleeve, secondSleeve, meltSleeve;
+void assets() {
   auto svgdata = readAll("../../../examples/docs/public/favicon.svg");
   string d;
   size_t i = 0;
@@ -161,7 +157,7 @@ void assets(const string &out) {
   auto str = readAll("../src/glyphs.js");
   i = str.find("wordD=\"") + 7;
   word = svg(str.substr(i, str.find('"', i) - i));
-  joinFrame = img(out + "/179.jpg");
+
   sleeve = img("media/sleeve.png");
   secondSleeve = img("media/after-rain.png");
   int k = 0;
@@ -245,7 +241,12 @@ CGGradientRef grad(initializer_list<Stop> stops) {
   return CGGradientCreateWithColorComponents(space, comps, ts, i);
 }
 int W, H;
-bool T;
+// T is the stacked layout. Q is its square, 30 fps feed composition.
+bool T, Q;
+int framesPerSecond() { return Q ? 30 : 60; }
+F signatureY() { return Q ? 158 : T ? 524 : 245; }
+F stageWater() { return Q ? 477. : T ? 865. : H * .698; }
+F firstRule() { return Q ? 144. : T ? 482. : 234.; }
 const U pixelFormat = kCGBitmapByteOrder32Little | (U)kCGImageAlphaPremultipliedFirst;
 struct Draw {
   CGContextRef c;

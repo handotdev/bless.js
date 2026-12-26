@@ -1,8 +1,4 @@
-"""Render the 30-second effects-only mix with Python 3 and NumPy.
-
-The opening uses the original River Flight samples. All later sounds are edits
-of two dry Sound recordings. Supply the output WAV path as the only argument.
-"""
+"""Shared sample and desk effects for the Vessel edit. Times refer to the source reels."""
 
 from pathlib import Path
 import sys
@@ -122,7 +118,6 @@ def close_reflections(x):
 
 
 def mix():
-    flight = read("flight.wav")
     desk = read("room.wav")
     foley = read("foley.wav")
     bus = np.zeros((DURATION * SR, 2))
@@ -141,8 +136,7 @@ def mix():
     click = cut(foley, .13, .33)
     latch = cut(foley, 8.805, 9.11, .002, .054)
 
-    # The landscape settles into printed color. One mark, a deliberate pause,
-    # and then a second stroke that extends the underline into the data.
+    # A pencil stroke extends the underline into the data.
     place(bus, paper, 3.16, -29, .13, -.23, .62)
     place(bus, edge(sleeve[:sample(.82)], .13, .19), 3.71, -29, -.21, .37, .61)
     place(bus, graphite, 6.003, -19, -.31, .55, 1.48)
@@ -203,7 +197,7 @@ def mix():
     close_reflections(bus)
     # Keep light mechanical sounds audible on small speakers.
     bus = edge(bus, .002, .84) * db(4.5)
-    bus[:len(flight)] = flight
+    bus[:3*SR] = 0
     if not 0 < peak(bus) < 32767 / 32768:
         raise ValueError("Check mix peaks before export")
     return bus

@@ -21,17 +21,14 @@ func log(_ string: String) { FileHandle.standardError.write(Data((string + "\n")
 let fm = FileManager.default
 let rate = 48000
 let usage = """
-  encode --aspect wide|tall --audio MIX.wav --out FILM.mp4
+  encode --aspect wide|tall|square --audio MIX.wav --out FILM.mp4
   encode --probe FILM.mp4
 
-  The input is 1800 tightly packed BGRA frames on stdin followed by EOF.
-  The stereo mix is a 30 second 48 kHz WAV. Existing outputs are never replaced.
+  Read tightly packed BGRA frames on stdin followed by EOF.
+  Wide and tall use 2280 frames at 60 fps. Square uses 1140 frames at 30 fps.
+  The stereo mix is a 38 second 48 kHz WAV. Existing outputs are never replaced.
   """
-let fps = 60
-let introCount = 3 * fps
-let frameCount = 30 * fps
-let tick = CMTime(value: 1, timescale: Int32(fps))
-func time(_ i: Int) -> CMTime { CMTime(value: Int64(i), timescale: Int32(fps)) }
+let seconds = 38
 
 func readAll(_ address: UnsafeMutableRawPointer, _ bytes: Int, _ index: Int) throws {
   var done = 0
@@ -96,7 +93,11 @@ final class Receiver {
     packets.append(buffer)
   }
 }
-func compress(_ w: Int, _ h: Int, _ count: Int, _ mbps: Double) throws -> [CMSampleBuffer] {
+func compress(_ w: Int, _ h: Int, _ count: Int, _ fps: Int) throws -> [CMSampleBuffer] {
+  let tick = CMTime(value: 1, timescale: Int32(fps))
+  let introCount = 10 * fps
+  let detailRate = fps == 30 ? 13_800_000 : 29_000_000
+  let typeRate = fps == 30 ? 10_500_000 : 21_300_000
   let raw = RawReader(w, h)
   let receiver = Receiver()
   let pixelSettings: [String: Any] = [
@@ -127,7 +128,7 @@ func compress(_ w: Int, _ h: Int, _ count: Int, _ mbps: Double) throws -> [CMSam
   try set(kVTCompressionPropertyKey_ProfileLevel, kVTProfileLevel_H264_High_AutoLevel)
   try set(kVTCompressionPropertyKey_H264EntropyMode, kVTH264EntropyMode_CABAC)
   try set(kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanTrue)
-  try set(kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: 48_000_000))
+  try set(kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: detailRate))
   try set(kVTCompressionPropertyKey_ExpectedFrameRate, NSNumber(value: fps))
   try set(kVTCompressionPropertyKey_MaxKeyFrameInterval, NSNumber(value: fps))
   try set(kVTCompressionPropertyKey_ColorPrimaries, kCVImageBufferColorPrimaries_ITU_R_709_2)
@@ -139,15 +140,18 @@ func compress(_ w: Int, _ h: Int, _ count: Int, _ mbps: Double) throws -> [CMSam
   }
   for i in 0..<count {
     try autoreleasepool {
-      // Spend more bits on the high-speed opening than on the typography.
+      // Preserve the bright edges of the moving metal and the microgrooves.
       if i == introCount {
-        try set(kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: Int(mbps * 1e6)))
+        try set(kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: typeRate))
+      }
+      if i == count - 2 * fps {
+        try set(kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: detailRate))
       }
       let pixel = try raw.next(i, pool)
       try checked(
         VTCompressionSessionEncodeFrame(
           session, imageBuffer: pixel,
-          presentationTimeStamp: time(i), duration: tick, frameProperties: nil,
+          presentationTimeStamp: CMTime(value: Int64(i), timescale: Int32(fps)), duration: tick, frameProperties: nil,
           sourceFrameRefcon: nil, infoFlagsOut: nil), "Encode frame \(i)")
     }
     if (i + 1) % 120 == 0 || i + 1 == count { log("Encoded \(i+1)/\(count) stdin frames") }
@@ -175,7 +179,7 @@ final class Sound {
     try check(
       format.sampleRate == Double(rate) && (n == 1 || n == 2),
       "Expected mono or stereo WAV at 48 kHz")
-    try check(reader.length == total && n == 2, "Expected exactly 30 seconds of stereo audio")
+    try check(reader.length == total && n == 2, "Expected exactly 38 seconds of stereo audio")
     guard let temp = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096) else {
       throw Failure("Cannot create audio read buffer")
     }
@@ -244,23 +248,24 @@ func encode(_ args: [String]) throws {
     try check(["--aspect", "--out", "--audio"].contains(args[i]), "Unknown option \(args[i])")
     params[args[i]] = args[i + 1]
   }
-  guard let aspect = params["--aspect"], ["wide", "tall"].contains(aspect),
+  guard let aspect = params["--aspect"], ["wide", "tall", "square"].contains(aspect),
     let output = params["--out"], let mix = params["--audio"]
   else { throw Failure(usage) }
   let dest = URL(fileURLWithPath: output)
   try check(!fm.fileExists(atPath: dest.path), "Output exists: " + dest.path)
-  let count = frameCount
-  let duration = time(count)
+  let fps = aspect == "square" ? 30 : 60
+  let count = seconds * fps
+  let duration = CMTime(value: Int64(count), timescale: Int32(fps))
   let audio = try Sound(URL(fileURLWithPath: mix), total: count * (rate / fps))
   let w = aspect == "wide" ? 1920 : 1080
-  let h = aspect == "wide" ? 1080 : 1920
-  let packets = try compress(w, h, count, 21.3)
+  let h = aspect == "tall" ? 1920 : 1080
+  let packets = try compress(w, h, count, fps)
   guard let format = CMSampleBufferGetFormatDescription(packets[0]) else {
     throw Failure("Missing encoded video format")
   }
   let pts = packets.map {
     Int(
-      CMTimeConvertScale($0.presentationTimeStamp, timescale: 60, method: .roundHalfAwayFromZero)
+      CMTimeConvertScale($0.presentationTimeStamp, timescale: Int32(fps), method: .roundHalfAwayFromZero)
         .value)
   }
   try check(pts.sorted() == Array(0..<count), "Non-contiguous picture timestamps")
@@ -288,7 +293,7 @@ func encode(_ args: [String]) throws {
   }
   guard writer.startWriting() else { throw failure("Could not start writer") }
   writer.startSession(atSourceTime: .zero)
-  log("Muxing \(count) frames of \(w)×\(h), 60 fps, H.264 high, Rec. 709")
+  log("Muxing \(count) frames of \(w)×\(h), \(fps) fps, H.264 high, Rec. 709")
   var lastProgress = Date()
   var frame = 0
   do {
@@ -376,6 +381,8 @@ func probe(_ url: URL) throws {
     }
   }
   try check(vr.status == .completed, "Video packet scan failed")
+  let fps = video.naturalSize.width == video.naturalSize.height ? 30 : 60
+  let frameCount = seconds * fps
   let error =
     stamps.enumerated().map { abs($0.element - Double($0.offset) / Double(fps)) }.max() ?? 1
   try check(stamps.count == frameCount && error < 0.00001, "Invalid frame count or timing")
@@ -417,9 +424,9 @@ func probe(_ url: URL) throws {
     }
     try check(ar.status == .completed, "Audio decode failed: " + String(describing: ar.error))
     try check(
-      n == 30 * rate && abs(first) < 0.00001 && abs(last - 30) < 0.00001 && ch == 2 && peak > 0
+      n == 38 * rate && abs(first) < 0.00001 && abs(last - 38) < 0.00001 && ch == 2 && peak > 0
         && peak < 1, "Invalid soundtrack")
-    print("Verified 30 s stereo mix. Peak", peak)
+    print("Verified 38 s stereo mix. Peak", peak)
   } else {
     throw Failure("Missing audio")
   }

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vessel | Compare formats</title>
+<style>
+@font-face{font-family:Sora;src:url("assets/Sora500.ttf")}
+@font-face{font-family:Paper;src:url("assets/Mono.ttf")}
+:root{color-scheme:dark;--pink:#ff8294;--muted:#c1aeb5;--paper:#fff7f5;--ink:#130e11;--line:#403039}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:min(95vw,1280px,max(800px,calc(168.75svh - 312px)));font:14px Sora,system-ui,sans-serif;letter-spacing:-.025em;background:var(--ink);color:var(--paper)}
+button,a{color:inherit;font:inherit;letter-spacing:inherit}
+a{text-underline-offset:4px}
+button{border:none;padding:0;background:none;cursor:pointer}
+button:hover,a:hover{color:var(--pink)}
+:focus-visible{outline:2px solid var(--pink);outline-offset:4px}
+header,nav,.bar,figcaption,.controls{display:flex;align-items:center}
+header{padding:19px 0 16px;border-bottom:1px solid var(--line);gap:21px}
+header img{display:block;width:97px}
+h1{font-size:16px;line-height:1.6;font-weight:500;letter-spacing:-.045em;padding-left:21px;border-left:1px solid var(--line);margin:0}
+span,time{font:12px Paper,monospace;letter-spacing:0}
+#width{margin-left:auto;color:var(--muted)}
+.controls{position:sticky;top:0;gap:12px 19px;flex-wrap:wrap;z-index:2;background:var(--ink);padding:15px 0;border-bottom:1px solid var(--line)}
+.bar{flex:1;gap:12px;min-width:255px}
+#play{border-radius:50%;width:38px;height:38px;flex:none;display:grid;place-items:center;background:var(--pink);color:#2b1018}
+#play:hover{background:var(--paper)}
+svg{display:block;width:19px;height:19px}
+#play svg:last-child,#play[aria-pressed="true"] svg:first-child{display:none}
+#play[aria-pressed="true"] svg:last-child{display:block}
+input{flex:1;min-width:52px;accent-color:var(--pink);cursor:pointer}
+time{white-space:nowrap;color:var(--muted)}
+#now{color:var(--paper)}
+nav{gap:2px}
+nav button{min-height:34px;padding:6px 10px;font-size:13px;color:var(--muted);border-radius:7px}
+nav [aria-current="true"]{color:var(--pink);background:#381a23}
+#mute{padding:7px;flex:none;border:1px solid var(--line);border-radius:8px}
+#mute[aria-pressed="true"] .sound,#mute[aria-pressed="false"] .silent{display:none}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,32px);padding:20px 0 16px}
+figure{margin:0}
+figcaption{justify-content:space-between;padding-bottom:13px;color:var(--muted)}
+figcaption a{color:var(--paper);text-decoration:none;font-size:16px}
+figcaption a:hover{text-decoration:underline}
+figcaption span{font-size:12px}
+figure:first-child figcaption a{color:var(--pink)}
+video{display:block;width:100%;height:auto;background:#0f0c0e;outline:1px solid var(--line);border-radius:5px;cursor:pointer}
+#q{aspect-ratio:1}
+#h{aspect-ratio:16/9}
+#v{aspect-ratio:9/16}
+#error{color:#ffadb6;line-height:1.6}
+@media(min-width:760px) and (max-width:1010px){nav button{font-size:12px;padding-inline:6px}.bar{gap:8px}.controls{gap:9px}figcaption span{font-size:11px}}
+@media(max-width:759px){body{width:min(92vw,456px)}header{padding:13px 0;gap:12px}header img{width:83px}h1{font-size:14px;border:0;padding:0}
+#width{font-size:11px}main{grid-template-columns:1fr;gap:26px}.controls{padding:12px 0 8px;gap:7px}
+nav{width:100%;flex-wrap:wrap;justify-content:space-between}nav button{padding:3px 4px;min-height:30px;font-size:12px}
+.bar{min-width:100%;gap:9px}#play{width:36px;height:36px}figcaption{padding-bottom:9px}}
+@media(max-width:415px){h1{font-size:13px}header{gap:9px}#width{font-size:10px}nav button{padding:4px 2px;font-size:11px}}
+@media(max-width:520px){nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px 4px}nav button{font-size:12px}nav button:first-child{grid-row:span 2;height:100%;background:#24161d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}nav button:first-child:before{content:"↺";font-size:20px}nav button:first-child[aria-current=true]{background:#381a23}}
+@media(min-width:760px) and (max-width:1120px){.controls{gap:8px}.bar{gap:8px}nav button{padding-inline:5px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><img src="assets/vessel-logo.svg" alt="Vessel"><h1>Compare formats</h1><span id="width"></span></header>
+<section class="controls" aria-label="All three cuts">
+<div class="bar">
+<button id="play" aria-label="Play" title="Play or pause (space)" aria-pressed="false">
+<svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 2 18 10 5 18Z"/></svg>
+<svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>
+</button>
+<input type="range" id="pos" min="0" max="38" step="0.001" value="24.60" aria-label="Playback time in seconds">
+<time><span id="now">24.60</span> / 38s</time>
+<button id="mute" title="Mute" aria-label="Mute" aria-pressed="false">
+<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7">
+<path d="M2 8h4l5-4v14l-5-4H2Z"/><path class="sound" d="M15 8q2 3 0 6M18 5q4 6 0 12"/><path class="silent" d="m15 8 5 6m0-6-5 6"/></svg>
+</button></div>
+<nav aria-label="Moments"><button data-t="0">Intro</button><button data-t="4.27">Logo</button><button data-t="13.53">94%</button><button data-t="15.84">Table</button><button data-t="17.95">Save</button><button data-t="24.6">Meter</button><button data-t="29.97">Build</button><button data-t="31.66">Run</button><button data-t="35.55">Agent</button></nav>
+</section>
+<div id="error" hidden>Keep this file next to all three Vessel MP4s. You can open a film by clicking its format below.</div>
+<main>
+<figure><figcaption><a href="Vessel Square.mp4">Square ↗</a><span>1:1 · 1080 × 1080</span></figcaption>
+<video id="q" src="Vessel Square.mp4" aria-label="Square" playsinline loop preload="auto"></video></figure>
+<figure><figcaption><a href="Vessel.mp4">Landscape ↗</a><span>16:9 · 1920 × 1080</span></figcaption>
+<video id="h" src="Vessel.mp4" aria-label="Landscape" muted playsinline loop preload="auto"></video></figure>
+<figure><figcaption><a href="Vessel Vertical.mp4">Vertical ↗</a><span>9:16 · 1080 × 1920</span></figcaption>
+<video id="v" src="Vessel Vertical.mp4" aria-label="Vertical" muted playsinline loop preload="auto"></video></figure>
+</main>
+<script>
+const get=id=>document.getElementById(id),lead=get('q'),videos=Array.from(document.querySelectorAll('video'));
+const play=get('play'),pos=get('pos'),mute=get('mute'),moments=Array.from(document.querySelectorAll('[data-t]'));
+const safe=t=>Math.max(0,Math.min(37.98,t));
+const requested=parseFloat(new URLSearchParams(location.search).get('t'));
+let target=safe(Number.isFinite(requested)?requested:24.60),playing=false,raf=0,scrubbing=false;
+function show(t){
+ get('now').textContent=t.toFixed(2).padStart(5,'0');
+ if(!scrubbing)pos.value=t;
+ for(const btn of moments)btn.setAttribute('aria-current',Math.abs(+btn.dataset.t-t)<.11?'true':'false');
+}
+function jump(t){
+ target=safe(t);
+ for(const video of videos)if(video.readyState>0)video.currentTime=target;
+ show(target)
+}
+function tick(){
+ if(!playing)return;
+ const t=lead.currentTime;
+ if(!scrubbing&&!lead.seeking){
+  show(t);
+  for(const v of videos.slice(1)){
+   if(v.seeking||v.readyState<2)continue;
+   const delta=t-v.currentTime;
+   if(Math.abs(delta)>.085){v.currentTime=t;v.playbackRate=1}
+   else v.playbackRate=Math.abs(delta)<.016?1:1+delta*.64
+  }
+ }
+ raf=requestAnimationFrame(tick)
+}
+function state(b){
+ playing=b;
+ play.setAttribute('aria-pressed',String(b));
+ play.setAttribute('aria-label',b?'Pause':'Play');
+ cancelAnimationFrame(raf)
+}
+function stop(){
+ const t=lead.currentTime;state(false);
+ for(const v of videos){v.pause();v.playbackRate=1}
+ jump(t)
+}
+async function begin(){
+ state(true);
+ try{await Promise.all(videos.map(v=>v.play()));if(playing)tick()}
+ catch(e){if(playing){stop();get('error').hidden=false}}
+}
+function toggle(){playing?stop():begin()}
+play.onclick=toggle;
+for(const v of videos){
+ const ready=()=>{v.currentTime=target};
+ if(v.readyState>0)ready();else v.addEventListener('loadedmetadata',ready,{once:true});
+ v.onclick=toggle;
+ v.addEventListener('error',()=>get('error').hidden=false);
+}
+lead.volume=.73;
+mute.onclick=()=>{lead.muted=!lead.muted;mute.setAttribute('aria-pressed',String(lead.muted));mute.title=lead.muted?'Unmute':'Mute';mute.setAttribute('aria-label',mute.title)};
+for(const b of moments)b.onclick=()=>jump(Number(b.dataset.t));
+pos.oninput=()=>{scrubbing=true;jump(Number(pos.value))};
+pos.onchange=()=>{scrubbing=false;jump(Number(pos.value))};
+document.onkeydown=e=>{
+ if(e.target!==document.body)return;
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();if(playing)stop();jump(lead.currentTime+(e.code==='ArrowLeft'?-1:1)/30)}
+};
+function size(){get('width').textContent=Math.round(lead.getBoundingClientRect().width)+' px each'}
+window.addEventListener('resize',size);size();show(target);
+</script>
+</body></html>
