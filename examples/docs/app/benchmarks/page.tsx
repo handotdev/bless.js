@@ -123,6 +123,7 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
             <a href="/benchmarks-linux-18.json" download>Linux server tests</a>
             <a href="/benchmarks-alpha-18.json" download>macOS, browser and build tests</a>
             <a href="/benchmarks-dev-18.json" download>Development tests</a>
+            <a href="/benchmarks-stress-18.json" download>Concurrent connections on macOS</a>
           </div>
           <p className="footnote">Earlier measurements and full report</p>
           <div className="benchmarkDownloads">

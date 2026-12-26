@@ -8,7 +8,7 @@ The charts show medians for the listed versions. Lower is better for times, memo
 
 ## Vessel alpha.18
 
-Server performance on Linux
+Server performance on Linux and macOS
 
 ### Median response time
 
@@ -559,6 +559,25 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 [Download alpha.18 measurements on macOS (JSON)](https://vesseljs.com/benchmarks-alpha-18.json)
 
 [How we ran Vessel](https://vesseljs.com/benchmarks#server-modes) or [see the earlier follow-up](https://vesseljs.com/benchmarks#alpha-17).
+
+### When 256 clients connect at once
+
+In a separate macOS test, 20 of 20 launches had warmup failures at 256 clients. Vessel alpha.18 returned 7,476 HTTP 502 responses in 40,960 warmup attempts (18.3%). All of them came on new connections. The seven other framework configurations completed the same test without errors.
+
+We opened fresh connections at each client count. Each row covers 40,960 warmup attempts and 409,600 timed attempts, with no retries. The last column shows the median p95 across launches for successful timed requests.
+
+After each 256-client test we opened 32 fresh connections to check recovery. We counted 0 failures in 40,960 attempts. The load generator and server shared one Apple M4 Pro. The [homepage comparison](https://vesseljs.com/benchmarks#latest-results) used 32 clients in a Linux virtual machine.
+
+[Download results for all 10 configurations (JSON)](https://vesseljs.com/benchmarks-stress-18.json)
+
+| Clients | Warmup failures | Timed failures | p95 (ms) |
+| --- | --- | --- | --- |
+| 32 | 0 | 0 | 1.69 |
+| 64 | 0 | 0 | 3.26 |
+| 128 | 0 | 0 | 5.45 |
+| 256 | 7,476 | 0 | 9.94 |
+
+We repeated the connection check in 16 pairs of fresh Vessel launches on the same Mac. Opening all 256 connections at once produced 1,975 failures in 4,096 first requests. Opening them in groups of 32 produced 0 failures in the same number of requests. Both groups then sent seven waves of 256 concurrent requests, with 0 failures in 57,344 attempts. This test does not establish a production connection limit.
 
 ## In the browser
 

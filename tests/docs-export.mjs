@@ -409,7 +409,7 @@ try {
   assert.doesNotMatch(results, /\b(?:NaN|undefined|vite|standalone)\b|Vessel default|Vessel on Node/i)
   const excluded = /\bvite\b|standalone|Vessel default|Vessel on Node/i
   for (const file of ['benchmarks.json', 'benchmark-cloud.json', 'delivery.json', 'benchmarks-alpha-16.json', 'benchmarks-alpha-17.json', 'benchmarks-dev-17.json', 'benchmarks-linux-17.json',
-    'benchmarks-alpha-18.json', 'benchmarks-dev-18.json', 'benchmarks-linux-18.json', ...studies.flatMap(s => [s.download, s.cloudDownload].filter(Boolean))]) {
+    'benchmarks-alpha-18.json', 'benchmarks-dev-18.json', 'benchmarks-linux-18.json', 'benchmarks-stress-18.json', ...studies.flatMap(s => [s.download, s.cloudDownload].filter(Boolean))]) {
     assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), excluded, file)
   }
   const agentGuide = await get('/start.md', 'text/markdown')
@@ -720,6 +720,24 @@ try {
       assert.deepEqual(state.data.trials.frameworks, report.frameworks)
       assert.deepEqual(state.data.groups.map(g => g.id), ['current', 'browser', 'development', 'machines', 'releases', 'server', 'methodology'])
       const sections = state.data.groups.flatMap(g => g.sections)
+      const stress = sections.find(s => s.id === 'stress-18')
+      const display = n => n.toLocaleString('en-US')
+      const peak = checked.stress.vessel.find(r => r.level === 256)
+      assert.equal(stress.collapsed, true)
+      assert.equal(stress.download.path, '/benchmarks-stress-18.json')
+      assert.ok(document.includes('href="/benchmarks-stress-18.json" download'))
+      assert.ok(results.includes('/benchmarks-stress-18.json)'))
+      assert.ok(stress.text[0].includes(peak.affected + ' of 20 launches'))
+      assert.ok(stress.text[0].includes(display(peak.warm502) + ' HTTP 502 responses in 40,960 warmup attempts'))
+      assert.ok(stress.text[0].includes((100 * peak.warm502 / 40960).toFixed(1) + '%'))
+      assert.ok(stress.text[1].includes('40,960 warmup attempts and 409,600 timed attempts'))
+      assert.ok(stress.text[2].includes(display(peak.recovery) + ' failures in 40,960 attempts'))
+      const { together, staged, later } = checked.stress.opening
+      assert.ok(stress.after.includes(display(together) + ' failures in 4,096 first requests'))
+      assert.ok(stress.after.includes('groups of 32 produced ' + display(staged) + ' failures'))
+      assert.ok(stress.after.includes(display(later) + ' failures in 57,344 attempts'))
+      assert.deepEqual(stress.comparison.rows, checked.stress.vessel.map(r =>
+        [String(r.level), display(r.warm), display(r.timed), r.p95.toFixed(2)]))
       const downloads = sections.find(s => s.id === 'package-versions')
       const recent = downloads.comparison.rows[0]
       assert.equal(downloads.title, 'npm downloads through ' + recent[0].split('-')[1])
