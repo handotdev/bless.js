@@ -139,7 +139,7 @@ priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64, auto
             std.os.Errno { .. } => fail std.sys.io(.Invalid, "unable to bind private socket"),
         }
         defer std.os.close(move endpoint) ?? ()
-        if std.os.macos() { std.os.set_option(endpoint, std.os.SOL_SOCKET, std.os.SO_SNDBUF, 288 * 1024) ?? () }
+        if std.os.macos() { renderer_window(endpoint) }
         worker.endpoint = endpoint.borrow().raw_fd()
         defer stop_renderer(mut worker)
         run(mut runtime, listener, owner, mut p, signals, mut worker)?
@@ -148,16 +148,20 @@ priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64, auto
     }
 }
 
-// Darwin's default Unix socket send buffer is 8 KiB. Set the send window
-// on the listening end before Node starts accepting connections. Hand over
-// that descriptor in place so the renderer keeps its PID and IPC channel.
+// Darwin defaults to 8 KiB. Two relay slabs avoid repeated small writes
+// without letting a single large reply monopolize the renderer under load.
+// This is a hint. Retain the host default if the kernel declines it.
+priv fn renderer_window(listener: std.os.Fd) needs { std.os.Libc } {
+    std.os.set_option(listener, std.os.SOL_SOCKET, std.os.SO_SNDBUF, 64 * 1024) ?? ()
+}
+
+// Hand the listening descriptor over in place so the renderer keeps its PID
+// and IPC channel on the fallback JavaScript supervisor.
 priv fn renderer(argv: Vec<str>) -> u8 needs { std.os.Libc, std.sys.ProcSys, std.sys.Env, std.sys.Stdio } {
     try {
         let listener = std.os.unix_listen_with_mode(argv[4], 256, 384)?
         defer std.os.close(move listener) ?? ()
-        // Leave space for framing above a 256 KiB write. This is only a
-        // hint, so a host with a smaller kernel limit still serves normally.
-        std.os.set_option(listener, std.os.SOL_SOCKET, std.os.SO_SNDBUF, 288 * 1024) ?? ()
+        renderer_window(listener)
         let raw = listener.borrow().raw_fd()
         let _ = std.os.Libc.fcntl(raw, std.os.F_SETFD, 0)?
         let args: Vec<str> = [argv[1].clone(), argv[2].clone(), argv[3].clone(), argv[4].clone(), argv[5].clone(), "$raw"]
