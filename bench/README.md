@@ -1,5 +1,7 @@
 # Reproduce the comparison
 
+The [API study](../native/experiments/phase1/api/README.md) compares GET handlers that use a cookie, read route parameters or need no request data. Use the [offline replay](../native/experiments/phase1/api/README.md#reproduce) to check all bodies, handler counts and trial schedules.
+
 The [Phase 1 comparison](../native/experiments/phase1/peers/README.md) reruns the launch catalog with the private Vessel preview, alpha.18, direct Node, standalone, Next.js App and Pages, React Router and TanStack Start. [Regenerate the tables](../native/experiments/phase1/peers/README.md#check-the-results) from the archived summaries or run the pinned Linux ARM64 experiment.
 
 See the [live catalog results](../native/experiments/phase1/reads/CATALOG.md) for a six-round run of this harness with Vessel, direct Node and Next.js. The catalog harness uses the source checkout. The [live loader comparison](../native/experiments/phase1/reads/README.md) and [delivery study](../native/experiments/phase1/archive/README.md) exercise packaged servers with alpha.18, direct Node and standalone.

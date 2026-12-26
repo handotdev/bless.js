@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { checkHost } from '../../../bench/peers/clock.mjs'
 
 const ids = ['reference','blood','node','standalone']
 const processes = {reference:3,blood:2,node:1,standalone:1,archive:2}
@@ -65,6 +66,20 @@ studies.pressure = {
   ...studies.gzip, build:'caee4aea60d712d6',
   revision:'e829c6cde77a961f80046987ba4366222ef72c23',
   driver:'121d07f2bf9ac022c8a8c403b11bc2e38abd5c273dcc0131b7a8a7e4c14bbdf8'
+}
+
+studies.api = {
+  ...studies.gzip, build:'76b66eb3d9d994be',
+  sdk:'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',
+  revision:'a012a259cb9ea4ff442ca95325c4308fb26ac544',
+  driver:'3c78ab3fc4cb0032a1e36f7a9ed58c326a58d199fc203f96145913228ace0d3b'
+}
+const handlers = {
+  apiPulse: ['JSON',32,12288,40,'8335d484ad6ef18340d8bff32941d48a9fbc58ef3db1413a199bd31f675e7a9a'],
+  apiOne: ['JSON, one client',1,3072,40,'8335d484ad6ef18340d8bff32941d48a9fbc58ef3db1413a199bd31f675e7a9a'],
+  apiList: ['Async list',32,12288,1550,'58779a021cfa0fb60dd130d5dc948ed787d56f86f053c9ad2aff6b217df592e4'],
+  apiParam: ['Route parameter',32,12288,15,'cc193f0523b54b2d86c3051793383fd62e6e2da0359784ef174ef23154c9e12d'],
+  apiCookie: ['Read cookie',32,12288,28,'bd103d5dd20e522bd6403226228fbe07da89b7013920224fe99868c533b346fa']
 }
 
 // Freeze the workload definitions here so future harness changes cannot
@@ -163,6 +178,7 @@ function timing(row) {
 }
 
 function decision(name,modern) {
+  if (name.startsWith('api')) return 'none'
   if (name.startsWith('site')) return modern && !name.endsWith('Private') ? 'prerender' : 'fresh'
   if (name.startsWith('json')) return 'hit'
   if (name.startsWith('prebuilt') && modern) return 'prerender'
@@ -183,13 +199,19 @@ function checkPressure(row) {
   assert.ok(0<=t.late95 && t.late95<=t.late99 && t.late99<=t.p99 && t.late95<=t.p95)
 }
 
-function checkBlock(row,[,clients,count,bytes],study) {
+function checkBlock(row,[,clients,count,bytes,digest],study) {
   const {name,id,bulk,pace} = row
   const modern = id==='blood' || id==='node' || (id==='archive' && name!=='siteProxy')
   const status = name==='repeat' && modern ? 304 : name==='redirect' ? 307 : 200
   const gzip = study===studies.gzip || ['gzip256','jsonGzip','siteGuide','siteNav'].includes(name)
   if (id==='standalone' && name.startsWith('site') && bytes===study.home) bytes=study.standalone
   if (study===studies.gzip || study===studies.pressure) assert.equal(row.decodedBytes,bytes)
+  if (study===studies.api) {
+    assert.equal(row.calls,count+count/8)
+    assert.equal(row.decodedBytes,bytes)
+    assert.equal(row.sha,digest)
+    assert.equal(row.logical,digest)
+  }
   if (study===studies.pressure && name!=='pacedRead') checkPressure(row)
   else assert.equal(row.traffic,undefined)
   if (count===null) {
@@ -242,12 +264,19 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   assert.ok(study && [routing,site,matched].filter(Boolean).length<=1)
   const zipped = edition==='gzip'
   const pressure = edition==='pressure'
-  const followup = edition==='reads' || zipped || pressure
+  const api = edition==='api'
+  const followup = edition==='reads' || zipped || pressure || api
   assert.equal(framework.ioPressure,pressure ? true : undefined)
   assert.equal(framework.compression,zipped || pressure ? true : undefined)
-  if (pressure) assert.ok(!site && host.node!=='v24.5.0')
+  if (pressure || api) assert.ok(!site && host.node!=='v24.5.0')
+  if (api) {
+    assert.deepEqual(framework.skipped,['/api/album/[id]','/api/list','/api/pulse'])
+    assert.equal(data.clock.length,2)
+    checkHost(data.clock)
+    assert.ok(data.clock[0].wall<=Date.parse(host.started) && Date.parse(host.finished)<=data.clock[1].wall+1000)
+  }
   if (followup) {
-    const previous=edition==='reads' ? studies.archive : studies.reads
+    const previous=api ? studies.gzip : edition==='reads' ? studies.archive : studies.reads
     assert.ok(!routing && !matched)
     assert.equal(framework.build,site?study.siteBuild:study.build)
     assert.equal(framework.archive,previous.sdk)
@@ -258,7 +287,7 @@ export function validate(data,target,routing=false,site=false,edition='initial',
     assert.equal(framework.archive,undefined)
     assert.equal(framework.loaders,undefined)
   }
-  const suite = pressure ? pacedReads : zipped ? (site ? compressedPages : compressed) :
+  const suite = api ? handlers : pressure ? pacedReads : zipped ? (site ? compressedPages : compressed) :
     matched ? competition : site ? pages(study) : routing ? configured : followup ? reads : workloads
   const engines = routing ? ids.slice(0,3) : followup ? [...ids,'archive'] : ids
   assert.equal(rounds,engines.length*2)
@@ -340,7 +369,7 @@ export function validate(data,target,routing=false,site=false,edition='initial',
     same(gzip.filter(r=>['archive','blood','node'].includes(r.id)).map(r=>r.sha))
   }
   if (followup) {
-    const identical = pressure ? [Object.keys(pacedReads)] : zipped
+    const identical = api ? [['apiPulse','apiOne']] : pressure ? [Object.keys(pacedReads)] : zipped
       ? (site ? [['siteGzip','siteOnePrivate','siteTwoPrivate','siteGzipPrivate'],['siteOneGuidePrivate','siteGzipGuidePrivate']] : [['oneZip64','zip64']])
       : (site ? [['siteHome','sitePrivate','siteProxy','siteProxyPrivate']] : [['oneParam','param'],['oneSmall','small']])
     for (const names of identical) {
@@ -633,7 +662,40 @@ function pressureComparison() {
   ].join('\n')
 }
 
+function handlerComparison() {
+  const sections=[]
+  let requests=0, calls=0, finished=0
+  for (const [file,target,label] of [
+    ['macos','darwin-arm64','macOS ARM64'],['linux-arm64','linux-arm64','Linux ARM64']
+  ]) {
+    const data=load('api/'+file)
+    validate(data,target,false,false,'api')
+    assert.ok(finished<=data.clock[0].wall)
+    finished=data.clock[1].wall
+    const base=load('gzip/'+file)
+    for (const id of ['node','reference','blood','archive']) assert.equal(data.binaries[id],base.binaries[id])
+    for (const row of data.rows) {
+      requests+=row.count
+      calls+=row.calls
+    }
+    sections.push('## '+label+' with Node '+data.host.node,'',
+      'First byte p50 / completion p50 / completion p95 in ms. The wall clock and monotonic clock on the host differed by '+Math.abs(checkHost(data.clock))+' ms over this run.','',
+      compare(data,handlers,latency),
+      'Completed requests per second / CPU microseconds per request.','',
+      compare(data,handlers,resources),
+      'Completion p99 in ms / resident memory in MiB / JSON body bytes.','',
+      compare(data,handlers,rows=>[med(rows,r=>r.p99),med(rows,r=>r.rss,1),rows[0].bytes].join(' / ')))
+  }
+  return [
+    '# Fresh JSON responses','',
+    'The [API study](README.md) verified '+requests.toLocaleString('en-US')+' timed responses and '+(calls-requests).toLocaleString('en-US')+' warmup responses. Each carried a unique call number within its block. All five servers returned identical JSON for each workload.','',
+    'Each cell shows the median of ten rounds. Wins always count rounds with a lower completion p50 for the updated preview than for the earlier preview. CPU includes all server processes. Memory sums their resident sets and takes the larger sample before and after the block. This can count shared pages twice and miss temporary peaks.','',
+    ...sections
+  ].join('\n')
+}
+
 export function report(edition='initial') {
+  if (edition==='api') return handlerComparison()
   if (edition==='pressure') return pressureComparison()
   if (edition==='reads' || edition==='gzip') return readComparison(edition)
   assert.ok(['initial','archive'].includes(edition))

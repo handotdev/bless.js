@@ -158,6 +158,28 @@ test('fixed-rate mixed traffic includes every file read, background response and
   }
 })
 
+test('API study requires the right GET policies, uninterrupted clocks and every handler invocation',()=>{
+  const path=new URL('../native/experiments/phase1/api/RESULTS.md',import.meta.url)
+  assert.equal(report('api'),readFileSync(path,'utf8'))
+  const source=load('api/linux-arm64')
+  const check=data=>validate(data,'linux-arm64',false,false,'api')
+  for (const change of [
+    d=>{d.clock[1].wall+=15000},
+    d=>{d.framework.skipped.push('/api/viewer')},
+    d=>{d.framework.skipped.pop()},
+    d=>{d.framework.archive=d.framework.integrity},
+    d=>{d.rows[0].decision='hit'},
+    d=>{d.rows[0].calls--},
+    d=>{d.rows[0].count--},
+    d=>{d.rows[0].decodedBytes++},
+    d=>{for (const r of d.rows) if (r.name==='apiCookie') r.source=r.logical=r.sha='b'.repeat(64)}
+  ]) {
+    const data=structuredClone(source)
+    change(data)
+    assert.throws(()=>check(data),assert.AssertionError)
+  }
+})
+
 test('gzip tables require equal wire bytes, decoded lengths and independent private reads',()=>{
   const path=new URL('../native/experiments/phase1/gzip/RESULTS.md',import.meta.url)
   assert.equal(report('gzip'),readFileSync(path,'utf8'))
