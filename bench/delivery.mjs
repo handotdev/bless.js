@@ -51,6 +51,13 @@ const configured = [
   ['redirectNav','/legacy',32,4096,{accept:'application/vnd.vessel+json'}],
   ['file256','/256.bin',16,512]
 ]
+const website = [
+  ['siteHome','/',16,768],
+  ['siteGuide','/start',16,768,{'accept-encoding':'gzip'}],
+  ['siteNav','/start',16,768,{accept:'application/vnd.vessel+json','accept-encoding':'gzip'}],
+  ['siteReport','/benchmarks',8,192],
+  ['sitePrivate','/',16,768,{cookie:'session=fixture'}]
+]
 
 function fixture(dir,routing) {
   const put = (name, data) => {
@@ -58,7 +65,6 @@ function fixture(dir,routing) {
     mkdirSync(dirname(file), {recursive:true})
     writeFileSync(file,data)
   }
-  put('package.json',JSON.stringify({name:'transport',type:'module',private:true}))
   put('tsconfig.json',readFileSync(join(root,'tests/fixture/tsconfig.json')))
   if (routing) put('vessel.config.json',JSON.stringify({trailingSlash:'never',
     redirects:[{source:'/legacy',destination:'/prebuilt'}]}))
@@ -138,6 +144,18 @@ async function preflight(port,lane,id) {
     assert.equal(first.headers['x-bless-redirect'],'1')
     assert.deepEqual(JSON.parse(body),{redirect:'/prebuilt'})
   }
+  else if (name.startsWith('site')) {
+    assert.equal(first.headers['x-bless-engine'],id==='reference'?'blood':id)
+    const html=name!=='siteNav'
+    const state=JSON.parse(html?body.toString().match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)[1]:body)
+    assert.match(state.build,/^[0-9a-f]{16}$/)
+    if (html) assert(body.includes('</html>') && body.includes('Vessel'))
+    if (path==='/start') assert.equal(state.data.path,path)
+    else if (path==='/') assert.equal(state.data.records[0].title,'Blue Hour')
+    else assert(state.data.groups.length>0)
+    const built=(id==='blood'||id==='node') && name!=='sitePrivate'
+    assert.equal(first.headers['x-bless-cache'],built?'prerender':'fresh')
+  }
   else {
     assert.equal(first.headers['x-bless-engine'],id==='reference'?'blood':id)
     if (name.startsWith('json')) assert.equal(JSON.parse(body.toString()).data.payload,payload.repeat(name==='json64'?8:32))
@@ -170,8 +188,19 @@ async function preflight(port,lane,id) {
     assert.equal(result.body.length,0)
     assert.equal(result.headers.etag,first.headers.etag)
   } else assert.equal(hash(result.body),hash(first.body))
-  const logical=path.endsWith('.bin') ? hash(body)
-    : hash(body.toString().replace(/"build":"[0-9a-f]{16}"/g,'"build":"IDENTITY"'))
+  let normalized=path.endsWith('.bin') ? body
+    : body.toString().replace(/"build":"[0-9a-f]{16}"/g,'"build":"IDENTITY"')
+  // The website inlines Function.toString(). The standalone compiler
+  // minifies this script. Report each actual byte count and check every
+  // byte within each build. Only the cross-build check omits that script.
+  if (name==='siteHome'||name==='sitePrivate') {
+    const hero=/<script id="hero-frame">([\s\S]+?)<\/script>/g
+    const scripts=[...normalized.matchAll(hero)]
+    assert.equal(scripts.length,1)
+    assert.ok(scripts[0][1].includes('canvas.hero'))
+    normalized=normalized.replace(hero,'')
+  }
+  const logical=hash(normalized)
   return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
     location:result.headers.location,redirect:result.headers['x-bless-redirect'],
     decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
@@ -438,7 +467,9 @@ async function main() {
   assert.match(label,/^[a-z0-9-]+$/)
   assert(Number.isSafeInteger(rounds)&&rounds>0&&rounds<=100)
   const routing=process.env.VESSEL_BENCH_ROUTING==='1'
-  const suite=routing?configured:lanes
+  const site=process.env.VESSEL_BENCH_SITE==='1'
+  assert(!routing || !site,'Run the two suites separately')
+  const suite=site?website:routing?configured:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const area=join(root,'.work/delivery')
@@ -452,7 +483,12 @@ async function main() {
     const target=(docker?'linux':process.platform)+'-'+process.arch
     const sdk=json(join(root,'.work/npm-release/manifest.json'))
     const cli=testSDK(dir,{manifest:sdk,target})
-    fixture(dir,routing)
+    writeFileSync(join(dir,'package.json'),JSON.stringify({name:'transport',type:'module',private:true}))
+    if (site) {
+      process.env.VERCEL_ENV='test'
+      const { site:prepare }=await import('../tests/site-fixture.mjs')
+      prepare(dir)
+    } else fixture(dir,routing)
     const includeReference=!!reference && reference!=='-'
     const includeStandalone=process.env.VESSEL_BENCH_STANDALONE==='1'
     assert(!routing||!includeStandalone,'Use the unconfigured fixture for standalone')
@@ -462,8 +498,8 @@ async function main() {
     // regular build. The separate V8 executable used the same sources.
     build(dir,process.env,cli)
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
-    assert.equal(manifest.prerendered.length,1)
-    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,
+    assert.equal(manifest.prerendered.length,site?16:1)
+    const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
       target,react:json(join(dir,'node_modules/react/package.json')).version}
