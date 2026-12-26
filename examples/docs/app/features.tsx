@@ -44,7 +44,7 @@ export function FieldGuide({ ms, version, paused }: { ms: number; version: strin
           <h3>Run on Blood</h3>
           <p>Blood routes requests and serves static files.</p>
           <Timer ms={ms} paused={paused} />
-          <code>Linux p50 · 32 clients · {version.split("-").at(-1)}</code>
+          <code>Median response time · {version.split("-").at(-1)}</code>
         </article>
         {features.map(([kind, title, body]) => (
           <article key={kind} className={"signal " + kind + "-card"}>

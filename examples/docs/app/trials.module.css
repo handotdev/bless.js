@@ -1,14 +1,39 @@
 .selectors {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(120px,16%) minmax(130px,16%);
+  grid-template-columns:minmax(0,1fr) minmax(148px,22%) minmax(130px,18%);
   align-items:end;
   gap:18px;
   margin-top:20px;
 }
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+.key p, .selectors + .explanation {
+  color: var(--muted);
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.key p { margin: 0; max-width: 76ch }
+.key button {
+  padding-block: 10px;
+  min-height: 44px;
+  font: var(--doc-action);
+  color: var(--rv-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--underline);
+}
+.key button:hover { text-decoration-color: currentColor }
 .selectors label { font:var(--doc-label); color:var(--muted) }
 .panel > summary { margin-inline:0; padding:18px var(--inset) }
 @media (max-width:640px) {
-  .selectors { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+  .selectors { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px }
   .selectors label:first-child { grid-column:1/-1 }
 }
 .panel {
@@ -69,7 +94,7 @@
   .label { font-size:0.875rem; line-height:1.25rem }
 }
 @media (scripting:none) {
-  .selectors, .pickers, .rounds { display:none }
+  .selectors, .pickers, .rounds, .key button { display:none }
 }
 .full, .pickers label.cloudMeasure { grid-column: 1/-1 }
 .cloudTable { padding: 0 var(--inset) 18px }
@@ -122,4 +147,16 @@
 }
 @media (max-width: 380px) {
   .cloudTable tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Keep the three statistics together below the framework name. */
+@media (max-width: 860px) {
+  [data-session] .cloudTable tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+}
+@media (max-width: 350px) {
+  [data-session] .cloudTable table tbody td { font-size: 0.75rem }
+  [data-session] .cloudTable tbody tr { column-gap: 4px }
 }

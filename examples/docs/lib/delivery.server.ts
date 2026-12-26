@@ -13,10 +13,10 @@ export function summarizeDelivery({ runs, packages }: typeof delivery) {
   const initial = (["form", "control"] as const).map(variant => ({
     key: "initial-" + variant,
     group: "Browser",
-    label: variant === "form" ? "Native form" : "Form with a counter",
+    label: variant === "form" ? "Save button only" : "Save button and counter",
     detail: variant === "form"
-      ? "Initial JavaScript for a page with a Save button"
-      : "Initial JavaScript after adding a React counter",
+      ? "External JavaScript sent for a standard HTML form."
+      : "External JavaScript sent after adding an interactive React counter.",
     precision: 0,
     unit: "B",
     values: (["vessel", "next"] as const).map(id => {

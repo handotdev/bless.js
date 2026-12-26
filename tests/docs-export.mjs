@@ -404,7 +404,7 @@ try {
   const results = markdownPages.get('/benchmarks')
   assert.ok(results.includes('| Vessel 0.2.0-alpha.15 | 5.778 | 11.025 | 12.627 |'))
   assert.ok(results.includes('/benchmark-cloud.json)'))
-  assert.ok(results.includes('| 22,939 | 1.11 | 2.45 |'), 'The Markdown guide includes the Linux catalog medians')
+  assert.ok(results.includes('| 1.11 | 2.45 | 22,939 |'), 'The Markdown guide includes the Linux catalog medians')
   assert.ok(results.includes('| 2 | 16 | Vessel | 9,747 |'), 'The repeat run is readable without scripts')
   assert.doesNotMatch(results, /\b(?:NaN|undefined|vite|standalone)\b|Vessel default|Vessel on Node/i)
   const excluded = /\bvite\b|standalone|Vessel default|Vessel on Node/i
@@ -627,8 +627,8 @@ try {
       const home = checked.current
       assert.deepEqual(frameworks, home.frameworks)
       assert.deepEqual(metrics.map(({ key, unit, precision, values }) => ({ key, unit, precision, values })), home.metrics)
-      assert.ok(metrics[0].detail.includes('Linux ARM64'))
-      assert.ok(document.includes('Linux p50'))
+      assert.ok(metrics[0].detail.includes('receiving the full HTML page'))
+      assert.ok(document.includes('Median response time'))
       assert.equal(frameworks.router.name, 'React Router')
       assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node|Next.js Pages Router/)
       assert.deepEqual(metrics.map(m => m.key), ['latency', 'memory', 'js', 'build', 'edit'])
@@ -652,7 +652,8 @@ try {
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
       assert.ok(charts.includes(Math.abs(percent).toFixed(1) + '%'))
       assert.ok(charts.includes(percent >= 0 ? 'Lower' : 'Higher') && charts.includes('median response time'))
-      assert.doesNotMatch(charts, /Median of \d+ rounds/i)
+      assert.doesNotMatch(charts, /Median of \d+ rounds|Fresh HTML|Linux ARM64 VM|32 concurrent clients/i)
+      assert.ok(charts.includes('/benchmarks#methodology'))
       assert.ok(charts.includes('v' + latestLocal.packages[1].framework.version))
       assert.doesNotMatch(document, /(?:Play|Pause)(?:<!-- -->)? motion/)
       assert.ok(document.includes('<title>Vessel - The fastest React framework</title>'))
@@ -699,12 +700,13 @@ try {
         for (const [i, panel] of verified.panels.entries()) {
           const view = update.followup[i]
           assert.equal(view.id, panel.id)
+          assert.equal(view.rounds, source.rounds)
           assert.equal(view.columns.length, panel.columns)
           assert.equal(view.rows.length, panel.rows.length)
           assert.deepEqual(view.columns, source.tests[i]?.columns ?? (view.id.startsWith('path-') ? source.pathColumns : source.listColumns))
           if (view.id.startsWith('path-')) {
             const route = source.paths.find(p => p.id === view.id)
-            assert.ok(view.detail.includes(route.clients + ' loopback clients'))
+            assert.ok(view.detail.includes(route.clients + ' clients on the same computer'))
             assert.ok(view.detail.includes('HTTP ' + route.configurations['current-blood'].status))
           }
           for (const expected of panel.rows) {
@@ -716,7 +718,7 @@ try {
         }
       }
       assert.deepEqual(state.data.trials.frameworks, report.frameworks)
-      assert.deepEqual(state.data.groups.map(g => g.id), ['current', 'server', 'machines', 'browser', 'development', 'releases', 'methodology'])
+      assert.deepEqual(state.data.groups.map(g => g.id), ['current', 'browser', 'development', 'machines', 'releases', 'server', 'methodology'])
       const sections = state.data.groups.flatMap(g => g.sections)
       const downloads = sections.find(s => s.id === 'package-versions')
       const recent = downloads.comparison.rows[0]
@@ -728,7 +730,7 @@ try {
         const linuxSection = sections.find(s => s.id === 'linux-' + edition)
         assert.equal(linuxSection.followup.length, 4)
         const completion = summary.linuxChanges.next
-        assert.ok(linuxSection.text.includes('Vessel had a lower p50 than Next.js App Router in ' +
+        assert.ok(linuxSection.text.includes('Vessel had a lower median response time than Next.js App Router in ' +
           completion.wins + ' of 12 rounds. The within-round reduction ranged from ' +
           completion.min.toFixed(1) + '% to ' + completion.max.toFixed(1) + '%. These are repeated runs on one machine.'))
         if (edition === '18') {
@@ -739,7 +741,7 @@ try {
         const prior = summary.linuxChanges.vessel
         const comparison = percent => Math.abs(percent) < .05 ? 'within 0.05% of the reference' :
           Math.abs(percent).toFixed(1) + (percent > 0 ? '% lower' : '% higher')
-        assert.ok(linuxSection.text.includes('Alpha.' + edition + ' had a lower p50 than alpha.15 in ' + prior.wins +
+        assert.ok(linuxSection.text.includes('Alpha.' + edition + ' had a lower median response time than alpha.15 in ' + prior.wins +
           ' of 12 rounds. Across paired rounds, the median change was ' + comparison(prior.median) +
           '. Individual results ranged from ' + comparison(prior.min) + ' to ' + comparison(prior.max) + '.'))
         assert.ok(document.includes('href="/benchmarks-linux-' + edition + '.json" download'))
@@ -750,14 +752,14 @@ try {
           assert.deepEqual(view.rows.map(({ id, metrics }) => ({ id, metrics })), panel.rows)
         }
         const dev = sections.find(s => s.id === 'dev-' + edition)
-        assert.equal(Boolean(linuxSection.collapsed), edition === '17')
-        assert.equal(Boolean(dev.collapsed), edition === '17')
+        assert.equal(linuxSection.collapsed, true)
+        assert.equal(dev.collapsed, true)
         const number = n => n === null ? 'Incomplete' : n.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
         assert.deepEqual(dev.comparison.rows, Object.values(summary.launches).map(d =>
           [d.label + ' v' + d.version, number(d.startup), number(d.edit), d.kept + ' / ' + d.total]))
         assert.ok(document.includes('href="/benchmarks-dev-' + edition + '.json" download'))
         assert.ok(results.includes('/benchmarks-dev-' + edition + '.json)'))
-        assert.ok(results.includes(summary.headline.median.toFixed(3) + ' ms at p50'))
+        assert.ok(results.includes('Vessel’s median response time was ' + summary.headline.median.toFixed(3) + ' ms.'))
       }
       assert.deepEqual(sections.find(s => s.id === 'sizes').sizes, report.sizes)
       const modes = sections.find(s => s.id === 'server-modes').text.join(' ')
@@ -771,7 +773,7 @@ try {
             return [metric, {
               before: median(a), after: median(b),
               paired: median(a.map((prev, i) => 100 * (1 - b[i] / prev))),
-              wins: a.filter((prev, i) => b[i] < prev).length
+              rounds: a.length, wins: a.filter((prev, i) => b[i] < prev).length
             }]
           }))
         }))
@@ -812,12 +814,58 @@ try {
       for (const [key, blocks] of Object.entries(detailed.blocks)) {
         assert.deepEqual(blocks.map(row => oldColumns.map(i => row[i])), oldCloud.blocks[key])
       }
+      assert.deepEqual(state.data.latest.frameworks, checked.current.frameworks)
+      assert.deepEqual(state.data.latest.headline, checked.current.headline)
+      const recentCharts = sections.flatMap(s => s.latest ?? [])
+      assert.deepEqual(recentCharts.map(m => m.key), ['latency', 'cpu', 'memory', 'js', 'click', 'paint', 'resident', 'build', 'build-size', 'startup', 'edit'])
+      for (const { key, unit, precision, values } of checked.current.metrics) {
+        const chart = recentCharts.find(m => m.key === key)
+        assert.equal(chart.unit, unit)
+        assert.equal(chart.precision, precision)
+        assert.deepEqual(chart.values, values)
+      }
+      for (const [metric, data, test, column, unit] of [
+        ['cpu', latest.linux, 'html', 4, 'µs'], ['click', latest.mac, 'browser', 2, 'ms'],
+        ['paint', latest.mac, 'warm', 1, 'ms'], ['resident', latest.mac, 'warm', 0, 'ms'],
+        ['build-size', latest.mac, 'build', 1, 'MB'],
+      ]) {
+        const chart = recentCharts.find(m => m.key === metric)
+        const testRows = data.tests.find(t => t.id === test).configurations
+        const expected = Object.entries(testRows).filter(([id]) => !['previous', 'pages'].includes(id))
+          .map(([id, row]) => ({
+            id: id === 'router-node' ? 'router' : id, version: data.servers[id].version,
+            value: median(row.rounds.map(round => round[column])),
+          })).sort((a, b) => a.value - b.value)
+        assert.deepEqual(chart.values, expected, metric)
+        assert.equal(chart.unit, unit)
+      }
+      assert.deepEqual(recentCharts.find(m => m.key === 'startup').values, Object.entries(checked.current.launches)
+        .filter(([id, row]) => !['prior', 'pages'].includes(id) && row.startup != null)
+        .map(([id, row]) => ({id, version: row.version, value: row.startup})).sort((a,b) => a.value - b.value))
       const metrics = sections.flatMap(s => s.charts ?? [])
-      assert.deepEqual(metrics.map(m => m.key).sort(), [...initial, ...report.metrics].map(m => m.key).sort())
-      checkCatalogCharts(metrics.filter(m => !m.key.startsWith('initial-')))
+      const builds = report.sizes.find(panel => panel.id === 'darwin')
+      const servers = report.cloud.registered.cells.find(cell => cell.key === 'all').servers
+      const additional = {
+        'build-size': builds.rows.map(row => ({ id: row.id, value: row.values.at(-1) / 1e6 })),
+        'cloud-p50': servers.map(row => ({ id: row.id.replace('router-node', 'router'), value: row.p50 })),
+        'cloud-p95': servers.map(row => ({ id: row.id.replace('router-node', 'router'), value: row.p95 }))
+      }
+      for (const [key, values] of Object.entries(additional)) {
+        const chart = metrics.find(m => m.key === key)
+        assert.deepEqual(chart.values, values.sort((a, b) => a.value - b.value), key)
+        assert.equal(chart.unit, key === 'build-size' ? 'MB' : 'ms')
+      }
+      assert.deepEqual(metrics.map(m => m.key).sort(),
+        [...initial.map(m => m.key), ...report.metrics.map(m => m.key), ...Object.keys(additional)].sort())
+      checkCatalogCharts(metrics.filter(m => report.metrics.some(source => source.key === m.key)), false)
       assert.deepEqual(metrics.filter(m => m.key.startsWith('initial-')), initial)
       assert.equal(state.data.reduction, headline.reduction)
-      assert.ok(document.includes(js.detail))
+      const script = metrics.find(m => m.key === 'js')
+      assert.match(script.detail, /first page load.*gzip/)
+      assert.ok(document.includes(script.detail))
+      assert.ok(sections.find(s => s.id === 'part-1').text.join(' ').includes(at32('linux').rounds + ' rounds'))
+      assert.ok(sections.find(s => s.id === 'part-4').text.join(' ').includes(at32('shop').rounds + ' rounds'))
+      assert.doesNotMatch(document.match(/<main\b[^>]*>(.*?)<\/main>/s)[1], /Compare workloads|Fresh HTML|Linux ARM64 VM/i)
       assert.ok(document.includes('<title>Benchmarks · Vessel</title>'))
       assert.doesNotMatch(document, /class="manual"|class="guideMenus"|benchmarkNav|role="tablist"/)
       assert.ok(document.indexOf('id="history"') > document.indexOf('id="methodology"'))

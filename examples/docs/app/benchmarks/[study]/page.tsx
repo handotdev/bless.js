@@ -29,7 +29,7 @@ function Cloud({ results, frameworks }: {
     ? "All " + entry.pairs + " pairs" : entry.label + " · " + entry.pairs + " pairs"
 
   return <section id="cloud" className="benchmarkBlock">
-    <h2>Fresh HTML on AWS and Google Cloud</h2>
+    <h2>Page response time on AWS and Google Cloud</h2>
     <p>On each of {results.pairs} pairs, one machine served fresh catalog pages. The second requested pages over 32 connections. The comparison covers Vessel and four configurations of three other React frameworks.</p>
     <div className="facts workload">
       <label className="cloudFilter">Server group
@@ -68,9 +68,9 @@ function Catalog({ report }: { report: CatalogReport }) {
     {report.cloud && <Cloud results={report.cloud} frameworks={report.trials.frameworks} />}
     <section id="server" className="benchmarkBlock">
       <h2>{extended ? "Local server tests" : "Server response time"}</h2>
-      <p>{extended ? "In these tests, the client and server shared one Mac. The Linux tests ran inside an ARM64 virtual machine." : "The headline times measure fresh HTML on Linux with 32 concurrent clients."} Vessel uses Blood for HTTP and renders React in Node.js.</p>
+      <p>{extended ? "In these tests, the client and server shared one Mac. The Linux tests ran inside an ARM64 virtual machine." : "The server rendered a page for each request. We measured how long 32 clients waited for the full page on Linux."} Vessel uses Blood for HTTP and renders React in Node.js.</p>
       {extended ? <p>In the signed-in shop, one in five requests wrote to SQLite. Choose a request type and client count to compare the servers under the same load.</p>
-        : <p>Switch between fresh HTML, a JSON response and static files to see how the results change with the workload.</p>}
+        : <p>Try a page, a JSON response or an image to see how the results change.</p>}
       <Trials data={report.trials} />
     </section>
     <section id="browser" className="benchmarkBlock">
@@ -90,7 +90,7 @@ function Catalog({ report }: { report: CatalogReport }) {
       <p>In each round the servers took turns on the same machine. Clients reused local connections and checked every response. The tables report the median across rounds. The p50 and p95 columns measure time to receive the entire response for 50% and 95% of requests.</p>
       {extended ? <>
         <p>The local tests used a 14-core Apple M4 Pro, macOS 26.6.2 and Chrome 159. Repeated rounds measure variation on that machine. In the cloud tests each server and its driver ran in the same zone on separate machines.</p>
-        <p>Astro used a React island. Nuxt and SvelteKit used their own renderers. The extended shop ran separately from the original shop. Compare results within each workload.</p>
+        <p>Astro used a React island. Nuxt and SvelteKit used their own renderers. The extended shop ran separately from the original shop. Compare results within each test.</p>
       </> : <p>The server tests used Linux ARM64. Browser tests ran on an Apple M4 Pro with Chrome 159. Each server occupied every launch position twice. We warmed it with eight requests and one browser visit before timing a new visit.</p>}
     </section>
   </>

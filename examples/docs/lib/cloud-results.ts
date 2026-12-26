@@ -1,6 +1,6 @@
 // Only the summaries go into the page. The separate download includes each anonymous block.
 export type ReleaseMetric = "p50" | "p95" | "p99" | "cpu"
-type ReleaseStat = { before: number; after: number; wins: number; paired: number }
+type ReleaseStat = { before: number; after: number; wins: number; rounds: number; paired: number }
 export type SdkChanges = {
   id: string
   label: string

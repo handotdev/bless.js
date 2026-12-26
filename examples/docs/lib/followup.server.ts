@@ -1,3 +1,4 @@
+import { testLabel } from "./benchmark-copy.ts"
 import data16 from "../public/benchmarks-alpha-16.json" with { type: "json" }
 import data17 from "../public/benchmarks-alpha-17.json" with { type: "json" }
 import data18 from "../public/benchmarks-alpha-18.json" with { type: "json" }
@@ -16,11 +17,13 @@ function summarize(data: typeof data16 | typeof data17 | typeof data18, edition:
   }
   function middle(xs:number[]) {
     const sorted = [...xs].sort((a,b)=>a-b)
-    return (sorted[5]+sorted[6])/2
+    if (sorted.length !== data.rounds) throw Error("Incomplete set of measurements")
+    const mid = Math.floor(sorted.length / 2)
+    return (sorted[mid] + sorted[sorted.length - mid - 1]) / 2
   }
   function table(id:string, name:string, columns:string[], source:Series) {
     return {
-      id, name, columns,
+      id, name: testLabel(id, name), rounds: data.rounds, columns,
       rows: Object.entries(source).map(([key, sample])=>({
         id: key, name: labels[key].name, version: labels[key].version,
         metrics: columns.map((_, i)=>{
@@ -43,7 +46,7 @@ function summarize(data: typeof data16 | typeof data17 | typeof data18, edition:
   function change(set:Series,current:string,reference:string) {
     const paired=pairedChanges(set,current,reference)
     const pct=middle(paired)
-    const delta=Math.abs(pct)<.05?"under 0.05% change":Math.abs(pct).toFixed(1)+"% "+(pct>0?"lower":"higher")+" p50"
+    const delta=Math.abs(pct)<.05?"under 0.05% change":Math.abs(pct).toFixed(1)+"% "+(pct>0?"lower":"higher")+" median response time"
     const wins=paired.filter(n=>n>0).length
     return delta+" ("+wins+" of "+paired.length+" rounds faster)"
   }
@@ -59,10 +62,10 @@ function summarize(data: typeof data16 | typeof data17 | typeof data18, edition:
     const time = (id: keyof typeof shop, column: number) =>
       middle(shop[id].rounds.map(r => r[column])).toFixed(2) + " ms"
     return [
-      "With 32 clients in the shop, Vessel had a p50 of " + time("vessel", 0) + " and SvelteKit " + time("svelte", 0) +
+      "With 32 clients in the shop, Vessel’s median response time was " + time("vessel", 0) + " and SvelteKit’s was " + time("svelte", 0) +
       ". At p95, SvelteKit took " + time("svelte", 1) + ", TanStack Start " + time("start", 1) +
       " and Vessel " + time("vessel", 1) + ". One in five requests wrote to SQLite.",
-      "With 1,024 records, the reduction in p50 from alpha.15 to alpha.18 ranged from " + range +
+      "With 1,024 records, the drop in median response time from alpha.15 to alpha.18 ranged from " + range +
       " across the HTML and navigation tests with and without gzip. On the first of 256 routes, alpha.18 recorded " +
       change(first.configurations, "current-blood", "prior-blood") + " compared with alpha.15."
     ]
@@ -79,7 +82,7 @@ function summarize(data: typeof data16 | typeof data17 | typeof data18, edition:
         "Alpha." + edition + " returned HTTP " + now + " and alpha.15 returned HTTP " + before + "."
       return {
         ...table(t.id, t.name, data.pathColumns, t.configurations),
-        detail: t.clients + " loopback clients. Each round used " + t.warmup.toLocaleString("en-US") + " warmups and " +
+        detail: t.clients + " clients on the same computer. Each round used " + t.warmup.toLocaleString("en-US") + " warmups and " +
           t.count.toLocaleString("en-US") + " checked requests for each release. " + status,
       }
     })
@@ -92,11 +95,11 @@ function summarize(data: typeof data16 | typeof data17 | typeof data18, edition:
   const newer = edition !== "16"
   return {
     id: "alpha-" + edition,
-    title: "Alpha." + edition + " on macOS",
+    title: edition === "18" ? "Compare tests on macOS" : "Alpha." + edition + " on macOS",
     followup: views,
     text: [
-      "The tables show alpha." + edition + ", alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (" + range + " UTC). The [30-pair cloud study](#cloud) tested alpha.15.",
-      "On the signed-in SQLite shop, alpha." + edition + " recorded " + change(shop, "vessel", "previous") + " compared with alpha.15. On the in-memory catalog it recorded " + change(html, "vessel", "previous") + ". Each figure is the median percentage change within matched rounds at 32 clients.",
+      "The tables show alpha." + edition + ", alpha.15 and seven other configurations over " + data.rounds + " rounds on one Apple M4 Pro (" + range + " UTC). The [30-pair cloud study](#cloud) tested alpha.15.",
+      "In the shop test with signed-in users, alpha." + edition + " recorded " + change(shop, "vessel", "previous") + " compared with alpha.15. On the in-memory catalog it recorded " + change(html, "vessel", "previous") + ". Each figure is the median percentage change within matched rounds at 32 clients.",
       ...workloadNotes(),
       "The npm archive for `vessel-react` went from " + bytes(oldPackage.framework.size) + " to " + bytes(newPackage.framework.size) + " bytes.",
       newer ? "Each follow-up includes its own alpha.15 measurements. Compare releases within a session. Machine conditions can change between sessions." :

@@ -5,6 +5,7 @@ import alpha13 from "../public/studies/alpha-13.json" with { type: "json" }
 import { summarizeDelivery } from "./delivery.server.ts"
 import { studies } from "./studies.ts"
 import { format, median } from "./trial-stats.ts"
+import { describeMetric } from "./benchmark-copy.ts"
 import type { Metric } from "./benchmarks.server.ts"
 
 type Catalog = typeof alpha15 | typeof alpha6
@@ -17,7 +18,7 @@ function chart(catalog: Catalog, key: string, detail: string): Metric {
   const values = Object.entries(observations[key])
     .map(([id, rounds]) => ({ id, value: median(rounds) }))
     .sort((a, b) => a.value - b.value)
-  return { key, label: description, detail, unit, precision, values }
+  return describeMetric({ key, label: description, detail, unit, precision, values })
 }
 
 function cloudResults() {

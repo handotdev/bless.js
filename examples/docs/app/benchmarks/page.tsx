@@ -20,9 +20,11 @@ function Results({ section, data }: { section: BenchmarkSection, data: Report })
   const comparison = section.comparison
   const columns = comparison?.short ?? comparison?.headings.slice(1) ?? []
   const contents = <>
-    {section.text?.map(line => <p key={line}>{prose(line)}</p>)}
-    {section.charts && <ChartGrid metrics={section.charts} frameworks={data.frameworks} reduction={data.reduction} />}
     {section.followup && <FollowupTable views={section.followup} id={section.id} />}
+    {section.followup && <h3>Test setup and results</h3>}
+    {section.text?.map(line => <p key={line}>{prose(line)}</p>)}
+    {section.latest && <ChartGrid metrics={section.latest} frameworks={data.latest.frameworks} reduction={data.latest.headline.reduction} />}
+    {section.charts && <ChartGrid metrics={section.charts} frameworks={data.frameworks} />}
     {section.sizes && <SizeTable panels={section.sizes} frameworks={data.trials.frameworks} />}
     {section.changes && <ReleaseTable groups={section.changes} />}
     {section.cloud && <CloudTable cloud={data.cloud} frameworks={data.trials.frameworks} />}
@@ -52,7 +54,7 @@ function Results({ section, data }: { section: BenchmarkSection, data: Report })
     {section.after && <p className="footnote">{prose(section.after)}</p>}
   </>
   if (section.collapsed) return (
-    <details id={section.id} className="benchmarkDetails" open={section.id === "part-6"}>
+    <details id={section.id} className="benchmarkDetails">
       <summary>{section.title}</summary>
       {contents}
     </details>
@@ -65,16 +67,17 @@ function Results({ section, data }: { section: BenchmarkSection, data: Report })
   )
 }
 
+function revealStudy() {
+  const target = document.getElementById(location.hash.slice(1))
+  const disclosure = target?.closest<HTMLDetailsElement>("details.benchmarkDetails")
+  if (!target || !disclosure || disclosure.open) return
+  disclosure.open = true
+  target.scrollIntoView()
+}
+
 export default function Benchmarks({ data }: PageProps<typeof load>) {
   useLayoutEffect(() => {
-    // Previous report links can point directly at a study in a closed disclosure.
-    function revealStudy() {
-      const target = document.getElementById(location.hash.slice(1))
-      if (target instanceof HTMLDetailsElement && target.classList.contains("benchmarkDetails")) {
-        target.open = true
-        target.scrollIntoView()
-      }
-    }
+    // Bookmarks and links from the Markdown report can target a closed section.
     revealStudy()
     window.addEventListener("hashchange", revealStudy)
     return () => window.removeEventListener("hashchange", revealStudy)
@@ -84,11 +87,26 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
     <Page current="benchmarks">
       <Metadata path={data.path} title={data.title} description={data.hint} />
       <link rel="alternate" type="text/markdown" href="/benchmarks.md" />
-      <main className="wrap benchmarkPage">
+      <main className="wrap benchmarkPage" onClick={event => {
+        // A second visit to the same hash won't fire hashchange.
+        const link = event.target instanceof Element && event.target.closest('a[href^="#"]')
+        if (link && link.getAttribute("href") === location.hash &&
+          !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) revealStudy()
+      }}>
         <h1>{data.title}</h1>
         <p className="benchmarkIntro">
-          {data.hint} See <a href="#dev-18">edit times</a>, the <a href="#cloud">alpha.15 cloud study</a> or <a href="#history">historical studies</a>.
+          We built the same 100-page record catalog in each framework. The timing charts show medians. Shorter bars are better.
         </p>
+        <ul className="benchmarkJump" aria-label="Jump to benchmark results">
+          <li><a href="#current">Server</a></li>
+          <li><a href="#browser">Browser</a></li>
+          <li><a href="#development">Development</a></li>
+          <li><a href="#machines">Cloud</a></li>
+          <li><a href="#releases">Releases</a></li>
+          <li><a href="#server">Earlier tests</a></li>
+          <li><a href="#methodology">How we tested</a></li>
+          <li><a href="#downloads">Raw data</a></li>
+        </ul>
         {data.groups.map(group => (
           <section key={group.id} id={group.id} aria-labelledby={group.id + "-heading"}>
             <div className="benchmarkHeading">
@@ -98,14 +116,25 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
             {group.sections.map(section => <Results key={section.id} data={data} section={section} />)}
           </section>
         ))}
-        <div className="benchmarkDownloads">
-          <a href="/benchmarks.json" download>Download catalog data (JSON)</a>
-          <a href="/delivery.json" download>Download record data (JSON)</a>
-          <a href="/benchmarks.md" type="text/markdown">Markdown</a>
-          <Link href="/#benchmarks">Back to highlights <span aria-hidden="true">↑</span></Link>
-        </div>
+        <section id="downloads" aria-labelledby="downloads-heading">
+          <h2 id="downloads-heading">Raw data</h2>
+          <p className="footnote">Alpha.18 measurements in JSON</p>
+          <div className="benchmarkDownloads">
+            <a href="/benchmarks-linux-18.json" download>Linux server tests</a>
+            <a href="/benchmarks-alpha-18.json" download>macOS, browser and build tests</a>
+            <a href="/benchmarks-dev-18.json" download>Development tests</a>
+          </div>
+          <p className="footnote">Earlier measurements and full report</p>
+          <div className="benchmarkDownloads">
+            <a href="/benchmarks.json" download>Alpha.15 catalog (JSON)</a>
+            <a href="/delivery.json" download>Forms and database reads (JSON)</a>
+            <a href="/benchmark-cloud.json" download>Cloud results (JSON)</a>
+            <a href="/benchmarks.md" type="text/markdown">Full report (Markdown)</a>
+            <Link href="/#benchmarks">Back to highlights <span aria-hidden="true">↑</span></Link>
+          </div>
+        </section>
         <section id="history" aria-labelledby="history-heading">
-          <h2 id="history-heading">Historical studies</h2>
+          <h2 id="history-heading">Earlier studies</h2>
           <div className="studyLinks">
             {studies.map(study => (
               <Link key={study.path} href={study.path}>
