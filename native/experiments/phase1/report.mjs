@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 const ids = ['reference','blood','node','standalone']
-const processes = {reference:3,blood:2,node:1,standalone:1}
+const processes = {reference:3,blood:2,node:1,standalone:1,archive:2}
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const sha = /^[0-9a-f]{64}$/
 const titles = ['alpha.18','Phase 1','Direct Node','Standalone']
@@ -41,6 +41,18 @@ const studies = {
   }
 }
 
+studies.reads = {
+  ...studies.archive,
+  build:'94785592c814f133',siteBuild:'fe0f3ef6d4f41dd8',
+  listeners:{
+    'darwin-arm64':'754aa14fc99ac4ec85999b751e0cde619992610266e394d5dcec624aadd8c625',
+    'linux-arm64':'d85d592afbee0e81f5bb103a73d916f8e8020dfbd9cf401e1240cc3831bdf432'
+  },
+  sdk:'sha512-InFyCjLpGxC42pUksAezKR7kASqHcIeUe89yctK1ObxacpEAPAF9Zsx8EQsT0zXYfK7A2ciys9B+IwLrA4eUxQ==',
+  revision:'c16a1cd98545c2d1d6a2fd3c9032f94c5148b8e8',
+  driver:'d9da603d1e2e0a342607f0caae7e5eaff5b417fd0f7488bdcd050c6d95ab8f1f'
+}
+
 // Freeze the workload definitions here so future harness changes cannot
 // silently reinterpret the historical results. The final field is decoded
 // bytes on a normal 200, before any optional gzip or conditional request.
@@ -68,6 +80,18 @@ const workloads = {
   prebuiltData: ['Public navigation',32,4096,223],
   private: ['Same URL with cookie',32,4096,200]
 }
+const reads = {
+  oneParam:['Route parameter',1,2048,247],
+  param:['Route parameter',32,4096,247],
+  plain:['No loader argument',32,4096,199],
+  oneSmall:workloads.oneSmall,
+  one64:workloads.one64,
+  small:workloads.small,
+  html256:workloads.html256,
+  records:workloads.records,
+  json64:workloads.json64,
+  private:workloads.private
+}
 const configured = {
   redirect: ['307 redirect',32,4096,0],
   redirectNav: ['Navigation redirect',32,4096,24],
@@ -82,7 +106,11 @@ const pages = study => ({
   siteGuide: ['Getting started gzip',16,768,23463],
   siteNav: ['Guide navigation gzip',16,768,4929],
   siteReport: ['Benchmark report',8,192,study.report],
-  sitePrivate: ['Homepage with cookie',16,768,study.home]
+  sitePrivate: ['Homepage with cookie',16,768,study.home],
+  ...(study===studies.reads && {
+    siteProxy:['Homepage with forwarding headers',16,768,study.home],
+    siteProxyPrivate:['Forwarding headers plus cookie',16,768,study.home]
+  })
 })
 
 function same(values) {
@@ -99,7 +127,7 @@ function timing(row) {
 }
 
 function decision(name,modern) {
-  if (name.startsWith('site')) return modern && name!=='sitePrivate' ? 'prerender' : 'fresh'
+  if (name.startsWith('site')) return modern && !name.endsWith('Private') ? 'prerender' : 'fresh'
   if (name.startsWith('json')) return 'hit'
   if (name.startsWith('prebuilt') && modern) return 'prerender'
   if (['oneSmall','small','mixed','quiet','fixed'].includes(name)) return 'none'
@@ -109,10 +137,10 @@ function decision(name,modern) {
 
 function checkBlock(row,[,clients,count,bytes],study) {
   const {name,id,bulk,pace} = row
-  const modern = id==='blood' || id==='node'
+  const modern = id==='blood' || id==='node' || (id==='archive' && name!=='siteProxy')
   const status = name==='repeat' && modern ? 304 : name==='redirect' ? 307 : 200
   const gzip = ['gzip256','jsonGzip','siteGuide','siteNav'].includes(name)
-  if (id==='standalone' && ['siteHome','sitePrivate'].includes(name)) bytes=study.standalone
+  if (id==='standalone' && ['siteHome','sitePrivate','siteProxy','siteProxyPrivate'].includes(name)) bytes=study.standalone
   if (count===null) {
     count=row.count
     assert.ok(Number.isSafeInteger(count) && count>0)
@@ -160,11 +188,24 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   const {host,framework,binaries,rounds,idle,slow,rows} = data
   const study=studies[edition]
   assert.ok(study && [routing,site,matched].filter(Boolean).length<=1)
-  const suite = matched ? competition : site ? pages(study) : routing ? configured : workloads
-  const engines = routing ? ids.slice(0,3) : ids
+  const followup = edition==='reads'
+  if (followup) {
+    assert.ok(!routing && !matched)
+    assert.equal(framework.build,site?study.siteBuild:study.build)
+    assert.equal(framework.archive,studies.archive.sdk)
+    assert.notEqual(framework.archive,framework.integrity)
+    assert.equal(binaries.archive,studies.archive.listeners[target])
+    assert.equal(framework.loaders,!site)
+  } else {
+    assert.equal(framework.archive,undefined)
+    assert.equal(framework.loaders,undefined)
+  }
+  const suite = matched ? competition : site ? pages(study) : routing ? configured : followup ? reads : workloads
+  const engines = routing ? ids.slice(0,3) : followup ? [...ids,'archive'] : ids
   assert.equal(rounds,engines.length*2)
   assert.equal(host.os+'-'+host.arch,target)
-  assert.equal(host.node,target==='linux-arm64'?'v22.24.0':'v22.18.0')
+  if (followup && !site && target==='darwin-arm64') assert.ok(['v22.18.0','v24.5.0'].includes(host.node))
+  else assert.equal(host.node,target==='linux-arm64'?'v22.24.0':'v22.18.0')
   assert.equal(host.image,target==='linux-arm64'?image:undefined)
   assert.equal(framework.react,'19.3.1')
   assert.ok(Date.parse(host.started)<Date.parse(host.finished))
@@ -184,10 +225,10 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   assert.equal(binaries.reference,upstream[target])
   assert.equal(idle.length,rounds*engines.length)
   assert.equal(rows.length,idle.length*Object.keys(suite).length)
-  assert.equal(slow.length,routing||site||matched?0:idle.length)
+  assert.equal(slow.length,routing||site||matched||followup?0:idle.length)
   // Replay the complete schedule, including the reverse cycle. Reordering
   // workloads or picking a replacement block changes the comparison.
-  const order = ['blood','node','reference','standalone'].slice(0,engines.length)
+  const order = ['blood','node','reference','standalone','archive'].slice(0,engines.length)
   const names = Object.keys(suite)
   const rotate = (values,i) => values.map((_,j)=>values[(i+j)%values.length])
   let block=0, index=0
@@ -220,6 +261,14 @@ export function validate(data,target,routing=false,site=false,edition='initial',
       const perEngine = group.filter(r=>r.id===id)
       same(perEngine.map(r=>r.sha))
       same(perEngine.map(r=>r.bytes))
+    }
+  }
+  if (followup) {
+    const identical=site ? [['siteHome','sitePrivate','siteProxy','siteProxyPrivate']] : [['oneParam','param'],['oneSmall','small']]
+    for (const names of identical) {
+      const group=rows.filter(r=>names.includes(r.name))
+      same(group.map(r=>r.logical))
+      for (const id of engines) same(group.filter(r=>r.id===id).map(r=>r.source))
     }
   }
 }
@@ -264,17 +313,19 @@ function table(head,rows) {
 }
 
 function compare(data,suite,show) {
-  const engines = ids.slice(0,Object.keys(data.binaries).length)
+  const followup = !!data.framework.archive
+  const engines = followup ? ['reference','archive','blood','node','standalone'] : ids.slice(0,Object.keys(data.binaries).length)
+  const names = followup ? ['alpha.18','Earlier preview','Updated preview','Direct Node','Standalone'] : titles.slice(0,engines.length)
   const summary=[]
   for (const [name,[label,clients]] of Object.entries(suite)) {
     const group = data.rows.filter(row=>row.name===name)
     const trial = id => group.filter(row=>row.id===id).sort((a,b)=>a.round-b.round)
     const values=engines.map(id=>show(trial(id),name))
-    const old=trial('reference')
+    const old=trial(followup?'archive':'reference')
     const wins=trial('blood').filter((row,i)=>row.p50<old[i].p50).length
     summary.push([label,clients,...values,wins+'/'+data.rounds])
   }
-  return table(['Workload','Clients',...titles.slice(0,engines.length),'Wins'],summary)
+  return table(['Workload','Clients',...names,'Wins'],summary)
 }
 
 function med(rows,fn,places=3) {
@@ -374,7 +425,72 @@ export function load(name) {
   return JSON.parse(gunzipSync(archive,{maxOutputLength:2*1024*1024}))
 }
 
+function recovery(soak) {
+  const range=key=>{
+    const values=soak.windows.map(w=>w[key])
+    return Math.min(...values)+' to '+Math.max(...values)
+  }
+  const {count} = soak
+  return [
+    '## Sustained recovery test',
+    '',
+    'A separate '+soak.seconds+' second macOS run served '+soak.pages+' public paths ('+soak.bytes+' uncompressed bytes). After killing the renderer, three public reads and identification of the new renderer took '+soak.replaceMs+' ms together. The test observed exactly one restart.',
+    '',
+    'Across '+soak.windows.length+' samples the listener held '+range('listenerFD')+' file descriptors and used '+range('listenerRSS')+' MiB of resident memory.',
+    '',
+    table(['Verified operation','Count'],[
+      ['Small public HTML',count.public],['Large public HTML or JSON',count.large],
+      ['Private or unlisted read',count.private],['Conditional file read',count.conditional],
+      ['Stale navigation',count.stale],['Cancelled download',count.cancelled]
+    ])
+  ]
+}
+
+function readComparison() {
+  const runs = [], sections = [], bodies = new Map()
+  let requests = 0
+  for (const [name,target,version,title] of [
+    ['macos','darwin-arm64','v22.18.0','macOS ARM64'],
+    ['linux-arm64','linux-arm64','v22.24.0','Linux ARM64'],
+    ['macos-24','darwin-arm64','v24.5.0','macOS ARM64']
+  ]) {
+    const main = load('reads/'+name)
+    const site = !name.endsWith('-24') && load('reads/'+name+'-site')
+    validate(main,target,false,false,'reads')
+    assert.equal(main.host.node,version)
+    if (site) {
+      validate(site,target,false,true,'reads')
+      for (const id of ['archive','blood','node','reference']) assert.equal(main.binaries[id],site.binaries[id])
+    }
+    const pairs = [[main,reads]]
+    if (site) pairs.push([site,pages(studies.reads)])
+    for (const [data] of pairs) {
+      for (const row of data.rows) {
+        if (bodies.has(row.name)) assert.equal(row.logical,bodies.get(row.name),'Content changed across hosts')
+        else bodies.set(row.name,row.logical)
+        requests += row.count
+      }
+      runs.push(data.host)
+    }
+    const tables = show => pairs.map(([data,suite])=>compare(data,suite,show)).join('\n')
+    sections.push('## '+title+' with Node '+version,'',
+      'First byte p50 / completion p50 / completion p95 in milliseconds.','',tables(latency),
+      'Completed requests per second / server CPU microseconds per request. Wins still count completion p50.','',tables(resources))
+  }
+  runs.sort((a,b)=>Date.parse(a.started)-Date.parse(b.started))
+  for (let i=1;i<runs.length;i++) assert.ok(Date.parse(runs[i-1].finished)<=Date.parse(runs[i].started))
+  const soak=load('reads/soak')
+  validateSoak(soak,'reads')
+  return [
+    '# Live loaders and public pages behind a proxy','',
+    'The [five-way comparison](README.md) verified '+requests.toLocaleString('en-US')+' timed responses. Cells show medians of ten rounds. Wins count rounds in which the updated default server had lower median completion latency than the earlier preview. In both previews Blood supervises one Node renderer. The updated preview trims loader and tracing work and recognizes standard forwarding metadata.','',
+    'All engines use the same app source, including the formatter change on the website. The three regular Vessel servers and direct Node share one build per fixture. Standalone uses a separate executable with its own V8. The two Mac runs vary the Node version for the regular servers.','',
+    ...sections,...recovery(soak)
+  ].join('\n')
+}
+
 export function report(edition='initial') {
+  if (edition==='reads') return readComparison()
   assert.ok(['initial','archive'].includes(edition))
   const updated=edition==='archive'
   const read=name=>load(updated?'archive/'+name:name)
@@ -410,11 +526,6 @@ export function report(edition='initial') {
   validateSoak(soak,edition)
   runs.sort((a,b)=>Date.parse(a.started)-Date.parse(b.started))
   for (let i=1;i<runs.length;i++) assert.ok(Date.parse(runs[i-1].finished)<=Date.parse(runs[i].started))
-  const range=key=>{
-    const values=soak.windows.map(w=>w[key])
-    return Math.min(...values)+' to '+Math.max(...values)
-  }
-  const {count} = soak
   return [
     updated?'# Default Vessel with the shared page archive':'# Phase 1 response delivery',
     '',
@@ -422,17 +533,7 @@ export function report(edition='initial') {
     '',
     mac,
     linux,
-    '## Sustained recovery test',
-    '',
-    'A separate '+soak.seconds+' second macOS run served '+soak.pages+' public paths ('+soak.bytes+' uncompressed bytes). After killing the renderer, three public reads and identification of the new renderer took '+soak.replaceMs+' ms together. The test observed exactly one restart.',
-    '',
-    'Across '+soak.windows.length+' samples the listener held '+range('listenerFD')+' file descriptors and used '+range('listenerRSS')+' MiB of resident memory.',
-    '',
-    table(['Verified operation','Count'],[
-      ['Small public HTML',count.public],['Large public HTML or JSON',count.large],
-      ['Private or unlisted read',count.private],['Conditional file read',count.conditional],
-      ['Stale navigation',count.stale],['Cancelled download',count.cancelled]
-    ])
+    ...recovery(soak)
   ].join('\n')
 }
 

@@ -24,6 +24,57 @@ test('live catalog compares every request type on the same builds and two-proces
   }
 })
 
+test('five-way delivery and live catalog results replay the matching SDK, binary and application',()=>{
+  const path=new URL('../native/experiments/phase1/reads/',import.meta.url)
+  assert.equal(report('reads'),readFileSync(new URL('RESULTS.md',path),'utf8'))
+  assert.equal(catalogReport(undefined,'reads'),readFileSync(new URL('CATALOG.md',path),'utf8'))
+  const catalog=load('reads/catalog')
+  assert.throws(()=>catalogReport(catalog,'archive'),assert.AssertionError)
+  for (const change of [
+    run=>run.live.pop(),
+    run=>run.live[0].round++,
+    run=>run.live[0].count++,
+    run=>{run.live[0].cpuMs=-1},
+    run=>{run.live[0].p95=5000}
+  ]) {
+    const run=structuredClone(catalog)
+    change(run)
+    assert.throws(()=>catalogReport(run,'reads'),assert.AssertionError)
+  }
+  catalog.host.hashes['packages/blessjs/bin/bless-darwin-arm64']=load('archive/macos').binaries.blood
+  assert.throws(()=>catalogReport(catalog,'reads'),assert.AssertionError)
+  assert.throws(()=>validateSoak(load('archive/soak'),'reads'),assert.AssertionError)
+})
+
+test('live loader comparisons reject missing controls and mismatched responses behind a proxy',()=>{
+  for (const [name,mutations] of [
+    ['macos-24',[
+      d=>{d.framework.loaders=false},
+      d=>{d.framework.build='bbbbbbbbbbbbbbbb'},
+      d=>{d.framework.archive=d.framework.integrity},
+      d=>{d.binaries.archive=d.binaries.blood},
+      d=>{d.rows.find(r=>r.name==='param').decision='hit'},
+      d=>{d.rows=d.rows.filter(r=>r.id!=='standalone')},
+      d=>{for (const r of d.rows) if (r.name==='oneParam') r.logical='f'.repeat(64)}
+    ]],
+    ['macos-site',[
+      d=>{d.rows.find(r=>r.name==='siteProxy' && r.id==='archive').decision='prerender'},
+      d=>{d.rows.find(r=>r.name==='siteProxy' && r.id==='blood').decision='fresh'},
+      d=>{d.rows.find(r=>r.name==='siteProxyPrivate' && r.id==='node').decision='prerender'},
+      d=>{for (const r of d.rows) if (r.name==='siteProxyPrivate') r.sha=r.source='0'.repeat(64)}
+    ]]
+  ]) {
+    const source=load('reads/'+name)
+    const check=data=>validate(data,'darwin-arm64',false,name.endsWith('-site'),'reads')
+    check(source)
+    for (const change of mutations) {
+      const data=structuredClone(source)
+      change(data)
+      assert.throws(()=>check(data),assert.AssertionError)
+    }
+  }
+})
+
 test('scale measurements include two complete, alternating app builds per round',()=>{
   const data=load('scale')
   assert.equal(scaleReport(data),readFileSync(new URL('../native/experiments/phase1/SCALE.md',import.meta.url),'utf8'))

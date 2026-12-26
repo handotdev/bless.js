@@ -1,5 +1,7 @@
 # Default Vessel with a shared page archive
 
+The [follow-up study](../reads/README.md) repeats the website tests with the updated app, tests public reads behind a proxy and compares live loaders with this build.
+
 [Full tables](RESULTS.md) · [Live React vs Next.js](CATALOG.md) · [10,000-page build and startup](../SCALE.md) · [First implementation](../README.md) · [Server driver](../../../../bench/delivery.mjs)
 
 The clearest improvement came from serving a public page without running React on every request. An anonymous visit to a local copy of Vessel’s homepage finished in 0.36 ms on macOS and 0.33 ms on Linux at 16 clients. With a cookie, that same URL ran through React in 15.93 and 13.86 ms. This is a measurement of warm servers on loopback. It excludes the public network, TLS, a CDN, database access, page rendering in the browser and cold starts.

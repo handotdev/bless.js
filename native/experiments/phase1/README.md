@@ -1,6 +1,6 @@
 # Default Vessel response delivery
 
-For the latest Phase 1 preview, see the [shared archive study](archive/README.md). It repeats all three suites on the updated website and adds an equal-volume download comparison.
+The [live loader study](reads/README.md) compares public and private pages behind a proxy. The [shared archive study](archive/README.md) repeats the delivery tests on the updated website and adds an equal-volume download comparison. The original measurements below describe the first implementation.
 
 The [10,000-page follow-up](SCALE.md) measures the next revision. Replacing individual prerendered files with one archive cut median startup from 10.06 seconds to 286 ms. The original delivery measurements below used separate files.
 
