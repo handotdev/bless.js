@@ -78,6 +78,8 @@ Commit the three listener receipts, `native/prebuilt/manifest.json` and the thre
 
 The [Linux check](../tests/linux-runtime.mjs) also runs the generated Dockerfile’s entry command as PID 1 on each target. It streams a packaged app into a non-root, network-disabled container with temporary filesystems. It verifies a public response, forces renderer replacement, checks a private request and requires a clean exit on `docker stop`. Run this on native hardware before release. A translated x64 test on an ARM Mac only checks compatibility.
 
+The optional [HTTP/2 check](../tests/delivery-proxy.mjs) puts the packed app behind nginx. It pauses the renderer while reading public HTML, navigation data and a byte range, then checks session isolation, form retries, upload limits and streaming on the same TLS session. After terminating the renderer, it verifies a new process serves the same saved record. See [local requirements](../tools/npm/RELEASE-READINESS.md#reproduce-locally).
+
 ### Linux arm64 with Docker BuildKit
 
 ```sh
