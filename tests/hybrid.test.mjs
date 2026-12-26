@@ -3,7 +3,7 @@ import { mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { splitPage } from '../packages/blessjs/src/split.mjs'
+import { omitsGetRequest, splitPage } from '../packages/blessjs/src/split.mjs'
 import { prerenderFiles, readBuild, writeNativeRoutes } from '../packages/blessjs/src/manifest.mjs'
 import { publicRead } from '../packages/blessjs/src/cache.mjs'
 import { transportOnly } from '../packages/blessjs/src/origin.mjs'
@@ -53,6 +53,39 @@ test('only immutable local loaders with a closed signature can omit the Web Requ
     'function read() {return 1}; export {read as load}'
   ]) assert.equal(check(source),undefined,source)
   assert.throws(()=>check('export function load() { return 1 }; load = other'),/browser expression/)
+})
+
+test('only a local immutable GET with an unobservable first argument can skip its Request', () => {
+  const check = source => omitsGetRequest(source+'; export { read as GET }')
+  for (const source of [
+    'function read(){return Response.json(1)}',
+    'var read = async () => Response.json(1)',
+    'const read = (_req,{params}) => Response.json(params)',
+    'async function read(_request, ctx) { return new Response(ctx.params.id) }'
+  ]) assert.equal(check(source),true,source)
+  for (const source of [
+    'function read(request){ return request }',
+    'function read(request){ return {request} }',
+    'function read(request){ return () => request.url }',
+    'function read(request,ctx=request){ return ctx }',
+    'function read(request){ return other[request] }',
+    'function read(request){ request ??= other; return 1 }',
+    'function read(request=other){return 1}',
+    'function read({headers}){return 1}',
+    'function read(...args){return args[0].headers}',
+    'function read(){return arguments[0].url}',
+    'function read(){return (()=>arguments[0])()}',
+    'function read(){return argu\\u006dents[0].headers}',
+    'function read(request){return eval(code)}',
+    'function read(){return 1}; function swap(){read = other}',
+    'let read = () => 1; read = other',
+    'const read = wrapper(() => 1)',
+    'const {read} = handlers',
+    'function* read(){yield 1}',
+    'import {read} from "./external.mjs"'
+  ]) assert.equal(check(source),false,source)
+  assert.equal(omitsGetRequest('export {GET} from "./external.mjs"'),false)
+  assert.equal(omitsGetRequest('invalid syntax'),false)
 })
 
 test('page metadata cannot inject file paths, types or response policy', () => {

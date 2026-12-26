@@ -14,7 +14,7 @@ import { inventory } from './assets.mjs'
 import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
 import { delivery, checkBudgets } from './delivery.mjs'
 import { contentVerifier, verifiedWidgets } from './widget-plan.mjs'
-import { buildModeDefines } from './split.mjs'
+import { buildModeDefines, omitsGetRequest } from './split.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
 const clientPrefix = '/_bless/'
@@ -182,7 +182,15 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const serverFiles = files.map(name => serverGraph.entries.get(name))
     route.server = serverFiles.map(fromOutput)
     route.serverOnly = serverGraph.inputs(files, true)
-    if (route.kind === 'api') return route
+    if (route.kind === 'api') {
+      // Keep the extra build work bounded. A thenable module can override
+      // the result of import(), so its static exports are insufficient.
+      const entry = node.outputs[serverFiles.at(-1)]
+      if (!dev && entry?.bytes <= 65536 && entry.exports.includes('GET') && !entry.exports.includes('then') &&
+          omitsGetRequest(readFileSync(join(dir,route.server.at(-1)), 'utf8')))
+        route.omitGetRequest = true
+      return route
+    }
     const entries = files.map(name => clientGraph.entries.get(name))
     for (const [i, file] of entries.entries()) {
       if (!browser.outputs[file]?.exports.includes('default'))

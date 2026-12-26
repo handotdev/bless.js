@@ -24,6 +24,38 @@ function omitsRequest(fn, source, binding) {
     input.properties.every(p => p.type === 'ObjectProperty' && !p.computed && ['params','headers'].includes(nameOf(p.key)))
 }
 
+// Inspect the actual bundled entry so sharing a chunk, changing an export
+// or applying a wrapper cannot silently change which function we call.
+// API handlers receive (request, context). A parameter with a default or
+// pattern can observe its input even if the body never reads the binding.
+export function omitsGetRequest(source) {
+  if (/arguments|eval|\\u/.test(source)) return false
+  try {
+    const ast = parse(source, { sourceType:'module', plugins:['importAttributes'], attachComment:false })
+    let local
+    for (const statement of ast.program.body) {
+      if (statement.type !== 'ExportNamedDeclaration' || statement.source) continue
+      for (const specifier of statement.specifiers)
+        if (nameOf(specifier.exported) === 'GET') local = specifier.local.name
+    }
+    if (!local) return false
+    let binding
+    loadTraversal()(ast, { Program(path) { binding = path.scope.getBinding(local); path.stop() } })
+    if (!binding?.constant) return false
+    let fn = binding.path
+    if (fn.isVariableDeclarator() && fn.get('id').isIdentifier()) fn = fn.get('init')
+    if (!fn.isFunction() || fn.node.generator) return false
+    const first = fn.node.params[0]
+    if (!first) return true
+    if (first.type !== 'Identifier') return false
+    const arg = fn.scope.getOwnBinding(first.name)
+    return arg?.identifier === first && arg.constant && !arg.referenced
+  } catch {
+    // Unsupported syntax only disables this optional optimization.
+    return false
+  }
+}
+
 function reservedBinding(pattern) {
   if (!pattern) return false
   switch (pattern.type) {

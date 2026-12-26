@@ -36,8 +36,9 @@ function toRequest(req, signal, configured, route, body) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
   const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
-  if (pageRead && (!route.loader || (route.omitRequest === true && !route.stream && !route.seconds))) {
-    // The page and loader cannot observe a Request. Still reject authorities
+  if ((pageRead && (!route.loader || (route.omitRequest === true && !route.stream && !route.seconds))) ||
+      (route.kind === 'api' && req.method === 'GET' && route.omitGetRequest === true)) {
+    // The handler cannot observe a Request. Still reject authorities
     // that pass the HTTP grammar but fail URL parsing, just as Request would.
     if (!URL.canParse(url)) throw new Response(null, { status: 400 })
     return
@@ -396,9 +397,9 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     const beforeImport = performance.now()
     let components = app.loadModules(route)
     let incoming
-    // Skip Promise.all only for warm, uncached page reads. Cold imports
+    // Skip Promise.all for warm API reads and uncached pages. Cold imports
     // still overlap body collection and every request has its own signal.
-    const freshRead = route.kind === 'page' && !route.seconds && !route.stream &&
+    const freshRead = (route.kind === 'api' || (!route.seconds && !route.stream)) &&
       (req.method === 'GET' || req.method === 'HEAD')
     if (freshRead && Array.isArray(components)) {
       incoming = toRequest(req, signal, app.origin, route)

@@ -129,6 +129,24 @@ function fixture() {
   put('app/worker/route.ts',`
     export function GET(){return Response.json({pid:process.pid,parent:process.ppid})}
   `)
+  put('app/lookup/[id]/route.ts',`
+    let calls = 0
+    export function GET(_request:Request,{params}:{params:{id:string}}) {
+      return Response.json({id:params.id,calls:++calls},{headers:{'cache-control':'public, max-age=60'}})
+    }
+    export function HEAD(req:Request) {
+      return new Response(null,{headers:{'x-read-user':req.headers.get('cookie')!}})
+    }
+    export async function POST(req:Request) {
+      return Response.json([req.method,req.headers.get('cookie'),await req.text()])
+    }
+  `)
+  put('app/viewer/route.ts',`
+    export function GET() {
+      const req = arguments[0] as Request
+      return Response.json([req instanceof Request,req.headers.get('cookie'),req.url])
+    }
+  `)
 }
 
 async function behindProxy(server, engine, first) {
@@ -281,6 +299,22 @@ async function check(server, engine, first) {
       assert.equal(res.headers.get('x-entry'),name==='params'?'blue':null)
       assert.equal((await res.json()).data,name==='params'?'blue':cookie)
     }
+  }
+  const omitGet = path => first.routes.find(route=>route.pattern===path).omitGetRequest
+  assert.equal(omitGet('/worker'),true)
+  assert.equal(omitGet('/lookup/[id]'),true)
+  assert.equal(omitGet('/viewer'),undefined)
+  for (let i=1; i<=2; i++) {
+    const id = 'album'+i, path = '/lookup/'+id, cookie = 'user='+i, headers = {cookie}
+    const response = await get(path,{headers})
+    assert.equal(response.headers.get('cache-control'),'private, no-store')
+    assert.deepEqual(await response.json(),{id,calls:i})
+    const head = await get(path,{method:'HEAD',headers})
+    assert.equal(head.headers.get('x-read-user'),cookie)
+    const post = await get(path,{method:'POST',headers,body:id})
+    assert.deepEqual(await post.json(),['POST',cookie,id])
+    const viewer = await get('/viewer?entry='+id,{headers})
+    assert.deepEqual(await viewer.json(),[true,cookie,'https://site.example/viewer?entry='+id])
   }
   assert.match(await (await get('/unknown/x')).text(),/<main>dynamic<\/main>/)
   assert.equal(await (await get('/logo.txt')).text(),'Logo')
