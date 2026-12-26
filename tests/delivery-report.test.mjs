@@ -26,6 +26,24 @@ test('delivery tables are reproducible from complete paired server measurements'
   assert.equal(median([4,1,3,8]),3.5)
   const path = new URL('../native/experiments/phase1/RESULTS.md',import.meta.url)
   assert.equal(report(),readFileSync(path,'utf8'))
+  assert.equal(report('archive'),readFileSync(new URL('archive/RESULTS.md',path),'utf8'))
+  assert.throws(()=>report('unknown'),assert.AssertionError)
+})
+
+test('the shared archive recovery test requires a full run on the matching SDK',()=>{
+  const current=load('archive/soak')
+  assert.throws(()=>validateSoak(current),assert.AssertionError)
+  assert.throws(()=>validateSoak(load('soak'),'archive'),assert.AssertionError)
+  for (const change of [
+    data=>{data.ms=599999},
+    data=>{data.count.private--},
+    data=>{data.windows[0].replaced=true},
+    data=>{data.windows.at(-1).listenerFD+=100}
+  ]) {
+    const run=structuredClone(current)
+    change(run)
+    assert.throws(()=>validateSoak(run,'archive'),assert.AssertionError)
+  }
 })
 
 test('reject a missing round, changed body or accidentally public private read',()=>{
@@ -53,4 +71,27 @@ test('reject changed redirect targets and recovery evidence without replacement'
   const soak=load('soak')
   for (const window of soak.windows) window.replaced=false
   assert.throws(()=>validateSoak(soak),assert.AssertionError)
+})
+
+test('equal-volume comparisons require the original engines, schedule, time window and downloads',()=>{
+  const source=load('archive/macos-competition')
+  const check=data=>validate(data,'darwin-arm64',false,false,'archive',true)
+  check(source)
+  assert.throws(()=>validate(source,'darwin-arm64',false,false,'initial',true),assert.AssertionError)
+  assert.throws(()=>check(load('archive/macos')),assert.AssertionError)
+  for (const change of [
+    data=>{ [data.rows[0],data.rows[1]]=[data.rows[1],data.rows[0]] },
+    data=>{ [data.idle[0],data.idle[1]]=[data.idle[1],data.idle[0]] },
+    data=>{ data.binaries.reference=data.binaries.node },
+    data=>{ data.framework.driver='1'.repeat(64) },
+    data=>{ data.framework.integrity=data.framework.reference },
+    data=>{ data.rows[0].rate*=2 },
+    data=>{ data.rows[1].bulk.targetMiB=96 },
+    data=>{ data.rows[1].bulk.last=1500 },
+    data=>{ data.rows[1].bulk.count=63; data.rows[1].bulk.mibPerSecond*=63/64 }
+  ]) {
+    const run=structuredClone(source)
+    change(run)
+    assert.throws(()=>check(run),assert.AssertionError)
+  }
 })

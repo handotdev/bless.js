@@ -1,5 +1,7 @@
 # Default Vessel response delivery
 
+For the latest Phase 1 preview, see the [shared archive study](archive/README.md). It repeats all three suites on the updated website and adds an equal-volume download comparison.
+
 The [10,000-page follow-up](SCALE.md) measures the next revision. Replacing individual prerendered files with one archive cut median startup from 10.06 seconds to 286 ms. The original delivery measurements below used separate files.
 
 [Timing tables, process measurements and the recovery run](RESULTS.md) · [Test driver](../../../bench/delivery.mjs) · [Mixed website](../../../tests/site-fixture.mjs) · [Stress test](../../../bench/delivery-soak.mjs)

@@ -1,6 +1,6 @@
 # Reproduce the comparison
 
-For the current packaged server and its alpha.18 control, see the [Phase 1 delivery study](../native/experiments/phase1/README.md). The catalog harness below uses the source checkout.
+For the current packaged server and its alpha.18 control, see the [Phase 1 delivery study](../native/experiments/phase1/archive/README.md). The catalog harness below uses the source checkout.
 
 Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a verified platform binary in `packages/blessjs/bin/`. On macOS the HTTP meter also needs Clang and the macOS SDK. The benchmark only binds to loopback. Keep one run active at a time. Quit other builds, load generators and media processing before collecting numbers.
 
