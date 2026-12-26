@@ -44,7 +44,8 @@ export function prerenderFiles(manifest) {
   const result = []
   if (manifest.prerendered === undefined) return result
   const invalid = () => { throw Error('Invalid prerendered page in build manifest. Run bless build again.') }
-  if (manifest.dev || !Array.isArray(manifest.prerendered) || !/^[0-9a-f]{16}$/.test(manifest.id)) invalid()
+  if (manifest.dev || !Array.isArray(manifest.prerendered) ||
+      typeof manifest.id !== 'string' || !/^[0-9a-f]{16}$/.test(manifest.id)) invalid()
   const match = serverRouter(manifest.routes)
   const routing = prepareRouting(manifest.routing)
   const seen = new Set(manifest.assets.map(asset => asset.path))
@@ -54,7 +55,7 @@ export function prerenderFiles(manifest) {
     const target = pageTarget(path,routing)
     const route = match(path)?.route
     if (target.length > 8192 || pathname(target) !== path || routeRedirect(routing,target,path) ||
-        !route?.prerender || route.id !== page.route || route.kind !== 'page' ||
+        route?.prerender !== true || route.id !== page.route || route.kind !== 'page' ||
         route.stream || route.browser?.action || route.seconds) invalid()
     seen.add(path)
     for (const format of ['html','json']) {
@@ -92,7 +93,7 @@ export function readBuild(directory) {
     if (manifest.dev && route.pending) continue
     for (const module of route.server) checkFile(module, 'server')
   }
-  if (manifest.prerendered)
+  if (manifest.prerendered !== undefined)
     Object.defineProperty(manifest, 'pageFiles', { value:prerenderFiles(manifest) })
   return manifest
 }
