@@ -1,0 +1,25 @@
+name: Suggest a feature
+description: Describe a problem you want to solve in a Vessel app.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For help with an existing feature, [ask in Discussions](https://github.com/handotdev/vessel.js/discussions).
+        Please [report suspected vulnerabilities privately](https://github.com/handotdev/vessel.js/blob/main/SECURITY.md).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe a specific task and where you get stuck. If you have a workaround, tell us what makes it difficult.
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Walk us through the behavior you want. A short example is welcome, even if you haven’t settled on an API.
+    validations:
+      required: true

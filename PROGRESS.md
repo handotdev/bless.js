@@ -1,12 +1,14 @@
 # Bless · local alpha
 
+> **Archived development log.** These entries predate the Vessel npm release. See [what’s changed](https://vesseljs.com/changelog) or [create a Vessel app](README.md#create-an-app).
+
 [Start here](START-HERE.md) · [Verification](VERIFICATION.md) · [Performance](BENCHMARKS.md) · [Decisions](DECISIONS.md) · [Earlier checkpoints](evidence/review/checkpoints.md)
 
 ## 23 December 2026 · 20:51 UTC
 
-**Ready for local evaluation.** [Create an app from one file](README.md#create-an-app) or [start the shop](START-HERE.md). Bless and the generator are local packages. Neither has been published to npm.
+**Ready for local evaluation.** [Create an app from one file](ALPHA-README.md#create-an-app) or [start the shop](ALPHA-README.md#try-the-record-shop). Bless and the generator are local packages. Neither has been published to npm.
 
-- **Onboarding** · [Start with one file](README.md#create-an-app) or follow the [small checkout](START-HERE.md#small-checkout). `node tools/readme.mjs --cold` passed in a [fresh folder with spaces](evidence/clean/readme-cold.json) and `node tools/readme.mjs` passed [offline](evidence/clean/readme.json). The rehearsals paste the examples, check real `bless explain` output and load filtered HTML without JavaScript. `node tools/crate.mjs` also checks a deliberate type error and repair. `node tools/tour.mjs` passed in the [sparse clone](evidence/clean/small-checkout.json) at `57f5256` without the raw benchmarks.
+- **Onboarding** · [Start with one file](ALPHA-README.md#create-an-app) or follow the [small checkout](START-HERE.md#small-checkout). `node tools/readme.mjs --cold` passed in a [fresh folder with spaces](evidence/clean/readme-cold.json) and `node tools/readme.mjs` passed [offline](evidence/clean/readme.json). The rehearsals paste the examples, check real `bless explain` output and load filtered HTML without JavaScript. `node tools/crate.mjs` also checks a deliberate type error and repair. `node tools/tour.mjs` passed in the [sparse clone](evidence/clean/small-checkout.json) at `57f5256` without the raw benchmarks.
 
 - **Packages** · The [clean export of the onboarding checkpoint](evidence/clean/onboarding-interrupt.json) exposed a SIGTERM race at run directory creation. The [old runtime](evidence/review/interrupt-before.json) left one directory. Moving the handlers fixed cleanup but [Node could announce a cancelled start](evidence/review/interrupt-ready-before.json). The [updated packages](artifacts/) at `d3f75fd9e570` and `98c12c4379e1` also let pending signals run before readiness. `node tools/interrupt-check.mjs` passed all [80 shutdown checks](evidence/integration/startup-interrupts.json). The [installed app](evidence/integration/packed-lifecycle.json), four browser combinations, Linux arm64 and local Docker HTTPS passed again.
 - **Host** · macOS arm64, Blood 0.0.19, Node 22.18.0, npm 10.9.3, React 19.3.1, TypeScript 6.0.3, Next.js 16.5.3. Chrome 159.0.8154.113. `node tools/browser-matrix.mjs` also passed Firefox 162.0.1 and WebKit 27.2. `node tools/linux-starter.mjs --record` and `npm run docker:smoke -- --https --record` passed Linux arm64 glibc and the local HTTPS proxy with saved picks intact.

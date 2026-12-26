@@ -1,5 +1,7 @@
 # How Bless serves a page
 
+> This document describes Vessel’s original Bless runtime. For the current server and build options, see [Deploying Vessel](https://vesseljs.com/deployment).
+
 The application author owns two exports. The default React component renders on the server and hydrates in the browser. A named `load` function runs on the server. The public value it returns determines the component’s `data` type.
 
 Follow [Blue Hour](examples/shop/app/records/%5Bslug%5D/page.tsx) from [SQLite](examples/shop/lib/catalog.server.ts) to the [browser](packages/blessjs/src/client.mjs), or start with the [one-page guide](README.md). The [verification record](VERIFICATION.md) names the tested builds and the [measurements](BENCHMARKS.md) cover all processes below.

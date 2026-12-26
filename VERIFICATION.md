@@ -1,6 +1,8 @@
 # What passed, what changed and what remains
 
-For the current Vessel alpha, see [one-file verification](standalone/vessel/VERIFICATION.md).
+> **Archived verification · Bless**
+>
+> For Vessel today, see the [npm release checks](tools/npm/README.md#verify-locally) and [experimental standalone verification](standalone/vessel/VERIFICATION.md).
 
 Local alpha `0.1.0-alpha.1` · 23 December 2026 · [Original guide](ALPHA-README.md) · [Performance](BENCHMARKS.md) · [Operating limits](ARCHITECTURE.md#operating-boundary)
 
@@ -28,7 +30,7 @@ Verification runs Chrome and both macOS adapters live. It checks archived Linux,
 
 ## Exact distributions
 
-These instructions reproduce the archived 0.1 starter used by the offline tests. For a new VesselJS app, follow the [npm quick start](https://vesseljs.com/docs). To test the archived release, run these commands in a directory containing the generator tarball linked below.
+These instructions reproduce the archived 0.1 starter used by the offline tests. For a new Vessel app, follow the [npm quick start](README.md#create-an-app). To test the archived release, save the generator tarball linked below in a new folder outside any npm project and run these commands there.
 
 ```sh
 npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app
@@ -88,7 +90,7 @@ Both runs kept the two stars through a greeting edit, pasted the SQLite page, re
 
 The [first Linux edit](evidence/docker/starter-edit-before.json) changed the first occurrence of “Hello” in the file. That updated only the tab title. The [starter](packages/create-bless/template/app/page.tsx) now uses a single `greeting`. Its [clean Linux run](evidence/docker/starter.json) copied only the generator into a fresh Node container. An unprivileged user installed into `First show`, checked the runtime and native bytes, edited the heading and title, retained two stars, added, renamed, removed and restored a dynamic page, then type checked, built, started and inspected a real production visit.
 
-The [SQLite page](examples/docs/samples/crate.tsx) adds a real query, a filter and a return link to a fresh starter. [The walkthrough](tools/crate.mjs) installed two separate apps. The [four recorded cases](evidence/clean/crate.json) used the [same page](evidence/clean/crate.png) in development and production. On both engines, changing the SQL reversed the results with the search intact. A field rename produced TS2339 on the exact JSX line, then the repair passed strict checking. In production the test also used a 320 px viewport, punctuation and Unicode. With `?q=i`, the HTML list contained two matching records. All three arrived in the JSON. Each check also inspected all six emitted JavaScript files for SQL and SQLite imports. This is why a loader must protect data before returning it.
+The [SQLite page](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/examples/docs/samples/crate.tsx) adds a real query, a filter and a return link to a fresh starter. [The walkthrough](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/tools/crate.mjs) installed two separate apps. The [four recorded cases](evidence/clean/crate.json) used the [same page](evidence/clean/crate.png) in development and production. On both engines, changing the SQL reversed the results with the search intact. A field rename produced TS2339 on the exact JSX line, then the repair passed strict checking. In production the test also used a 320 px viewport, punctuation and Unicode. With `?q=i`, the HTML list contained two matching records. All three arrived in the JSON. Each check also inspected all six emitted JavaScript files for SQL and SQLite imports. This is why a loader must protect data before returning it.
 
 ### What reached the browser
 
