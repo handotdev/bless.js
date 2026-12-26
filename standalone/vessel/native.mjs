@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {area,here,root,work,evidence,targets,sdkVersion as version,engine,stamp,make,label,text,json,
+import {area,here,root,work,evidence,targets,engine,stamp,make,label,text,json,
   path,file,digest,hash,print,copy,save,recording,replace,replay} from './shared.mjs'
 import {setHostId} from './host-id.mjs'
+import {bloodVersion,macCompiler as blood,runtimeVersion as version} from '../../native/toolchain.mjs'
 import {transports,transport} from './transport.mjs'
 import {directCalls} from './callbacks.mjs'
 import {transfers,delivery} from './delivery.mjs'
@@ -14,7 +15,6 @@ import {notices} from './notices.mjs'
 import {link} from '../lab/hosts/linux.mjs'
 
 const lab=join(root,'standalone/lab/hosts')
-const blood=join(root,'.work/blood/macos-arm64/blood')
 const v8=join(work,'v8-evaluate')
 const v8Hashes={
   'darwin-arm64':'70498bf00752fde03bf91c3f310770bd2aca108bf950ec13071b88a244430934',
@@ -28,8 +28,8 @@ export const runtime=(run,target)=>join(stage(run,target),'runtime')
 // Keep the descriptor layout, C symbols and legacy private headers stable.
 // The CLI, help, diagnostics and primary environment names are public.
 function server(source){
-  source=replace(source,'Bless standalone 0.1.0-alpha.1 / Blood 0.0.19 / QuickJS-NG 0.18.0',
-    'Vessel standalone '+version+' / Blood 0.0.19 / '+engine)
+  source=replace(source,'Bless standalone 0.1.0-alpha.1 / Blood @BLOOD_VERSION@ / QuickJS-NG 0.18.0',
+    'Vessel standalone '+version+' / Blood '+bloodVersion+' / '+engine)
   source=replace(source,'Bless standalone','Vessel standalone')
   source=replace(source,'std.sys.Env.var("BLESS_WORKERS") ?? "1"',
     'std.sys.Env.var("VESSEL_WORKERS") ?? (std.sys.Env.var("BLESS_WORKERS") ?? "1")')
@@ -95,6 +95,8 @@ export function buildHost(run,target,variant){
   const lib=make(join(study,'lib'))
   const {source,log:record}=recording()
   const recordLab=f=>record(join(lab,f))
+  for(const f of ['native/blood.version','native/toolchain.mjs','standalone/native/notices.sh'])record(f)
+  for(const f of ['LICENSE','THIRD-PARTY-NOTICES.md','UNICODE-LICENSE.txt'])record('native/notices/'+f)
   for(const f of ['native.mjs','delivery.mjs','callbacks.mjs','host-id.mjs','transport.mjs','shared.mjs','notices.mjs','notice-lock.json'])record(join(here,f))
   for(const f of ['prepare-v8.sh','pilot.cc','linux.mjs'])recordLab(f)
   const cmd=(program,...args)=>execFileSync(program,args,{cwd:study,timeout:300000,encoding:'utf8',
@@ -104,13 +106,10 @@ export function buildHost(run,target,variant){
   record(join(v8,'v8-158.1.0.crate'))
   const vm=join(v8,target==='darwin-arm64'?'':target,'libv8.a')
   assert.equal(digest(vm),v8Hashes[target])
-  // The compact build metadata is versioned. The corresponding ignored
-  // host.json only exists after a separate QuickJS build on this machine.
+  // Reuse only the unchanged library versions from the recorded compact host.
   const compact=json(record('standalone/evidence/release-final/release.json'))
   assert(compact.passed)
-  const meta=compact.hosts.find(host=>host.target===target)
-  assert(meta,target)
-  assert.equal(meta.blood,'0.0.19')
+  const {sqlite,curl,mbedtls}=compact.hosts.find(host=>host.target===target)
   const recipe=text(record('standalone/native/package.blood'))
     .replace('"SystemConfiguration"','"SystemConfiguration", "Security"')
     .replace('"bridge"','"bridge", "v8", "temporal", "c++"')
@@ -144,12 +143,12 @@ export function buildHost(run,target,variant){
   const host=copy(join(study,'bless'),join(output,'vessel'))
   const bytes=readFileSync(host)
   assert(!bytes.includes(root)&&!bytes.includes('/Users/han/'),'Checkout path in host')
-  assert(bytes.includes('Vessel standalone '+version)&&bytes.includes(engine))
+  assert(bytes.includes('Vessel standalone '+version+' / Blood '+bloodVersion+' / '+engine))
   assert(!bytes.includes('LAB ONLY')&&!bytes.includes('QuickJS-NG'))
   const notice=save(join(output,'licenses.txt'),notices())
   const locator=bytes.indexOf('BLESS-SINGLE-EXECUTABLE!')
   assert(locator>0&&locator===bytes.lastIndexOf('BLESS-SINGLE-EXECUTABLE!'))
-  const info={...meta,sha256:hash(bytes),js:engine,framework:'Vessel',version,locator,
+  const info={target,sha256:hash(bytes),blood:bloodVersion,js:engine,sqlite,curl,mbedtls,framework:'Vessel',version,locator,
     components:{staticEngine:'rusty_v8 158.1.0',temporal:'0.2.3',rust:'1.99.0'},
     shared:build.libs,licenseSha256:digest(notice)}
   save(join(output,'host.json'),print(info))
@@ -202,6 +201,7 @@ export function verifyHost(run,target,installed=runtime(run,target)){
   assert.equal(r.run,run)
   assert.equal(r.target,target)
   assert.equal(r.info.version,version)
+  assert.equal(r.info.blood,bloodVersion)
   assert.equal(r.info.js,engine)
   assert.equal(r.info.target,target)
   assert.equal(r.info.framework,'Vessel')

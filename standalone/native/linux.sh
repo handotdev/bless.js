@@ -21,7 +21,7 @@ work=".work/standalone/$target"
 mkdir -p "$work" packages/blessjs/bin/standalone
 docker build --platform linux/$platform --progress=plain -f standalone/native/Dockerfile \
   --build-arg "BLESS_REBUILD=${BLESS_REBUILD:-local}" \
-  --build-arg "BLOOD_ARCH=$arch" --build-arg "TOOL_STAGE=$stage" --output "type=local,dest=$work" .
+  --build-arg "BLOOD_VERSION=$(cat native/blood.version)" --build-arg "BLOOD_ARCH=$arch" --build-arg "TOOL_STAGE=$stage" --output "type=local,dest=$work" .
 test -x "$work/host/bless"
 dest=packages/blessjs/bin/standalone/$target
 mkdir -p "$dest"

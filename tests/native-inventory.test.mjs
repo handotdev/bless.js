@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { bloodVersion, runtimeVersion } from '../native/toolchain.mjs'
 import { audit, inventory } from '../.github/scripts/native-inventory.mjs'
 
 const report = inventory()
@@ -14,6 +15,9 @@ test('native inventory covers locked Rust packages, V8 revisions and upstream li
   const { hosts, listeners, queries, sanitizer } = report
   assert.deepEqual(Object.keys(hosts), ['darwin-arm64', 'linux-arm64', 'linux-x64'])
   assert.deepEqual(Object.keys(listeners), Object.keys(hosts))
+  assert.equal(report.version, runtimeVersion)
+  assert(queries.some(q => q.package?.name === 'https://github.com/anomalyco/blood' && q.version === 'v' + bloodVersion))
+  for (const host of Object.values(hosts)) assert.equal(host.blood, bloodVersion)
   assert.equal(sqlite.version, 'version-3.55.0')
   assert.equal(curl.version, 'curl-8_24_0')
   assert(queries.some(q => q.version === 'mbedtls-4.1.2'))

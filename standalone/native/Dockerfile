@@ -23,11 +23,13 @@ RUN --network=none standalone/native/check.sh --build
 
 FROM compiler AS native_tool
 ARG BLOOD_ARCH
-COPY .work/blood/blood-0.0.19-linux-${BLOOD_ARCH}.tar.gz .work/blood/
-COPY native/setup.sh native/
+ARG BLOOD_VERSION
+COPY .work/blood/blood-${BLOOD_VERSION}-linux-${BLOOD_ARCH}.tar.gz .work/blood/
+COPY native/setup.sh native/blood.version native/
 RUN --network=none native/setup.sh && clang-19 --version
 
 FROM compiler AS target_ir
+COPY native/blood.version native/
 ENV BLESS_IR_TARGET=linux-x64
 COPY .work/standalone/host/linux-x64-ir/ .work/standalone/host/linux-x64-ir/
 
@@ -35,7 +37,7 @@ FROM ${TOOL_STAGE} AS builder
 COPY native/src native/src
 COPY native/notices native/notices
 COPY standalone/engine standalone/engine
-COPY standalone/native/package.blood standalone/native/build.sh standalone/native/
+COPY standalone/native/package.blood standalone/native/build.sh standalone/native/notices.sh standalone/native/
 COPY standalone/native/src standalone/native/src
 RUN --network=none standalone/native/build.sh
 RUN --network=none set -eu; \

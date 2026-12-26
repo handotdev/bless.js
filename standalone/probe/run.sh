@@ -13,6 +13,6 @@ ${CC:-clang} -O2 -I"$work/download/quickjs-0.18.0" -c standalone/probe/bridge.c 
 ar rcs "$probe/lib/libbridge.a" "$probe/bridge.o"
 export HOME="$PWD/.work/blood/home" BLOOD_CALLS=0
 case "$(uname -s)" in Darwin) target=macos-arm64 ;; Linux) target=linux-$(uname -m | sed s/aarch64/arm64/) ;; esac
-blood="$PWD/.work/blood/$target/blood"
+blood="$PWD/.work/blood/$(cat native/blood.version)/$target/blood"
 (cd "$probe" && "$blood" build proof.main -o proof)
 node standalone/probe/check.mjs

@@ -1,6 +1,7 @@
 // Verify the Git distribution without using the optional local binaries,
 // a compiler cache, the registry or the multi-gigabyte test archive.
 import assert from 'node:assert/strict'
+import {nativeInventory,nativeMembers} from '../tools/npm/stage-native.mjs'
 import {frameworkFiles} from '../tools/npm/stage-framework.mjs'
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
@@ -50,7 +51,8 @@ try{
       const hooks=new Set(['src/serve.mjs','src/compile-plugins.mjs','src/standalone/package.mjs',...staged])
       for (const file of ['export.mjs','routing-config.mjs','routes.mjs','match.mjs','split.mjs'])
         assert.equal(digest(join(sdk,'src',file)),digest(join(root,'packages/blessjs/src',file)),file)
-      for(const [path,sha] of Object.entries(runtime.members)){
+      const native=nativeMembers(nativeInventory())
+      for(const [path,sha] of Object.entries({...runtime.members,...native})){
         if(path==='bin/vessel.mjs'||hooks.has(path))continue
         if(path==='package.json') {
           // The Node-only shutdown API is the sole addition to the archived

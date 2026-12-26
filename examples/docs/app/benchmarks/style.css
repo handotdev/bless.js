@@ -197,6 +197,7 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
       grid-template-columns: repeat(5, max-content);
       justify-content: space-between;
     }
+    .workload table[data-columns="3"] { grid-template-columns: repeat(3, max-content) }
     .workload table[data-columns="4"] { grid-template-columns: repeat(4, max-content) }
     .workload thead {
       position: absolute;
@@ -242,3 +243,9 @@ section > .benchmarkBlock + :is(.benchmarkBlock, .benchmarkDetails) {
     }
   }
 }
+
+.benchmarkPage .benchmarkHeading { scroll-margin-top: 6rem }
+.benchmarkPage > section { scroll-margin-top: 5rem }
+.benchmarkPage .facts > p a[download] { font: var(--doc-action) }
+.benchmarkPage .facts > p:has(a[download]) { margin-top: 16px }
+.benchmarkPage .benchmarkBlock + .benchmarkBlock { margin-top: 36px }

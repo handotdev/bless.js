@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto'
 import {existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {execFileSync} from 'node:child_process'
+import {bloodVersion} from '../../native/toolchain.mjs'
 const repo=resolve(import.meta.dirname,'../..')
 const base=join(repo,'.work/standalone/v8-evaluate')
 const licenseDir=join(base,'notices')
@@ -33,14 +34,14 @@ function get({name,url,format,sha256}){
 
 export function notices(){
   const body=[]
-  // Match the versions of the non-VM libraries used by the compact build.
-  const core=verify(join(repo,'packages/blessjs/bin/standalone/darwin-arm64/licenses.txt'),
-    '235d4f2861a6320f6bd3f6a7e3b43efad5b3d5442f961acb20526113d1c221de')
-  const start=core.indexOf('SQLite 3.55.0 (public domain')
-  assert(start>0&&core.includes('Blood 0.0.19')&&core.includes('curl 8.24.0'))
-  body.push('Vessel standalone • Blood 0.0.19 • V8 15.8.62.23-rusty',
+  const core=execFileSync('sh',['standalone/native/notices.sh'],{cwd:repo,encoding:'utf8',maxBuffer:4<<20})
+  const start=core.indexOf('\nBlood '+bloodVersion+'\n')
+  assert(start>0)
+  assert.equal(sha(core.slice(0,start+1)),'8be2a5e56324c8e5982e0a179555210d34ef2fc9901ebdde0d1c342a967961eb',
+    'SQLite, curl or TLS notices changed')
+  body.push('Vessel standalone • Blood '+bloodVersion+' • V8 15.8.62.23-rusty',
     'Third-party notices. This inventory includes optional components of the engine and the complete Rust standard library notice.',
-    core.slice(start),
+    core,
     'V8 and its build inputs • rusty_v8 v'+lock.v8,
     'The Chromium Authors’ license also covers Chromium PartitionAlloc code in the engine sources.')
   for(const {name,url,sha256} of lock.pinned){

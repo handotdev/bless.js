@@ -2,12 +2,12 @@
 # Fetch the immutable release into the project, with no global links or installer.
 set -eu
 cd "$(dirname "$0")"
-version=0.0.19
+version=$(cat blood.version)
 work="$(cd .. && pwd)/.work/blood"
 case "${1:-$(uname -sm)}" in
-  "Darwin arm64"|macos-arm64) target=macos-arm64; hash=7cbb55dae59d7224e2d1fb1c6a204a4d360105c258f7a8a0e463637ced922128 ;;
-  "Linux aarch64"|linux-arm64) target=linux-arm64; hash=248d179c4d42c238a05ab8508b5de2c9ee32782290532274e8056393e46d1e90 ;;
-  "Linux x86_64"|linux-x86_64) target=linux-x86_64; hash=1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8 ;;
+  "Darwin arm64"|macos-arm64) target=macos-arm64; hash=f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355 ;;
+  "Linux aarch64"|linux-arm64) target=linux-arm64; hash=d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e ;;
+  "Linux x86_64"|linux-x86_64) target=linux-x86_64; hash=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
   *) echo "No pinned Blood toolchain for this host" >&2; exit 1 ;;
 esac
 mkdir -p "$work/home"
@@ -28,6 +28,9 @@ else
   verify_archive "$file"
 fi
 if [ "${2:-}" = "--archive-only" ]; then exit 0; fi
+# Keep old compilers usable for archived builds without ever selecting them for this pin.
+mkdir -p "$version"
+target="$version/$target"
 if [ ! -f "$target/std-store/sysroot.k2" ] || [ ! -x "$target/blood" ]; then
   stage=$(mktemp -d "$target.XXXXXX")
   tar -xzf "$file" -C "$stage"
@@ -39,4 +42,8 @@ if [ ! -f "$target/std-store/sysroot.k2" ] || [ ! -x "$target/blood" ]; then
   fi
   mv "$stage" "$target"
 fi
-HOME="$work/home" BLOOD_CALLS=0 "$work/$target/blood" --version
+banner=$(HOME="$work/home" BLOOD_CALLS=0 "$work/$target/blood" --version)
+case "$banner" in
+  "blood $version "*) printf '%s\n' "$banner" ;;
+  *) echo "Expected Blood $version, got: $banner" >&2; exit 1 ;;
+esac

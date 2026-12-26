@@ -1,7 +1,8 @@
 import alpha15 from "../public/studies/alpha-15.json" with { type: "json" }
 import cloudStudy from "../public/studies/alpha-15-cloud.json" with { type: "json" }
 import alpha6 from "../public/studies/alpha-6.json" with { type: "json" }
-import { release } from "./delivery.server.ts"
+import alpha13 from "../public/studies/alpha-13.json" with { type: "json" }
+import { summarizeDelivery } from "./delivery.server.ts"
 import { studies } from "./studies.ts"
 import { format, median } from "./trial-stats.ts"
 import type { Metric } from "./benchmarks.server.ts"
@@ -64,6 +65,7 @@ function catalogReport(catalog: Catalog) {
 }
 
 function recordReport() {
+  const release = summarizeDelivery(alpha13)
   const [form, counter] = release.initial
   const size = (page: typeof form) => format(page.values[0].value, 0) + " B"
   return {

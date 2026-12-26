@@ -5,10 +5,10 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {join} from 'node:path'
 import {setHostId} from './host-id.mjs'
+import {bloodVersion, macCompiler as compiler} from '../../native/toolchain.mjs'
 import {here,root,area,evidence,targets,stamp,make,label,print,text,json,hash,save,copy,recording,
   replay,replace,file,digest} from './shared.mjs'
 
-const compiler=join(root,'.work/blood/macos-arm64/blood')
 const scripts=['check.mjs','static-check.mjs']
 const stage=(run,t)=>join(area,'listeners',label(run),t)
 export const listener=(run,t)=>join(stage(run,t),'out/listener')
@@ -21,7 +21,10 @@ function local(test){
   make(join(work,'out'))
   const exec=(...args)=>compile(work,...args)
   const tests=[['check'],['lint'],['test','--release']].map(args=>({args,data:exec(compiler,...args).replaceAll(root,'.')}))
-  exec(compiler,'build','bless.main','-o','out/listener')
+  // The SDK includes three listeners. Optimize those for size and link the
+  // whole program. Standalone V8 hosts have their own speed-oriented build.
+  const options=['--opt','s','--lto','full']
+  exec(compiler,'build','bless.main',...options,'-o','out/listener')
   exec('strip','-S','-x','out/listener')
   const uuid=setHostId(listener(run,target))
   exec('codesign','--force','--timestamp=none','-s','-','--identifier','org.vessel.listener','out/listener')
@@ -30,7 +33,7 @@ function local(test){
   assert(libs.every(f=>/^\/(usr\/lib|System\/Library)\//.test(f)))
   const system=exec('sw_vers','-productVersion')
   const checks=scripts.map(name=>JSON.parse(exec(process.execPath,record('native/'+name),listener(run,target))))
-  return {system,libs,uuid,tests,checks,compiler:exec('clang','--version').split('\n')[0]}
+  return {system,libs,uuid,tests,checks,options,compiler:exec('clang','--version').split('\n')[0]}
 }
 function linux(test){
   const {work,target,record}=test
@@ -64,7 +67,7 @@ export function buildListener(run,target){
   const started=stamp()
   const work=make(stage(run,target))
   const {source,log:record}=recording()
-  for(const f of [compiler,import.meta.filename,join(here,'shared.mjs'),join(here,'host-id.mjs')])record(f)
+  for(const f of [compiler,'native/blood.version','native/toolchain.mjs',import.meta.filename,join(here,'shared.mjs'),join(here,'host-id.mjs')])record(f)
   copy(record('native/package.blood'),join(work,'package.blood'))
   for(const name of readdirSync(join(root,'native/src')).filter(n=>n.endsWith('.blood')).sort()){
     let s=text(record('native/src/'+name))
@@ -80,13 +83,14 @@ export function buildListener(run,target){
   const bin=listener(run,target),bytes=readFileSync(bin)
   assert(!bytes.includes(root)&&!bytes.includes('/Users/han/'))
   assert(bytes.includes('vessel-native'))
-  const receipt={run,target,started,ended:stamp(),source,data,output:file(bin)}
+  const receipt={run,target,blood:bloodVersion,started,ended:stamp(),source,data,output:file(bin)}
   save(proof(run,target),print(receipt))
   return receipt
 }
 export function verifyListener(run,target,exe=listener(run,target)){
   const r=json(proof(run,target))
   assert(r.run===run&&r.target===target)
+  assert.equal(r.blood,bloodVersion)
   assert.equal(digest(exe),r.output.sha256)
   assert(statSync(exe).mode&0o111)
   const [wire,assets]=r.data.checks

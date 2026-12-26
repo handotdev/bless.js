@@ -8,10 +8,11 @@ import { join } from 'node:path'
 import { build, command, json, root, text } from './support.mjs'
 import { addDatabaseCheck, addProfile } from './packed-privacy.mjs'
 import { testSDK } from './test-sdk.mjs'
+import { nativeInventory } from '../tools/npm/stage-native.mjs'
 
 const base = text(join(root,'tools/npm/template/Dockerfile.vercel')).match(/^FROM (\S+) AS base$/m)[1]
 const image = process.env.VESSEL_TEST_IMAGE || base
-const release = json(join(root, 'standalone/production/packages/manifest.json'))
+const release = nativeInventory()
 
 function check(target) {
   const dir = mkdtempSync(join(root,'.work/linux-runtime-'))
@@ -24,7 +25,9 @@ function check(target) {
     addDatabaseCheck(app)
     addProfile(app, 'vessel-react')
     command(app, ['build','--standalone','--target',target,'--offline'], env, bin)
-    assert.equal(json(join(app,'.vessel/build/standalone.json')).target, target)
+    const report = json(join(app,'.vessel/build/standalone.json'))
+    assert.equal(report.target, target)
+    assert.equal(report.hostSha256, release.hosts[target].sha256)
     copyFileSync(join(app,'dist/probe'), join(app, 'native'))
     const readme = text(join(app,'node_modules/vessel-react/README.md'))
     for (const [route, heading] of [['upload','Read a file in a page action'],['stream','Stream slower data with Suspense']]) {

@@ -2,7 +2,7 @@
 
 A native Save form **shipped no scripts** in Vessel. Adding an interactive counter brought the external script bodies to **70,447 bytes**, 48.6% below Next.js App Router 16.5.3 on the same page. The forms worked with JavaScript disabled in both apps.
 
-[Explore the results](https://vesseljs.com/benchmarks#delivery) or [download both runs](../../../examples/docs/public/delivery.json). The JSON includes package integrity values, source hashes, browser requests and every timed block. The SDK archive matched the public npm tarball byte for byte.
+[Download both archived runs](results/release-13.json). The JSON includes package integrity values, source hashes, browser requests and every timed block. The SDK archive matched the public npm tarball byte for byte.
 
 ## What a visitor downloads
 

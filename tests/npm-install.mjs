@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { addViews, checkViews, checkAllStatic } from './npm-static.mjs'
+import { nativeInventory } from '../tools/npm/stage-native.mjs'
 import { checkRuntimes } from './npm-runtimes.mjs'
 import { localRegistry } from './npm-registry.mjs'
 import { addProfile, addDatabaseCheck, checkNavigations, checkProfile, checkDatabase, deployment } from './packed-privacy.mjs'
@@ -475,8 +476,9 @@ try {
     await checkGreeting(standalone)
     await checkViews(standalone)
     await checkProfile(standalone.url)
-    const baseline = json(join(root, 'standalone/production/packages/manifest.json'))
-    await checkDatabase(standalone, baseline.hosts[report.target])
+    const host = nativeInventory().hosts[report.target]
+    assert.equal(report.hostSha256, host.sha256)
+    await checkDatabase(standalone, host)
     if (checkStarter) await checkStarter(standalone.url)
   } finally { await standalone.stop() }
   await checkAllStatic({ app, bin, env, cache:runtimeCache, run })

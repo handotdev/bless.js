@@ -11,4 +11,4 @@ esac
 export HOME="$work/home"
 export BLOOD_CALLS=0
 mkdir -p "$HOME" bin
-exec "$work/$target/blood" "$@"
+exec "$work/$(cat blood.version)/$target/blood" "$@"

@@ -41,7 +41,7 @@ export function provenance(engines) {
   for (const name of [...names, "playwright", "esbuild"]) host.versions[name] = readVersion(root, name)
   host.versions.blessjs = JSON.parse(readFileSync(join(root, "packages/blessjs/package.json"))).version
   if (engines.includes("blood")) {
-    host.versions.bloodCompilerPin = /^version=(.+)$/m.exec(readFileSync(join(root, "native/setup.sh"), "utf8"))?.[1]
+    host.versions.bloodCompilerPin = readFileSync(join(root, "native/blood.version"), "utf8").trim()
   }
   if (engines.includes("next")) {
     const dir = appPath("next")
@@ -67,6 +67,7 @@ export function provenance(engines) {
   if (engines.includes("blood")) {
     record(join(root, "native/bin/bless-" + platform() + "-" + arch()))
     record(join(root, "native/setup.sh"))
+    record(join(root, "native/blood.version"))
     record(join(root, "native/build.sh"))
   }
   for (const dir of ["packages/blessjs/bin", "packages/blessjs/src", "bench", "bench/shared"]) {

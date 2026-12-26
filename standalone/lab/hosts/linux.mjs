@@ -53,8 +53,8 @@ export function link({study,target,blood,record,recordLab,cmd,dir,defines,v8}){
   assert(defines.every(v=>/^-D[A-Z0-9_=]+$/.test(v)))
   const recipe=header+[
     'FROM compiler AS experiment',
-    'COPY probe /build/probe/',
-    'RUN --network=none sh probe/link-linux.sh '+triple+' '+defines.join(' '),
+    // Link in a disposable mount so each compiler refresh doesn't cache another copy of V8.
+    'RUN --network=none --mount=type=bind,source=probe,target=/build/probe,rw sh probe/link-linux.sh '+triple+' '+defines.join(' '),
     'FROM scratch',
     'COPY --from=experiment /out /',''
   ].join('\n')

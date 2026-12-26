@@ -22,7 +22,9 @@ With Docker running, use `node tests/starter-container.mjs` after packing the pr
 
 For release version selection and npm dry runs without publishing, use `node tools/npm/release.mjs prepare`. This reads public registry metadata.
 
-The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. It builds the npm tarballs offline. The release tool recompresses only the SDK with Zopfli, checks the uncompressed tar against npm’s original bytes, and pins the final SHA-512 digest in the starter. `npm run prime:npm` installs the compressor from its own lockfile in `tools/npm/compression`. Keep the historical archives, workspace lockfile and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
+The packer verifies the immutable SDK archive and each member before applying the files in `tools/npm/sdk`. The packer and checkout generator use Git to reconstruct the current listeners, standalone hosts and notices inside the temporary SDK. Both check the [native input](../../native/prebuilt/manifest.json) and the SHA-256 of each resulting file. This keeps a second full copy of V8 out of the checkout. The resulting npm packages contain complete binaries. They need neither Git nor a Blood compiler to run.
+
+The packer builds the npm tarballs offline. The release tool recompresses only the SDK with Zopfli, checks the uncompressed tar against npm’s original bytes, and pins the final SHA-512 digest in the starter. `npm run prime:npm` installs the compressor from its own lockfile in `tools/npm/compression`. Keep the historical archives, workspace lockfile and their receipts unchanged. Set `VESSEL_NPM_VERSION` to reproduce a specific CI build from the same commit. The default local version is a preview label, independent of npm's next available version.
 
 The installer test uses a loopback registry. It checks that the standard install skips native archives, then exercises individual downloads, cross-builds, corruption, concurrent preparation, offline reuse and an actual executable. See [the benchmark guide](benchmarks/README.md) for the comparison against the published packages.
 
@@ -48,7 +50,9 @@ The executable carries its own runtime. Neither serving nor a cache hit needs a 
 
 ## Release prerequisites
 
-The first lightweight SDK, `vessel-react@0.2.0-alpha.13`, pins these published `0.2.0-alpha.2` hosts. The [npm archive comparison](benchmarks/ALPHA13.md#sdk-download) covers the SDK and optional downloads separately. For a new runtime version, publish the exact reviewed archives from `.work/npm-release/manifest.json` in a separately authorized release before updating the SDK pins.
+The [active native manifest](../../native/prebuilt/manifest.json) pins Blood 0.0.23 and runtime version `0.2.0-alpha.3`. Runtime versions are independent of the SDK and CLI. To refresh them, update the compiler pin, archive digests, notices and runtime version, then [rebuild all six binaries](../../native/README.md#rebuild-the-npm-binaries). Review the new host hashes and confirm SQLite capabilities on every target before updating the advisory checks.
+
+The first lightweight SDK, `vessel-react@0.2.0-alpha.13`, uses the published `0.2.0-alpha.2` hosts. The [npm archive comparison](benchmarks/ALPHA13.md#sdk-download) covers the SDK and optional downloads separately. For a new runtime version, publish the exact reviewed archives from `.work/npm-release/manifest.json` in a separately authorized release before updating the SDK pins.
 
 | Target | npm package |
 | --- | --- |

@@ -1,5 +1,6 @@
 // Build a plain Blood program with the two searches side by side. Test it
 // against independently resolved browser routes before linking a server.
+import { macCompiler } from '../../../native/toolchain.mjs'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
@@ -10,7 +11,7 @@ import {suites,vectors} from './vectors.mjs'
 const receipt=tag=>join(evidence,'routes',label(tag)+'.json')
 function collect(tag){
   const dir=make(join(area,'index',label(tag)))
-  const blood=join(root,'.work/blood/macos-arm64/blood')
+  const blood=macCompiler
   const env={PATH:'/usr/bin:/bin:/usr/sbin:/sbin',HOME:join(root,'.work/blood/home'),
     LANG:'en_US.UTF-8',BLOOD_CPU:'generic',BLOOD_CALLS:'0',MACOSX_DEPLOYMENT_TARGET:'15.0'}
   const {source,log}=recording()

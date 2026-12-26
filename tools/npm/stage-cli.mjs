@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { json, print, replace, text } from '../../standalone/vessel/shared.mjs'
+import { stageNative } from './stage-native.mjs'
 import { stageFramework } from './stage-framework.mjs'
 
 function entrypoint(source, dest) {
@@ -38,7 +39,10 @@ export function stageCli(sdk, { live = false } = {}) {
   const standalone = join(sdk, 'src/standalone/package.mjs')
   const report = '    const count = result.routes === 1'
   const contents = 'function contents(dir, manifest, app, info, nativeLicenses) {'
-  const host = replace(text(standalone), contents, contents + '\n  checkStandaloneRoutes(manifest)')
+  const native = stageNative(sdk)
+  const sourceWithPin = replace(text(standalone), 'descriptor.version !== version',
+    'descriptor.version !== ' + JSON.stringify(native.version))
+  const host = replace(sourceWithPin, contents, contents + '\n  checkStandaloneRoutes(manifest)')
   writeFileSync(standalone, "import { checkStandaloneRoutes } from '../routes.mjs'\nimport { out as terminal } from '../../bin/terminal.mjs'\n" +
     replace(host, report, '    if (terminal.interactive) return { ...result, dataHint }\n' + report))
 }

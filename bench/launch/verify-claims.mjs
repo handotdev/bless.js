@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 const json = path => JSON.parse(readFileSync(path))
-const report = json(process.env.BENCHMARK_JSON ?? 'examples/docs/public/benchmarks.json')
+const report = json(process.env.BENCHMARK_JSON ?? 'examples/docs/reports/evidence/published.json')
 const versions = report.versions
 const publicVersion = id => report.frameworks[id].version
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')

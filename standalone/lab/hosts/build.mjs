@@ -1,5 +1,6 @@
 // Lab only. Rebuild the same Blood transport and C bindings in a private
 // directory. Keep production source, packages and benchmark inputs untouched.
+import { bloodVersion, macCompiler } from '../../../native/toolchain.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
@@ -20,7 +21,7 @@ const dir=join(root,'.work/standalone')
 const study=join(dir,'lab-'+label)
 const joinHere=name=>join(here,name)
 const src=join(study,'src'),lib=join(study,'lib')
-const blood=join(root,'.work/blood/macos-arm64/blood')
+const blood=macCompiler
 const name=engine==='apple'?'macOS JavaScriptCore':'V8 15.8.62.23-rusty'
 mkdirSync(study)
 for(const folder of [src,lib,join(study,'service'),join(study,'home')])mkdirSync(folder)
@@ -54,6 +55,7 @@ for(const file of ['chunks','routes','http']){
 for(const file of readdirSync('standalone/native/src').filter(f=>f.endsWith('.blood'))){
   let data=text(record('standalone/native/src/'+file))
   if(file==='server.blood'){
+    data=change(data,'@BLOOD_VERSION@',bloodVersion)
     data=change(data,'QuickJS-NG 0.18.0',name+' LAB ONLY')
     // This trusted-input experiment must never bind an external interface.
     data=change(data,'(host != "127.0.0.1" && host != "0.0.0.0")','host != "127.0.0.1"')
@@ -188,15 +190,13 @@ for(const app of names.length?names:defaults){
   assert.equal(info.js,'QuickJS-NG 0.18.0')
   assert.equal(info.target,target)
   info.js=name
+  info.blood=bloodVersion
   info.experimental=true
-  const notices=input[2].toString()
-  const cut=notices.indexOf('SQLite 3.55.0 (public domain,')
-  assert(cut>0)
   const notice=apple?'LOCAL TEST ONLY. '+name+' supplied by macOS.\n\n':
     'LOCAL EXPERIMENT ONLY. Do not redistribute this build.\n'+name+'\n'+
     ['inputs/v8-LICENSE','inputs/rusty_v8-LICENSE','temporal_capi-0.2.3/LICENSE-MIT']
       .map(file=>text(record(join(v8,file)))).join('\n\n')+'\n\n'
-  items[2]=Buffer.from(notice+notices.slice(cut))
+  items[2]=Buffer.from(notice+execFileSync('sh',[record('standalone/native/notices.sh')],{encoding:'utf8',maxBuffer:4<<20}))
   info.sizes.licenses=items[2].length
   items[3]=Buffer.from(JSON.stringify(info,null,2)+'\n')
   const data=Buffer.concat(items.map(item=>{

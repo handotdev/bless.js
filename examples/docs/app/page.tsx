@@ -59,7 +59,7 @@ export default function Home({ data }: PageProps<typeof load>) {
           </div>
           <script id="hero-frame">{heroScript}</script>
         </section>
-        <FieldGuide ms={Number(data.benchmarks.headline.median.toFixed(3))} paused={paused} />
+        <FieldGuide version={data.benchmarks.frameworks.vessel.version} ms={Number(data.benchmarks.headline.median.toFixed(3))} paused={paused} />
         <Picker records={data.records} paused={paused} />
         <BenchmarkHighlights {...data.benchmarks} paused={paused} />
         <footer className="afterglow">

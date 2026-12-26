@@ -17,7 +17,7 @@ export const studies = [
     title: "Alpha 13 benchmarks",
     topic: "The cost of a Save button",
     hint: "See what a native form sends to the browser and how that changes when you add a React counter.",
-    download: "/delivery.json",
+    download: "/studies/alpha-13.json",
   },
   {
     path: "/benchmarks/alpha-6",

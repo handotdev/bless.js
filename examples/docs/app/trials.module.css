@@ -71,3 +71,55 @@
 @media (scripting:none) {
   .selectors, .pickers, .rounds { display:none }
 }
+.full, .pickers label.cloudMeasure { grid-column: 1/-1 }
+.cloudTable { padding: 0 var(--inset) 18px }
+.cloudTable table { margin-top: 0 }
+[data-cloud][data-view="times"] .cloudTable tr:first-child th[scope="row"] { color: var(--accent) }
+[data-cloud] .cloudTable td:last-child { white-space: nowrap }
+
+@media (max-width: 860px) {
+  .cloudTable table, .cloudTable tbody { display: block }
+  .cloudTable thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .cloudTable tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(105px, 100%), 1fr));
+    gap: 12px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .cloudTable table tbody th:first-child {
+    position: static;
+    grid-column: 1/-1;
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+  .cloudTable .version { display: inline; margin-left: 3px; font-size: 0.75rem }
+  .cloudTable table tbody :is(th:first-child, td) {
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    border: 0;
+  }
+  .cloudTable table tbody td { font-size: 0.8125rem }
+  .cloudTable td::before {
+    content: attr(data-label) / "";
+    display: block;
+    font: 400 0.75rem/1.4 Inter, sans-serif;
+    color: var(--muted);
+    margin-bottom: 2px;
+    white-space: normal;
+  }
+  [data-cloud][data-view]:not([data-view="times"]) .cloudTable td:last-child {
+    grid-column: span 2;
+    white-space: normal;
+  }
+}
+@media (max-width: 380px) {
+  .cloudTable tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
