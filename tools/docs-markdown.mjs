@@ -114,12 +114,12 @@ export function benchmarkMarkdown(page) {
           const panel = page.cloud[name]
           const primary = panel.cells.find(c => c.key === 'all')
           const server = row => {
-            const id = row.id === 'prior' ? (name === 'defaultPair' ? 'default' : 'vessel') : row.id
+            const id = row.id === 'prior' ? 'vessel' : row.id
             const framework = page.trials.frameworks[id]
             const version = row.id === 'prior' ? page.cloud.previous : framework.version
             return [framework.name + ' ' + version, ...['p50', 'p95', 'p99'].map(k => format(row[k], 3)), format(row.rate, 0)]
           }
-          blocks.push('#### ' + ({ registered: 'React servers', expanded: 'Additional frameworks', defaultPair: 'Vessel default by release' })[name],
+          blocks.push('#### ' + ({ registered: 'React servers', expanded: 'Additional frameworks', defaultPair: 'Vessel by release' })[name],
             panel.pairs + ' pairs · ' + panel.rounds + ' rounds · ' + panel.seconds + ' seconds per server per round',
             table(['Server', 'p50 ms', 'p95 ms', 'p99 ms', 'Req/s'], primary.servers.map(server)))
         }

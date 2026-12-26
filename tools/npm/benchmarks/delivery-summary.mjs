@@ -127,7 +127,9 @@ export function tables(table=markdown) {
 }
 
 export function recordTables(input=read('record-comparison'),table=markdown) {
-  const labels={next:'Next.js',node:'Vessel Node',blood:'Vessel Blood + Node',standalone:'Vessel Blood + V8'}
+  const labels=input.runtime
+    ? {next:'Next.js',node:'Vessel Node',blood:'Vessel Blood + Node',standalone:'Vessel Blood + V8'}
+    : {next:'Next.js',blood:'Vessel'}
   const wire=[],http=[]
   for(const variant of ['form','control']) for(const [engine,name] of Object.entries(labels)) {
     const visits=input.wire.filter(row=>row.engine===engine && row.variant===variant && row.javaScriptEnabled)

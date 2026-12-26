@@ -44,7 +44,7 @@
     $(where).replaceChildren(t)
     return t
   }
-  const mark = id => id==='vite-spa'?'vite':id==='pages'?'next':id.startsWith('start')?'start':id.startsWith('router')?'router': ['next','astro','svelte','nuxt','vite'].includes(id)?id:'vessel'
+  const mark = id => (id==='pages'||id==='next-pages')?'next':id.startsWith('start')?'start':id.startsWith('router')?'router': ['next','astro','svelte','nuxt'].includes(id)?id:'vessel'
   const icon = id => {
     const span = el('span')
     span.dataset.reportBrand=mark(id);span.setAttribute('aria-hidden','true')
@@ -98,13 +98,11 @@
     options('subject',entries,entries.some(e=>e[0]===subject)?subject:test.primary)
     const a=$('subject').value
     const remaining=entries.filter(([id])=>id!==a)
-    const edition=test.id.startsWith('alpha17-')?'17':'16'
+    const edition=(test.id.startsWith('alpha17-')||test.id.startsWith('site17-'))?'17':'16'
     const matches = {default16:'default15',default17:'default15',default15:'default'+edition,
-      single16:'single15',single17:'single15',single15:'single'+edition,
-      direct16:'direct15',direct17:'direct15',direct15:'direct'+edition,
-      export15:'export14','current-blood':'prior-blood','current-node':'prior-node',standalone:'prior',default:'previous',actions:'api','0.2.0-alpha.15':'0.2.0-alpha.14'}
+      export15:'export14','current-blood':'prior-blood',default:'previous',actions:'api','0.2.0-alpha.15':'0.2.0-alpha.14'}
     const fallback=test.group==='Servers'||test.group==='Browser'||test.group==='Storefront'||test.group==='Development'||test.group==='Builds'?'next':matches[a]
-    const selected=[peer,fallback,matches[a],'next','standalone'].find(x=>remaining.some(([id])=>id===x))
+    const selected=[peer,fallback,matches[a],'next','vessel'].find(x=>remaining.some(([id])=>id===x))
     options('peer',remaining,selected)
     render()
   }
@@ -203,10 +201,8 @@
     }
   }
   function release(){
-    const mode=$('delta-mode').value,key=$('delta-what').value,view=$('delta-detail').value
-    const stand=mode==='standalone', other=stand?'prior':mode==='current-blood'?'prior-blood':'prior-node'
-    const mac=stand?'mac-catalog':'mac-paths'
-    const primary=panels.filter(row=>row.id.startsWith(mac+'-')||(stand && row.id.startsWith('mac-shop-shop-')))
+    const mode='current-blood',other='prior-blood',key=$('delta-what').value,view=$('delta-detail').value
+    const primary=panels.filter(row=>row.id.startsWith('mac-paths-'))
     const rows=[]
     let missing=0
     function cell(card){
@@ -229,8 +225,7 @@
       if(td.textContent.startsWith('+'))td.className='gain'
       if(td.textContent.startsWith('−'))td.className='loss'
     }
-    $('delta-note').textContent=(stand?'Standalone uses one embedded V8 worker. ':mode==='current-node'?'A repeat file request changed from 200 to 304 on direct Node. The latter skips the response body. ':'The default server uses Blood for transport and Node for rendering. ')+
-     (missing?'Some single-client and large SVG blocks ran only on macOS. ':'')+'Select any workload for its macOS rounds.'
+    $('delta-note').textContent=(missing?'The Linux runs cover a subset of the workloads. ':'')+'Select any workload for its macOS rounds.'
   }
   function downloadCsv(lines,filename){
     const a=document.createElement('a')
@@ -251,8 +246,7 @@
         else cell.removeAttribute('aria-sort')
       }
       for(const element of table.querySelectorAll('[data-key]'))element.classList.toggle('selected-column',element.cellIndex===index)
-      for(const row of ordered)body.append(row)
-      table.classList.add('sortable')
+      if(ordered.some((row,i)=>body.rows[i]!==row))for(const row of ordered)body.append(row)
     }
     for(const link of body.querySelectorAll('a[data-panel]')){
       const {panel,field,primary,peer}=link.dataset
@@ -269,48 +263,8 @@
       downloadCsv([header,...grid],'vessel-alpha15-local-comparison.csv')
     }
   }
-  function controls(){
-    if(!data.controls)return
-    const {groups,labels,peers}=data.controls
-    const schedule=['Original','Repeat 1','Repeat 2']
-    options('control-case',groups.map(r=>[r.key,r.label]),'ssr-32')
-    const select=()=>groups.find(group=>group.key===$('control-case').value)
-    const update=()=>{
-      const section=select(), k=$('control-field').value, mode=$('control-mode').value
-      const series=section.sessions.map(({id,keys})=>({id,keys,card:byId.get(id)}))
-      const summary=series.map(s=>shown(mid(chosen(s.keys[mode],k,s.card).v[k]),k))
-      $('control-reading').textContent=labels[mode]+' · '+titles[k][0]+' · '+summary.join(' / ')+'. '+
-        (better(k)>0?'The percentages show extra throughput.':'The percentages show reductions against each peer.')
-      const results=peers.map(peer=>{
-        const line=[labels[peer]]
-        for(const [index,{id,keys,card}]of series.entries()){
-          const a=keys[mode],b=keys[peer]
-          const {estim,show}=comparison(card,k,a,b)
-          const link=el('a',show(estim))
-          link.dataset.peer=peer
-          link.dataset.effect=String(estim)
-          link.setAttribute('aria-label',[labels[peer],schedule[index],show(estim),'see matched rounds'].join(', '))
-          link.href='#trials?'+new URLSearchParams({test:id,metric:k,a,b,order:'performance'})
-          link.addEventListener('click',event=>{
-            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&link.hash===location.hash)onLink()
-          })
-          line.push(link)
-        }
-        return line
-      })
-      safeTable('control-grid',['Peer',...schedule],results)
-    }
-    const refresh=()=>{
-      metricOptions('control-field',select().metrics,$('control-field').value)
-      update()
-    }
-    $('control-mode').onchange=$('control-field').onchange=update
-    $('control-case').onchange=refresh
-    refresh()
-  }
   function start(){
-    overview()
-    controls()
+    if($('score'))overview()
     options('family',families.map(v=>[v,v]),'Servers')
     activate(byId.get('linux-catalog-ssr-32')||panels[0])
     $('family').onchange=()=>activate(panels.find(t=>t.group===$('family').value))
@@ -325,20 +279,21 @@
       downloadCsv(lines,test.id+'-'+k+'.csv')
     }
     document.querySelectorAll('[data-panel]:not(#score a)').forEach(a=>a.addEventListener('click',()=>activate(byId.get(a.dataset.panel),a.dataset.field,a.dataset.primary,a.dataset.peer)))
+    window.addEventListener('hashchange',onLink)
+    onLink()
+    if(!$('platform'))return
     $('platform').onchange=$('page').onchange=sizes
     metricOptions('delta-what',['p50_ms','p95_ms','p99_ms','valid_per_second','cpu_us','rss_mib'],'p50_ms')
-    for(const id of ['delta-mode','delta-what','delta-detail'])$(id).onchange=release
+    for(const id of ['delta-what','delta-detail'])$(id).onchange=release
     release()
     $('integrity').textContent=data.npm.framework.integrity
-    window.addEventListener('hashchange',onLink)
-    sizes();coverage();onLink()
+    sizes();coverage()
   }
   function sizes(){
     const bytes=n=>decimal(+n)
     const mb=n=>decimal(+n/1e6,2)
     safeTable('archives',['Package','Archive · B','Unpacked · B'],[...data.history.map(p=>[p.name+'@'+p.version,bytes(p.compressed),bytes(p.unpacked)]),
-        [data.npm.generator.name+'@'+data.npm.generator.version,bytes(data.npm.generator.size),'Generator'],
-        ...Object.values(data.npm.runtimes).map(p=>[p.name+'@'+p.version,bytes(p.size),'Optional'])])
+        [data.npm.generator.name+'@'+data.npm.generator.version,bytes(data.npm.generator.size),'Generator']])
     const test=byId.get('browser-paired-'+$('page').value)
     const platform=$('platform').value
     const rows=data.inventory.filter(row=>row.target===platform)
@@ -350,8 +305,6 @@
       return [label,mb(r.compressed),r.archives?mb(r.archives):'Pending',mb(r.installed),mb(r.built),browser(item,'js_gzip'),browser(item,'html_gzip')]
     })
     safeTable('sizes-table',['Configuration','Package MB','All archives MB','Installed MB','Output MB','JS kB','HTML kB'],compact)
-    safeTable('native',['Platform · version','File MB','Host MB','Application + metadata MB','Gzip MB'],
-      data.native.map(x=>[x.target+' · '+x.version,mb(x.bytes),mb(x.host),mb(x.payload_and_metadata),mb(x.gzip)]))
   }
   function coverage() {
     const results=data.status['dev-catalog']
@@ -359,7 +312,7 @@
     const header=el('h3','Development checks'),scroll=el('div',null,'scroll')
     scroll.id='coverage-table';scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Development validation coverage')
     $('coverage').replaceChildren(header,el('p','Each launch attempts ten updates. A changed heading alone does not establish that the document, filter and counter survived.'),scroll)
-    const cohorts=[['dev-catalog','100 pages'],['dev-ready','Ready signal'],['dev-large','1,000 pages']]
+    const cohorts=[['dev-catalog','100 pages'],['dev-ready','Ready signal'],['dev-large','1,000 pages'],['dev-ready-17','Alpha.17']]
     safeTable('coverage-table',['Schedule','Configuration','Verified clicks','Edits observed','State kept','Complete sequences'],
       cohorts.flatMap(([source,label])=>Object.entries(data.status[source]||{}).map(([id,row])=>[label,name(id),row.click_ok+' / 12',row.edits,row.retained,row.valid_series+' / 12'])))
   }

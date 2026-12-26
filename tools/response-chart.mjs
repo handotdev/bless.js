@@ -5,15 +5,13 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
   const latency = metrics.find(m => m.key === 'latency')
   const series = [
     ['vessel', 'favicon', 27],
-    ['default', 'favicon', 27],
     ['next', 'brands/nextjs-white', 23],
     ['pages', 'brands/nextjs-white', 23],
     ['start', 'brands/tanstack', 22],
     ['router-node', 'brands/react-router-dark', 27],
     ['astro', 'brands/astro-light', 22],
     ['nuxt', 'brands/nuxt', 24],
-    ['svelte', 'brands/svelte', 22],
-    ['vite', 'brands/vite', 24]
+    ['svelte', 'brands/svelte', 22]
   ]
   const rows = series.map(([id, asset, size]) => {
     const name = id === 'router-node' ? 'React Router' : frameworks[id].name

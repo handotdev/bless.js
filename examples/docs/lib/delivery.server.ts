@@ -5,13 +5,11 @@ import delivery from "../public/delivery.json" with { type: "json" }
 export function summarizeDelivery({ runs, packages }: typeof delivery) {
   const { sdk, versions } = runs[0]
   const engines = [
-    ["standalone", "Blood + V8"],
-    ["blood", "Blood + Node"],
-    ["node", "Node only"],
+    ["blood", "Vessel"],
     ["next", "Next.js"],
   ] as const
 
-  // The comparison tests verify that both runs and all three Vessel engines agree.
+  // Both runs check the complete form submission in Chrome.
   const initial = (["form", "control"] as const).map(variant => ({
     key: "initial-" + variant,
     group: "Browser",
@@ -22,7 +20,7 @@ export function summarizeDelivery({ runs, packages }: typeof delivery) {
     precision: 0,
     unit: "B",
     values: (["vessel", "next"] as const).map(id => {
-      const engine = id === "vessel" ? "standalone" : "next"
+      const engine = id === "vessel" ? "blood" : "next"
       const visits = runs.flatMap(run => run.wire.filter(row =>
         row.javaScriptEnabled && row.engine === engine && row.variant === variant))
       return {

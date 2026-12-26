@@ -15,9 +15,9 @@ const reduction = 100 * (1 - after.compressed / release.packages[0].compressed)
 // Compressed npm archives, checked byte for byte against the registry integrity values.
 // Keep newer downloads separate from the dated measurements in delivery.json.
 export const archives = [
-  { version: "0.2.0-alpha.17", sdk: 882674, generator: 80089, runtime: 17312133 },
-  { version: "0.2.0-alpha.16", sdk: 912554, generator: 80085, runtime: 17293416 },
-  { version: after.version, sdk: after.compressed, generator: 80085, runtime: 17293416 },
+  { version: "0.2.0-alpha.17", sdk: 882674, generator: 80089 },
+  { version: "0.2.0-alpha.16", sdk: 912554, generator: 80085 },
+  { version: after.version, sdk: after.compressed, generator: 80085 },
 ]
 const latest = archives[0]
 export const archiveChange = (100 * (1 - latest.sdk / after.compressed)).toFixed(1)
@@ -79,93 +79,75 @@ export const cloud: CloudResults = benchmarks.cloud
 
 function cloudSections(study: CloudResults) {
   const r = study.registered
-  const [lo, hi] = r.interval.map(n => (100 * n).toFixed(1))
-  const probability = r.exactP < 0.0001 ? "p < 0.0001" : "p = " + r.exactP.toFixed(4)
-  const windows = r.postHoc
-  const drift = r.flags["within-block-drift"] ?? 0
-  const controls = [study.expanded, study.defaultPair].map(x => x.pairs)
-  const viteComparison = (key: string, label: string) => {
-    const group = study.expanded.cells.find(c => c.key === key)!
-    const peer = group.changes.find(c => c.other === "vite")!
-    const direction = peer.pct > 0 ? "lower" : "higher"
-    return `${Math.abs(peer.pct).toFixed(1)}% ${direction} on ${label} (faster on ${peer.improved} of ${group.pairs} pairs)`
-  }
+  const group = r.cells.find(c => c.key === "all")!
+  const app = group.changes.find(c => c.other === "next")!
+  const router = group.changes.find(c => c.other === "router-node")!
   return [{
-    id: "cloud", title: "AWS and Google Cloud", cloud: true, text: [
-      `Vessel standalone reduced median response time by more than ${r.margin}% against each of four React configurations on ${r.passed} of ${r.pairs} server and driver pairs. The study ${r.decision === "met" ? "met" : "did not meet"} its preselected target of at least ${r.threshold} pairs. All ${label(r.requests)} timed responses passed validation.`,
-      `Each server rendered a fresh record from memory for ${study.clients} concurrent clients on a separate machine in the same zone. Each pair ran 12 matched rounds across two boots on December 25, 2026. We warmed each server for 30 seconds, then measured 60 seconds of traffic. The table gives each pair equal weight.`,
-      "Filter by architecture, provider or both. The paired view shows how much time Vessel saved or lost on the same machines. The additional frameworks and previous release ran in separate, shorter comparisons.",
-      `The comparison with a custom Vite + React server depended on the machine group. Using the median of within-pair changes, standalone latency was ${viteComparison("arm64", "ARM64")} and ${viteComparison("x64", "x64")}. The groups used different VM families and regions, so we can’t attribute that difference to the CPU architecture alone.`
+    id: "cloud", title: "Fresh HTML on AWS and Google Cloud", cloud: true, text: [
+      `For alpha.15, we tested Vessel against four configurations of three React frameworks across ${r.pairs} server and load generator pairs. We used both routers in Next.js, TanStack Start and React Router with its Node adapter.`,
+      `Vessel’s median paired reduction in response time was ${app.pct.toFixed(1)}% against Next.js App Router and ${router.pct.toFixed(1)}% against React Router. Each request rendered a fresh record from memory for one of ${study.clients} concurrent clients.`,
+      `These figures describe one workload. We selected this comparison after collecting the results. The original study’s pass criterion covered a different server configuration. It does not apply to these comparisons.`,
     ],
   }, {
-    id: "cloud-method", title: "Reading the cloud results", text: [
-      "The four comparisons were Next.js App Router, Next.js Pages Router, React Router on Node and TanStack Start. For each pair we calculated the percentage reduction in p50 time within each round, then took the median for each comparison. The smallest of the four had to exceed 10%. Any delivery or validation error counted against the pair.",
-      `The exact 95% interval for the probability of clearing that margin was ${lo}% to ${hi}% (two-sided binomial test against 50%, ${probability}). This assumes independent draws from this machine mix. The sample is 30 application VMs. The millions of individual requests are repeated observations on those machines.`,
-      "The paired view compares both servers within each round. We first take the median change for each machine, then the median across machines. We calculate percentages and milliseconds separately. The pair count shows how often the median percentage favored Vessel by any amount. Only the joint React result uses the 10% margin.",
-      "For all 30 pairs, the bounds on the median reduction use the eighth and twenty-third ordered changes. Under the same independence assumption, the intervals cover all eight React comparisons together with at least 95.8% confidence. For the six shorter comparisons the corresponding figure is 96.8%. Smaller groups show the observed range.",
-      r.flaggedPairs
-        ? `We kept all ${r.flaggedBlocks} warnings across ${r.flaggedPairs} pairs in the score. In ${drift} blocks, median latency changed by more than 20% between the first and last ten seconds. Google Cloud T2A accounted for ${windows.flagsByCell["B-arm64"]} warnings. Across all machines, ${windows.flagsByServer.vessel} were on standalone and ${windows.flagsByServer.default} on default. Counting every pair with a warning as a failure leaves ${r.cleanPasses} passes, ${r.cleanPasses >= r.threshold ? "enough to meet" : "below"} the target of ${r.threshold}.`
-        : "No pair crossed the preset diagnostic thresholds for drift, driver load, dispatch delay, socket reuse or system pressure.",
-      `After scoring, we tried two checks. Removing all six measurements in each of the ${windows.omittedRounds} affected rounds left ${windows.omitPasses} of ${r.pairs} pairs above the margin. Comparing standalone’s slower ten-second window against each peer’s faster window across all rounds gave ${windows.endpointPasses} of ${r.pairs}. Neither check explains the variation or changes the original test.`,
-      "We used 17 AWS and 13 Google Cloud pairs across x64 and ARM64, with four virtual CPUs per server. We reused the VM allocations from a paused alpha.12 test and started fresh sessions. All reported timings use alpha.15 and the comparison builds. VM identity does not guarantee distinct physical hosts. Shared infrastructure may affect independence. The test excludes databases, external services, TLS and CDNs. It cannot predict a particular deployment or isolate the effect of Blood.",
-      `The additional framework test covered ${controls[0]} pairs in six rounds per pair. The separate comparison of the default servers covered ${controls[1]} pairs in four rounds. Each used five seconds of warmup and ten seconds of measurement. These comparisons are exploratory. The statistical test applies only to the joint React comparison above.`,
+    id: "cloud-method", title: "How we measured across machines", text: [
+      `We used 17 AWS and 13 Google Cloud pairs. Each pair had a four-vCPU application server and a separate load generator in the same zone. Hosts may share physical infrastructure. Each pair completed 12 matched rounds across two boots on one day, with 30 seconds of warmup followed by 60 seconds of measurement per server.`,
+      `The React comparison includes ${label(r.requests)} checked responses with ${r.errors} errors across the five configurations shown. We kept all ${r.flaggedBlocks} timing warnings across ${r.flaggedPairs} pairs. These blocks differed by more than 20% in p50 between their first and last ten seconds.`,
+      "For each round we divide Vessel’s p50 by the other server’s p50, subtract that ratio from one and express it as a percentage. We take the median across rounds for each pair, then across pairs. A ratio of the displayed time medians can give a different answer.",
+      "The bounds use the eighth and twenty-third ordered changes among 30 pairs. For smaller groups, we show the observed range. Groups overlap. Each pair counts once within a group, regardless of request volume.",
+      "The additional frameworks ran in a separate six-round comparison without a matched Vessel result in this report. The release comparison measured alpha.15 against alpha.14 across four rounds. Each of these shorter tests used a five-second warmup and ten measured seconds per server. We keep their results separate.",
     ],
   }]
 }
 
 const sections = [
   {
-    id: "server-modes", title: "What the Vessel rows mean", text: [
-      "Both builds run the same React app and use Blood for HTTP. They differ in how they run your server code.",
-      "Vessel default runs loaders and renders React in a separate Node.js process. Use `npm run build` and `npm start`. This mode supports the full routing feature set and native Node addons.",
-      "Vessel standalone bundles the app, public assets and an embedded V8 engine in one executable. Our tests used one worker. It renders pages and runs APIs without a Node.js installation on the host. Build it with `npm run build -- --standalone`. This experimental mode supports fewer Node APIs and routing features.",
-      "The direct Node control also uses the regular build. It lets Node handle HTTP as well as rendering. We measured each complete configuration, so differences include the cost of moving requests between processes."
+    id: "server-modes", title: "How we ran Vessel", text: [
+      "We built the app with `npm run build` and started it with `npm start`. Vessel uses Blood for HTTP. A separate Node.js process runs loaders and renders React. The charts include both processes.",
     ],
-    after: "[Compare deployment options](/deployment#builds) or [build a standalone server](/deployment#part-4)."
+    after: "[See deployment options](/deployment#builds)"
   },
   {
     id: "browser-bytes", title: "External scripts, inline code and HTML", study: "scripts" as const, text: [
       `Vessel ${code(version)} sent zero bytes of JavaScript for a record page with a native Save form. Adding a React counter brought the external scripts to 70,447 bytes, 48.6% less than Next.js App Router ${code(frameworks.next.version)} on the same page. All three Vessel servers delivered the same script sizes.`,
       "Both apps read a cookie, query SQLite and handle a native POST to the same endpoint. Each visit saved and removed a record, checked both redirects and clicked the counter when scripting was enabled. Server Actions are outside this comparison."
     ],
-    after: "We made 96 visits in fresh Chrome 159 contexts across two runs. Each page and server had six visits with scripting enabled and six with it disabled. All forms worked in both cases. [Try an HTML-only form](/data#forms) or [hydrate a single control](/rendering#islands)."
+    after: "We made 48 visits in fresh Chrome 159 contexts across two runs. Each page and server had six visits with scripting enabled and six with it disabled. All forms worked in both cases. [Try an HTML-only form](/data#forms) or [hydrate a single control](/rendering#islands)."
   },
   {
     id: "requests", title: "Reading the saved record", study: "timing" as const, text: [
-      `At 16 clients, standalone Vessel served ${rate(0)} pages per second in the first run and ${rate(1)} in the repeat. Background work varied on the shared Apple M4 Pro. Compare complete servers within each run. These measurements cannot isolate the effect of Blood.`,
+      `At 16 clients, Vessel served ${rate(0)} pages per second in the first run and ${rate(1)} in the repeat. Background work varied on the shared Apple M4 Pro. Compare complete servers within each run. These measurements cannot isolate the effect of Blood.`,
       "Readers alternated between anonymous and saved visits. We timed complete, uncompressed pages over reused local connections. We excluded writes, TLS and CDN caching. Each cell is the median of eight rounds with 192 warmups and 1,536 timed reads per server and client count."
     ],
-    after: "Both runs used macOS ARM64 and Node.js 22.18.0. Both apps installed React 19.3.1. Next.js App Router bundles its own React canary. Vessel standalone used Blood and one V8 worker. The default server used Blood for HTTP and Node.js to render React."
+    after: "Both runs used macOS ARM64 and Node.js 22.18.0. Both apps installed React 19.3.1. Next.js App Router bundles its own React canary."
   },
   {
     id: "package-versions", title: "npm downloads through alpha.17", text: [
       `The ${code("vessel-react")} archive for ${latest.version} is ${label(after.compressed - latest.sdk)} bytes smaller than alpha.15, a ${archiveChange}% reduction. These are the compressed files on npm, before installing dependencies.`,
-      "The starter generator runs when creating an app. Only standalone builds fetch the platform runtime. The table shows bytes for Apple silicon. Browser JavaScript is measured separately.",
+      "The generator creates the app. These downloads exclude dependencies. Browser JavaScript is measured separately.",
     ],
     comparison: {
       label: "Compressed npm archives in bytes",
-      headings: ["Release", "SDK (bytes)", "Generator (bytes)", "Mac ARM64 runtime (bytes)"],
-      short: ["SDK", "Generator", "Mac runtime"],
-      rows: archives.map(({ version, sdk, generator, runtime }) => [version, label(sdk), label(generator), label(runtime)]),
+      headings: ["Release", "SDK (bytes)", "Generator (bytes)"],
+      short: ["SDK", "Generator"],
+      rows: archives.map(({ version, sdk, generator }) => [version, label(sdk), label(generator)]),
     },
   },
   {
     id: "package", title: "SDK downloads through alpha.15", study: "package" as const, text: [
-      `The ${code("vessel-react")} archive grew by ${label(sizeDelta)} bytes from alpha.14 to alpha.15. It is ${reduction.toFixed(1)}% smaller than alpha.12. Starting with alpha.13, standalone builds fetch a separate runtime for the chosen platform.`,
-      "These are compressed SDK downloads from npm. Dependencies, the starter generator and optional runtime are separate downloads. For example, the alpha.15 Apple silicon runtime added 17,293,416 bytes on the first standalone build. Browser JavaScript is a separate cost."
+      `The ${code("vessel-react")} archive grew by ${label(sizeDelta)} bytes from alpha.14 to alpha.15. It is ${reduction.toFixed(1)}% smaller than alpha.12. From alpha.13, the SDK no longer includes platform runtimes.`,
+      "The table compares compressed SDK downloads. Installing an application also downloads its dependencies.",
     ],
     after: "[Upgrade an app](/start#upgrade) · [Choose a deployment](/deployment)"
   },
   {
     id: "sizes", title: "Project and page sizes", sizes: benchmarks.sizes, text: [
       "The 100-page catalog has a search field, a counter and client navigation. Choose a browser view to compare what a visitor needs. Choose a project view to see what the developer downloads, installs and builds.",
-      "The default and standalone Vessel builds share the same dependencies. Standalone bundles its server runtime into one executable. Most other builds need a separate Node.js installation and some also need packages at runtime. Build size alone cannot tell you the total cost of deployment."
+      "Output can include copies of dependencies and browser assets. Adding these columns would count some files twice."
     ]
   },
   {
-    id: "first-build", title: "From install to first build", text: [
-      `Creating the alpha.15 starter downloaded ${label(median(setup.install_bytes))} bytes of npm archives, including dependencies. With the first standalone build the total was ${label(median(setup.total_bytes))} bytes. The resulting macOS executable was ${label(median(setup.executable_bytes))} bytes. The starter sent ${label(median(setup.external_bytes))} bytes of external JavaScript to Chrome.`,
-      `We tested 12 fresh projects per release on Apple silicon with Node.js 22.18.0 and npm 10.9.3. The alpha.15 median was ${(median(setup.elapsed_ms) / 1000).toFixed(2)} seconds from project creation through the first build. A local npm mirror removes internet download time. The repeat build worked offline and produced an identical executable.`,
+    id: "first-build", title: "Installing the starter", text: [
+      `Creating the alpha.15 starter downloaded ${label(median(setup.install_bytes))} bytes of npm archives, including dependencies. We tested 12 projects per release on Apple silicon with Node.js 22.18.0 and npm 10.9.3, using a local mirror and an empty npm cache.`,
       "On the same Mac, the alpha.15 generator failed with `EEXIST` while copying the template on Node.js 24.24.0 and 26.15.1. The copy succeeded on 22.18.0, 22.24.0 and 24.5.0. This check covers new and empty folders. The [downloadable observations](#part-6) include the Node.js checks, transfers and timings for all four releases."
     ]
   },
@@ -193,9 +175,8 @@ const sections = [
   ...cloudSections(cloud),
   {
     id: "part-1", title: "Fresh HTML on Linux", table: "linux", text: [
-      `At 32 clients, standalone Vessel ${code(version)} had ${headline.reduction.toFixed(1)}% lower median response time than Next.js App Router. A full response took ${value("linux", "vessel")} for Vessel and ${value("linux", "next")} for Next.js at p50. Vessel had the lower p50 in ${headline.wins} of 12 rounds.`,
+      `At 32 clients, Vessel ${code(version)} had ${headline.reduction.toFixed(1)}% lower median response time than Next.js App Router. A full response took ${value("linux", "vessel")} for Vessel and ${value("linux", "next")} for Next.js at p50. Vessel had the lower p50 in ${headline.wins} of 12 rounds.`,
       `Vessel used ${headline.cpuReduction.toFixed(1)}% less CPU time per request and ${headline.memoryReduction.toFixed(1)}% less resident memory across the server processes. At p95, responses took ${value("linux", "vessel", "end")} for Vessel and ${value("linux", "next", "end")} for Next.js.`,
-      `The smallest median in this test was ${value("linux", "vite")} for a custom React server built with Vite. Vite supplies the build tools. This small server implements routing, server rendering and hydration for the catalog, with fewer features than a full framework.`,
       "These are local results for a 100-page catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML using in-memory data and a new identifier. A different workload, deployment or client count can change the order."
     ]
   },
@@ -207,13 +188,13 @@ const sections = [
   },
   {
     id: "part-3", title: "Fresh HTML on macOS", table: "ssr", text: [
-      `Standalone Vessel served ${value("ssr", "vessel", "rate")} requests per second with a median response time of ${value("ssr", "vessel")}. The default server served ${value("ssr", "default", "rate")} requests per second at ${value("ssr", "default")}. Next.js App Router served ${value("ssr", "next", "rate")} requests per second at ${value("ssr", "next")}.`
+      `At 32 clients, Vessel served ${value("ssr", "vessel", "rate")} requests per second with a median response time of ${value("ssr", "vessel")}. Next.js App Router served ${value("ssr", "next", "rate")} requests per second at ${value("ssr", "next")}.`
     ]
   },
   {
     id: "part-4", title: "Signed-in shop on macOS", table: "shop", text: [
       "Shoppers searched the catalog, opened records, saved a record and removed it. Every ten requests included six fresh pages, two JSON reads and two SQLite writes. Each shopper had a separate session. The test checked the final list for every shopper against the database.",
-      "The Pages Router used getServerSideProps for HTML. Both Next.js builds used an App Router handler for JSON. An additional 12-round comparison added Astro, SvelteKit, Nuxt and the custom Vite server. Choose Extended shop in the trial explorer to see it separately."
+      "The Pages Router used getServerSideProps for HTML. Both Next.js builds used an App Router handler for JSON. An additional 12-round comparison added Astro, SvelteKit and Nuxt. Choose Extended shop in the trial explorer to see it separately."
     ]
   },
   {
@@ -224,8 +205,8 @@ const sections = [
   {
     id: "part-6", title: "How we measured", text: [
       "We tested alpha.15 from npm on December 25, 2026 UTC. The local machine was a 14-core Apple M4 Pro with macOS 26.6.2. The macOS catalog and shop used a Node.js 22.18.0 client. Linux used Node.js 26.15.1. All Node production servers in the catalog and shop used 26.15.1.",
-      "Vessel standalone ran one embedded V8 worker. Vessel default used Blood and Node. TanStack Start used Nitro. React Router Serve and the Node adapter used the same application build. The summary charts show the Node adapter. The tables show both servers. React projects installed React 19.3.1.",
-      "Astro used its Node adapter, a React island hydrated on load and its client router. SvelteKit used adapter-node. Nuxt used Nitro and Vue. The custom Vite server used React renderToString and hydrateRoot. The implementations produced the same interactive catalog with different routing and hydration strategies.",
+      "Vessel used Blood and Node. TanStack Start used Nitro. React Router Serve and the Node adapter used the same application build. The summary charts show the Node adapter. The tables show both servers. React projects installed React 19.3.1.",
+      "Astro used its Node adapter, a React island hydrated on load and its client router. SvelteKit used adapter-node. Nuxt used Nitro and Vue.",
       "For each workload we rotated server order and warmed each block. Clients reused HTTP connections on loopback and validated every response. Four driver threads shared the 32-client catalog. The server and driver shared the host, which can limit throughput.",
       "Each round reports time through the last byte at the 50th, 95th and 99th percentiles. The tables take the median of each statistic across rounds. The Linux headline uses the unrounded medians with Next.js App Router as the baseline. These repeated rounds on one computer describe the tested setup.",
       "CPU time and resident memory (RSS) cover the process tree. We took the larger RSS reading from before and after each timed block. Shared pages may count twice. Linux CPU measurements have clock-tick resolution."
@@ -236,7 +217,7 @@ const sections = [
       "Chrome 159 opened the same record in 12 isolated contexts per configuration. The clock ran from production server launch to verified HTML and then to a working click. Chrome was already open. Client navigation timed the move back to the catalog.",
       "The warm-server test started the clock at navigation. After 32 valid warmup pages, each of 12 processes served three new Chrome contexts. The charts show the median across the 12 sets of three visits. First contentful paint uses the browser clock. The click test waits for the counter to change.",
       "For the catalog, we compressed each external script separately at gzip level 6. The total includes React or the corresponding runtime and application code. It excludes inline scripts, headers and HTML. The form study above uses the actual transferred response bodies.",
-      "Build timings include 12 clean builds with dependencies and any standalone runtime already installed. Each edited build follows an unchanged rebuild. Vessel, Next.js, React Router and TanStack Start include type checks. The other build commands omit a separate check. Vite builds the client and server separately.",
+      "Build timings include 12 clean builds with dependencies already installed. Each edited build follows an unchanged rebuild. Vessel, Next.js, React Router and TanStack Start include type checks. The other build commands omit a separate check.",
       "In the first development run, one Astro page failed to connect after a temporary port opened. We repeated the entire run for every framework. The charts use that second run, including the time spent waiting for Astro and Nuxt to report readiness. The download keeps both sets of launches.",
       "Each of 12 development launches attempts ten edits. An edit must update the heading and preserve the counter, search filter and document through two animation frames. We take the median of ten edits within a launch, then the median across launches. Only complete sets of 12 sequences qualify.",
       ...(excluded ? [excluded + " The download includes the full edit coverage."] : [])

@@ -165,21 +165,21 @@ footer{padding:26px 0 52px;color:var(--muted);font-size:13px}
 #score .selected-column{font-weight:640;background:color-mix(in srgb,var(--accent) 4%,transparent)}
 #score thead .selected-column,#score .selected-column small,#score tbody tr:first-child .selected-column{color:var(--accent)}
 #score thead .selected-column small::after{content:' ↓'}
-@media screen and (max-width:930px){
-  #score.sortable [data-key]:not(.selected-column){display:none}
-  #score.sortable td,#score.sortable thead th{padding-inline:8px}
-  #score.sortable .selected-column{width:32%;white-space:normal;text-align:right}
-  #score.sortable th:first-child{padding-left:0;white-space:normal}
-  #score.sortable tbody th,#score.sortable .with-icon{font-size:14px}
-  #score.sortable .with-icon{gap:8px}
-  #score.sortable tbody th span:last-child{min-width:0}
-  #score.sortable .with-icon [data-report-brand]{width:18px;height:18px}
+@media screen and (max-width:930px) and (scripting:enabled){
+  #score [data-key]:not(.selected-column){display:none}
+  #score td,#score thead th{padding-inline:8px}
+  #score .selected-column{width:32%;white-space:normal;text-align:right}
+  #score th:first-child{padding-left:0;white-space:normal}
+  #score tbody th,#score .with-icon{font-size:14px}
+  #score .with-icon{gap:8px}
+  #score tbody th span:last-child{min-width:0}
+  #score .with-icon [data-report-brand]{width:18px;height:18px}
 }
 @media(max-width:520px){
   .score-tools label{width:100%;display:block}
   .score-tools select{width:100%;margin:6px 0 0}
-  #score.sortable tbody th,#score.sortable .with-icon{font-size:13px}
-  #score.sortable .with-icon{gap:6px}
+  #score tbody th,#score .with-icon{font-size:13px}
+  #score .with-icon{gap:6px}
   #score small{font-size:11px}
 }
 @media print{.score-tools{display:none}#score .with-icon{font-size:9px}#score small{font-size:8px}#score td,#score th{padding:5px 3px}}
@@ -200,4 +200,3 @@ footer{padding:26px 0 52px;color:var(--muted);font-size:13px}
 :root.light [data-report-brand="astro"]{background-image:url(/brands/astro-dark.svg)}
 [data-report-brand="nuxt"]{background-image:url(/brands/nuxt.svg)}
 [data-report-brand="svelte"]{background-image:url(/brands/svelte.svg)}
-[data-report-brand="vite"]{background-image:url(/brands/vite.svg)}

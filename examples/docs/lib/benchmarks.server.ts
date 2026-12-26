@@ -1,7 +1,7 @@
 import catalog from "../public/benchmarks.json" with { type: "json" }
 import { benchmarkPage } from "./contents.ts"
 import { release } from "./delivery.server.ts"
-import { archiveChange, archives, cloud, result } from "./benchmark-notes.server.ts"
+import { cloud, result } from "./benchmark-notes.server.ts"
 import type { SdkChanges } from "./cloud-results.ts"
 
 export type Metric = {
@@ -35,7 +35,7 @@ type Group = { id: string, title: string, caption: string, sections: BenchmarkSe
 // Keep both implementations in the detailed tables and the round explorer.
 const { "router-node": adapter, ...rest } = catalog.frameworks
 const frameworks = { ...rest, router: { ...adapter, name: "React Router" } }
-const { median, reduction } = catalog.headline
+const { reduction } = catalog.headline
 
 function metric(key: string): Metric {
   const source = catalog.metrics.find(m => m.key === key)!
@@ -49,8 +49,7 @@ function metric(key: string): Metric {
 }
 
 export function highlights() {
-  const { pages, node, ...primary } = frameworks
-  const { passed, pairs, margin, flaggedPairs, cleanPasses, threshold } = cloud.registered
+  const { pages, ...primary } = frameworks
   const charts = [
     metric("latency"),
     { ...metric("memory"), label: "Server memory", detail: "Linux ARM64 · Resident memory (RSS)" },
@@ -60,10 +59,8 @@ export function highlights() {
   ]
   return {
     frameworks: primary,
-    archive: { version: archives[0].version, bytes: archives[0].sdk, change: archiveChange },
-    replication: { passed, pairs, margin, flagged: flaggedPairs, cleanPasses, threshold, clients: cloud.clients },
-    headline: { median, reduction },
-    metrics: charts.map(chart => ({ ...chart, values: chart.values.filter(row => row.id !== "pages" && row.id !== "node") })),
+    headline: { median: catalog.headline.median, reduction },
+    metrics: charts.map(chart => ({ ...chart, values: chart.values.filter(row => row.id !== "pages") })),
   }
 }
 
@@ -78,7 +75,7 @@ const groups: Group[] = [
     id: "server", title: "Server", caption: "Alpha.15 · 100-page catalog · Apple M4 Pro · 12 rounds",
     sections: [
       { id: "response-time", charts: [metric("latency")] },
-      { ...result("part-2"), title: "Compare workloads", after: "[What do the Vessel rows mean?](#server-modes)" },
+      { ...result("part-2"), title: "Compare workloads", after: "[How we ran Vessel](#server-modes)" },
       { id: "server-resources", charts: ["cpu", "memory", "median", "rss"].map(metric) },
       result("requests"),
     ],
@@ -106,7 +103,7 @@ const groups: Group[] = [
     ],
   },
   {
-    id: "releases", title: "Release comparisons", caption: "Matched rounds · Same workload and server mode",
+    id: "releases", title: "Release comparisons", caption: "Matched rounds · Same workload",
     sections: [result("release")],
   },
   {

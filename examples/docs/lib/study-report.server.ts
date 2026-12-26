@@ -21,16 +21,14 @@ function chart(catalog: Catalog, key: string, detail: string): Metric {
 }
 
 function cloudResults() {
-  const { registered, defaultPair, expanded } = cloudStudy.summary
-  const { cells, pairs, rounds, requests, passed, threshold, margin, flaggedPairs, cleanPasses } = registered
-  const versions = (panel: typeof defaultPair) =>
-    panel.cells[0].changes.find(change => change.other === "prior")!
+  const { registered, defaultPair } = cloudStudy.summary
+  const { cells, pairs, rounds, requests, flaggedPairs } = registered
   return {
-    pairs, rounds, requests, passed, threshold, margin, flaggedPairs, cleanPasses,
+    pairs, rounds, requests, flaggedPairs,
     cells: cells.map(({ key, label, pairs, servers }) => ({
       key, label, pairs, servers: [...servers].sort((a, b) => a.p50 - b.p50),
     })),
-    previous: { default: versions(defaultPair), standalone: versions(expanded) },
+    previous: defaultPair.cells[0].changes.find(change => change.other === "prior")!,
   }
 }
 
@@ -48,12 +46,12 @@ function catalogReport(catalog: Catalog) {
     trials: { frameworks, studies },
     cloud,
     highlights: cloud ? [
-      [cloudTime("vessel"), "Cloud · standalone p50"],
-      [cloudTime("default"), "Cloud · default p50"],
+      [cloudTime("vessel"), "Vessel · cloud p50"],
+      [cloudTime("next"), "Next.js App Router · cloud p50"],
       [format(cloud.requests, 0), "Validated requests"],
     ] : [
-      [p50("vessel"), "Standalone · p50"],
-      [p50("default"), "Default · p50"],
+      [p50("vessel"), "Vessel · p50"],
+      [p50("next"), "Next.js App Router · p50"],
       [format(median(catalog.observations.js.vessel), 3) + " kB", "Initial JavaScript"],
     ],
     browser: [initial, interaction],

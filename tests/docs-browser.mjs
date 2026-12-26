@@ -194,9 +194,11 @@ async function checkBenchmarks(page, origin) {
   await page.locator('html[data-bless-ready=true]').waitFor()
   const home = page.locator('#benchmarks')
   assert.equal(await home.locator('.trial').count(), 5)
-  for (const id of ['vessel', 'default', 'astro', 'vite', 'nuxt', 'svelte']) {
+  for (const id of ['vessel', 'next', 'start', 'router', 'astro', 'nuxt', 'svelte']) {
     assert.equal(await home.locator('[data-metric="latency"] [data-series="' + id + '"]').count(), 1)
   }
+  assert.equal(await home.locator('[data-series="vite"], [data-series="default"], .cloudFinding').count(), 0)
+  assert.equal(await home.locator('.benchmarkHeading a[href="/benchmarks"]').count(), 1)
   const token = await page.evaluate(() => window.benchmarkSession = Math.random())
   await home.getByRole('link', { name: 'See all benchmarks' }).click()
   await page.waitForURL(origin + '/benchmarks')
@@ -209,10 +211,14 @@ async function checkBenchmarks(page, origin) {
   await checkDisclosure(page.locator('#cloud-method summary'))
   const cloud = page.locator('#cloud')
   await cloud.getByRole('combobox', { name: 'Cloud test' }).selectOption('expanded')
-  await cloud.getByRole('combobox', { name: 'Cloud measure' }).selectOption('vessel')
-  for (const [key, wins] of [['arm64', '16 / 16'], ['x64', '1 / 14']]) {
+  const measure = cloud.getByRole('combobox', { name: 'Cloud measure' })
+  assert.ok(await measure.isDisabled())
+  assert.equal(await cloud.locator('tbody tr').count(), 3)
+  await cloud.getByRole('combobox', { name: 'Cloud test' }).selectOption('registered')
+  await measure.selectOption('vessel')
+  for (const [key, wins] of [['arm64', '16 / 16'], ['x64', '14 / 14']]) {
     await cloud.getByRole('combobox', { name: 'Server group' }).selectOption(key)
-    assert.equal(await cloud.locator('[data-cloud-peer="vite"] td').nth(2).textContent(), wins)
+    assert.equal(await cloud.locator('[data-cloud-peer="next"] td').nth(2).textContent(), wins)
   }
   await checkDisclosure(page.locator('#part-2 > details > summary'))
   for (const { path, topic, download } of studies) {
@@ -224,12 +230,12 @@ async function checkBenchmarks(page, origin) {
     if (path === '/benchmarks/alpha-15') {
       await checkDisclosure(page.locator('#cloud details > summary').first())
       const cloud = page.getByRole('combobox', { name: 'Server group' })
-      assert.equal(await page.locator('#cloud td').nth(1).innerText(), '2.58')
+      assert.equal(await page.locator('#cloud td').nth(1).innerText(), '5.78')
       await cloud.selectOption('A-arm64')
       assert.match(await page.locator('#cloud .footnote').innerText(), /AWS · ARM64 · 9 pairs/)
       await page.getByRole('combobox', { name: 'Workload' }).selectOption('linux-shop')
-      assert.equal(await page.locator('#server .workload tbody tr').count(), 7)
-      assert.equal(await page.locator('#server .workload td').nth(1).innerText(), '2.35')
+      assert.equal(await page.locator('#server .workload tbody tr').count(), 5)
+      assert.equal(await page.locator('#server .workload td').nth(1).innerText(), '3.47')
       await page.getByRole('combobox', { name: 'Results' }).selectOption('16')
       await page.locator('#server details > summary').first().click()
       await checkSelectArrows(page)
@@ -388,7 +394,7 @@ export async function checkBrowser(origin, paths, boot) {
           return logo.dataset.brand
         }))
         assert.ok(marks.length && marks.every(Boolean), 'Missing benchmark logo on ' + path)
-        if (path === '/') assert.deepEqual(new Set(marks), new Set(['vessel', 'start', 'router', 'next', 'svelte', 'nuxt', 'astro', 'vite']))
+        if (path === '/') assert.deepEqual(new Set(marks), new Set(['vessel', 'start', 'router', 'next', 'svelte', 'nuxt', 'astro']))
       }
       if (path === '/start') {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)

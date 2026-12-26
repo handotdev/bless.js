@@ -43,7 +43,7 @@ const history=[
 for (const [release,study,count,integrity] of [
   [13,archived,2,'sha512-ZSoN1h6eWdJOwSYNkdfgUqmh1WLMzKhx2AUSrYukqxrXbKDah2ul1qwLgWrik4qWymWellK8hBkMEpazbhHa3w=='],
   [15,current,4,'sha512-BYi1uYaOXlSz8GZgSmk13f5JkG5owG6t28v32o4p8tc8LVYmB0YPtvD1AIThLyxUZF4lE0O+ziY8RZYRxpShFw==']
-]) test('alpha.'+release+' uses the published npm tarball, runtime and identical applications for both runs',()=>{
+]) test('alpha.'+release+' uses the published npm tarball and identical applications for both runs',()=>{
   assert.equal(study.runs.length,2)
   assert.notDeepEqual(study.runs[0].http,study.runs[1].http)
   assert.deepEqual(study.packages.map(p=>[p.version,p.compressed]),history.slice(0,count))
@@ -54,10 +54,13 @@ for (const [release,study,count,integrity] of [
     assert.ok(doc.includes(recordTables(run).server))
     const {name,version,integrity,size}=run.sdk
     assert.deepEqual([name,version,integrity,size],[pkg.name,pkg.version,pkg.integrity,pkg.compressed])
-    for (const key of ['lock','runtime','versions','target']) assert.deepEqual(run[key],recorded[key])
+    for (const key of ['lock','versions','target']) assert.deepEqual(run[key],recorded[key])
+    if (release===13) assert.deepEqual(run.runtime,recorded.runtime)
+    else assert.ok(!('runtime' in run))
     for (const variant of ['form','control']) {
       for (const key of ['vessel','shared','next']) assert.equal(run.apps[variant][key],recorded.apps[variant][key])
-      assert.match(run.apps[variant].exe,/^[a-f0-9]{64}$/)
+      if (release===13) assert.match(run.apps[variant].exe,/^[a-f0-9]{64}$/)
+      else assert.ok(!('exe' in run.apps[variant]))
     }
     assert.deepEqual(run.apps,study.runs[0].apps)
     for(const row of run.wire.filter(v=>v.javaScriptEnabled)) {
@@ -67,13 +70,13 @@ for (const [release,study,count,integrity] of [
   }
 })
 
-function checkBrowser({wire,options}) {
+function checkBrowser({wire,options},engines) {
   assert.equal(options.visits,3)
-  assert.equal(wire.length,options.visits*2*2*list.length)
+  assert.equal(wire.length,options.visits*2*2*engines.length)
   for (const variant of ['form','control']) {
     const rows=wire.filter(row=>row.variant===variant)
     assert.equal(new Set(rows.map(row=>row.markup)).size,1)
-    for (const engine of list) {
+    for (const engine of engines) {
       const visits=rows.filter(row=>row.engine===engine)
       assert.deepEqual(visits.map(row=>[row.i,row.javaScriptEnabled]),
         Array.from({length:options.visits},(_,i)=>[[i,true],[i,false]]).flat())
@@ -102,13 +105,13 @@ function checkBrowser({wire,options}) {
   }
 }
 
-function checkReads(recorded) {
+function checkReads(recorded,engines) {
   assert.deepEqual(recorded.options,{visits:3,rounds:8,warmup:192,count:1536,workers:1})
   const blocks=[]
   for (let i=0;i<8;i++)
     for (const offset of [0,1,3,2])
       for (const clients of i<4?[1,16]:[16,1]) blocks.push([i,list[(offset+i)%4],clients])
-  assert.deepEqual(recorded.http.map(r=>[r.i,r.engine,r.clients]),blocks)
+  assert.deepEqual(recorded.http.map(r=>[r.i,r.engine,r.clients]),blocks.filter(([,id])=>engines.includes(id)))
   for (const r of recorded.http) {
     assert.equal(r.n,recorded.options.count)
     assert(0<r.p50 && r.p50<=r.p95 && r.p95<=r.p99)
@@ -117,9 +120,10 @@ function checkReads(recorded) {
 }
 
 for (const [index,run] of [recorded,...archived.runs,...current.runs].entries()) {
+  const engines=index>2?['next','blood']:list
   const label=index===0?'Preview':'Alpha.'+(index<3?'13':'15')+' run '+(1+(index-1)%2)
-  test(label+' - every visit renders the same record and confirms both native POSTs',()=>checkBrowser(run))
-  test(label+' - the read study is balanced and all measured blocks are present',()=>checkReads(run))
+  test(label+' - every visit renders the same record and confirms both native POSTs',()=>checkBrowser(run,engines))
+  test(label+' - the read study is balanced and all measured blocks are present',()=>checkReads(run,engines))
 }
 
 test('the historical preview tables reproduce the saved measurements',()=>{

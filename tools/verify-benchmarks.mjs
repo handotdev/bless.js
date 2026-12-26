@@ -1,5 +1,5 @@
 // Check the public conclusions from just the downloadable anonymous measurements.
-// Each application and driver pair contributes one observation to the decision.
+// Each application and driver pair contributes one observation to the summary.
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -11,16 +11,6 @@ function median(ns) {
 }
 function close(a, b, tol = 1e-6) {
   assert.ok(Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol, "Expected " + a + " near " + b)
-}
-function chance(n, k, p) {
-  if (k < 0) return 0
-  let total = 0
-  let choose = 1
-  for (let j = 0; j <= k; ++j) {
-    total += choose * p ** j * (1 - p) ** (n - j)
-    choose *= (n - j) / (j + 1)
-  }
-  return total
 }
 function range(n) {
   return Array.from({ length: n }, (_, index) => index + 1)
@@ -44,6 +34,11 @@ function clears(samples, margin) {
 }
 function checkRows(data, id, arms, rounds, warmup, seconds) {
   const summary = data.summary[id]
+  const slots = id === "defaultPair" ? 2 : 6
+  // Verify positions against the original order, including gaps for unpublished configurations.
+  const order = data.blocks[id].map(row => row.slice(0, 4))
+  assert.equal(createHash("sha256").update(JSON.stringify(order) + "\n").digest("hex"), data.scheduleHashes[id])
+  assert.equal(summary.pairs, 30)
   assert.deepEqual([summary.rounds, summary.warmupSeconds, summary.seconds], [rounds, warmup, seconds])
   const records = data.blocks[id].map(row => {
     assert.equal(row.length, data.columns.length)
@@ -83,8 +78,10 @@ function checkRows(data, id, arms, rounds, warmup, seconds) {
   assert.equal(records.length, summary.pairs * arms.length * rounds)
   assert.equal(records.reduce((n, r) => n + r.scheduled, 0), summary.requests)
   assert.equal(summary.errors, 0)
+  assert.equal(records.reduce((n, r) => n + r.warmupCount, 0), summary.warmups)
   const warnings = records.filter(r => r.flags.length)
   assert.equal(new Set(warnings.map(r => r.pair)).size, summary.flaggedPairs)
+  assert.equal(summary.flaggedBlocks, warnings.length)
   const counts = {}
   for (const { flags } of warnings) for (const flag of flags) counts[flag] = (counts[flag] || 0) + 1
   assert.deepEqual(counts, summary.flags)
@@ -97,12 +94,13 @@ function checkRows(data, id, arms, rounds, warmup, seconds) {
     for (const round of range(rounds)) {
       const run = all.filter(r => r.round === round)
       assert.deepEqual(run.map(r => r.server).sort(), arms.toSorted())
-      assert.deepEqual(run.map(r => r.position).sort(), range(arms.length))
+      assert.equal(new Set(run.map(r => r.position)).size, arms.length)
+      for (const r of run) assert.ok(range(slots).includes(r.position))
     }
     for (const arm of arms) {
       const server = all.filter(r => r.server === arm).sort((a, b) => a.round - b.round)
-      for (const place of range(arms.length)) {
-        assert.equal(server.filter(r => r.position === place).length, rounds / arms.length)
+      for (const place of range(slots)) {
+        assert.equal(server.filter(r => r.position === place).length, rounds / slots)
       }
       byPair.set(pair + "/" + arm, server)
     }
@@ -128,7 +126,7 @@ function checkRows(data, id, arms, rounds, warmup, seconds) {
       for (const key of ["p50", "p95", "p99", "ttfb"]) close(row[key], center(key + "_us") / 1000)
       close(row.rate, center("valid_per_second"), 0.001)
     }
-    const count = id === "registered" ? 2 : 1
+    const count = id === "expanded" ? 0 : 1
     const comparisons = arms.slice(0, count).flatMap(current =>
       arms.slice(count).map(other => ({ current, other })))
     assert.equal(cell.changes.length, comparisons.length)
@@ -151,30 +149,6 @@ function checkRows(data, id, arms, rounds, warmup, seconds) {
     }
   }
   return byPair
-}
-// Check every observed arm, machine class, round and position against the
-// original order files. No identifiers for the underlying instances are needed.
-function verifySchedule(data, panel, rows, names) {
-  const { scheduleSHA256 } = data.plan
-  if (data.summary[panel].pairs !== 30) {
-    assert.notEqual(panel, "registered")
-    return
-  }
-  const schedule = {}
-  const csv = ["unit,cell,day,round,position,server,machine_id,driver_id,manifest_id,trace_id,scheduled,errors,invalid,p50_us"]
-  for (const { pair, cell } of data.pairs) {
-    const unit = "H" + String(pair).padStart(2, "0")
-    schedule[unit] = []
-    for (const round of range(data.summary[panel].rounds)) {
-      const order = Object.keys(names).map(server => rows.get(pair + "/" + server)[round - 1]).sort((a,b) => a.position - b.position)
-      schedule[unit].push(order.map(r => names[r.server]))
-      if (panel === "registered") for (const row of order) {
-        csv.push([unit,cell,Math.ceil(round / 6),round,row.position,names[row.server]].join(",") + ",".repeat(8))
-      }
-    }
-  }
-  const bytes = panel === "registered" ? csv.join("\r\n") + "\r\n" : JSON.stringify(schedule, null, 2) + "\n"
-  assert.equal(createHash("sha256").update(bytes).digest("hex"), scheduleSHA256[panel], panel + " schedule differs")
 }
 export function verifyCloud(data, report) {
   const { registered } = data.summary
@@ -199,91 +173,42 @@ export function verifyCloud(data, report) {
     expanded: "46e89342e61bfa5b983ea50128736abbc0bca96df1cb58be9318b8585a06f69a",
     defaultPair: "f832b57effd51b5f3408e9afaf1032e3efd1c610cf3c9156a33cd340a2756172"
   })
-  assert.deepEqual([registered.pairs, registered.margin, registered.threshold], [30, 10, 21])
+  assert.deepEqual(data.scheduleHashes, {
+    registered: "bc4eab874417d0e521fb6f5ac2c6cd7a8b33b8df2f35a4840a44e44fc909463e",
+    expanded: "4b91f856c0c98c70c862da453b42106de53f7f0fccdf73d5e37c5374947e64b2",
+    defaultPair: "331a71f62dec71250981aca0313d9bbadf91b7dbc6d6336fc825e8ad6a751a89"
+  })
+  assert.deepEqual(Object.keys(data.blocks), ["registered", "expanded", "defaultPair"])
+  assert.ok(!("decision" in registered) && !("passed" in registered))
+  for (const [id, info] of Object.entries(data.serverVersions)) {
+    if (id !== "prior") assert.deepEqual(info, report.frameworks[id])
+  }
   assert.deepEqual(data.pairs.map(x => x.pair), range(30))
   for (const [cell, size] of Object.entries({ "A-arm64": 9, "A-x64": 8, "B-arm64": 7, "B-x64": 6 })) {
     assert.equal(data.pairs.filter(p => p.cell === cell).length, size)
     assert.equal(data.cells[cell].pairs, size)
   }
   const peers = ["next", "pages", "start", "router-node"]
-  const arms = ["vessel", "default", ...peers]
+  const arms = ["vessel", ...peers]
   const primary = checkRows(data, "registered", arms, 12, 30, 60)
-  assert.equal(primary.size, 30 * arms.length)
-  const expanded = checkRows(data, "expanded", ["vessel","prior","astro","svelte","nuxt","vite"], 6, 5, 10)
-  const release = checkRows(data, "defaultPair", ["default","prior"], 4, 5, 10)
-  verifySchedule(data, "registered", primary, {
-    vessel: "standalone", default: "default", next: "next-app", pages: "next-pages", start: "start", "router-node": "router-node"
-  })
-  verifySchedule(data, "expanded", expanded, {
-    vessel: "standalone", prior: "prior", astro: "astro", svelte: "svelte", nuxt: "nuxt", vite: "vite"
-  })
-  verifySchedule(data, "defaultPair", release, { default: "vessel", prior: "prior" })
-  let wins = 0
-  let clean = 0
-  let warnings = 0
-  const postHoc = {
-    omittedRounds: 0, omitPasses: 0, endpointPasses: 0,
-    flagsByCell: Object.fromEntries(Object.keys(data.cells).map(id => [id, 0])),
-    flagsByServer: Object.fromEntries(arms.map(id => [id, 0])),
-  }
+  checkRows(data, "expanded", ["astro","svelte","nuxt"], 6, 5, 10)
+  checkRows(data, "defaultPair", ["vessel","prior"], 4, 5, 10)
   for (const p of data.pairs) {
     const values = id => primary.get(p.pair + "/" + id)
     const current = values("vessel")
-    // Each six-round boot balances every server across all six positions.
-    for (const id of arms) {
-      for (const offset of [0, 6]) {
-        assert.deepEqual(values(id).slice(offset, offset + 6).map(x => x.position).sort(), range(6))
-      }
+    assert.equal(p.flagged, arms.some(id => values(id).some(r => r.flags.length)))
+    assert.deepEqual(Object.keys(p.pairedPct), peers)
+    for (const peer of peers) {
+      const times = values(peer)
+      close(p.pairedPct[peer], median(current.map((r, i) => 100 * (1 - r.p50_us / times[i].p50_us))))
     }
-    const decisions = peers.map(id => {
-      const diffs = values(id).map((other, i) => 100 * (1 - current[i].p50_us / other.p50_us))
-      const outcome = median(diffs)
-      close(p.pairedPct[id], outcome)
-      return clears(values(id).map((other, i) => [current[i].p50_us, other.p50_us]), 10)
-    })
-    // Exploratory checks preserve matching. Neither changes the registered decision.
-    const affected = arms.flatMap(values).filter(r => r.flags.length > 0)
-    const omitted = new Set(affected.map(r => r.round))
-    assert.ok(omitted.size < current.length)
-    postHoc.omittedRounds += omitted.size
-    postHoc.flagsByCell[p.cell] += affected.length
-    for (const r of affected) postHoc.flagsByServer[r.server]++
-    const omit = peers.map(id => clears(values(id).flatMap((other, i) =>
-      omitted.has(other.round) ? [] : [[current[i].p50_us, other.p50_us]]
-    ), 10))
-    const endpoints = peers.map(id => clears(values(id).map((other, i) => [
-      Math.max(current[i].first_window_us, current[i].last_window_us),
-      Math.min(other.first_window_us, other.last_window_us),
-    ]), 10))
-    if (omit.every(Boolean)) postHoc.omitPasses++
-    if (endpoints.every(Boolean)) postHoc.endpointPasses++
-    const flags = affected.length
-    warnings += flags
-    assert.equal(p.flagged, flags > 0)
-    assert.equal(p.passed, decisions.every(Boolean))
-    if (p.passed) wins++
-    if (p.passed && !flags) clean++
   }
-  assert.deepEqual(registered.postHoc, postHoc)
-  assert.equal(registered.flaggedBlocks, warnings)
-  assert.equal(registered.passed, wins)
-  assert.equal(registered.cleanPasses, clean)
-  assert.equal(registered.decision, wins >= 21 ? "met" : "not met")
-  const p = Math.min(1, 2 * chance(30, Math.min(wins, 30 - wins), 0.5))
-  close(p, registered.exactP, 1e-12)
-  const [lo, hi] = registered.interval
-  if (wins > 0) close(chance(30, wins - 1, lo), 0.975)
-  else assert.equal(lo, 0)
-  if (wins < 30) close(chance(30, wins, hi), 0.025)
-  else assert.equal(hi, 1)
   return {
-    passed: wins, total: data.pairs.length, threshold: registered.threshold, decision: registered.decision,
-    flaggedPairs: registered.flaggedPairs, treatingWarningsAsFailures: clean, postHoc,
-    exactTwoSidedP: p, interval95: [lo, hi],
-    blocks: Object.fromEntries(["registered", "expanded", "defaultPair"].map(k => [k, data.blocks[k].length]))
+    pairs: registered.pairs, flaggedPairs: registered.flaggedPairs, flaggedBlocks: registered.flaggedBlocks,
+    requests: registered.requests, pairedChanges: registered.cells[0].changes,
+    blocks: Object.fromEntries(Object.entries(data.blocks).map(([k, v]) => [k, v.length]))
   }
 }
-
 
 // Recompute the browser headline from the individual HTTP script lengths.
 export function verifyDelivery(delivery, version) {
@@ -295,9 +220,9 @@ export function verifyDelivery(delivery, version) {
   for (const sample of delivery.runs) {
     assert.equal(sample.sdk.version, version)
     assert.equal(sample.sdk.integrity, current.integrity)
-    assert.equal(sample.wire.length, 48)
-    assert.equal(sample.http.length, 64)
-    const ids = ["next", "node", "blood", "standalone"]
+    assert.equal(sample.wire.length, 24)
+    assert.equal(sample.http.length, 32)
+    const ids = ["next", "blood"]
     for (const variant of ["form", "control"]) {
       for (const id of ids) {
         for (const enabled of [true, false]) {
@@ -340,6 +265,8 @@ export function verifyDelivery(delivery, version) {
 
 export function verifyLocal(report) {
   const { frameworks, studies, metrics, observations, headline } = report
+  assert.equal(frameworks.vessel.name, "Vessel")
+  assert.deepEqual(Object.keys(frameworks).sort(), ["astro","next","nuxt","pages","router","router-node","start","svelte","vessel"])
   const version = frameworks.vessel.version
   const names = new Set()
   for (const group of studies) {
@@ -387,7 +314,7 @@ export function verifyLocal(report) {
   close(headline.memoryReduction, percent("rss"), 0.0000051)
   assert.equal(headline.wins, server.vessel.median.filter((n, i) => n < server.next.median[i]).length)
   const release = report.releaseChecks
-  const systems = ["linux-blood", "linux-node", "mac-blood", "mac-node"]
+  const systems = ["linux-blood", "mac-blood"]
   assert.deepEqual(release.paths.map(g => g.id), ["", "-gzip", "-cache", "-load"].flatMap(t => systems.map(s => s + t)))
   for (const batch of release.paths) {
     const cache = batch.id.endsWith("-cache")
@@ -451,20 +378,25 @@ export function verifyLocal(report) {
   assert.equal(npx[0].exit, 1)
   const starter = release.starter.at(-1)
   assert.equal(starter.version, version)
-  assert.equal(starter.total_bytes.length, 12)
-  assert.deepEqual(starter.total_bytes, starter.install_bytes.map((n, i) => n + starter.runtime_bytes[i]))
+  for (const setup of release.starter) {
+    assert.equal(setup.install_bytes.length, 12)
+    assert.ok(setup.install_bytes.every(n => Number.isSafeInteger(n) && n > 0))
+  }
   const details = report.sizes.find(v => v.id === "blue-hour").rows
   for (const size of details) close(size.values[0], median(observations.js[size.id]) * 1000)
   return {
     release: version, studies: names.size, landingCharts: metrics.length,
     linuxMedianMs: Object.fromEntries(Object.entries(server).map(([k, r]) => [k, median(r.median)])),
     p50ReductionVsNextAppPct: percent("median"), roundsFaster: headline.wins,
-    firstBuildArchiveBytes: median(starter.total_bytes)
+    installArchiveBytes: median(starter.install_bytes)
   }
 }
 
 export function verifyPublic(report, delivery, blocks) {
   assert.equal(delivery.date, report.date)
+  for (const evidence of [report, delivery, blocks]) {
+    assert.doesNotMatch(JSON.stringify(evidence), /\bvite\b|standalone|Vessel default|Vessel on Node/i)
+  }
   return {
     catalog: verifyLocal(report),
     personalized: verifyDelivery(delivery, report.frameworks.vessel.version),
@@ -472,7 +404,7 @@ export function verifyPublic(report, delivery, blocks) {
   }
 }
 
-// Standalone. Put all three downloads in one directory. No network or npm install needed.
+// Put all three downloads in one directory. No network or npm install needed.
 if (import.meta.main) {
   const directory = process.argv[2] ?? "examples/docs/public"
   const read = file => JSON.parse(readFileSync(join(directory, file), "utf8"))

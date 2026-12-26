@@ -24,8 +24,8 @@ export const studies = [
     version: "0.2.0-alpha.6",
     date: "2026-12-24",
     title: "Alpha 6 benchmarks",
-    topic: "Two ways to serve React",
-    hint: "Compare Vessel’s standalone and default servers on fresh HTML, JSON and static files, then follow a visit through the first click.",
+    topic: "A 100-page React catalog",
+    hint: "Compare the frameworks on fresh HTML, JSON and static files, then follow a visit through the first click.",
     download: "/studies/alpha-6.json",
   },
 ]

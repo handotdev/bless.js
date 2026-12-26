@@ -4,7 +4,7 @@
 
 ## Compressed npm downloads
 
-The [alpha.17 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) contains 882,674 bytes, compared with 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs, starter generators and the optional Apple silicon runtimes](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+The [alpha.17 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) contains 882,674 bytes, compared with 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
 
 ## Browser JavaScript in alpha.15
 
@@ -22,34 +22,30 @@ We also varied how often the same records appeared. In the Linux VM at 32 client
 
 ## Fresh HTML on AWS and Google Cloud with alpha.15
 
-In our December 25, 2026 study, standalone Vessel reduced p50 completion time by over 10% against all four React configurations on **30 of 30 server and driver pairs**. The study met the preselected threshold of 21 pairs. With independent sampling from the study mix, the exact 95% interval for the pass probability is 88.4% to 100.0%.
+We measured Vessel on 17 AWS and 13 Google Cloud pairs. Each pair used two VMs, one for the application and one for the load generator. Thirty-two concurrent clients requested fresh HTML from an in-memory catalog. The five configurations shown here completed 267,261,677 checked responses. We kept all 16 timing warnings across five pairs.
 
-We retained all 33 blocks with diagnostic warnings, covering 11 of 30 pairs. A stricter analysis counts every flagged pair as a failure. Under that rule, **19 of 30** cleared the margin, below the threshold. Each pair contributes one outcome. Shared cloud infrastructure could make the observations less independent.
+The median paired reduction in p50 response time was 90.2% versus Next.js App Router, 72.8% versus Next.js Pages Router, 54.1% versus TanStack Start and 83.0% versus React Router on Node. We calculated each percentage in the same round, then took the median across twelve rounds per pair and finally across pairs. These measurements describe one application. The original study’s pass criterion covered a different configuration and does not apply here.
 
-All warnings involved a change of more than 20% between the first and last ten seconds of a block. Google Cloud T2A accounted for 29 of the 33. Across the four machine groups, standalone generated 17 warnings and default generated 11. After scoring, we removed the 30 affected rounds as a check, including all six servers in each round. Standalone cleared the margin on all 30 pairs. We saw the same result over the full 360 rounds when we compared its slower ten-second window with each peer’s faster one. These checks cannot establish why latency varied.
-
-Each application and driver ran in its own VM. Each pair completed 12 matched rounds across two boots on the same day. Every response contained a new identifier. The workload used in-memory data and 32 concurrent clients in the same zone. It does not measure a public deployment. The additional frameworks and previous release ran in separate, shorter comparisons. [See all three comparisons](https://vesseljs.com/benchmarks#cloud) or [download the anonymous block data](examples/docs/public/benchmark-cloud.json).
-
-The extra comparison with the custom Vite React server split by machine group. Vessel standalone had lower p50 on **16 of 16 ARM64 pairs** and **1 of 14 x64 pairs**. Its median paired change was 21.9% less time on ARM64 and 22.2% more time on x64. The groups used different machine families and regions. The measurements cannot isolate the effect of CPU architecture.
+[Compare the machine groups and read the method](https://vesseljs.com/benchmarks#cloud). The additional frameworks and the two releases used separate, shorter schedules.
 
 ## Verify the published numbers
 
 Run `node tools/verify-benchmarks.mjs` from this checkout with Node 22.18 or later. The [checker](tools/verify-benchmarks.mjs) accepts a directory containing [benchmarks.json](examples/docs/public/benchmarks.json), [delivery.json](examples/docs/public/delivery.json) and [benchmark-cloud.json](examples/docs/public/benchmark-cloud.json). It works offline with no dependencies.
 
-The checker reconstructs the planned order of every complete cloud panel from the observations and compares its SHA-256 with the frozen schedule. It recalculates the catalog medians, landing page chart values, JavaScript transfers, release comparisons, paired cloud changes, group summaries, diagnostic warnings, joint pass count and exact interval. The input is aggregated by visit or server block. These checks verify the arithmetic and study coverage. They cannot validate individual HTTP requests.
+The checker verifies every published cloud launch position against the filtered schedule and recomputes the catalog medians, browser transfers, release comparisons, paired changes, group summaries and diagnostic warnings. Original launch positions include gaps. Hashes of the full source plans remain in the download. The published data is descriptive.
 
 ## Fresh HTML response time
 
-Standalone Vessel `0.2.0-alpha.15` took **0.77 ms** to deliver a freshly rendered page at p50 in our 100-page catalog, 96.2% less time than Next.js App Router. The custom React server built with Vite had the lowest p50 at 0.577 ms. It implements the catalog with fewer features than a full framework.
+Vessel `0.2.0-alpha.15` took **1.11 ms** to deliver a freshly rendered page at p50 in our 100-page catalog, 94.4% less time than Next.js App Router.
 
 <a href="https://vesseljs.com/benchmarks">
   <picture>
     <source media="(max-width: 540px)" srcset="docs/response-time-mobile.svg">
-    <img src="docs/response-time.svg" alt="Median response time across 12 rounds. Lower is faster. Vessel standalone 0.77 ms, Vessel default 1.11 ms, Next.js App Router 19.99 ms, Next.js Pages Router 5.89 ms, TanStack Start 2.83 ms, React Router 10.98 ms, Astro + React 4.95 ms, Nuxt 17.15 ms, SvelteKit 2.01 ms and Vite + custom SSR 0.58 ms.">
+    <img src="docs/response-time.svg" alt="Median response time across 12 rounds. Lower is faster. Vessel 1.11 ms, Next.js App Router 19.99 ms, Next.js Pages Router 5.89 ms, TanStack Start 2.83 ms, React Router 10.98 ms, Astro + React 4.95 ms, Nuxt 17.15 ms and SvelteKit 2.01 ms.">
   </picture>
 </a>
 
-The chart shows medians of 12 rounds with 32 concurrent clients on loopback inside a Linux ARM64 VM on an Apple M4 Pro. Each client validated the full response. This is a local measurement of an in-memory page. The standalone executable used one embedded V8 worker. The default server used Blood and Node. See the [method and versions](https://vesseljs.com/benchmarks#part-6) for all configurations.
+The chart shows medians of 12 rounds with 32 concurrent clients on loopback inside a Linux ARM64 VM on an Apple M4 Pro. Each client validated the full response. This is a local measurement of an in-memory page. Vessel used Blood for HTTP and rendered React in Node.js. See the [method and versions](https://vesseljs.com/benchmarks#part-6) for all configurations.
 
 The two earlier releases with retained articles are [alpha.13](tools/npm/benchmarks/ALPHA13.md) and [the alpha.6 preview](tools/npm/benchmarks/RESULTS.md).
 

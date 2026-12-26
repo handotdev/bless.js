@@ -133,7 +133,7 @@ export function SizeTable({ panels, frameworks }: Sizes) {
           <p className="footnote" aria-live="polite">
             {panel.unit === "kB"
               ? "Each column is a median over 12 Chrome visits on macOS, in decimal kB. We compressed each resource at gzip level 6. Scripts are external files. HTML includes inline data. Other covers stylesheets and fetch or XHR responses. Headers and images are excluded."
-              : "Decimal MB. Package is the main npm archive. The archive total includes that package and each distinct installed dependency, including development tools. We exclude the separate Vessel runtime download. Installed counts files in node_modules. Build counts the output directory. Both React Router servers use the same build."}
+              : "Decimal MB. Package is the main npm archive. The archive total includes that package and each distinct installed dependency, including development tools. Installed counts files in node_modules. Build counts the output directory. Both React Router servers use the same build."}
           </p>
         </div>
       </div>
@@ -194,8 +194,6 @@ export function ReleaseTable({ groups }: { groups: SdkChanges[] }) {
               ? "Each launch used 512 warmups and 2,560 requests for 64 KiB of catalog data over gzip. In the last row, 80% of requests went to 32 popular records."
               : id.endsWith("-gzip")
               ? "These tests compress every response. Sizes refer to the data field before compression. Base64 encodes pseudo-random bytes."
-              : id.endsWith("node")
-              ? "The repeat file request received a 304 response in alpha.15 and the full file in alpha.14."
               : "The default server returned the full file on repeat requests in both releases."}
           </p>
         </div>
@@ -207,7 +205,7 @@ export function ReleaseTable({ groups }: { groups: SdkChanges[] }) {
 const experiments = {
   registered: "React servers",
   expanded: "Additional frameworks",
-  defaultPair: "Vessel default by release"
+  defaultPair: "Vessel by release"
 } as const
 type Experiment = keyof typeof experiments
 
@@ -219,11 +217,11 @@ export function CloudTable({ cloud, frameworks }: { cloud: CloudResults; framewo
   const view = test.cells.find(c => c.key === group) ?? test.cells[0]
   const changes = view.changes.filter(row => row.current === display)
   const paired = display !== "times"
-  const focus = display === "default" ? "Vessel default" : "Vessel standalone"
+  const focus = "Vessel"
   const conditions = experiments[mode] + " · " + view.label + (paired ? " · " + focus + " paired differences" : " · Response times")
   function identify(id: string) {
     const prior = id === "prior"
-    const brand = prior ? mode === "expanded" ? "vessel" : "default" : id
+    const brand = prior ? "vessel" : id
     const app = frameworks[brand]
     return (
       <FrameworkLabel id={brand}>
@@ -236,10 +234,10 @@ export function CloudTable({ cloud, frameworks }: { cloud: CloudResults; framewo
     return Math.abs(value) < 0.5 * 10 ** -places ? "≈0" : (value > 0 ? "+" : "") + format(value, places)
   }
   const hint = mode === "expanded"
-    ? "Vite powers a custom React SSR server. Astro loads a React island. Both Vessel versions use one standalone worker."
+    ? "These frameworks ran in a separate test. This table has no matched Vessel measurement."
     : mode === "defaultPair"
-      ? "Both versions use the default server, with Blood handling HTTP and Node.js rendering React."
-      : "The default Vessel server is a secondary measurement. This table shows the median across pairs of each server’s within-pair median."
+      ? "Both releases used Blood for HTTP and Node.js to render React."
+      : "We calculate one median per server and pair, then take the median across pairs."
   return (
     <div className="facts" data-cloud={mode} data-view={display} data-group={view.key}>
       <div className={styles.panel}>
@@ -260,10 +258,9 @@ export function CloudTable({ cloud, frameworks }: { cloud: CloudResults; framewo
             </select>
           </label>
           <label className={styles.cloudMeasure}>Cloud measure
-            <select value={display} onChange={e => setDisplay(e.target.value)}>
+            <select value={display} disabled={mode === "expanded"} onChange={e => setDisplay(e.target.value)}>
               <option value="times">Response times and throughput</option>
-              {mode !== "defaultPair" && <option value="vessel">Paired changes for Vessel standalone</option>}
-              {mode !== "expanded" && <option value="default">Paired changes for Vessel default</option>}
+              {mode !== "expanded" && <option value="vessel">Paired changes for Vessel</option>}
             </select>
           </label>
         </div>

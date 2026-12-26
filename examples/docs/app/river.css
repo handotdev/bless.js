@@ -144,7 +144,7 @@
   margin: 24px 0 30px;
 }
 .river #home a.readDocs,
-.river .method a {
+.river .benchmarkHeading a {
   color: var(--rv-accent);
   font: 510 14px/22px Inter;
   letter-spacing: -0.025em;
@@ -439,12 +439,6 @@
   color: var(--rv-body);
   margin: 0;
 }
-.benchmarkHeading .mac {
-  width: 16px;
-  height: 17px;
-  vertical-align: -3px;
-  margin-right: 6px;
-}
 .trials .trial p {
   margin-bottom: 14px;
 }
@@ -479,7 +473,6 @@
 .frameworkLogo[data-brand="astro"] { background-image: url("/brands/astro-dark.svg") }
 .frameworkLogo[data-brand="nuxt"] { background-image: url("/brands/nuxt.svg") }
 .frameworkLogo[data-brand="svelte"] { background-image: url("/brands/svelte.svg") }
-.frameworkLogo[data-brand="vite"] { background-image: url("/brands/vite.svg") }
 /* The headline chart keeps its dark background in both themes. */
 :is(:root:not(.light), .trials .lead) .frameworkLogo[data-brand="router"] {
   background-image: url("/brands/react-router-dark.svg");
@@ -539,22 +532,11 @@
   text-decoration: none;
 }
 .river .method {
-  display: flex;
-  align-items: center;
-  gap: 16px 23px;
-  margin-top: 27px;
-  padding-top: 21px;
-  border-top: 1px solid var(--rv-rule);
-  font-size: 14px;
+  margin: 20px 0 0;
+  font: 440 14px/1.55 Inter;
   color: var(--rv-body);
 }
-.method > span {
-  margin-right: auto;
-}
-.river .method a {
-  font-size: 15px;
-}
-.river .method a span {
+.river .benchmarkHeading a span {
   display: inline-block;
   font: 400 18px/20px Inter;
   margin-left: 5px;
@@ -595,15 +577,6 @@
   color: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .river:not(.still) .mac {
-    animation: nod 4.8s ease-in-out infinite;
-  }
-  .river:not(.still) .mac:hover {
-    animation: nod 0.55s ease-in-out infinite;
-  }
-  .river:not(.still) #mac-eyes {
-    animation: blink 4.8s infinite;
-  }
   .river:not(.still) .entered b {
     animation: grow 0.96s cubic-bezier(0.27, 0.64, 0.19, 1) both;
   }
@@ -619,29 +592,6 @@
     transform: scaleX(0);
   }
 }
-@keyframes blink {
-  0%,
-  34%,
-  41%,
-  100% {
-    opacity: 1;
-  }
-  37% {
-    opacity: 0;
-  }
-}
-@keyframes nod {
-  0%,
-  38%,
-  60%,
-  100% {
-    transform: none;
-  }
-  47% {
-    transform: translateY(-2px) rotate(-6deg);
-  }
-}
-
 #top #topbar #theme:before {
   height: 16px;
   left: -6px;
@@ -664,10 +614,7 @@
 .river .starter .prompt {
   cursor: text;
 }
-.river .method {
-  flex-wrap: wrap;
-}
-.river .method a {
+.river .benchmarkHeading a {
   position: relative;
   z-index: 1;
 }
@@ -798,9 +745,6 @@
   .trials .lead:before {
     background: linear-gradient(#210e1788, #210e1766 38%, #210e17f5 65%);
   }
-  .river .method > span {
-    width: 100%;
-  }
   .river .afterglow {
     padding-top: 320px;
   }
@@ -892,10 +836,6 @@
   }
   .benchmarkHeading p {
     font-size: 13px;
-  }
-  .river .method {
-    gap: 13px;
-    padding-top: 17px;
   }
   .river .afterglow {
     margin-top: -22px;
@@ -1028,11 +968,11 @@
 #top .river .starter code {
   direction: ltr;
 }
-.river .method a,
+.river .benchmarkHeading a,
 .river #home a.readDocs {
   position: relative;
 }
-.river .method a:before,
+.river .benchmarkHeading a:before,
 .river #home a.readDocs:before {
   content: "";
   position: absolute;
@@ -1121,42 +1061,9 @@
     --sky: 340px;
   }
 }
-#top .river .method > span {
-  line-height: 1.55;
-}
 @media (min-width: 380px) and (max-width: 700px) {
   .trials .result span,
   .trials .result code {
     font-size: 13px;
   }
-}
-.river .cloudFinding {
-  display: grid;
-  grid-template-columns: 172px 1fr;
-  gap: 28px;
-  align-items: center;
-  margin-top: 32px;
-  padding: 24px 0 0;
-  border-top: 1px solid var(--rv-rule);
-  font: 400 14px/1.55 Inter, sans-serif;
-  color: var(--rv-body);
-}
-.river .cloudFinding p + p { margin-top: 6px }
-.river .cloudFinding a,
-.river .cloudCount {
-  color: var(--rv-accent);
-}
-.river .cloudFinding h3 {
-  font: 500 18px/1.35 Inter, sans-serif;
-  margin: 0 0 6px;
-}
-.river .cloudCount {
-  display: block;
-  font: 500 31px/1.25 var(--mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
-}
-@media (max-width: 650px) {
-  .river .cloudFinding { grid-template-columns: 1fr; gap: 12px }
-  .river .cloudCount { display: inline-block; margin-right: 12px }
 }

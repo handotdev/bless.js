@@ -18,15 +18,10 @@ const navigation = 'application/vnd.vessel+json'
 // These snapshots stay out of the client route index and guide search.
 // Publish individual files only. The working studies also contain private logs.
 export const reportFiles = [
-  'report.css', 'report.js', 'field.js', 'archive.css', 'comparison.css', 'runtime.css',
+  'report.css', 'report.js', 'field.js', 'archive.css',
   'alpha-15.html', 'alpha-15.css', 'alpha-15.js',
-  'index.html', 'launch.html', 'history.html', 'shop.html',
-  'frameworks.html', 'drivers.html', 'runtime.html', 'engines.html',
-  'arrivals.html', 'builds.html', 'endurance.html',
-  'evidence/blocks.csv', 'evidence/browser.json', 'evidence/historical-pairs.json',
-  'evidence/input-receipt.json', 'evidence/linux.json', 'evidence/npm-comparison.json',
-  'evidence/paced.json', 'evidence/processes.csv', 'evidence/published.json',
-  'evidence/shop-summary.json'
+  'index.html', 'launch.html', 'shop.html', 'frameworks.html', 'drivers.html',
+  'arrivals.html', 'builds.html', 'endurance.html'
 ]
 
 // Reject unexpected inputs instead of copying a build directory containing SSR code,

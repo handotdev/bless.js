@@ -1,135 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="night">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How often did a fresh page miss its deadline? · Vessel</title>
+<title>When requests arrive on a schedule · Vessel</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/benchmark-reports/report.css">
 <script src="/benchmark-reports/report.js"></script>
-<link rel="stylesheet" href="/benchmark-reports/archive.css">
+<link rel="stylesheet" href="/benchmark-reports/alpha-15.css">
 </head>
 <body>
+<a class="skip" href="#trials">Skip to the comparison tool</a>
 <header class="report-header">
   <canvas class="report-art" aria-hidden="true"></canvas>
   <div class="report-topbar">
-    <a class="report-brand" href="/benchmark-reports" aria-label="Vessel benchmark reports">Vessel</a>
-    <a href="/benchmark-reports">All reports</a>
+    <a class="report-brand" href="/benchmark-reports">Vessel</a>
+    <nav class="report-related" aria-label="Sections"><a href="#trials">Trials</a><a href="#evidence">Method</a></nav>
     <button type="button" id="theme" aria-label="Switch to light mode" aria-keyshortcuts="t"></button>
   </div>
 </header>
-<main>
-
-<article>
-<div class="tag">0.2.0-alpha.1 · Fixed-rate traffic</div>
-<h1>How often did a fresh page miss its deadline?</h1>
-<p>At 1,000 evenly spaced requests per second, Vessel exceeded 5 ms on 27 of 160,000 requests. Next.js Pages exceeded that threshold 6 times and Next.js App 954 times. At the same rate in groups of 20, every Vessel response finished within 5 ms.</p>
-<p>This study tested standalone Vessel 0.2.0-alpha.1 and seven other configurations on an Apple M4 Pro. All 3,520,000 local requests returned the expected fresh HTML. The deadlines are examples for this machine. They exclude internet latency and browser rendering.</p>
-<h2>How to read the tables</h2>
-<p>Each row covers 16 rounds of 10,000 requests. The first table counts responses that finished strictly later than each deadline. A single response can miss several deadlines. The clock starts at the scheduled arrival, even if an earlier request is still waiting.</p>
-<p>The client used one busy core on the same Mac and kept up to 32 requests in flight. The two 1,000 requests/s schedules sent one request every millisecond or 20 requests every 20 ms. The faster schedules tested smaller groups chosen in advance. Each 20,000 requests/s round scheduled traffic for just half a second, so it cannot establish sustained capacity.</p>
-<p>The second table follows the 100 slowest requests in each round. Ties go to the earlier request. Selecting within rounds gives each round equal weight. Pooling the requests before selecting the slowest 1% could give a different result.</p>
-<p>The four phase means cover the same requests and add up to the mean total, allowing for rounding. The worst total is the single longest completion across all rounds.</p>
-<ul>
-<li><strong>Notice</strong> covers the driver’s delay in recognizing the scheduled arrival.</li>
-<li><strong>Dispatch</strong> covers local scheduling, including issuing earlier requests in a burst and waiting for one of the 32 slots.</li>
-<li><strong>First byte</strong> starts when the client calls the request function. It includes client, transport and server time.</li>
-<li><strong>Finish</strong> runs from the first socket data event until the client observes completion.</li>
-</ul>
-<h2>1,000 requests/s with even spacing</h2>
-<p>160,000 requests per row. The columns count misses.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>550</td><td>326</td><td>138</td><td>27</td><td>16</td><td>1</td></tr>
-<tr><td>Direct Node</td><td>811</td><td>516</td><td>241</td><td>41</td><td>9</td><td>0</td></tr>
-<tr><td>Next.js Pages</td><td>3,219</td><td>618</td><td>164</td><td>6</td><td>0</td><td>0</td></tr>
-<tr><td>Blood + Node</td><td>871</td><td>506</td><td>229</td><td>41</td><td>17</td><td>0</td></tr>
-<tr><td>TanStack Start</td><td>1,180</td><td>444</td><td>188</td><td>34</td><td>25</td><td>14</td></tr>
-<tr><td>React Router on Node</td><td>9,840</td><td>983</td><td>307</td><td>17</td><td>0</td><td>0</td></tr>
-<tr><td>React Router Serve</td><td>16,402</td><td>1,399</td><td>376</td><td>34</td><td>5</td><td>0</td></tr>
-<tr><td>Next.js App</td><td>150,637</td><td>15,571</td><td>6,910</td><td>954</td><td>249</td><td>77</td></tr>
-</tbody></table></div>
-<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>0.233</td><td>0.004</td><td>0.586</td><td>0.017</td><td>0.840</td><td>20.801</td></tr>
-<tr><td>Direct Node</td><td>0.042</td><td>0.002</td><td>1.046</td><td>0.016</td><td>1.106</td><td>15.817</td></tr>
-<tr><td>Next.js Pages</td><td>0.036</td><td>0.004</td><td>1.047</td><td>0.023</td><td>1.110</td><td>7.025</td></tr>
-<tr><td>Blood + Node</td><td>0.215</td><td>0.004</td><td>0.906</td><td>0.017</td><td>1.142</td><td>17.921</td></tr>
-<tr><td>TanStack Start</td><td>0.361</td><td>0.006</td><td>0.871</td><td>0.018</td><td>1.256</td><td>31.953</td></tr>
-<tr><td>React Router on Node</td><td>0.041</td><td>0.003</td><td>1.344</td><td>0.027</td><td>1.415</td><td>9.018</td></tr>
-<tr><td>React Router Serve</td><td>0.042</td><td>0.003</td><td>1.590</td><td>0.027</td><td>1.663</td><td>11.031</td></tr>
-<tr><td>Next.js App</td><td>0.041</td><td>0.008</td><td>6.609</td><td>0.026</td><td>6.684</td><td>37.436</td></tr>
-</tbody></table></div>
-<h2>1,000 requests/s in groups of 20</h2>
-<p>160,000 requests per row. The columns count misses.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>107,094</td><td>2,594</td><td>306</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>Blood + Node</td><td>135,436</td><td>37,199</td><td>729</td><td>20</td><td>0</td><td>0</td></tr>
-<tr><td>Direct Node</td><td>127,063</td><td>30,187</td><td>624</td><td>113</td><td>20</td><td>0</td></tr>
-<tr><td>Next.js Pages</td><td>157,306</td><td>139,160</td><td>87,664</td><td>633</td><td>0</td><td>0</td></tr>
-<tr><td>TanStack Start</td><td>153,331</td><td>120,977</td><td>43,157</td><td>323</td><td>102</td><td>36</td></tr>
-<tr><td>React Router Serve</td><td>160,000</td><td>158,414</td><td>134,073</td><td>49,538</td><td>158</td><td>2</td></tr>
-<tr><td>React Router on Node</td><td>159,357</td><td>150,236</td><td>125,491</td><td>50,900</td><td>470</td><td>111</td></tr>
-<tr><td>Next.js App</td><td>160,000</td><td>160,000</td><td>160,000</td><td>160,000</td><td>48,204</td><td>0</td></tr>
-</tbody></table></div>
-<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>0.009</td><td>0.089</td><td>1.432</td><td>0.006</td><td>1.536</td><td>3.696</td></tr>
-<tr><td>Blood + Node</td><td>0.010</td><td>0.109</td><td>2.069</td><td>0.009</td><td>2.197</td><td>5.625</td></tr>
-<tr><td>Direct Node</td><td>0.233</td><td>0.113</td><td>2.114</td><td>0.009</td><td>2.469</td><td>14.698</td></tr>
-<tr><td>Next.js Pages</td><td>0.008</td><td>0.109</td><td>4.922</td><td>0.009</td><td>5.047</td><td>8.958</td></tr>
-<tr><td>TanStack Start</td><td>0.174</td><td>0.141</td><td>4.782</td><td>0.010</td><td>5.107</td><td>29.180</td></tr>
-<tr><td>React Router Serve</td><td>0.021</td><td>0.117</td><td>8.586</td><td>0.014</td><td>8.738</td><td>23.228</td></tr>
-<tr><td>React Router on Node</td><td>0.262</td><td>0.322</td><td>10.509</td><td>0.015</td><td>11.108</td><td>52.499</td></tr>
-<tr><td>Next.js App</td><td>0.023</td><td>0.095</td><td>13.869</td><td>0.014</td><td>14.002</td><td>18.879</td></tr>
-</tbody></table></div>
-<h2>8,000 requests/s with even spacing</h2>
-<p>160,000 requests per row. The columns count misses.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
-<tbody>
-<tr><td>Direct Node</td><td>2,285</td><td>1,396</td><td>600</td><td>128</td><td>15</td><td>0</td></tr>
-<tr><td>Vessel</td><td>1,079</td><td>655</td><td>426</td><td>318</td><td>227</td><td>119</td></tr>
-<tr><td>TanStack Start</td><td>19,332</td><td>7,467</td><td>3,406</td><td>1,425</td><td>598</td><td>4</td></tr>
-<tr><td>Blood + Node</td><td>3,298</td><td>2,089</td><td>1,111</td><td>501</td><td>248</td><td>4</td></tr>
-</tbody></table></div>
-<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
-<tbody>
-<tr><td>Direct Node</td><td>0.346</td><td>0.135</td><td>1.707</td><td>0.008</td><td>2.196</td><td>11.338</td></tr>
-<tr><td>Vessel</td><td>1.916</td><td>0.113</td><td>0.493</td><td>0.008</td><td>2.529</td><td>31.678</td></tr>
-<tr><td>TanStack Start</td><td>0.830</td><td>0.300</td><td>2.391</td><td>0.007</td><td>3.528</td><td>21.523</td></tr>
-<tr><td>Blood + Node</td><td>2.045</td><td>0.385</td><td>1.746</td><td>0.008</td><td>4.184</td><td>20.073</td></tr>
-</tbody></table></div>
-<h2>20,000 requests/s with even spacing</h2>
-<p>160,000 requests per row. The columns count misses.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>0.5 ms</th><th>1 ms</th><th>2 ms</th><th>5 ms</th><th>10 ms</th><th>20 ms</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>4,567</td><td>2,798</td><td>2,130</td><td>1,494</td><td>747</td><td>0</td></tr>
-<tr><td>Direct Node</td><td>26,014</td><td>18,706</td><td>15,163</td><td>7,918</td><td>4,595</td><td>2,085</td></tr>
-</tbody></table></div>
-<p>Slowest 1,600 requests per row, measured in milliseconds.</p>
-<div class="scroll" tabindex="0"><table>
-<thead><tr><th>Configuration</th><th>Notice</th><th>Dispatch</th><th>First byte</th><th>Finish</th><th>Mean total</th><th>Worst total</th></tr></thead>
-<tbody>
-<tr><td>Vessel</td><td>3.137</td><td>0.327</td><td>0.814</td><td>0.006</td><td>4.283</td><td>19.479</td></tr>
-<tr><td>Direct Node</td><td>1.873</td><td>2.682</td><td>2.206</td><td>0.006</td><td>6.767</td><td>27.128</td></tr>
-</tbody></table></div>
-</article>
-<footer>
-<a href="frameworks.html#arrival-even/end95/node">Explore fixed-rate results</a>
-<a href="/benchmark-reports">All reports</a></footer>
+<main id="top">
+  <section class="intro">
+    <div class="meta"><span>Benchmark archive</span><span>3 workloads</span></div>
+    <h1>When requests arrive on a schedule</h1>
+    <p class="dek">Compare evenly spaced traffic with bursts. See how waiting for a free connection affects latency.</p>
+    <noscript>Enable JavaScript to inspect each round.</noscript>
+  </section>
+  <section id="trials" aria-labelledby="th">
+    <div class="meta">Local measurements</div>
+    <h2 id="th">Compare the complete runs</h2>
+    <p id="what"></p>
+    <div class="filter three" id="options">
+      <label>Study<select id="family"></select></label>
+      <label>Workload<select id="case"></select></label>
+      <label>Measurement<select id="measure"></select></label>
+      <label>Server or build<select id="subject"></select></label>
+      <label>Compare with<select id="peer"></select></label>
+      <label>Order<select id="sort"><option value="performance">By measurement</option><option value="roster">By configuration</option></select></label>
+    </div>
+    <div class="comparison">
+      <div class="chart-top"><h3 id="caption"></h3><small id="direction"></small></div>
+      <p class="foot" id="design"></p>
+      <div id="bars"></div>
+      <div class="key"><i></i>Median <i></i>Individual rounds <i></i>Selected comparison</div>
+    </div>
+    <p id="omitted" class="foot" hidden></p>
+    <div class="panel" aria-live="polite">
+      <h3 id="result-label"></h3>
+      <div class="readout" id="paired"></div>
+      <p id="interpretation"></p>
+      <div class="plot" id="plot" aria-hidden="true"></div>
+      <p class="foot" id="sensitivity"></p>
+      <details id="expand">
+        <summary>Inspect matched rounds</summary>
+        <div id="rows" class="scroll" tabindex="0" role="region" aria-label="Matched rounds"></div>
+      </details>
+    </div>
+    <div class="endline"><a id="permalink" href="#trials">Link to this comparison</a><button class="flat" type="button" id="export">Export chart data (CSV)</button></div>
+    <p class="foot" id="source"></p>
+    <div id="coverage"></div>
+  </section>
+  <section id="evidence" aria-labelledby="eh">
+    <div class="meta">Method</div>
+    <h2 id="eh">Reading the results</h2>
+    <p>Choose a study and measurement to inspect every round behind a bar. The CSV includes the original launch position when recorded. Position numbers can have gaps because we publish only the regular Vessel server and application frameworks.</p>
+    <p>These tests measure a specific fixture and workload. The local server and client share hardware. Repetitions on one machine cannot establish performance on other hosts.</p>
+    <details><summary>Calculation details</summary>
+      <p>For HTTP traffic, find percentiles within a block first. For browser, build and dev tests the unit is a launch or build. Multiple saves within one launch stay together. The chart uses the median of those values and shows individual points. Quantiles use the nearest rank except that the median averages the central pair when the sample size is even.</p>
+      <p>For a cost metric, paired improvement is 100 × (reference − selected) / reference in each round. Reverse the sign for throughput. The median of these percentages can differ from the percentage comparing two medians. A zero reference makes percent change undefined. Show the absolute difference instead. Winning rounds exclude ties.</p>
+      <p>The first and second halves, order split and leave-one-out estimates are stability checks. No significance level attaches to the local exploratory rankings. The registered cloud rule uses one joint decision per server and driver pair.</p>
+      <p>CPU and RSS cover the process tree. RSS is the larger snapshot immediately before and after a block, so shared pages can count twice and peaks during a block can be missed. The host also runs the client and other programs. Tail timing includes scheduling delays. Linux CPU observations have clock-tick granularity.</p>
+    </details>
+  </section>
+  <footer><span>Vessel · Benchmark archive</span><a href="#top">Back to top ↑</a></footer>
 </main>
+<script type="application/json" id="catalog">{"names":{"vessel":"Vessel","next":"Next.js App Router","start":"TanStack Start","router-node":"React Router Node","router":"React Router Serve","next-pages":"Next.js Pages Router"},"versions":{"next":"16.5.3","start":"1.170.3","router-node":"8.5.5","next-pages":"16.5.3","router":"8.5.5"},"panels":[{"id":"arrival-even","group":"macOS","name":"macOS","axis":"1,000 requests/s · Even spacing","primary":"vessel","unit":"rounds","n":16,"note":"16 rounds × 10,000 scheduled requests per configuration · 32 connections maximum. We retained the original launch positions. Vessel uses Blood and Node.js.","fields":["end50","end95","end99","first95","first99","cpu","rss"],"items":[{"id":"vessel","position":[6,5,4,3,2,1,8,7,3,2,1,8,7,6,5,4],"v":{"end50":[0.14459,0.14262,0.14104,0.14575,0.13437,0.13742,0.1568,0.14291,0.15033,0.14363,0.15317,0.14446,0.14617,0.14037,0.14317,0.148],"end95":[0.2025,0.20145,0.19213,0.20692,0.25904,0.20737,0.21604,0.19608,0.20654,0.20379,0.22063,0.2165,0.21871,0.19737,0.20346,0.22],"end99":[0.29429,0.31834,0.29979,0.33354,0.48775,0.32104,0.3465,0.28513,0.3005,0.29946,0.338,0.35391,0.36067,0.30125,0.31408,0.33996],"first95":[0.19138,0.19079,0.1823,0.19496,0.23963,0.19575,0.20558,0.18462,0.19554,0.19187,0.20958,0.20346,0.20604,0.18704,0.19292,0.20704],"first99":[0.27854,0.30612,0.28275,0.31225,0.46133,0.30938,0.32488,0.27121,0.29141,0.28559,0.32371,0.33762,0.34312,0.28605,0.29816,0.32312],"cpu":[104.10772,97.97934,104.8929,95.6779,118.8282,105.3255,119.09576,90.91468,112.84501,96.53078,118.20789,108.90728,106.7071,91.50443,108.61312,104.21532],"rss":[206.29688,242.625,238.07813,243.42188,238.59375,206.07813,202.17188,244.0625,236.67188,244.57813,237.6875,206.03125,206.53125,244.60938,236.21875,241.14063]}},{"id":"next","position":[2,1,8,7,6,5,4,3,7,6,5,4,3,2,1,8],"v":{"end50":[0.63404,0.58329,0.73929,0.59279,0.59146,0.59084,0.58271,0.59509,0.60312,0.59617,0.57987,0.59046,0.59779,0.59408,0.58729,0.58383],"end95":[2.06325,1.76529,2.69779,1.84254,2.08717,1.86933,1.82896,1.83829,1.85992,1.80604,1.74592,1.8135,1.91299,1.85379,2.00371,1.71246],"end99":[4.44479,3.00204,4.21863,3.09204,17.90941,3.13541,3.12079,3.24584,3.17471,2.96779,2.95734,3.11484,3.81412,3.0845,6.10441,2.94846],"first95":[2.024,1.74396,2.67604,1.821,2.06646,1.84762,1.81146,1.81313,1.83892,1.78329,1.7285,1.79505,1.88804,1.83362,1.98087,1.69659],"first99":[4.37242,2.98458,4.20317,3.06633,17.85825,3.11837,3.08479,3.21967,3.13129,2.93496,2.93788,3.07976,3.79387,3.04816,6.08546,2.92554],"cpu":[789.3885,735.97855,880.95856,750.55635,752.3202,741.92813,733.21981,751.34358,756.73595,751.54029,737.76562,748.67591,758.15574,747.3111,747.22822,736.65097],"rss":[387.73438,416.64063,415.90625,394.01563,377.39063,398.125,394.04688,380.75,384.64063,378.01563,377.54688,392.01563,397.09375,402.48438,375.85938,383.01563]}},{"id":"next-pages","position":[7,6,5,4,3,2,1,8,2,1,8,7,6,5,4,3],"v":{"end50":[0.2275,0.27145,0.25805,0.2365,0.24625,0.233,0.25442,0.23267,0.23246,0.255,0.25633,0.23692,0.23058,0.23349,0.22692,0.23304],"end95":[0.41104,0.46083,0.4375,0.39196,0.38729,0.4043,0.4075,0.36016,0.35571,0.37213,0.42592,0.43004,0.35884,0.3947,0.34234,0.38092],"end99":[0.69934,0.67116,0.77183,0.62609,0.56346,0.77292,0.57996,0.52237,0.50521,0.52946,0.61612,0.828,0.52563,0.63225,0.51791,0.57821],"first95":[0.39529,0.4455,0.42317,0.37879,0.37445,0.39088,0.39504,0.34788,0.34542,0.35963,0.41225,0.4145,0.34812,0.38142,0.33129,0.36821],"first99":[0.67254,0.65033,0.74034,0.60225,0.54679,0.74433,0.56608,0.50509,0.48917,0.518,0.59721,0.79512,0.51258,0.6055,0.50275,0.5578],"cpu":[277.13208,304.39495,294.51817,268.18218,269.49275,293.02348,282.04048,258.08074,256.41522,281.71796,286.15716,274.06823,257.54355,289.88365,276.16938,263.95553],"rss":[346.10938,340.4375,338.84375,351.625,341.09375,354.57813,341.51563,343.23438,338.75,341.53125,342.03125,347.28125,347.15625,351.95313,353.625,343.92188]}},{"id":"router-node","position":[5,4,3,2,1,8,7,6,4,3,2,1,8,7,6,5],"v":{"end50":[0.33992,0.34825,0.36142,0.37137,0.35625,0.38154,0.38617,0.32759,0.35254,0.36113,0.35908,0.32575,0.35629,0.36533,0.35913,0.36596],"end95":[0.506,0.49813,0.53554,0.55258,0.54109,0.59675,0.55771,0.45092,0.49879,0.52008,0.50929,0.45375,0.52896,0.51258,0.47695,0.50187],"end99":[0.84591,0.72742,0.77279,0.74183,1.2883,1.06267,0.84117,0.63946,0.70746,0.7895,0.751,0.63175,0.81579,0.75125,0.72671,0.75354],"first95":[0.48821,0.48367,0.51838,0.52963,0.5225,0.57654,0.53921,0.4365,0.485,0.50195,0.49371,0.44004,0.51121,0.49642,0.46437,0.48762],"first99":[0.82779,0.70325,0.74775,0.721,1.24337,1.03534,0.80971,0.62383,0.68608,0.76717,0.7268,0.61404,0.7902,0.73545,0.70992,0.73762],"cpu":[410.33755,405.10152,432.51621,461.2508,438.29591,458.38284,483.53548,392.97135,423.98729,432.00037,418.75681,391.19858,431.79483,439.22691,417.16358,444.44398],"rss":[296.34375,273.96875,297.29688,272.1875,296.34375,274.46875,273.46875,286.3125,288.95313,276.23438,268.65625,294.53125,272.76563,275.07813,249.45313,274.5625]}},{"id":"router","position":[8,7,6,5,4,3,2,1,1,8,7,6,5,4,3,2],"v":{"end50":[0.38292,0.38195,0.37487,0.38083,0.3765,0.39963,0.38762,0.38466,0.39346,0.40508,0.39588,0.38609,0.38096,0.3847,0.4075,0.37679],"end95":[0.55863,0.56021,0.56729,0.5383,0.52687,0.57863,0.56379,0.57154,0.60609,0.57629,0.5725,0.59437,0.59658,0.53158,0.6042,0.52258],"end99":[0.90479,0.89467,0.96804,0.7967,0.80104,0.87208,0.92308,0.86304,0.93162,0.94809,0.83292,1.22721,1.83588,0.78808,0.9788,0.79812],"first95":[0.54167,0.54313,0.55013,0.52304,0.51262,0.56292,0.54866,0.55442,0.59034,0.56108,0.55625,0.57742,0.57637,0.51721,0.58821,0.50867],"first99":[0.87175,0.87529,0.93517,0.77096,0.77883,0.85225,0.90346,0.8325,0.90713,0.92309,0.81846,1.20034,1.80241,0.76754,0.95341,0.78209],"cpu":[475.69741,473.93702,468.18455,471.03651,467.10102,484.56243,478.65368,480.02509,500.6609,497.9284,483.03839,485.57872,480.04543,465.06895,500.42679,464.0066],"rss":[276.03125,302.85938,282.67188,258.64063,290.76563,298.67188,270.75,264.46875,260.51563,287.60938,280.95313,265.875,265.32813,290.14063,285.67188,264.5625]}},{"id":"start","position":[3,2,1,8,7,6,5,4,6,5,4,3,2,1,8,7],"v":{"end50":[0.1915,0.17425,0.15855,0.20288,0.17479,0.19017,0.18425,0.15937,0.16845,0.18171,0.18554,0.17092,0.17091,0.16425,0.16329,0.19117],"end95":[0.30708,0.26875,0.23704,0.34792,0.25121,0.30604,0.268,0.22633,0.26408,0.28708,0.28062,0.2732,0.29338,0.25617,0.24083,0.28029],"end99":[0.45696,0.39363,0.36141,0.51183,0.38908,0.48958,0.37721,0.34934,0.43742,0.43963,0.44204,0.42904,0.68521,0.44787,0.45609,0.40371],"first95":[0.29621,0.25733,0.22721,0.33284,0.24209,0.29387,0.25934,0.21787,0.25342,0.27708,0.27108,0.26241,0.2793,0.24588,0.23091,0.27104],"first99":[0.43679,0.37813,0.34,0.49413,0.37033,0.46821,0.36367,0.33288,0.41612,0.4165,0.42154,0.40929,0.64716,0.42587,0.43583,0.39004],"cpu":[194.84301,162.24572,154.07176,202.66742,174.16281,195.35943,184.61257,141.84493,186.28981,173.805,182.48238,169.26483,173.00221,150.77219,155.82018,189.34157],"rss":[212.67188,261.07813,258.14063,226.70313,257.73438,210.0625,207.57813,256.46875,260.28125,261.1875,249.6875,208.26563,209.6875,259.8125,260.26563,260.42188]}}],"source":"arrival-even"},{"id":"arrival-burst","group":"macOS","name":"macOS","axis":"1,000 requests/s · Bursts of 20","primary":"vessel","unit":"rounds","n":16,"note":"16 rounds × 10,000 scheduled requests per configuration · 32 connections maximum. We retained the original launch positions. Vessel uses Blood and Node.js.","fields":["end50","end95","end99","first95","first99","cpu","rss"],"items":[{"id":"vessel","position":[6,5,4,3,2,1,8,7,3,2,1,8,7,6,5,4],"v":{"end50":[0.75541,0.80725,0.72288,0.82754,0.8845,0.71321,0.86158,0.76425,0.79508,0.8305,0.79062,0.74009,0.75205,0.77463,0.72021,0.80588],"end95":[1.23366,1.33358,1.16196,1.31146,1.35925,1.15342,1.4582,1.26471,1.29246,1.34983,1.29591,1.20242,1.24417,1.28709,1.17729,1.38687],"end99":[1.51625,2.43955,1.39237,1.7005,1.64509,1.33858,1.83846,1.56604,1.67408,1.62209,1.77533,1.48833,1.51042,1.68346,1.5078,1.83296],"first95":[1.22663,1.32721,1.15496,1.30292,1.3518,1.146,1.4497,1.25792,1.28288,1.34192,1.28929,1.19425,1.23775,1.27976,1.17087,1.37991],"first99":[1.51099,2.43334,1.38621,1.69237,1.6345,1.32758,1.82837,1.5502,1.66529,1.61387,1.76896,1.47929,1.50379,1.67138,1.50167,1.82629],"cpu":[89.27586,88.2928,75.67423,95.69982,93.60204,74.45907,96.54488,85.90648,85.24357,95.14556,87.8206,76.009,88.9216,87.092,74.96027,103.29166],"rss":[236.67188,207.78125,243.6875,240.51563,208.57813,241.73438,236.17188,208.9375,243.07813,237.95313,208.3125,243.89063,238.03125,209.21875,240.23438,233.73438]}},{"id":"next","position":[2,1,8,7,6,5,4,3,7,6,5,4,3,2,1,8],"v":{"end50":[8.92492,9.50312,9.90833,8.90775,8.881,9.69954,9.67625,8.92555,8.92455,10.04908,9.85771,8.92029,8.96137,9.59321,9.71179,8.88417],"end95":[11.06362,11.56216,12.15687,11.10958,11.05987,12.13391,12.04296,11.15275,11.21375,12.52221,12.17183,11.36104,11.20208,11.917,12.01379,11.09738],"end99":[12.34855,12.5917,13.18783,12.00967,12.35188,13.69867,12.97667,13.10167,13.16879,13.66996,13.81755,13.25575,13.04512,13.10396,13.34929,13.52696],"first95":[11.05075,11.55129,12.14346,11.09946,11.04608,12.12208,12.03271,11.14183,11.20329,12.50504,12.15963,11.35241,11.18966,11.90583,12.00283,11.08508],"first99":[12.30808,12.57787,13.17342,12.0025,12.33992,13.68,12.96167,13.094,13.13354,13.6575,13.80358,13.24334,13.03242,13.09238,13.31626,13.51559],"cpu":[675.64375,680.22298,706.02495,670.34864,678.82078,698.93161,692.7233,676.69473,673.07728,715.75236,705.87314,673.8634,673.71533,689.09941,696.14621,673.6286],"rss":[391.10938,386.46875,376.42188,396.25,382.82813,393.6875,394.01563,404.04688,399.57813,378,377.48438,392.42188,408.3125,402.45313,375.70313,385.8125]}},{"id":"next-pages","position":[7,6,5,4,3,2,1,8,2,1,8,7,6,5,4,3],"v":{"end50":[2.1525,2.1582,2.16804,2.13079,2.24587,2.12762,2.19046,2.05746,2.08371,2.1523,2.17217,2.10884,2.1325,2.10829,2.13875,2.10604],"end95":[3.77363,3.79312,3.80704,3.84525,4.03383,3.61891,3.81204,3.728,3.70334,3.81404,3.78584,3.9247,3.7055,3.6362,3.65409,3.80625],"end99":[4.40967,4.51013,4.50217,4.54642,4.92209,4.11571,4.50884,4.60529,4.73375,4.63667,4.46225,4.65483,4.43375,4.23746,4.20242,4.58817],"first95":[3.76675,3.78741,3.80055,3.83833,4.02679,3.61396,3.80554,3.72166,3.69846,3.80712,3.77913,3.91883,3.69833,3.62913,3.64625,3.79975],"first99":[4.40088,4.50041,4.49542,4.53825,4.91463,4.10975,4.50054,4.58783,4.72846,4.62725,4.45725,4.64462,4.42287,4.23017,4.19775,4.57834],"cpu":[258.75279,239.99551,243.67212,244.71502,259.30404,232.24878,242.36354,253.47159,256.45829,241.5903,240.40406,253.22275,257.24738,232.55515,231.82665,248.77248],"rss":[359.95313,340.03125,338.67188,364.73438,341.17188,349.70313,341.25,355.25,368.14063,341.375,341.78125,357.73438,355.71875,345.95313,353.09375,352.3125]}},{"id":"router-node","position":[5,4,3,2,1,8,7,6,4,3,2,1,8,7,6,5],"v":{"end50":[3.69846,3.871,3.81658,3.91479,3.94375,3.9028,3.93975,3.35175,3.79083,3.8325,4.04363,3.716,3.65042,3.76354,3.929,3.58559],"end95":[7.17979,7.34925,7.27662,7.68929,7.45879,7.33258,7.4145,6.84029,7.26441,7.50805,7.88483,7.20454,6.88213,7.39721,7.64209,6.83737],"end99":[8.42254,8.62875,8.38584,16.59762,8.94729,8.3092,8.58092,8.2545,8.58179,9.24908,8.99295,8.44563,8.00371,8.65255,8.77713,8.22991],"first95":[7.17141,7.33904,7.26479,7.6775,7.45321,7.32466,7.40834,6.83437,7.25367,7.49588,7.87262,7.19492,6.86867,7.38825,7.63687,6.83212],"first99":[8.41583,8.61654,8.37729,16.52567,8.93184,8.29583,8.57146,8.24108,8.55659,9.23346,8.98233,8.43367,7.99787,8.64508,8.75359,8.22141],"cpu":[506.19461,474.41222,476.62247,503.66639,513.4737,487.48575,489.02225,459.71852,491.92186,477.92467,501.35213,505.56947,466.47643,474.78247,492.35677,459.19906],"rss":[296.42188,271.17188,297.26563,281.25,296.40625,274.03125,273.375,286.35938,293.57813,275.78125,268.48438,294.65625,273.34375,274.59375,240.5625,274.89063]}},{"id":"router","position":[8,7,6,5,4,3,2,1,1,8,7,6,5,4,3,2],"v":{"end50":[3.68846,3.89787,3.86654,3.7273,3.87341,4.00121,4.18029,3.69987,3.835,3.96487,3.97154,3.76542,3.70758,4.18212,4.03733,3.60425],"end95":[6.55862,6.81317,6.82108,6.51679,6.94375,7.14629,7.41087,6.55416,6.75625,7.04912,7.2038,6.57505,6.61008,7.41233,7.2553,6.37313],"end99":[7.63483,7.77138,7.78417,7.35263,8.2198,8.08484,8.55817,7.50867,7.60087,8.12921,8.63008,7.4198,7.5113,8.40592,8.69521,7.22384],"first95":[6.55055,6.80258,6.80767,6.50866,6.93917,7.13995,7.40471,6.54634,6.74784,7.04229,7.19783,6.56571,6.60117,7.40183,7.24379,6.36646],"first99":[7.61979,7.76396,7.77229,7.34125,8.21175,8.07363,8.55179,7.49267,7.58563,8.11705,8.62083,7.41313,7.50267,8.38975,8.68463,7.2135],"cpu":[428.8608,445.08849,444.87542,422.8732,474.5602,460.05704,481.97773,420.95632,436.93935,466.44063,469.92745,424.56293,424.99,473.17327,471.87308,416.8306],"rss":[276.0625,264.5625,282.67188,277.78125,312.125,269.8125,270.73438,291.15625,274.57813,266.29688,261.21875,285.1875,299.14063,290.09375,267.23438,281.14063]}},{"id":"start","position":[3,2,1,8,7,6,5,4,6,5,4,3,2,1,8,7],"v":{"end50":[1.44962,1.69638,1.35879,1.68942,1.79046,1.30759,1.48745,1.72159,1.29879,1.39779,1.77867,1.42755,1.60546,1.73925,1.38516,1.36087],"end95":[2.5235,3.22188,2.55029,3.21046,3.25209,2.48084,2.70859,3.24333,2.556,2.60041,3.38854,2.63709,2.86659,3.13308,2.81429,2.57634],"end99":[3.13167,3.73875,3.42679,7.73125,3.78121,3.39396,3.72162,3.9217,3.23908,3.44908,4.01146,3.31179,3.53566,3.86137,3.55388,3.32791],"first95":[2.51813,3.21641,2.54417,3.20592,3.2468,2.47475,2.70125,3.23767,2.55063,2.59138,3.38404,2.63058,2.86087,3.12613,2.80683,2.56988],"first99":[3.12575,3.73304,3.42292,7.71863,3.77442,3.38912,3.7155,3.91092,3.2263,3.446,4.00283,3.30517,3.52621,3.85609,3.5375,3.32292],"cpu":[181.11198,196.23785,180.88073,213.14734,202.15039,155.54496,176.65147,196.03907,163.33832,178.94196,204.2368,195.97547,197.84342,197.21173,216.78302,171.91874],"rss":[258.89063,215.375,258.64063,258.625,213.51563,259.0625,258.53125,217.25,262.67188,260.9375,216.26563,258.5,214.78125,218.3125,260.75,260.03125]}}],"source":"arrival-burst"},{"id":"arrival-busy","group":"macOS","name":"macOS","axis":"8,000 requests/s · Even spacing","primary":"vessel","unit":"rounds","n":16,"note":"16 rounds × 10,000 scheduled requests per configuration · 32 connections maximum. We retained the original launch positions. Vessel uses Blood and Node.js.","fields":["end50","end95","end99","first95","first99","cpu","rss"],"items":[{"id":"vessel","position":[4,3,3,2,1,1,4,4,1,1,1,4,4,3,2,2],"v":{"end50":[0.08309,0.08705,0.09142,0.08587,0.08738,0.08837,0.08945,0.08758,0.08975,0.0875,0.08646,0.08517,0.08563,0.08991,0.08879,0.08863],"end95":[0.16921,0.22462,0.19841,0.2545,0.1935,0.29825,0.33946,0.20863,0.32208,0.23867,0.21492,0.34475,0.21146,0.22629,0.20509,0.23192],"end99":[0.79008,1.05225,0.50054,1.94904,1.27692,3.72225,9.86396,0.62283,11.15895,1.3645,1.35933,1.72437,1.1065,0.81609,0.62825,0.60721],"first95":[0.16104,0.21208,0.18837,0.24738,0.18246,0.29104,0.33342,0.20041,0.31579,0.23058,0.20433,0.33275,0.19996,0.21887,0.19696,0.22342],"first99":[0.78288,1.0467,0.49142,1.94425,1.27242,3.71766,9.8575,0.61546,11.15412,1.35275,1.35279,1.70888,1.10171,0.80946,0.62129,0.59987],"cpu":[62.01164,77.7451,78.77306,75.57629,67.60151,79.29845,71.13251,78.16809,75.08056,73.06401,71.6961,80.06353,64.35269,81.08123,73.51678,74.92439],"rss":[242.64063,236.42188,206.92188,206.07813,242.28125,236.75,240.65625,238.92188,207.125,206.26563,244.21875,238.59375,243.79688,239.48438,205.54688,207.17188]}},{"id":"start","position":[2,1,1,4,3,3,2,2,3,3,3,2,2,1,4,4],"v":{"end50":[0.15659,0.15371,0.12942,0.13434,0.11825,0.13021,0.15867,0.21554,0.12709,0.13204,0.11513,0.11712,0.15655,0.16246,0.13083,0.12992],"end95":[1.23287,1.0035,0.69262,0.80641,0.51209,0.61342,0.92771,11.18592,0.61533,0.70433,0.55417,0.62266,0.86092,1.70479,0.69213,0.68291],"end99":[3.34679,2.0703,1.47383,2.87754,1.20375,1.08779,2.06396,17.00433,1.13263,1.55263,1.03829,1.23533,1.56625,2.87554,1.70525,1.34475],"first95":[1.22463,0.99634,0.68604,0.80104,0.50558,0.6075,0.92246,11.18175,0.60992,0.69904,0.54829,0.61779,0.85325,1.69604,0.68634,0.67783],"first99":[3.31983,2.06488,1.46475,2.86979,1.19916,1.0825,2.0588,16.99913,1.12538,1.54546,1.03417,1.22917,1.55338,2.87021,1.6995,1.33738],"cpu":[135.79546,142.91434,135.60089,137.98952,122.54195,132.05871,138.32046,146.22713,134.79953,137.3545,118.87161,131.16436,137.73639,146.23236,136.31574,135.24294],"rss":[259.67188,259.39063,250.3125,250.40625,258.71875,258.98438,259.96875,253.23438,246.0625,247.59375,258.32813,258.5,258.95313,248.82813,249.03125,247.71875]}}],"source":"arrival-busy"}],"increase":[],"titles":{"cpu":["CPU time per request","µs",1],"rss":["Resident memory","MiB",1],"end50":["Median response time","ms",3],"end95":["Response time · p95","ms",3],"end99":["Response time · p99","ms",3],"first95":["First byte · p95","ms",3],"first99":["First byte · p99","ms",3]}}</script>
+<script src="/benchmark-reports/alpha-15.js"></script>
 </body>
 </html>

@@ -31,6 +31,7 @@ type CloudExperiment = {
   requests: number
   errors: number
   flaggedPairs: number
+  flaggedBlocks: number
   flags: Record<string, number>
   cells: {
     key: string
@@ -46,23 +47,7 @@ export type CloudResults = {
   version: string
   previous: string
   clients: number
-  registered: CloudExperiment & {
-    decision: string
-    passed: number
-    threshold: number
-    margin: number
-    cleanPasses: number
-    interval: number[]
-    exactP: number
-    flaggedBlocks: number
-    postHoc: {
-      omittedRounds: number
-      omitPasses: number
-      endpointPasses: number
-      flagsByCell: Record<string, number>
-      flagsByServer: Record<string, number>
-    }
-  }
+  registered: CloudExperiment
   expanded: CloudExperiment
   defaultPair: CloudExperiment
 }

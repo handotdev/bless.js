@@ -33,8 +33,7 @@
   <div class="chart">
     <h3>Fresh HTML · p50</h3>
     <p class="caption">AWS and Google Cloud · 32 clients</p>
-    <div class="bar"><span><span data-report-brand="vessel" aria-hidden="true"></span>Vessel standalone</span><div class="track"><i style="width:4.47%"></i></div><strong>2.583</strong></div>
-    <div class="bar"><span><span data-report-brand="vessel" aria-hidden="true"></span>Vessel default</span><div class="track"><i style="width:9.99%"></i></div><strong>5.778</strong></div>
+    <div class="bar"><span><span data-report-brand="vessel" aria-hidden="true"></span>Vessel</span><div class="track"><i style="width:9.99%"></i></div><strong>5.778</strong></div>
     <div class="bar"><span><span data-report-brand="start" aria-hidden="true"></span>TanStack Start</span><div class="track"><i style="width:21.74%"></i></div><strong>12.572</strong></div>
     <div class="bar"><span><span data-report-brand="next" aria-hidden="true"></span>Next.js Pages Router</span><div class="track"><i style="width:36.08%"></i></div><strong>20.864</strong></div>
     <div class="bar"><span><span data-report-brand="router" aria-hidden="true"></span>React Router Node</span><div class="track"><i style="width:58.12%"></i></div><strong>33.607</strong></div>
@@ -43,46 +42,34 @@
   </div>
 </a>
 <section>
-<h2>Earlier studies</h2>
-<a class="entry" href="/benchmark-reports/launch.html">
-  <div><h3>How fast was alpha.6?</h3><p>Revisit the Linux comparison with Next.js, TanStack Start and React Router across 12 rounds and 72 browser visits.</p></div>
-  <span class="tag">24 Dec 2026</span><span aria-hidden="true">→</span>
-</a>
-<a class="entry" href="/benchmark-reports/history.html">
-  <div><h3>Checking the original 95.5% claim</h3><p>A replay of 9,742,400 recorded requests and a check of the published charts.</p></div>
-  <span class="tag">Audit</span><span aria-hidden="true">→</span>
-</a>
-<a class="entry" href="/benchmark-reports/frameworks.html">
-  <div><h3>Framework benchmarks</h3><p>Explore the original server, browser and developer tooling comparisons.</p></div>
-  <span class="tag">Interactive</span><span aria-hidden="true">→</span>
-</a>
+<h2>More studies</h2>
 <a class="entry" href="/benchmark-reports/shop.html">
-  <div><h3>A signed-in record shop with SQLite</h3><p>Seven configurations serve a mix of page views, private reads and writes.</p></div>
-  <span class="tag">Application</span><span aria-hidden="true">→</span>
-</a>
-<a class="entry" href="/benchmark-reports/arrivals.html">
-  <div><h3>Response deadlines</h3><p>Count late responses under steady traffic and bursts of 20 requests.</p></div>
-  <span class="tag">Traffic</span><span aria-hidden="true">→</span>
-</a>
-<a class="entry" href="/benchmark-reports/drivers.html">
-  <div><h3>One load driver or four?</h3><p>Check how the load generator affects latency and throughput.</p></div>
-  <span class="tag">Interactive</span><span aria-hidden="true">→</span>
+  <div><h3>Signed-in record shop</h3><p>Compare reads and writes to SQLite on macOS and Linux in alpha.15.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
 </a>
 <a class="entry" href="/benchmark-reports/builds.html">
-  <div><h3>What the build clock includes</h3><p>Compare the time printed by the CLI with the full command duration.</p></div>
-  <span class="tag">Development</span><span aria-hidden="true">→</span>
+  <div><h3>Building the catalog</h3><p>Compare clean and repeat builds and the effect of scaling from 100 to 1,000 routes in alpha.15.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
 </a>
 <a class="entry" href="/benchmark-reports/endurance.html">
-  <div><h3>Record shop endurance</h3><p>Follow memory, latency and recovery across five half-hour sessions.</p></div>
-  <span class="tag">Reliability</span><span aria-hidden="true">→</span>
+  <div><h3>Sustained traffic</h3><p>Compare four ten-minute shop sessions per release with the same client schedule.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
 </a>
-<a class="entry" href="/benchmark-reports/runtime.html">
-  <div><h3>Runtime comparisons</h3><p>Explore an earlier compact build with QuickJS and compare it with Node.</p></div>
-  <span class="tag">Interactive</span><span aria-hidden="true">→</span>
+<a class="entry" href="/benchmark-reports/launch.html">
+  <div><h3>Alpha.6 on Linux</h3><p>Run the catalog in a Linux ARM64 VM. Compare HTML, JSON and SVG requests, including a fixed arrival rate.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
 </a>
-<a class="entry" href="/benchmark-reports/engines.html">
-  <div><h3>JavaScript engine lab</h3><p>Compare engine choices for the same app, from cold start to sustained traffic.</p></div>
-  <span class="tag">Interactive</span><span aria-hidden="true">→</span>
+<a class="entry" href="/benchmark-reports/frameworks.html">
+  <div><h3>Earlier server tests</h3><p>Compare fresh pages and API responses in the early Linux and macOS runs.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
+</a>
+<a class="entry" href="/benchmark-reports/drivers.html">
+  <div><h3>One load driver or four?</h3><p>The same Linux servers handled 32 connections. Only the number of load generator threads changed.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
+</a>
+<a class="entry" href="/benchmark-reports/arrivals.html">
+  <div><h3>When requests arrive on a schedule</h3><p>Compare evenly spaced traffic with bursts. See how waiting for a free connection affects latency.</p></div>
+  <span class="tag">Explore</span><span aria-hidden="true">→</span>
 </a>
 </section>
 <footer>Anyone with the link can view these reports.</footer>
