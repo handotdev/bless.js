@@ -121,6 +121,10 @@ test('lower app limits drain the forwarded body and preserve the paired Blood so
     process.env.VESSEL_MAX_BODY_BYTES = '131072'
     runtime = startRuntime({ directory, manifest, engine:'blood' })
     const { server } = runtime
+    // A queued request can receive the same socket before the HTTP agent
+    // marks it as reused. Count connections at the renderer itself.
+    let connections = 0
+    server.on('connection', () => { connections++ })
     server.listen(socketPath)
     await once(server, 'listening')
     for (const size of [131073, 1048576, 0]) {
@@ -134,7 +138,7 @@ test('lower app limits drain the forwarded body and preserve the paired Blood so
       reply.resume()
       await once(reply, 'end')
       assert.equal(reply.statusCode, size ? 413 : 404)
-      assert.equal(call.reusedSocket, size !== 131073)
+      assert.equal(connections, 1)
       const { consumed, idle } = await done
       if (size) assert.ok(consumed)
       assert.equal(idle, 0)
