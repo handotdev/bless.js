@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, request as rawRequest } from 'node:http'
 import { createInterface } from 'node:readline'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +76,10 @@ try {
   assert.equal((await request('/records/%2f')).status, 400)
   assert.equal((await request('/records//')).status, 400)
   assert.equal((await request('/missing')).status, 404)
+  const [trace] = await once(rawRequest(origin, { method: 'TRACE' }).end(), 'response')
+  trace.resume()
+  assert.equal(trace.statusCode, 405)
+  assert.equal(trace.headers.allow, 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS')
   assert.equal(metrics.calls, 3)
   assert.equal((await request('/', { method: 'HEAD' })).status, 200)
   assert.equal((await request('/?empty')).status, 204)
