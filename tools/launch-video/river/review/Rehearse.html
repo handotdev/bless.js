@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vessel | Blue Hour</title>
+<style>
+@font-face{font-family:Sora;src:url("assets/Sora500.ttf")}@font-face{font-family:Paper;src:url("assets/Mono.ttf")}
+:root{color-scheme:dark;--accent:#ff7789;--base:#0f0c0e;--warm:#fff7f5;--secondary:#c7b9bf;--rule:#38282f}
+*{box-sizing:border-box}
+body{font:16px Sora,system-ui;background:var(--base);color:var(--warm);margin:auto;max-width:1640px;padding:0 4vw 32px;letter-spacing:-.025em}
+header,.bar,nav,.sidehead,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:22px 0;border-bottom:1px solid var(--rule);margin-bottom:28px}
+header img{width:125px;display:block}
+button,select{font:inherit;font-size:14px;letter-spacing:-.015em;background:transparent;border:1px solid #59434c;color:var(--warm);cursor:pointer;padding:9px 13px;border-radius:8px}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+#start{background:var(--accent);color:#240616;border-color:var(--accent);padding-inline:19px;font-weight:600}
+nav{gap:8px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(350px,1fr);gap:3vw}
+video{width:100%;aspect-ratio:16/9;display:block;object-fit:contain;background:#090609;border:1px solid var(--rule);border-radius:12px}
+.stick{position:sticky;top:20px;align-self:start}
+.time,.note,.mark,#words,#nextLabel,small{font:13px Paper,monospace;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--secondary)}
+.bar{margin:17px 0 13px;justify-content:flex-start}
+.bar .time{margin-left:auto}.bar{flex-wrap:wrap;gap:8px}video.square{aspect-ratio:1/1;width:min(100%,56vh);max-width:100%;margin:auto}video.portrait{height:min(57vh,800px);aspect-ratio:9/16;width:auto;max-width:100%;margin:auto}
+#loop[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+@media(max-width:520px){.bar .time{width:100%}#live{padding-top:10px}}
+@media(min-width:871px){video{max-height:56vh}#present{font-size:clamp(24px,2.15vw,40px)}}
+#clock{color:var(--accent)}
+#live{border-top:1px solid var(--rule);padding-top:20px}
+h1,h2,p{margin:0;font-weight:500}
+#present{font-size:clamp(26px,2.65vw,48px);letter-spacing:-.05em;line-height:1.24;text-wrap:balance;min-height:2.5em}
+#next{color:var(--secondary);font-size:clamp(16px,1.4vw,22px);letter-spacing:-.03em}
+#nextLabel{display:block;color:var(--accent);margin:18px 0 6px}
+h1{font-size:28px;letter-spacing:-.05em}
+aside>p{color:var(--secondary);font-size:14px;line-height:1.5;margin:8px 0 16px}
+#lines{border-top:1px solid var(--rule)}
+.cue{display:grid;grid-template-columns:68px auto;align-items:start;gap:8px;padding:11px 8px 11px 0;border-bottom:1px solid var(--rule)}
+.cue.active{background:#28151b;box-shadow:inset 2px 0 var(--accent)}
+.cue.active .mark,.cue.active textarea{color:var(--accent)}
+.mark{border:0;padding:6px 3px;white-space:nowrap}
+.mark:hover{color:var(--accent)}
+textarea{font:inherit;resize:none;width:100%;background:none;color:var(--warm);border:0;letter-spacing:-.02em;line-height:1.45;padding:2px;overflow:hidden}
+textarea:hover{background:#ffffff08}
+.note{margin:13px 0 13px 78px;color:#c8a2ae}
+footer{margin-top:22px;flex-wrap:wrap}
+#saved{color:#c8a2ae}
+@media(max-width:870px){main{grid-template-columns:1fr}.stick{position:relative;top:auto}body{padding:0 5vw 28px}header{margin-bottom:18px}header img{width:94px}button,select{font-size:13px;padding:8px}#start{padding-inline:12px}#live{min-height:189px}#nextLabel{margin-top:11px}.bar{gap:7px}.cue{padding-block:10px}nav{gap:5px}}
+#jump{width:100px;text-overflow:ellipsis}#mix{width:140px}
+#live{min-height:175px}button,select{font-size:13px}
+#lines .mark{letter-spacing:-.035em}
+@media(max-width:1150px){.bar .time{flex-basis:auto;min-width:83px}}
+@media(max-width:870px){#jump{width:80px}#mix{width:124px}#live{min-height:142px}.bar .time{font-size:12px;width:auto}}
+@media(max-width:460px){.bar{justify-content:flex-start}.bar .time{margin-left:0}#live{padding-top:14px}.bar{margin:10px 0}}
+#compare{color:var(--secondary);font-size:14px;margin-left:auto;text-underline-offset:4px}
+#compare:hover{color:var(--accent)}
+@media(max-width:640px){header{flex-wrap:wrap;gap:10px}header nav{width:100%}#compare{font-size:13px}}
+</style>
+<header>
+<img src="assets/vessel-logo.svg" alt="Vessel">
+<a href="Compare.html" target="_blank" id="compare">Compare formats</a>
+<nav><button id="textfile">Script.txt</button><button id="subtitles">Narration.srt</button></nav>
+</header>
+<main>
+<section class="stick">
+<video id="film" class="square" src="Vessel Square.mp4" controls playsinline preload="auto" aria-label="Vessel launch film"></video>
+<audio id="bed" preload="metadata" src="Under narration.wav"></audio>
+<div class="bar">
+<button id="start">Play</button><select title="Jump to a scene" id="jump" aria-label="Jump to a scene">
+<option value="" disabled selected>Scene</option>
+<option value="0">Restart</option>
+<option value="3">Introducing Vessel</option>
+<option value="9.42">Benchmarks</option>
+<option value="16.41">Save a record</option>
+<option value="20.65">Hydration</option>
+<option value="22.31">Tap along</option>
+<option value="26.18">Build the executable</option>
+<option value="29.94">Run the shop</option>
+<option value="32.45">Agent</option></select>
+<select id="aspect" aria-label="Format"><option value="square">1:1</option><option value="wide">16:9</option><option value="tall">9:16</option></select>
+<button id="loop" aria-pressed="false" title="Play from the closing prompt through the opening again">Loop ending</button>
+<select id="speed" aria-label="Playback speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option></select>
+<select id="mix" aria-label="Audio mix"><option value="full">Full mix</option><option value="under">For narration</option></select>
+<div class="time"><span id="clock">00.00</span> / 38</div></div>
+<div id="live"><h2 id="present"></h2><span id="nextLabel">Next</span><p id="next"></p></div>
+</section>
+<aside>
+<div class="sidehead"><h1>Optional read</h1><span id="words"></span></div>
+<p>Start after the needle drops. Click a timestamp to play a line. You can edit the script here and download your version.</p>
+<div id="lines"></div>
+<footer><small id="saved">Edits stay in this browser.</small><button id="reset">Reset script</button></footer>
+</aside>
+</main>
+<script>
+const cues=[[3.53,4.78,"Meet Vessel."],[5.03,6.82,"The fastest React framework,"],[6.96,9.28,"with a native server written in Blood."],[10.07,11.76,"Same catalog. Same machine."],[11.89,13.96,"Vessel took just over a millisecond."],[14.12,15.76,"Next.js took about twenty."],[17.02,18.46,"I’ll save Blue Hour."],[18.77,20.82,"Zero JavaScript in the browser."],[21.5,23.16,"Hydrate only what you need."],[26.17,27.01,"One twenty."],[27.65,29.96,"The whole shop in one executable."],[30.87,32.43,"It runs without Node."],[33.21,35.49,"Give your agent this link."]];
+const get=id=>document.getElementById(id),film=get("film"),key="vessel-alpha15-38-read.v1";
+const original=cues.map(c=>c[2]);let script=original.slice(),current=-2;
+try{const edited=JSON.parse(localStorage.getItem(key));if(Array.isArray(edited)&&edited.length===original.length&&edited.every(x=>typeof x==="string"))script=edited}catch{}
+const fmt=t=>t.toFixed(2).padStart(5,"0");
+function size(el){el.style.height="0";el.style.height=el.scrollHeight+"px"}
+const resize=()=>document.querySelectorAll("textarea").forEach(size);
+function update(force=false){
+ const t=film.currentTime;
+ get("clock").textContent=fmt(t);
+ const i=cues.findIndex(([a,b])=>t>=a && t<b);
+ const next=cues.findIndex(([a])=>t<a);
+ const index=i>=0 ? i : -next-10;
+ if(current===index&&!force)return;
+ current=index;
+ rows.forEach((r,n)=>r.classList.toggle("active",i===n));
+ const notes={0:"Wait for the needle.",1:"",6:"",9:"Listen for six taps.",12:""};
+ get("present").textContent=i>=0?script[i]:next<0?"End of read.":notes[next]||"";
+ get("next").textContent=next>=0 ? script[next] : "";
+ get("nextLabel").textContent=next>=0 ? "Up next   /   "+fmt(cues[next][0]) : "";
+ get("words").textContent=(script.join(" ").match(/\S+/g)||[]).length+" words";
+}
+function play(){film.play().catch(()=>get("saved").textContent="Keep this file in the folder with all three films.")}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(script));get("saved").textContent="Saved in this browser."}
+ catch{get("saved").textContent="Download to keep your edits."}
+ update(true)
+}
+const rows=cues.map(([start,end],i)=>{
+ const row=document.createElement("div");row.className="cue";
+ const btn=document.createElement("button");btn.textContent=fmt(start);btn.className="mark";btn.title="Play line "+(i+1);
+ btn.onclick=()=>{film.currentTime=Math.max(0,start-.55);play()};
+ const txt=document.createElement("textarea");txt.rows=1;txt.value=script[i];txt.setAttribute("aria-label","Line "+(i+1));
+ txt.oninput=()=>{size(txt);script[i]=txt.value.trim();save()};txt.onfocus=()=>film.pause();
+ row.append(btn,txt);get("lines").append(row);
+ if(i===8){const rest=document.createElement("div");rest.className="note";rest.textContent="23.50   Six taps. Come back in after the last one.";get("lines").append(rest)}
+ return row;
+});
+get("start").onclick=()=>film.paused?play():film.pause();
+get("jump").onchange=e=>{film.currentTime=Number(e.target.value);e.target.selectedIndex=0;play()};
+get("loop").onclick=()=>{
+ film.loop=!film.loop;
+ get("loop").setAttribute("aria-pressed",String(film.loop));
+ get("loop").textContent=film.loop?"Loop on":"Loop ending";
+ if(film.loop){film.currentTime=31.5;play()}
+};
+get("compare").onclick=()=>{film.pause();get("compare").href="Compare.html?t="+film.currentTime.toFixed(3)};
+get("aspect").onchange=()=>{
+ const layout=get("aspect").value, pos=film.currentTime, playing=!film.paused;
+ film.pause();
+ film.classList.toggle("portrait",layout==="tall");
+ film.classList.toggle("square",layout==="square");
+ film.src={wide:"Vessel.mp4",square:"Vessel Square.mp4",tall:"Vessel Vertical.mp4"}[layout];
+ film.onloadedmetadata=()=>{
+  film.currentTime=pos;
+  film.playbackRate=Number(get("speed").value);
+  if(playing)play();
+ };
+};
+get("speed").onchange=e=>film.playbackRate=Number(e.target.value);
+// The video is the only clock. Both mixes start at sample zero and have
+// the same duration. Re-align after loops, seeks and orientation changes.
+const bed=get("bed");
+let useBed=false;
+function alignBed(force=false){
+ if(!useBed)return;
+ const t=film.currentTime;
+ if(!Number.isFinite(t))return;
+ if(force || Math.abs(t-bed.currentTime)>.065)bed.currentTime=t;
+ if(bed.playbackRate!==film.playbackRate)bed.playbackRate=film.playbackRate;
+}
+function listen(){
+ if(!useBed || film.paused || film.seeking)return;
+ alignBed();
+ if(bed.paused)bed.play().catch(()=>{
+  if(useBed && !film.paused && !film.seeking){
+    swapMix(false);
+    get("saved").textContent="Play the WAV beside the video to rehearse.";
+  }
+ })
+}
+function swapMix(under){
+ useBed=under;
+ get("mix").value=under?"under":"full";
+ bed.pause();
+ if(under){
+  bed.volume=film.volume;
+  bed.muted=false;
+  film.muted=true;
+  alignBed(true);
+  listen();
+ }else{
+  film.muted=false;
+ }
+}
+get("mix").onchange=e=>swapMix(e.target.value==="under");
+film.addEventListener("volumechange",()=>{
+ if(useBed && !film.muted)swapMix(false);
+});
+film.addEventListener("playing",listen);
+for(const name of ["pause","waiting","seeking","ended"])film.addEventListener(name,()=>bed.pause());
+film.addEventListener("seeked",()=>{alignBed(true);listen()});
+film.addEventListener("ratechange",()=>alignBed(true));
+film.onplay=()=>{get("start").textContent="Pause";tick()};
+film.onpause=()=>{get("start").textContent=film.ended?"Again":"Play";update(true)};
+film.onseeked=()=>update(true);film.onended=()=>update(true);
+function tick(){update();if(!film.paused){if(film.readyState>=3&&!film.seeking)alignBed();requestAnimationFrame(tick)}}
+get("reset").onclick=()=>{if(!confirm("Restore the original narration?"))return;script=original.slice();rows.forEach((r,i)=>r.lastChild.value=script[i]);resize();save()};
+const time=t=>"00:00:"+t.toFixed(3).padStart(6,"0").replace(".",",");
+function download(name,data){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+get("textfile").onclick=()=>download("Vessel Script.txt",script.map((s,i)=>s+([1,3,4,6,10].includes(i)?" ":"\n\n")).join("").trim()+"\n");
+get("subtitles").onclick=()=>{let j=0;download("Vessel Narration.srt",cues.map(([a,b],i)=>script[i]?++j+"\n"+time(a)+" --> "+time(b)+"\n"+script[i]+"\n\n":"").join(""))};
+document.addEventListener("keydown",e=>{if(e.target===document.body&&e.code==="Space"){e.preventDefault();get("start").click()}});
+addEventListener("resize",resize);document.fonts.ready.then(resize);film.volume=.66;update(true);resize();
+</script></html>
