@@ -91,6 +91,17 @@ studies.burst = {
   }
 }
 
+studies.ranges = {
+  ...studies.candidate,
+  sdk:'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA==',
+  revision:'5df3df189bbb53ed0ec9896abe4c7ef3fbd9284f',
+  driver:'9964a9f7612656dc9cdbba030e2b66c2e355fe47c800c321313e4c4e3efe8975',
+  listeners:{
+    'darwin-arm64':'7f93c2dc39b765e10fbe35b7c91c6d3ba8816b7d464a39a8db54161abeae6c48',
+    'linux-arm64':'735a1c4278157371a3edebf8afcf086712c3a865c0c92164ef3335da35cf0842'
+  }
+}
+
 export function peerPins(name) {
   const {sdk,listeners}=studies[name]
   return {sdk,listener:listeners['linux-arm64'],reference:control,original:upstream['linux-arm64']}
@@ -130,6 +141,20 @@ const workloads = {
   prebuilt: ['Public HTML',32,4096,198],
   prebuiltData: ['Public navigation',32,4096,223],
   private: ['Same URL with cookie',32,4096,200]
+}
+const downloads = {
+  seek2048:['64 KiB of a 2 MiB file',8,192,2097152,'9b5e5b85832125b26389a27807f5c4deccbabc258bf9d0c318097fcfc2bca7a2'],
+  seek4096:['64 KiB of a 4 MiB file',8,128,4194304,'291defa2d5b8d396c5424d4695ac1cbd455f685124b9437cc9c9c983e96aed32'],
+  small:workloads.small,
+  html256:workloads.html256,
+  json256:workloads.json256,
+  file256:workloads.file256,
+  file2048:workloads.file2048,
+  repeat:workloads.repeat,
+  file4096:workloads.file4096,
+  prebuilt:workloads.prebuilt,
+  prebuiltData:workloads.prebuiltData,
+  private:workloads.private
 }
 const reads = {
   oneParam:['Route parameter',1,2048,247],
@@ -221,7 +246,7 @@ function decision(name,modern) {
   if (name.startsWith('json')) return 'hit'
   if (name.startsWith('prebuilt') && modern) return 'prerender'
   if (['oneSmall','small','mixed','quiet','fixed'].includes(name)) return 'none'
-  if (/file|repeat|redirect/i.test(name)) return undefined
+  if (/file|repeat|redirect|seek/i.test(name)) return undefined
   return 'fresh'
 }
 
@@ -240,11 +265,19 @@ function checkPressure(row) {
 function checkBlock(row,[,clients,count,bytes,digest],study) {
   const {name,id,bulk,pace} = row
   const modern = id==='blood' || id==='node' || (id==='archive' && name!=='siteProxy')
-  const status = name==='repeat' && modern ? 304 : name==='redirect' ? 307 : 200
+  const seek=study===studies.ranges && name.startsWith('seek')
+  const partial=seek && (id==='blood' || id==='node')
+  const status = partial ? 206 : name==='repeat' && modern ? 304 : name==='redirect' ? 307 : 200
+  assert.equal(row.range,seek?'bytes=1572997-1638532':undefined)
+  assert.equal(row.contentRange,partial?'bytes 1572997-1638532/'+bytes:undefined)
+  if (seek) {
+    assert.equal(row.source,digest)
+    assert.equal(row.logical,digest)
+  }
   const gzip = study===studies.gzip || (study===studies.candidate && name.startsWith('site')) ||
     ['gzip256','jsonGzip','siteGuide','siteNav'].includes(name)
   if (id==='standalone' && name.startsWith('site') && bytes===study.home) bytes=study.standalone
-  if ([studies.gzip,studies.pressure,studies.candidate,studies.repeats].includes(study)) assert.equal(row.decodedBytes,bytes)
+  if ([studies.gzip,studies.pressure,studies.candidate,studies.repeats,studies.ranges].includes(study)) assert.equal(row.decodedBytes,bytes)
   if (study===studies.api) {
     assert.equal(row.calls,count+count/8)
     assert.equal(row.decodedBytes,bytes)
@@ -265,7 +298,10 @@ function checkBlock(row,[,clients,count,bytes,digest],study) {
   assert.equal(row.encoding,gzip?'gzip':'identity')
   for (const value of [row.sha,row.logical,row.source]) assert.match(value,sha)
   if (gzip) assert.ok(Number.isSafeInteger(row.bytes) && row.bytes>0 && row.bytes<bytes)
-  else {
+  else if (partial) {
+    assert.equal(row.bytes,65536)
+    assert.equal(row.sha,'6cc94f817d836eba21b4898109f0a2f1504e27e14c516eede7ec87c800e32364')
+  } else {
     assert.equal(row.bytes,status===304?0:bytes)
     assert.equal(row.sha,status===304?hash(''):row.source)
   }
@@ -305,21 +341,23 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   const pressure = edition==='pressure'
   const api = edition==='api'
   const repeats = edition==='repeats'
+  const ranges = edition==='ranges'
+  assert.equal(framework.ranges,ranges?true:undefined)
   const candidate = edition==='candidate'||repeats
   assert.equal(framework.passes,repeats?4:undefined)
   if (repeats) assert.ok(!site)
-  const followup = edition==='reads' || zipped || pressure || api
+  const followup = edition==='reads' || zipped || pressure || api || ranges
   assert.equal(framework.ioPressure,pressure ? true : undefined)
   assert.equal(framework.compression,zipped || pressure || (candidate && site) ? true : undefined)
-  if (pressure || api) assert.ok(!site && host.node!=='v24.5.0')
-  if (api || candidate) {
+  if (pressure || api || ranges) assert.ok(!site && host.node!=='v24.5.0')
+  if (api || candidate || ranges) {
     assert.deepEqual(framework.skipped,api?['/api/album/[id]','/api/list','/api/pulse']:undefined)
     assert.equal(data.clock.length,2)
     checkHost(data.clock)
     assert.ok(data.clock[0].wall<=Date.parse(host.started) && Date.parse(host.finished)<=data.clock[1].wall+1000)
   }
   if (followup) {
-    const previous=api ? studies.gzip : edition==='reads' ? studies.archive : studies.reads
+    const previous=ranges ? studies.burst : api ? studies.gzip : edition==='reads' ? studies.archive : studies.reads
     assert.ok(!routing && !matched)
     assert.equal(framework.build,site?study.siteBuild:study.build)
     assert.equal(framework.archive,previous.sdk)
@@ -334,7 +372,7 @@ export function validate(data,target,routing=false,site=false,edition='initial',
       assert.equal(framework.build,site?study.siteBuild:study.build)
     }
   }
-  const suite = repeats ? {private:workloads.private} : candidate ? (site ? finalPages : finalFiles) :
+  const suite = ranges ? downloads : repeats ? {private:workloads.private} : candidate ? (site ? finalPages : finalFiles) :
     api ? handlers : pressure ? pacedReads : zipped ? (site ? compressedPages : compressed) :
     matched ? competition : site ? pages(study) : routing ? configured : followup ? reads : workloads
   const engines = routing ? ids.slice(0,3) : followup ? [...ids,'archive'] : ids
@@ -362,7 +400,7 @@ export function validate(data,target,routing=false,site=false,edition='initial',
   assert.equal(idle.length,rounds*engines.length)
   const passes=framework.passes??1
   assert.equal(rows.length,idle.length*Object.keys(suite).length*passes)
-  assert.equal(slow.length,routing||site||matched||followup||candidate?0:idle.length)
+  assert.equal(slow.length,suite.file2048?idle.length:0)
   // Replay the complete schedule, including the reverse cycle. Reordering
   // workloads or picking a replacement block changes the comparison.
   const order = ['blood','node','reference','standalone','archive'].slice(0,engines.length)
@@ -408,12 +446,12 @@ export function validate(data,target,routing=false,site=false,edition='initial',
       same(perEngine.map(r=>r.bytes))
     }
   }
-  if (candidate) {
+  if (candidate || ranges) {
     // Check every uncompressed body against an independently archived run.
     const base=load((site?'gzip/':'archive/')+(target==='linux-arm64'?target:'macos')+(site?'-site':''))
     assert.equal(binaries.node,base.binaries.node)
     for (const r of rows) {
-      const before=base.rows.find(b=>b.name===r.name && b.id===r.id)
+      const before=base.rows.find(b=>b.name===r.name.replace('seek','file') && b.id===(r.id==='archive'?'blood':r.id))
       assert.deepEqual([r.source,r.logical],[before.source,before.logical])
     }
   }
@@ -428,7 +466,8 @@ export function validate(data,target,routing=false,site=false,edition='initial',
     same(gzip.filter(r=>['archive','blood','node'].includes(r.id)).map(r=>r.sha))
   }
   if (followup) {
-    const identical = api ? [['apiPulse','apiOne']] : pressure ? [Object.keys(pacedReads)] : zipped
+    const identical = ranges ? [['file2048','seek2048'],['file4096','seek4096']] :
+      api ? [['apiPulse','apiOne']] : pressure ? [Object.keys(pacedReads)] : zipped
       ? (site ? [['siteGzip','siteOnePrivate','siteTwoPrivate','siteGzipPrivate'],['siteOneGuidePrivate','siteGzipGuidePrivate']] : [['oneZip64','zip64']])
       : (site ? [['siteHome','sitePrivate','siteProxy','siteProxyPrivate']] : [['oneParam','param'],['oneSmall','small']])
     for (const names of identical) {
@@ -797,7 +836,46 @@ function candidateComparison() {
   ].join('\n')
 }
 
+function rangeComparison() {
+  const sections=[]
+  const clocks=[]
+  let total=0
+  for (const [file,target,title] of [
+    ['macos','darwin-arm64','macOS ARM64'],['linux-arm64','linux-arm64','Linux ARM64 in Docker']
+  ]) {
+    const data=load('ranges/'+file)
+    validate(data,target,false,false,'ranges')
+    clocks.push(data.clock)
+    for (const row of data.rows) total+=row.count
+    sections.push('## '+title+' with Node '+data.host.node,'',
+      'Host wall and monotonic clocks differed by '+Math.abs(checkHost(data.clock))+' ms.','',
+      '### First byte p50 / completion p50 / completion p95 in ms','',
+      compare(data,downloads,latency),
+      '### Requests per second / server CPU in µs per request','',
+      compare(data,downloads,resources),
+      '### HTTP status / body bytes','',
+      compare(data,downloads,r=>r[0].status+' / '+r[0].bytes),
+      '### Memory with 48 paused 2 MiB downloads','',
+      'The idle column uses the main test processes. The last three columns use separate servers, with resident memory summed across processes in MiB. Shared pages can count more than once.','',
+      table(['Server','Idle','Before','Paused','After'],[
+        ['reference','alpha.18'],['archive','Earlier preview'],['blood','Updated preview'],
+        ['node','Direct Node'],['standalone','Standalone']
+      ].map(([id,label])=>[label,med(data.idle.filter(r=>r.id===id),r=>r.rss,1),
+        ...['before','paused','after'].map(k=>med(data.slow.filter(r=>r.id===id),r=>r[k],1))]))
+    )
+  }
+  assert.ok(clocks[0][1].wall<clocks[1][0].wall)
+  return [
+    '# Resumable file reads in the regular server','',
+    'The [experiment](README.md) verified '+total.toLocaleString('en-US')+' timed responses. Each cell shows the median of ten rounds. Wins always compare the updated preview with the earlier [queue fix](../burst/README.md) on completion p50. Each round started five fresh servers, one at a time.','',
+    'For each slice the driver requested bytes 1,572,997 through 1,638,532 inclusive. Only the updated default listener and direct Node sent 64 KiB. The other servers sent the whole file. This comparison includes the benefit of transferring fewer bytes. Use the whole-file rows to compare equal work. The repeat request uses the previous response’s ETag when available.','',
+    'The two previews and direct Node can serve the public pages from the build. A cookie forces a live loader. Alpha.18 and standalone rendered every page. The four Node configurations shared the same production build. Standalone compiled the same source separately.','',
+    ...sections
+  ].join('\n')
+}
+
 export function report(edition='initial') {
+  if (edition==='ranges') return rangeComparison()
   if (edition==='candidate') return candidateComparison()
   if (edition==='api') return handlerComparison()
   if (edition==='pressure') return pressureComparison()

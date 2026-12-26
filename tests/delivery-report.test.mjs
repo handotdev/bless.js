@@ -105,6 +105,31 @@ test('the '+edition+' catalog run has its own SDK, lock, inputs and trace',()=>{
   }
 })
 
+test('download comparisons verify the selected interval, the source file and both response modes',()=>{
+  const file=new URL('../native/experiments/phase1/ranges/RESULTS.md',import.meta.url)
+  assert.equal(report('ranges'),readFileSync(file,'utf8'))
+  const pick=(data,id='blood')=>data.rows.find(r=>r.id===id && r.name==='seek4096')
+  const data=load('ranges/linux-arm64')
+  assert.equal(pick(data).bytes,65536)
+  assert.equal(pick(data,'archive').bytes,4194304)
+  for (const corrupt of [
+    d=>{pick(d).range='bytes=0-65535'},
+    d=>{pick(d).contentRange='bytes 0-65535/4194304'},
+    d=>{pick(d).bytes--},
+    d=>{pick(d).status=200},
+    d=>{pick(d).sha=pick(d).source},
+    d=>{pick(d,'node').source=pick(d).sha},
+    d=>{pick(d,'archive').status=206},
+    d=>{d.slow.pop()},
+    d=>{d.framework.archive=d.framework.integrity},
+    d=>{d.clock.reverse()}
+  ]) {
+    const altered=structuredClone(data)
+    corrupt(altered)
+    assert.throws(()=>validate(altered,'linux-arm64',false,false,'ranges'),assert.AssertionError)
+  }
+})
+
 test('the preview checks public and private bodies, encodings and separate identical warmup blocks',()=>{
   const path=new URL('../native/experiments/phase1/candidate/RESULTS.md',import.meta.url)
   assert.equal(report('candidate'),readFileSync(path,'utf8'))
