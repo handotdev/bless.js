@@ -19,9 +19,12 @@ const hash = data => createHash('sha256').update(data).digest('hex')
 const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
 const ioPressure = process.env.VESSEL_BENCH_GZIP_PRESSURE==='1'
 const compression = ioPressure || process.env.VESSEL_BENCH_COMPRESSION==='1'
-const api = process.env.VESSEL_BENCH_API==='1'
+const headerStudy = process.env.VESSEL_BENCH_HEADERS==='1'
+const api = headerStudy || process.env.VESSEL_BENCH_API==='1'
 const ranges = process.env.VESSEL_BENCH_RANGES==='1'
-const archiveSRI = ranges
+const archiveSRI = headerStudy
+  ? 'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA=='
+  : ranges
   ? 'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w=='
   : api
   ? 'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ=='
@@ -133,6 +136,23 @@ const handlers = [
   ['apiCookie','/api/viewer',32,12288,{cookie:'session=fixture'}]
 ]
 const station={station:'Listening room',tracks:12}
+
+// Keep the first four blocks together to observe the first live rendering
+// after public traffic and its repeat. Rotate the five controls separately.
+const member={cookie:'session=fixture'}
+const browser={...member,origin:'https://site.example',referer:'https://site.example/library',
+  'sec-fetch-site':'same-origin','accept-language':'en-US,en;q=0.9','accept-encoding':'gzip, br, deflate',
+  'user-agent':'Mozilla/5.0 AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  'x-organization':'test','x-request-tag':'abc','x-user':'listener'}
+const liveHeaders = [
+  ...lanes.filter(([name])=>['prebuilt','prebuiltData','private'].includes(name)),
+  ['privateWarm','/prebuilt',32,4096,member],
+  ['privateMany','/prebuilt',32,8192,{...browser,accept:'text/html'}],
+  ['privateOne','/prebuilt',1,2048,member],
+  ...handlers.filter(([name])=>name==='apiCookie'),
+  ['apiMany','/api/viewer',32,12288,{...browser,accept:'application/json'}],
+  ...lanes.filter(([name])=>name==='small')
+]
 
 function fixture(dir,routing,loaders) {
   const put = (name, data) => {
@@ -255,8 +275,8 @@ async function preflight(port,lane,id) {
   else if (name.startsWith('api')) {
     assert.equal(first.headers['x-bless-engine'],engine)
     assert.match(first.headers['content-type'],/^application\/json/)
-    if (name==='apiCookie') assert.equal(first.headers['cache-control'],'private, no-store')
-    const expected=name==='apiCookie'?{viewer:headers.cookie}:name==='apiList'?{content:payload.slice(0,1536)}:
+    if (path==='/api/viewer') assert.equal(first.headers['cache-control'],'private, no-store')
+    const expected=path==='/api/viewer'?{viewer:headers.cookie}:name==='apiList'?{content:payload.slice(0,1536)}:
       name==='apiParam'?{album:'498'}:station
     assert.deepEqual(JSON.parse(body),expected)
   }
@@ -295,13 +315,13 @@ async function preflight(port,lane,id) {
         assert.equal(body.toString().split('<li>').length,193)
       }
       else if (name==='prebuilt') assert(body.includes('Build once'))
-      else if (name==='private') assert(body.includes('Private read'))
+      else if (name.startsWith('private')) assert(body.includes('Private read'))
       else assert(body.includes(payload.repeat(Number(path.split('/').at(-1))/8)))
     }
   }
   if (headers['accept-encoding']==='gzip') assert.equal(first.headers['content-encoding'],'gzip')
-  if (name==='prebuilt'||name==='prebuiltData'||name==='private')
-    assert.equal(first.headers['x-bless-cache']==='prerender',current && name!=='private')
+  if (name==='prebuilt'||name==='prebuiltData'||name.startsWith('private'))
+    assert.equal(first.headers['x-bless-cache']==='prerender',current && !name.startsWith('private'))
   if (name==='repeat') {
     if (current) {
       const tag = first.headers.etag
@@ -348,7 +368,7 @@ async function preflight(port,lane,id) {
     assert.equal(serial,Number(first.headers['x-handler-call'])+1)
   }
   return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
-    decodedBytes:body.length,serial,contentRange,
+    decodedBytes:body.length,serial,contentRange,probeMs:name==='private'?first.elapsed:undefined,
     location:result.headers.location,redirect:result.headers['x-bless-redirect'],
     decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
 }
@@ -561,7 +581,7 @@ async function block(server,engine,lane,meter) {
     const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
       ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
     return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
-      decodedBytes:proof.decodedBytes,calls:proof.calls?.length,range:proof.headers.range,contentRange:proof.contentRange,
+      decodedBytes:proof.decodedBytes,calls:proof.calls?.length,range:proof.headers.range,contentRange:proof.contentRange,probeMs:proof.probeMs,
       logical:proof.logical,location:proof.location,redirect:proof.redirect,
       ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
       cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace,traffic}
@@ -652,7 +672,8 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
           main:tree.processes.find(row=>row[0]===server.pid)[2]/1048576})
         // For one workload, compare its first measured block with later
         // blocks on the very same processes. Keep all warmups and probes.
-        const sequence=framework.passes?Array(framework.passes).fill(chosen[0]):rotate(chosen,i)
+        const sequence=framework.headers ? [...chosen.slice(0,4),...rotate(chosen.slice(4),i)] :
+          framework.passes ? Array(framework.passes).fill(chosen[0]) : rotate(chosen,i)
         for (const [index,lane] of sequence.entries()) {
           const result=await block(server,id,lane,meter)
           assert.equal(result.processes,tree.processes.length)
@@ -733,9 +754,10 @@ async function main() {
   assert([routing,site,matched,loaders,api,ranges].filter(Boolean).length<=1,'Run each delivery suite separately')
   if (compression) assert(!routing && !matched && !loaders && !api && !ranges,'Only the website or the standard fixtures support the compression suite')
   if (ioPressure) assert(!site,'Run the file read comparison separately')
-  const suite=ioPressure ? fileReads : compression ? (site?compressedSite:compressed) :
+  const suite=headerStudy ? liveHeaders : ioPressure ? fileReads : compression ? (site?compressedSite:compressed) :
     matched?competition:site?website:routing?configured:loaders?reads:api?handlers:ranges?downloads:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
+  if (headerStudy) assert(!selection,'Keep the complete public to private sequence')
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const passes=Number(process.env.VESSEL_BENCH_PASSES??1)
   assert(Number.isInteger(passes) && passes>=1 && passes<=16)
@@ -773,7 +795,7 @@ async function main() {
     const skipped=api?manifest.routes.filter(r=>r.omitGetRequest).map(r=>r.pattern).sort():undefined
     if (api) assert.deepEqual(skipped,['/api/album/[id]','/api/list','/api/pulse'])
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
-      skipped,passes:passes===1?undefined:passes,ranges:ranges||undefined,
+      skipped,passes:passes===1?undefined:passes,ranges:ranges||undefined,headers:headerStudy||undefined,
       archive:archive?archiveSRI:undefined,compression:compression||undefined,ioPressure:ioPressure||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,

@@ -56,12 +56,13 @@ for(const file of Object.keys(sources).filter(p=>p.startsWith('apps/vessel/')))
 
 const {framework,runtimes}=json(join(release,'manifest.json'))
 const runtime=runtimes['linux-arm64']
-// The API and private socket queue changes share the same preview version.
+// These internal builds share one preview version. Pin each exact archive.
 // Identify each independent measurement by its full archive hash.
 const accepted=[
   'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ==',
   'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',
-  'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w=='
+  'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w==',
+  'sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
 ]
 assert.ok(accepted.includes(framework.integrity),'Use one of the measured preview archives')
 const expected={
