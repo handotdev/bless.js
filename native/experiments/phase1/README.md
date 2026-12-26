@@ -2,12 +2,28 @@
 
 The production CLI lets Blood serve files, known redirects and [explicitly public pages](../../../examples/docs/public/deployment.md#serve-public-pages-alongside-live-routes). Blood also supervises one Node renderer when `process.execve` is available. React, TypeScript, loaders and npm dependencies keep working in the regular app. See [ownership and fallback behavior](../../README.md#production-ownership).
 
+## Current preview
+
+The regular production app still runs React in Node. Blood can finish public reads without sending a request to Node. [Side A](../../../examples/delivery/README.md) shows both paths in one app. This checkout contains a private preview of the SDK. The following measurements use its `8b44cb7` build alongside the released alpha.18 package.
+
+| What happens | Result | Evidence |
+| --- | --- | --- |
+| A reader opens an explicitly public page | 0.285 ms at p50 versus 1.456 ms for a live render on alpha.18 | [Public HTML](headers/RESULTS.md) |
+| The first reader with a cookie opens the same page | 7.989 ms versus 0.612 ms on alpha.18, which already ran React for public visitors | [First private request](headers/README.md#why-order-matters) |
+| 32 clients request live catalog pages after warmup | 35,495 responses per second versus 27,734, with p95 falling from 1.961 to 1.579 ms | [Eight configurations](peers/LATEST.md) |
+| The same clients request a live JSON endpoint | 51,567 responses per second versus 35,627 | [API comparison](peers/LATEST.md#json-at-32-clients) |
+| A team builds 101 routes and then adds 100 API handlers | 554 and 578 ms for clean builds, with median paired changes under 0.5% | [96 builds on macOS](headers/README.md#what-the-build-costs) |
+
+The request tests above ran locally on Linux ARM64 in Docker on an M4 Pro. Each row compares the preview and alpha.18 under the same conditions within its own test. The first private request includes opening a new connection. The other rows use 32 clients with connection reuse. The tests exclude the public network and TLS.
+
+Direct Node used less CPU on live HTML. Standalone had the lowest median at 32 clients for that workload and supports a narrower set of applications. The preview gained most when Blood could serve a public response directly. The [proxy check](../../../tests/delivery-proxy.mjs) exercises those responses over HTTP/2 with the renderer paused.
+
 ## Which comparison to use
 
 | Question | Evidence |
 | --- | --- |
 | Can a video player fetch part of a file? | [64 KiB reads, full transfers and memory with 48 paused downloads](ranges/README.md) |
-| Do 256 new connections still encounter 502 responses? | [52 launches per build, including all warmups](burst/README.md) |
+| Do 256 new connections still encounter 502 responses? | [52 launches per build, including all warmups](burst/LIVE.md) |
 | Where does the preview lead or trail other servers? | [Eight production configurations on Linux, 24 rounds](peers/README.md) |
 | How much does the private path depend on earlier traffic? | [Website, files and equal warmup on two platforms](candidate/README.md) |
 | Which API handlers can avoid building a Request? | [5.2 million JSON responses and a cookie control](api/README.md) |
@@ -20,7 +36,7 @@ The production CLI lets Blood serve files, known redirects and [explicitly publi
 
 The preview builds share an npm version label. Each study records its own source revision and package digest. Use the comparisons within a study because the fixtures and server changed between studies. Run `node --test tests/delivery-report.test.mjs` to regenerate and check the tables offline.
 
-## First implementation
+## First implementation and historical results
 
 The original results below used separate files for each public path. The [later archive](SCALE.md) cut median startup for 10,000 paths from 10.06 seconds to 286 ms.
 

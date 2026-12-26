@@ -9,11 +9,10 @@ import { checkHost } from '../../../bench/peers/clock.mjs'
 import { load, median } from './report.mjs'
 
 const hash = bytes=>createHash('sha256').update(bytes).digest('hex')
-const ids = ['reference','api','fixed']
-const labels = ['alpha.18','Before queue fix','After queue fix']
+const driver='843e3f0a3c0f6457ffcdebcdde43bd39531f40d24a107daa11b574a52bf9fb31'
+const versions=data=>data.pins.live ? ['reference','ranges','live'] : ['reference','api','fixed']
 const same = assert.deepEqual
 const sha = /^[a-f0-9]{64}$/
-const runOrder = i=>[0,1,2].map(j=>ids[(i+(i%6<3?j:2-j))%3])
 const number = n=>n.toLocaleString('en-US')
 
 // Compact runs of identical status codes within each load driver. The
@@ -45,6 +44,9 @@ function capture(path) {
 }
 
 export function validateBurst(data) {
+  const ids=versions(data)
+  const live=ids[2]==='live'
+  const runOrder=i=>[0,1,2].map(j=>ids[(i+(i%6<3?j:2-j))%3])
   const published=JSON.parse(readFileSync(new URL('../../../examples/docs/public/benchmarks-stress-18.json',import.meta.url)))
   const original=published.servers.vessel
   same(data.plans,{'open-18':published.openingPattern.scheduleSha256,'stress-18':published.scheduleSha256})
@@ -52,15 +54,23 @@ export function validateBurst(data) {
   assert.equal(data.lock,original.lockSha256)
   assert.equal(data.meter,'fe39485b15e53390882a202ff70a2e4e07a2750976339a0d47f552ad135aba62')
   assert.equal(data.binary,'7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470')
-  assert.equal(data.script,'85e401fadb0e1becb399919706755eee8417b8bc1d446ecc26c298ea546f37c7')
+  const originalDriver='85e401fadb0e1becb399919706755eee8417b8bc1d446ecc26c298ea546f37c7'
+  assert.ok(data.script===driver || (!live && data.script===originalDriver))
   assert.match(data.source,sha)
-  same(data.pins,{
-    reference:'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg==',
+  const reference='sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
+  same(data.pins,live ? {
+    reference,
+    ranges:'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA==',
+    live:'sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+  } : {
+    reference,
     api:'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',
     fixed:'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w=='
   })
-  same(data.changed,['bin/vessel-darwin-arm64','bin/vessel-linux-arm64','bin/vessel-linux-x64'])
-  const listeners=['a807a3d26da99b74c521381cb15484063aa5014500d880a05cde0042a3c400ac',
+  same(data.changed,live?['src/runtime.mjs']:['bin/vessel-darwin-arm64','bin/vessel-linux-arm64','bin/vessel-linux-x64'])
+  const current='7f93c2dc39b765e10fbe35b7c91c6d3ba8816b7d464a39a8db54161abeae6c48'
+  const originalListener='a807a3d26da99b74c521381cb15484063aa5014500d880a05cde0042a3c400ac'
+  const listeners=live?[originalListener,current,current]:[originalListener,
     '754aa14fc99ac4ec85999b751e0cde619992610266e394d5dcec624aadd8c625','403d4dd7f12cfae443ae7893a4df79796ad516592e0b66470fe6b893d240999a']
   for (const [i,id] of ids.entries()) {
     const build=data.builds[id]
@@ -161,11 +171,18 @@ export function validateBurst(data) {
 
 export function burstReport(data=load('burst/attempts'),archived=true) {
   const counts=validateBurst(data)
-  if (archived) {
+  const ids=versions(data)
+  const live=ids[2]==='live'
+  const labels=live?['alpha.18','Earlier preview','Updated preview']:['alpha.18','Before queue fix','After queue fix']
+  if (archived && live) {
+    assert.equal(data.source,'6fdbdc7d09daad74097f3377ce540f541673ecc2e28fc24b9850755013ebd609')
+    assert.equal(hash(JSON.stringify(data)),'7c5fff419557b29d50ede9a1d2ae0b9f1b3e5f15f624182cafa453a5b7807d3d')
+  } else if (archived) {
     assert.equal(data.source,'ab5da7aa2592a8132ec4bd134d51a63571a54093d51a71b41b02c32566faf6d9')
     assert.equal(hash(JSON.stringify(data)),'edcf95724ffa764f25884c0220249a1089fa6c4c4553410c5e3b6723664d1d66')
   }
   const lines=['# Fresh connections on the 101-route catalog','',
+    ...(live?['These previews have identical Blood binaries and app builds. The only package file that changed is the [request handling code](../headers/README.md).','']:[]),
     'The [method and limits](README.md) explain the two experiments. Each cell below counts failed attempts / total attempts. The three builds ran in rotating order. The first experiment used 32 launches per build, the second 20. All clients used local HTTP/1.1 with identity encoding and no retries.','',
     '| Attempt group | '+labels.join(' | ')+' |','| --- | ---: | ---: | ---: |']
   for (const [key,name] of [
@@ -206,10 +223,12 @@ export function burstReport(data=load('burst/attempts'),archived=true) {
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const [mode,path]=process.argv.slice(2)
   if (!mode) process.stdout.write(burstReport())
+  else if (mode==='--headers') process.stdout.write(burstReport(load('burst/live')))
   else {
     assert(['--capture','--inspect'].includes(mode) && path)
     const data=capture(path)
     const report=burstReport(data,mode==='--capture')
+    if (mode==='--inspect') console.error('Raw and compact SHA-256',data.source,hash(JSON.stringify(data)))
     process.stdout.write(mode==='--capture'?gzipSync(JSON.stringify(data)+'\n',{level:9}):report)
   }
 }

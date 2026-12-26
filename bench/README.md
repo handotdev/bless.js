@@ -1,5 +1,7 @@
 # Reproduce the comparison
 
+Start with [the default server results](../native/experiments/phase1/README.md). The [live read study](../native/experiments/phase1/headers/README.md) separates the first private request after public traffic from warm page and API reads. The [burst study](../native/experiments/phase1/burst/README.md) counts every connection attempt, including the warmup.
+
 The [API study](../native/experiments/phase1/api/README.md) compares GET handlers that use a cookie, read route parameters or need no request data. Use the [offline replay](../native/experiments/phase1/api/README.md#reproduce) to check all bodies, handler counts and trial schedules.
 
 The [Phase 1 comparison](../native/experiments/phase1/peers/README.md) reruns the launch catalog with the private Vessel preview, alpha.18, direct Node, standalone, Next.js App and Pages, React Router and TanStack Start. [Regenerate the tables](../native/experiments/phase1/peers/README.md#check-the-results) from the archived summaries or run the pinned Linux ARM64 experiment.

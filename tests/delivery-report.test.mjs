@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { load, median, report, validate, validateSoak } from '../native/experiments/phase1/report.mjs'
+import { load, median, report, validate, validateBuilds, validateSoak } from '../native/experiments/phase1/report.mjs'
 import { scaleReport, validateScale } from '../native/experiments/phase1/scale.mjs'
 import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
 import { checkClock, checkHost } from '../bench/peers/clock.mjs'
@@ -31,6 +31,33 @@ test('all connection attempts count, including warmups, recovery and reused sock
     d=>{d.blocks[6].costs.rss++},
     d=>{d.builds.fixed.listener=d.builds.api.listener},
     d=>{d.clock[1].wall+=2000},
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateBurst(run),assert.AssertionError)
+  }
+})
+
+test('the updated renderer serves the full burst schedule with the same packaged Blood listener',()=>{
+  const data=load('burst/live')
+  const file=new URL('../native/experiments/phase1/burst/LIVE.md',import.meta.url)
+  assert.equal(burstReport(data),readFileSync(file,'utf8'))
+  const latest=load('headers/macos')
+  assert.equal(data.pins.live,latest.framework.integrity)
+  assert.equal(data.pins.ranges,latest.framework.archive)
+  assert.equal(data.builds.live.listener,latest.binaries.blood)
+  assert.deepEqual(data.builds.live,data.builds.ranges)
+  const summary=validateBurst(data)
+  for(const id of ['ranges','live']) {
+    const groups=Object.values(summary[id])
+    assert.equal(groups.reduce((n,b)=>n+b.total,0),1908736)
+    assert.ok(groups.every(b=>b.failed===0))
+  }
+  for(const change of [
+    d=>{d.pins.live=d.pins.ranges},
+    d=>{d.changed.push('bin/vessel-darwin-arm64')},
+    d=>{d.waves.find(b=>b.id==='live').batches.pop()},
+    d=>{d.blocks.find(b=>b.id==='live').warm.valid--}
   ]) {
     const run=structuredClone(data)
     change(run)
@@ -77,7 +104,7 @@ test('the Linux launch study retains every process, ordered block and checked wo
   }
 })
 
-for (const [previous,edition] of [['summary','updated'],['updated','pressure']])
+for (const [previous,edition] of [['summary','updated'],['updated','pressure'],['pressure','latest']])
 test('the '+edition+' catalog run has its own SDK, lock, inputs and trace',()=>{
   const first=load('peers/'+previous), current=load('peers/'+edition)
   const path=new URL('../native/experiments/phase1/peers/'+edition.toUpperCase()+'.md',import.meta.url)
@@ -91,6 +118,12 @@ test('the '+edition+' catalog run has its own SDK, lock, inputs and trace',()=>{
     assert.equal(current.inputs.archives.vessel,load('burst/attempts').pins.fixed)
     assert.notEqual(first.header.builds.vessel.listener,current.header.builds.vessel.listener)
   }
+  if (edition==='latest') {
+    const run=load('headers/linux-arm64')
+    assert.equal(current.inputs.archives.vessel,run.framework.integrity)
+    assert.equal(current.header.builds.vessel.listener,run.binaries.blood)
+    assert.notEqual(first.header.builds.vessel.listener,current.header.builds.vessel.listener)
+  }
   for (const change of [
     d=>{d.input=first.input},
     d=>{d.inputs=first.inputs},
@@ -102,6 +135,59 @@ test('the '+edition+' catalog run has its own SDK, lock, inputs and trace',()=>{
     const data=structuredClone(current)
     change(data)
     assert.throws(()=>validatePeers(data),assert.AssertionError)
+  }
+})
+
+test('production builds preserve the balanced order, checked routes and initial script size',()=>{
+  const builds=load('headers/build')
+  validateBuilds(builds)
+  for (const change of [
+    d=>{d.vessel=d.reference},
+    d=>{d.versions.typescript='different'},
+    d=>{[d.blocks[5],d.blocks[6]]=[d.blocks[6],d.blocks[5]]},
+    d=>{d.blocks[7].verified--},
+    d=>{d.blocks[8].clean.initial--},
+    d=>{d.blocks[10].repeat.types=0},
+    d=>{d.clock[1].wall-=3000}
+  ]) {
+    const run=structuredClone(builds)
+    change(run)
+    assert.throws(()=>validateBuilds(run),assert.AssertionError)
+  }
+})
+
+test('first private reads follow public traffic and preserve cookie and API checks',()=>{
+  const file=new URL('../native/experiments/phase1/headers/RESULTS.md',import.meta.url)
+  assert.equal(report('headers'),readFileSync(file,'utf8'))
+  const source=load('headers/linux-arm64')
+  const row=(d,name)=>d.rows.find(r=>r.id==='blood' && r.name===name)
+  for (const corrupt of [
+    d=>{d.framework.headers=undefined},
+    d=>{d.framework.skipped.push('/api/viewer')},
+    d=>{d.framework.archive=d.framework.integrity},
+    d=>{[d.rows[1],d.rows[2]]=[d.rows[2],d.rows[1]]},
+    d=>{row(d,'private').probeMs=undefined},
+    d=>{row(d,'privateWarm').decision='prerender'},
+    d=>{row(d,'privateMany').bytes--},
+    d=>{row(d,'privateOne').clients=32},
+    d=>{row(d,'apiMany').calls--},
+    d=>{for (const r of d.rows) if (r.name.startsWith('private')) r.source=r.sha=r.logical='a'.repeat(64)}
+  ]) {
+    const data=structuredClone(source)
+    corrupt(data)
+    assert.throws(()=>validate(data,'linux-arm64',false,false,'headers'),assert.AssertionError)
+  }
+  const soak=load('headers/soak')
+  for (const corrupt of [
+    d=>{d.count.partial--},
+    d=>{d.count.cancelled--},
+    d=>{d.gzip.requests--},
+    d=>{d.windows.at(-1).listenerFD+=100},
+    d=>{d.clock[1].wall-=5000}
+  ]) {
+    const data=structuredClone(soak)
+    corrupt(data)
+    assert.throws(()=>validateSoak(data,'headers'),assert.AssertionError)
   }
 })
 

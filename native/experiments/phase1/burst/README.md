@@ -1,5 +1,13 @@
 # When 256 clients arrive together
 
+## Repeat with the current preview
+
+The [updated renderer](../headers/README.md) completed **1,908,736 of 1,908,736 attempts**. The earlier download preview also passed every attempt. On the same Mac, alpha.18 failed 2,012 requests in the first simultaneous waves and another 6,446 during warmup at 256 clients. Every timed block on all three versions passed. Counting only warmed traffic would miss all 8,458 failures.
+
+In the [complete repeat](LIVE.md), the updated preview finished the warmed 256-client workload in 6.495 ms at p50, compared with 7.852 ms on alpha.18 and 6.615 ms on the download preview. Its p95 was 8.087 ms versus 9.436 and 7.913 ms respectively. The change between previews improved the median and slightly increased the p95 at 128 and 256 clients. Both previews use the same Blood listener and app build.
+
+## Original queue fix
+
 The fixed Blood listener returned correct, fresh HTML on **all 1,908,736 attempts** in two local connection experiments. The [complete results](RESULTS.md) include every warmup. On the same schedules, alpha.18 returned 8,280 errors and the previous preview returned 6,630. Every error was a 502 on a new connection. All three versions passed every timed block after warmup.
 
 ## What broke
@@ -22,10 +30,11 @@ The fix changed admission during bursts. At 256 clients its median timed through
 
 ## Replay
 
-From the repository root, the first two commands check the archived run with no live server. The third runs the queue and 256-connection regression checks against an already [packed preview](../../../../tools/npm/RELEASE-READINESS.md).
+From the repository root, the first three commands check both archives with no live server. The fourth runs the queue and 256-connection regression checks against an already [packed preview](../../../../tools/npm/RELEASE-READINESS.md).
 
 ```sh
 node native/experiments/phase1/burst.mjs
+node native/experiments/phase1/burst.mjs --headers
 node --test tests/delivery-report.test.mjs
 node tests/native-supervisor.mjs --packed
 ```
@@ -37,4 +46,11 @@ Fresh measurement also requires the original macOS stress lab, its locked catalo
 ```sh
 node bench/peers/burst.mjs "$LAB" .work/burst "$ALPHA18" "$BEFORE" "$AFTER"
 node native/experiments/phase1/burst.mjs --inspect .work/burst/burst.json.gz
+```
+
+For the [live read repeat](LIVE.md), use the driver from `6232cb3` and substitute the SDKs from `5df3df1` and `8b44cb7`. This version checks that only the renderer source changed between previews. All three SDKs must produce the expected app build ID and both previews must also agree on the entire build manifest.
+
+```sh
+node bench/peers/burst.mjs --headers "$LAB" .work/burst-live "$ALPHA18" "$RANGES" "$LIVE"
+node native/experiments/phase1/burst.mjs --inspect .work/burst-live/burst.json.gz
 ```

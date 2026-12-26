@@ -1,6 +1,29 @@
 # Live React across eight production servers
 
-[Queue fix](PRESSURE.md) · [API preview](UPDATED.md) · [First preview](RESULTS.md) · [What changed in the renderer](../reads/README.md) · [Public pages and gzip](../gzip/README.md) · [Earlier browser test](../reads/CATALOG.md)
+[Current preview](LATEST.md) · [Queue fix](PRESSURE.md) · [API preview](UPDATED.md) · [First preview](RESULTS.md) · [Earlier browser test](../reads/CATALOG.md)
+
+## Default Vessel with the updated renderer
+
+The [24-round comparison](LATEST.md) verified **12,566,981 timed responses** across eight configurations on Linux ARM64. All requests passed. The 101-route catalog rendered live React with a fresh record ID on every read. The preview completed 28% more HTML requests and 45% more JSON requests per second than alpha.18 at 32 clients.
+
+| Server | HTML p50 | HTML p95 | HTML req/s | JSON p50 | Server CPU per HTML request, µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vessel preview | 0.797 | 1.579 | 35,495 | 0.536 | 46.0 |
+| Vessel alpha.18 | 0.980 | 1.961 | 27,734 | 0.752 | 57.5 |
+| Direct Node | 0.810 | 1.465 | 36,012 | 0.511 | 34.0 |
+| Standalone | 0.673 | 0.960 | 45,154 | 0.455 | 33.0 |
+| Next.js Pages | 4.963 | 7.558 | 5,798 | 1.819 | 243.0 |
+| Next.js App | 15.805 | 19.408 | 1,974 | 3.220 | 708.5 |
+| React Router | 9.350 | 14.697 | 3,234 | 2.867 | 396.5 |
+| TanStack Start | 2.470 | 3.988 | 11,613 | 0.593 | 120.5 |
+
+Times are in milliseconds at 32 clients after warmup on one M4 Pro running Docker. The preview finished the HTML response sooner at both p50 and p95 than alpha.18, both Next.js routers, React Router and TanStack Start in all 24 rounds. [The app work](#what-the-comparison-measures) is shared. Each framework produces a different document. Results for other pages, machines or network conditions can differ.
+
+The direct Node adapter served the same build. It won 11 of 24 HTML rounds at p50 and 19 at p95. At one client, Node had the best median at 0.088 ms versus 0.121 ms for the preview. At 32 clients standalone led on this live page. The [separate public test](../headers/README.md) includes a path that the default server can finish without entering React.
+
+Moving supervision into Blood removed a Node process that used 63.9 MiB after the first response. Under load the total resident sizes of the server processes for live HTML fell from 276.2 to 148.9 MiB. A sum of resident sizes can count shared pages more than once. Server CPU per page fell 20%. The renderer used 34.5 µs per page and Blood used 12.0 µs, measured separately.
+
+Three results deserve caution. Launch to first response took 75.5 ms versus 68.4 ms on alpha.18. Small SVG medians were close at 0.457 and 0.448 ms. At a fixed 500 requests per second the preview's p95 was 3.322 ms versus 3.209 ms including scheduling delay, and 0.921 versus 0.950 ms measured from the actual send.
 
 ## Queue fix
 
@@ -95,13 +118,14 @@ For timings, each block uses the nearest rank. The tables take the median across
 From the checkout root with Node 22.18 or later, these commands read the archived summaries without installing any dependencies.
 
 ```sh
+node native/experiments/phase1/peers.mjs --latest
 node native/experiments/phase1/peers.mjs --pressure
 node native/experiments/phase1/peers.mjs --updated
 node native/experiments/phase1/peers.mjs
 node --test tests/delivery-report.test.mjs
 ```
 
-Stage the [queue fix](../burst/README.md) built at `7341dca`, [API preview](../api/README.md#reproduce) or [first preview](../gzip/README.md#reproduce) alongside the alpha.18 control. Stage with `532e379` or its equivalent. Keep the preview and Linux ARM64 runtime in `.work/npm-release` with the manifest from `npm run pack:npm`. The staging script requires the exact SHA-512 values of both SDKs and the runtime. Later packages need a separate study.
+For the current preview, build the SDK and stage with `8b44cb7`. Earlier runs used the [queue fix](../burst/README.md) built at `7341dca`, [API preview](../api/README.md#reproduce) or [first preview](../gzip/README.md#reproduce). Keep the preview and Linux ARM64 runtime in `.work/npm-release` with the manifest from `VESSEL_NPM_VERSION=0.2.0-alpha.19 npm run pack:npm -- --preview`. The staging script requires the exact SHA-512 values of both SDKs and the runtime. Later packages need a separate study.
 
 Use an existing launch input directory or prepare one with the [launch staging instructions](../../../../bench/launch/README.md#run-another-production-comparison). Set `LAUNCH_INPUT` to the original directory containing `apps` and `bench`. The launch staging step may need the registry for missing dependencies. Stop after staging. The commands below only need local inputs, including the Docker image pinned in the runner. If the original directory has no toolchain, pass the framework lab path as the fourth argument to `stage.mjs`. Its optional fifth argument names a directory of additional tarballs to check against the locks.
 
@@ -117,7 +141,7 @@ Run one measurement at a time on a quiet machine. The [experiment patch](../../.
 ```sh
 node native/experiments/phase1/peers.mjs --capture "$out/study" "$out/input" > "$out/replay.json.gz"
 gzip -dc "$out/replay.json.gz" > "$out/replay.json"
-gzip -dc native/experiments/phase1/peers/updated.json.gz | cmp - "$out/replay.json"
+gzip -dc native/experiments/phase1/peers/latest.json.gz | cmp - "$out/replay.json"
 ```
 
-For the first preview or the queue fix, substitute `summary.json.gz` or `pressure.json.gz` for `updated.json.gz`.
+For the first preview, API preview or queue fix, substitute `summary.json.gz`, `updated.json.gz` or `pressure.json.gz` for `latest.json.gz`.

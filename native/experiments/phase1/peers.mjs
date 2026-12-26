@@ -27,6 +27,9 @@ const studies=new Map([
   }],
   ['665d640ba30844b3eff934e224ff1a7d4c66c782c6bc63cfc115618f1bc9c575',{
     name:'pressure',fixture:'burst',trace:'073fe14829eff6aa1434fa057a6dced96a708bd287cfba5157a00cd1f4c276c5'
+  }],
+  ['7e3ea796308df3bafc41a1da0bf83712bc15c29e9a8f1aa7b6e6c77cb18c04e6',{
+    name:'latest',fixture:'headers',trace:'3d84847e9a43b0233383cac0b9a316657117b70ec66b62a1b53914b67d5ec291'
   }]
 ])
 const analyzer='c0ce0b1726f4f872c417d23cd2c3fb866b598942bb21e49de053efeba58d1c76'
@@ -238,6 +241,9 @@ export function peerReport(data=load('peers/summary')) {
   }
   return [
     '# Eight production configurations on Linux ARM64','',
+    ...(study.name==='latest'?[
+      'This study uses the same package as the [live read test](../headers/README.md). All catalog requests exercise live handlers or static file delivery. The warmup precedes each timed block.',''
+    ]:[]),
     ...(study.name==='pressure'?[
       'This repeat uses the [private socket queue fix](../burst/README.md). The timed blocks follow warmup. See the [separate 256-client test](../burst/RESULTS.md) for fresh connections.',''
     ]:[]),
@@ -285,5 +291,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1])
     process.stdout.write(gzipSync(JSON.stringify(data)+'\n',{level:9}))
   } else if (process.argv[2]==='--updated') process.stdout.write(peerReport(load('peers/updated')))
   else if (process.argv[2]==='--pressure') process.stdout.write(peerReport(load('peers/pressure')))
+  else if (process.argv[2]==='--latest') process.stdout.write(peerReport(load('peers/latest')))
   else process.stdout.write(peerReport())
 }
