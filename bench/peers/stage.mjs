@@ -56,9 +56,16 @@ for(const file of Object.keys(sources).filter(p=>p.startsWith('apps/vessel/')))
 
 const {framework,runtimes}=json(join(release,'manifest.json'))
 const runtime=runtimes['linux-arm64']
+// The second preview skips unused Web Request objects. Both builds use the
+// same listener and version, so identify each by its full archive hash.
+const accepted=[
+  'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ==',
+  'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw=='
+]
+assert.ok(accepted.includes(framework.integrity),'Use one of the measured preview archives')
 const expected={
   reference:'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg==',
-  vessel:'sha512-pLZJI2vgqFthrlrOB6R/HeT/moysgi5JP+aSQME5b3cCcEsksVt2DAJbOuvr1QV+obOTkZONnCr0UWcJDe8KgQ==',
+  vessel:framework.integrity,
   runtime:'sha512-mCHNuF8ovhH67n2vAlCZa9k9YWLFnl/N3gVRR/XXEnojxzLkYxT+lnlFe9xtee0HLF3J6QGyWyE4kMwtvOaHTg=='
 }
 assert.equal(framework.filename,'vessel-react-0.2.0-alpha.19.tgz')
