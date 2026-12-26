@@ -18,6 +18,8 @@ pub struct StaticFile {
     raw: Representation,
     zipped: Representation,
     vary: bool,
+    target: str = "",
+    build: str = "",
 }
 
 priv fn same_file(info: std.sys.Stat, identity: str) -> bool {
@@ -46,11 +48,17 @@ pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { s
     let remaining = MEMORY_LIMIT
     for line in manifest.lines() {
         let fields = line.split("\t")
-        if fields.len() >= 6 && (fields[1] == "asset" || fields[1] == "public") {
+        let page = fields.len() > 1 && fields[1] == "prerender"
+        if page && (fields.len() != 13 || !valid_id(fields[11]) ||
+                fields[5] != "private, no-store" || pathname(fields[10]) != fields[2] ||
+                (fields[12] != "html" && fields[12] != "json")) {
+            fail std.sys.io(.Invalid, "invalid prerender metadata")
+        }
+        if page || (fields.len() >= 6 && (fields[1] == "asset" || fields[1] == "public")) {
             if fields[4].contains("\r") || fields[5].contains("\r") {
                 fail std.sys.io(.Invalid, "invalid asset header")
             }
-            let validated = fields.len() == 10
+            let validated = fields.len() == 10 || page
             let tag = if validated && fields[1] == "public" { fields[7].clone() } else { "" }
             if validated && (fields[8].is_empty() || fields[9].is_empty() ||
                 (fields[1] == "public" && (tag.len() != 45 || !tag.starts_with("\"") ||
@@ -67,8 +75,11 @@ pub fn preload(mut routes: Routes, manifest: str) needs { std.sys.Fs } fails { s
                 zipped = move z
             }
             remaining -= raw.data.len() + zipped.data.len()
-            routes.files.insert_str_view(fields[2], StaticFile {
+            let key = if page && fields[12] == "json" { data_key(fields[2]) } else { fields[2].clone() }
+            routes.files.insert_str_view(key, StaticFile {
                 media: fields[4].clone(), cache: fields[5].clone(), tag: move tag, raw: move raw, zipped: move zipped, vary: vary,
+                target: if page { fields[10].clone() } else { "" },
+                build: if page { fields[11].clone() } else { "" },
             })
         }
     }
@@ -170,6 +181,20 @@ priv fn conditions(bytes: [u8]) -> Conditions {
 pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.sys.Fs } {
     if !c.request.read || c.request.chunked || c.request.body_len != 0 { return false }
     let .Some(file) = routes.files.get_view_str(c.request.path) else { return false }
+    if !file.build.is_empty() {
+        let format = page_format(c.inbuf.view_range(0,end), file.target, file.build)
+        if format == 0 { return false }
+        if format == 2 {
+            let key = data_key(c.request.path)
+            let .Some(data) = routes.files.get_view_str(key) else { return false }
+            if data.build != file.build || data.target != file.target { return false }
+            return serve_file(data, mut c, end)
+        }
+    }
+    serve_file(file, mut c, end)
+}
+
+priv fn serve_file(file: StaticFile, mut c: Connection, end: u64) -> bool needs { std.sys.Fs } {
     let compressed = file.vary && c.request.gzip
     let disk = if compressed { !file.zipped.path.is_empty() } else { !file.raw.path.is_empty() }
     if disk {
@@ -193,7 +218,9 @@ pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.s
         c.to_client.push_str(file.tag)
         c.to_client.push_str("\r\n")
     }
-    if file.vary { c.to_client.push_str("Vary: Accept-Encoding\r\n") }
+    if !file.build.is_empty() {
+        c.to_client.push_str("X-Bless-Cache: prerender\r\nVary: Accept, Accept-Encoding, Cookie, Authorization, X-Vessel-Build, Sec-Fetch-Dest\r\n")
+    } else if file.vary { c.to_client.push_str("Vary: Accept-Encoding\r\n") }
     if c.request.close { c.to_client.push_str("Connection: close\r\n") }
     c.to_node.clear()
     c.phase = COMPLETE

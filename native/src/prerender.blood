@@ -1,0 +1,72 @@
+namespace bless
+
+// A normalized request path always starts with '/'. This namespace cannot
+// be reached by URL decoding, including encoded tabs and slashes.
+pub fn data_key(path: str) -> str { "json:$path" }
+
+// Match the regular adapter's publicRead allowlist. Missing or empty identity
+// fields are different. Even an empty custom header forces a dynamic request.
+priv fn public_field(name: [u8]) -> bool {
+    equal(name, "host") || equal(name, "connection") || equal(name, "accept-encoding") ||
+    equal(name, "user-agent") || equal(name, "accept-language") || equal(name, "referer") ||
+    equal(name, "priority") || equal(name, "dnt") || equal(name, "sec-gpc") ||
+    equal(name, "upgrade-insecure-requests") || equal(name, "sec-ch-ua") ||
+    equal(name, "sec-ch-ua-mobile") || equal(name, "sec-ch-ua-platform") ||
+    equal(name, "sec-fetch-mode") || equal(name, "sec-fetch-site") || equal(name, "sec-fetch-user")
+}
+
+// Read only a complete, validated request head, before forwarding removes
+// any headers. Return 0 for the renderer, 1 for HTML, 2 for navigation JSON.
+pub fn page_format(bytes: [u8], target: str, build: str) -> u8 {
+    let first = std.bytes.find_byte(bytes, 0, bytes.len, ' ') + 1
+    let last = std.bytes.find_byte(bytes, first, bytes.len, ' ')
+    if !std.bytes.eq(bytes[first..last], target) { return 0 }
+    let at = std.bytes.find(bytes, last, bytes.len, "\r\n") + 2
+    let nav = false
+    let accept = false
+    let version = false
+    let current = false
+    let fetched = false
+    while at < bytes.len {
+        let stop = std.bytes.find(bytes, at, bytes.len, "\r\n")
+        if stop == at { break }
+        let colon = std.bytes.find_byte(bytes, at, stop, ':')
+        let name = bytes[at..colon]
+        let value = trim_field(bytes[colon + 1..stop])
+        if equal(name, "accept") {
+            if accept { return 0 }
+            accept = true
+            nav = std.bytes.eq(value, "application/vnd.vessel+json") || std.bytes.eq(value, "application/vnd.bless+json")
+        } else if equal(name, "x-vessel-build") {
+            if version { return 0 }
+            version = true
+            current = std.bytes.eq(value, build)
+        } else if equal(name, "sec-fetch-dest") {
+            fetched = fetched || std.bytes.eq(value, "empty")
+        } else if equal(name, "content-length") {
+            if !std.bytes.eq(value, "0") { return 0 }
+        } else if !public_field(name) { return 0 }
+        at = stop + 2
+    }
+    if !nav { return 1 }
+    // A stale client must receive the framework's document reload response.
+    if (version && !current) || (!version && fetched) { return 0 }
+    2
+}
+
+test "page delivery never serves a different URL, private read or stale navigation" {
+    let header = "GET /read HTTP/1.1\r\nHost: localhost\r\n"
+    let json = "Accept: application/vnd.vessel+json\r\n"
+    assert page_format("$header\r\n", "/read", "now") == 1
+    assert page_format("$header$json\r\n", "/read", "now") == 2
+    assert page_format("$header$json\r\n", "/read/", "now") == 0
+    for field in ["Cookie:", "AUTHORIZATION: x", "Proxy-Authorization: x", "Range: bytes=0-1",
+        "X-User:", "X-Forwarded-User: x", "Cache-Control: no-cache", "Pragma: no-cache",
+        "X-Vessel-Build: stale", "Sec-Fetch-Dest: empty", "Accept: text/html"] {
+        assert page_format("$header$json$field\r\n\r\n", "/read", "now") == 0
+    }
+    assert page_format("$header$json\r\n", "/different", "now") == 0
+    assert page_format("GET /read?q HTTP/1.1\r\nHost: localhost\r\n\r\n", "/read", "now") == 0
+    let browser = "Sec-Fetch-Dest: empty\r\nX-Vessel-Build: now\r\n"
+    assert page_format("$header$json$browser\r\n", "/read", "now") == 2
+}

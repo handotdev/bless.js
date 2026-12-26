@@ -7,6 +7,19 @@ const anonymous = new Set([
   'sec-ch-ua-platform','sec-fetch-dest','sec-fetch-mode','sec-fetch-site','sec-fetch-user'
 ])
 
+// Check incoming fields before stripping framework and proxy headers. Only
+// exact, anonymous reads may skip the server loader. A custom identity field
+// is private even if it has an empty value.
+export function publicRead(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false
+  for (const name of Object.keys(req.headers)) {
+    if (name === 'connection' || name === 'x-vessel-build' ||
+        (name === 'content-length' && req.headers[name] === '0')) continue
+    if (name === 'cache-control' || name === 'pragma' || !anonymous.has(name)) return false
+  }
+  return true
+}
+
 // Cookie and authorization fields are private even when their value is empty.
 // The direct HTTP adapter uses lowercase keys. Fetch and standalone use Headers.
 export function hasCredentials(headers) {

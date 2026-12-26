@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, renameSync, writeFileSync, lstatSync, mkdirSync, readdirSync, linkSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { nativeFile } from './assets.mjs'
+import { mime, nativeFile } from './assets.mjs'
+import { pathname, serverRouter } from './match.mjs'
+import { prepareRouting, routeRedirect } from './routing-config.mjs'
 
 export function outputRoot(root, mode) {
   const out = join(root, '.bless')
@@ -31,6 +33,42 @@ export function pinBuild(from, to, top = true) {
   }
 }
 
+export function pageTarget(path, routing) {
+  const slash = routing?.trailingSlash === 'always' && path !== '/' && !/\.[^/]+$/.test(path)
+  return path.split('/').map(encodeURIComponent).join('/') + (slash ? '/' : '')
+}
+
+// The manifest records only byte counts and route ownership. Never trust a
+// page's file name, cache policy or media type from the build on disk.
+export function prerenderFiles(manifest) {
+  const result = []
+  if (manifest.prerendered === undefined) return result
+  const invalid = () => { throw Error('Invalid prerendered page in build manifest. Run bless build again.') }
+  if (manifest.dev || !Array.isArray(manifest.prerendered) || !/^[0-9a-f]{16}$/.test(manifest.id)) invalid()
+  const match = serverRouter(manifest.routes)
+  const routing = prepareRouting(manifest.routing)
+  const seen = new Set(manifest.assets.map(asset => asset.path))
+  for (const [index,page] of manifest.prerendered.entries()) {
+    const path = page?.path
+    if (typeof path !== 'string' || !path.startsWith('/') || !path.isWellFormed() || seen.has(path)) invalid()
+    const target = pageTarget(path,routing)
+    const route = match(path)?.route
+    if (target.length > 8192 || pathname(target) !== path || routeRedirect(routing,target,path) ||
+        !route?.prerender || route.id !== page.route || route.kind !== 'page' ||
+        route.stream || route.browser?.action || route.seconds) invalid()
+    seen.add(path)
+    for (const format of ['html','json']) {
+      const { bytes, gzip } = page[format] ?? {}
+      if (!Number.isSafeInteger(bytes) || bytes < 1 ||
+          (gzip !== undefined && (!Number.isSafeInteger(gzip) || gzip < 1 || gzip >= bytes))) invalid()
+      const file = 'prerender/' + index + '.' + format
+      result.push({ kind:'prerender', path:format + ':' + target, original:path, target, format, route:route.id,
+        file, type:mime(file), cache:'private, no-store', bytes, gzip, compressed:gzip && file + '.bless-gzip' })
+    }
+  }
+  return result
+}
+
 export function readBuild(directory) {
   const file = join(directory, 'manifest.json')
   if (!existsSync(file)) throw new Error('No production build here. Run bless build from your app directory first.')
@@ -54,6 +92,8 @@ export function readBuild(directory) {
     if (manifest.dev && route.pending) continue
     for (const module of route.server) checkFile(module, 'server')
   }
+  if (manifest.prerendered)
+    Object.defineProperty(manifest, 'pageFiles', { value:prerenderFiles(manifest) })
   return manifest
 }
 
@@ -95,6 +135,17 @@ export function writeNativeRoutes(file, directory, manifest, prior) {
       else if (zipped) line.push(zipped)
     }
     lines.push(line)
+  }
+  if (manifest.prerendered) {
+    // A separated section keeps these files out of route matching. In
+    // particular, an unlisted dynamic parameter must keep working normally.
+    lines.push(['__pages','section','/prerender'])
+    for (const entry of manifest.pageFiles ?? prerenderFiles(manifest)) {
+      const raw = join(directory,entry.file)
+      const zipped = entry.compressed ? join(directory,entry.compressed) : ''
+      lines.push([entry.route,'prerender',entry.original,raw,entry.type,entry.cache,zipped,
+        ...nativeFile(entry,raw,zipped),entry.target,manifest.id,entry.format])
+    }
   }
   if (lines.some(line => line.some(column => /[\t\r\n]/.test(column))))
     throw new Error('Native manifest paths cannot contain tab or newline characters.')

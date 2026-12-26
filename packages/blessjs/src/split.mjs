@@ -139,7 +139,7 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   }
   const serverRoots = new Set(), clientRoots = new Set(), edges = new Map()
   const exported = new Set(), units = new Set(), remove = new Set(), edits = []
-  let bindings, seconds
+  let bindings, seconds, prerender
   traverse(ast, { Program(path) { bindings = path.scope.bindings; path.stop() } })
   const bindingNode = name => bindings[name]?.path.node
   for (const statement of ast.program.body) {
@@ -159,6 +159,11 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
         if (named && item.id.type === 'Identifier' && reserved.has(item.id.name)) {
           exported.add(item.id.name)
           serverRoots.add(item)
+          if (item.id.name === 'prerender' && decl.kind === 'const') {
+            let value = item.init
+            while (['TSAsExpression','TSSatisfiesExpression'].includes(value?.type)) value = value.expression
+            prerender = value?.type === 'BooleanLiteral' && value.value === true
+          }
           if (flags.has(item.id.name) && (decl.kind !== 'const' || item.init?.value !== true))
             fail(item, `Declare export const ${item.id.name} = true directly in this page.`)
           if (item.id.name === 'action' && (decl.kind !== 'const' ||
@@ -259,5 +264,5 @@ export function splitPage(source, filename = 'page.tsx', ast = parsePage(source,
   for (const [start, end, text] of edits.reverse()) code = code.slice(0, start) + text + code.slice(end)
   if (seconds && !exported.has('load')) fail(ast.program, 'A cache policy needs an exported load function.')
   if (exported.has('multipart') && !exported.has('action')) fail(ast.program, 'A multipart form needs an exported action function.')
-  return { code, exports: [...exported], seconds }
+  return { code, exports: [...exported], seconds, ...(prerender && { prerender:true }) }
 }

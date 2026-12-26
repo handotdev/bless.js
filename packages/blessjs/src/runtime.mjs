@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isProxy } from 'node:util/types'
 import { renderToString } from 'react-dom/server'
-import { DataCache } from './cache.mjs'
+import { DataCache, publicRead } from './cache.mjs'
+import { prerenderFiles } from './manifest.mjs'
 import { runAction } from './action.mjs'
 import { multipartFields } from './multipart.mjs'
 import { pageTree } from './tree.mjs'
@@ -84,7 +85,9 @@ function appState(directory, manifest, engine, metadata) {
   const routing = prepareRouting(manifest.routing)
   const byId = new Map(manifest.routes.map(r => [r.id, r]))
   const special = new Map(manifest.routes.filter(r => r.special).map(r => [r.special, r]))
-  const assets = staticStore(directory, manifest.assets, !manifest.dev && engine === 'node', !manifest.dev)
+  const prebuilt = engine === 'node' && manifest.prerendered?.length
+  const files = prebuilt ? manifest.assets.concat(manifest.pageFiles ?? prerenderFiles(manifest)) : manifest.assets
+  const assets = staticStore(directory, files, !manifest.dev && engine === 'node', !manifest.dev)
   if (manifest.memory) {
     manifest.memory.activate()
     for (const entry of assets.values()) {
@@ -113,7 +116,7 @@ function appState(directory, manifest, engine, metadata) {
     return modules.get(route.id)
   }
   const actionCache = manifest.routes.some(route=>route.seconds) ? cache : null
-  return { manifest, cache, actionCache, log, select, assets, loadModules, origin, special, routing, templates: new Map() }
+  return { manifest, cache, actionCache, log, select, assets, prebuilt, loadModules, origin, special, routing, templates: new Map() }
 }
 
 function changedBuild(req, manifest) {
@@ -303,6 +306,14 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (engine === 'blood' && !['__assets','__public'].includes(req.headers['x-bless-route'])) return problem(req,res,404)
     if (!['GET', 'HEAD'].includes(req.method)) return methodError(req, res, ['GET','HEAD'])
     return serveStatic(req, res, asset)
+  }
+  // Never reconsider a Blood bypass. It may have removed a private header
+  // while constructing the request for the React renderer.
+  if (app.prebuilt) {
+    const data = navigation(req)
+    const page = app.assets.get((data ? 'json:' : 'html:') + req.url)
+    if (page && publicRead(req) && !(data && changedBuild(req,app.manifest)))
+      return serveStatic(req,res,page)
   }
   let match = app.select(req, path)
   if (!match) return pageFailure(app, req, res, 404, changes)

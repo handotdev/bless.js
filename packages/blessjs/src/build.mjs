@@ -197,6 +197,7 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     if (route.special && policy.action) throw new Error(`${route.file} cannot handle form submissions. Move action() to a page.`)
     if (route.special && policy.stream) throw new Error(`${route.file} cannot stream an error page. Move stream to a page.tsx file.`)
     if (policy.stream) route.stream = true
+    if (!dev && policy.prerender && !route.special) route.prerender = true
     route.seconds = policy.seconds ?? null
     const island = islands.get(route.file)
     const all = html.has(route.file) ? [] : clientGraph.closure(island ? [island] : [boot, ...entries]).filter(js)
@@ -386,7 +387,7 @@ export function compiler(root, dir, dev = false, prior) {
   }
 }
 
-export async function buildApp(root, stageRelease) {
+export async function buildApp(root, stageRelease, prepareRelease) {
   const start = performance.now()
   const out = outputRoot(root, 'build')
   const stage = mkdtempSync(join(out, 'stage-'))
@@ -394,15 +395,22 @@ export async function buildApp(root, stageRelease) {
   try { prior = readBuild(join(out,'build')) } catch { /* A missing or invalid older manifest cannot block a clean build. */ }
   const build = compiler(root, stage, false, prior)
   try {
-    const results = await Promise.allSettled([
-      build.run().then(manifest => ({ manifest, bundleMs: Math.round(performance.now() - start) })), typeCheck(root)
-    ])
-    const errors = results.filter(r => r.status === 'rejected').map(r => diagnostic(r.reason))
+    const graph = build.run().then(manifest => ({ manifest, bundleMs: Math.round(performance.now() - start) }))
+    const types = Promise.resolve().then(() => typeCheck(root))
+    // The packaged standalone linker can overlap the type checker. An
+    // ordinary build must pass both checks before executing any app code.
+    const linked = prepareRelease && graph.then(({manifest}) => prepareRelease(manifest), () => undefined)
+    const results = await Promise.allSettled([graph, types, linked])
+    const errors = results.slice(0,2).filter(r => r.status === 'rejected').map(r => diagnostic(r.reason))
     if (errors.length) throw new Error(errors.join('\n'))
     const { manifest, bundleMs } = results[0].value
     // Optional targets finish packaging inside the same private build
     // stage. Publish the report and graph only after packaging succeeds.
-    const publish = await stageRelease?.(stage, manifest)
+    if (!stageRelease && manifest.routes.some(route => route.prerender)) {
+      const { prerenderPages } = await import('./export.mjs')
+      await prerenderPages(stage, manifest)
+    }
+    const publish = await stageRelease?.(stage, manifest, results[2])
     const previous = stage + '.previous', dest = join(out, 'build')
     if (existsSync(dest)) renameSync(dest, previous)
     try {

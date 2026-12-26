@@ -6,7 +6,7 @@ import { problemDetails, problemDocument } from './document.mjs'
 import { escapeHTML, escapeJSON } from './serialize.mjs'
 
 const ignored = new Set(['connection', 'content-length', 'transfer-encoding', 'keep-alive', 'te', 'trailer', 'upgrade'])
-export const navigation = req => req.headers.accept === 'application/vnd.bless+json'
+export const navigation = req => req.headers.accept === 'application/vnd.bless+json' || req.headers.accept === 'application/vnd.vessel+json'
 
 export function outgoing(res, headers, allowCachePolicy = false) {
   if (!headers) return

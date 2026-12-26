@@ -180,7 +180,10 @@ export async function serveStatic(req, res, entry) {
   try {
     // Evaluate only after the checked descriptor is open. The two content
     // codings share a weak validator and vary on Accept-Encoding.
-    if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
+    if (entry.kind === 'prerender') {
+      res.setHeader('X-Bless-Cache', 'prerender')
+      res.setHeader('Vary', 'Accept, Accept-Encoding, Cookie, Authorization, X-Vessel-Build, Sec-Fetch-Dest')
+    } else if (entry.zipped) res.setHeader('Vary', 'Accept-Encoding')
     res.setHeader('Cache-Control', entry.cache)
     if (entry.kind === 'public' && entry.digest && entry.identity) {
       const tag = entry.validator ??= publicTag(entry)

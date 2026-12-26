@@ -51,7 +51,10 @@ pub struct Runtime {
 pub fn read_manifest(path: str) -> Routes needs { std.sys.Fs } fails { std.sys.IoError } {
     let raw = std.sys.Fs.read_text(path) ?? ""
     if raw.is_empty() { fail std.sys.io(.Invalid, "empty or unreadable route manifest") }
-    let .Some(routes) = parse_routes(raw) else { fail std.sys.io(.Invalid, "invalid route manifest") }
+    // Materialized paths must never compete with route patterns. Authenticated
+    // requests and unknown parameters still go through the normal matcher.
+    let end = raw.find("\n__pages\tsection\t/prerender\n") ?? raw.len()
+    let .Some(routes) = parse_routes(raw[0..end]) else { fail std.sys.io(.Invalid, "invalid route manifest") }
     preload(mut routes, raw)?
     routes
 }

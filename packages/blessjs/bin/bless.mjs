@@ -57,8 +57,11 @@ async function main() {
       return buildStandalone(root,values.target)
     }
     const { buildApp } = await import('../src/build.mjs')
-    const result = await buildApp(root)
+    const { finishProcess } = await import('../src/shutdown.mjs')
+    const result = await buildApp(root).finally(finishProcess)
     const count = result.manifest.routes.length
+    const pages = result.manifest.prerendered?.length
+    if (pages) console.log('  Prerendered ' + pages + ' public ' + (pages === 1 ? 'path' : 'paths'))
     console.log(`✦ Bless · ${count} ${count === 1 ? 'route' : 'routes'} · ${result.totalMs} ms\n  Bundle ${result.bundleMs} ms and type check ${result.typeMs} ms ran in parallel.\n  Ready in .bless/build · bless start`)
     return
   }

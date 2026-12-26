@@ -64,7 +64,7 @@ function analyzePage(original, file, dev, views) {
   const action = split.exports.includes('action')
   const multipart = split.exports.includes('multipart')
   const stream = split.exports.includes('stream')
-  const policy = { loader, action, multipart, stream, seconds: split.seconds, html:false }
+  const policy = { loader, action, multipart, stream, seconds: split.seconds, prerender:split.prerender, html:false }
   if (stream) return { contents:split.code, policy }
   if (!dev) {
     // Only analyze what survives the server split. Never reintroduce a
@@ -73,7 +73,7 @@ function analyzePage(original, file, dev, views) {
     // Share only syntactic proofs. Resolve the actual imports for every file.
     const prior = views?.get(split.code)
     if (prior && prior.loader === loader && prior.action === action)
-      return { contents:split.code, policy:{ ...prior, multipart, seconds:split.seconds } }
+      return { contents:split.code, policy:{ ...prior, multipart, seconds:split.seconds, prerender:split.prerender } }
     const client = split.code === original ? ast : parsePage(split.code, file)
     policy.html = staticView(client, false, policy)
     if (!policy.html && /<[A-Z]/.test(split.code)) {

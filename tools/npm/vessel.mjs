@@ -149,8 +149,11 @@ async function build(values) {
     return
   }
   const { buildApp } = await import('../src/build.mjs')
-  const { manifest, totalMs, bundleMs, typeMs } = await buildApp(root)
+  const { finishProcess } = await import('../src/shutdown.mjs')
+  const { manifest, totalMs, bundleMs, typeMs } = await buildApp(root).finally(finishProcess)
   const count = routes(manifest.routes.length)
+  const pages = manifest.prerendered?.length
+  if (pages) out.write('  Prerendered ' + pages + ' public ' + (pages === 1 ? 'path' : 'paths'))
   if (!out.interactive) {
     console.log(`✦ Vessel · ${count} · ${totalMs} ms\n  Bundle ${bundleMs} ms and type check ${typeMs} ms ran in parallel.\n  Ready in .vessel/build · vessel start`)
     return
