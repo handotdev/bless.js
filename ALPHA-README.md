@@ -36,7 +36,7 @@ Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/p
 
 ## Put a query next to a hook
 
-Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
+Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel.js/blob/924a60bd74be6e5cdc3d5d73280c4bf2f3ce73b3/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
 
 <details>
 <summary><strong>Copy the page</strong> · <code>app/crate/page.tsx</code></summary>

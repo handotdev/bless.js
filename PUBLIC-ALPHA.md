@@ -12,7 +12,7 @@
 
 This local alpha used **Node.js 22.18+** and **npm 10**. Its generator is `create-bless`, its imports use `blessjs` and its CLI is `bless`.
 
-Download [**create-bless-0.1.0-alpha.1.tgz**](artifacts/create-bless-0.1.0-alpha.1.tgz) using **Download raw file**. Open a terminal in the folder containing the archive.
+Download [**create-bless-0.1.0-alpha.1.tgz**](artifacts/create-bless-0.1.0-alpha.1.tgz) using **Download raw file**. Save it in a new folder outside any npm project and open that folder in your terminal.
 
 ```sh
 npx --yes ./create-bless-0.1.0-alpha.1.tgz my-app
@@ -38,7 +38,7 @@ Open [your app](http://127.0.0.1:3000) and click **Add a star** twice. In `app/p
 
 ## Put a query next to a hook
 
-Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
+Keep dev running. Create `app/crate/page.tsx` inside `my-app` and paste in the [SQLite example](https://github.com/handotdev/vessel.js/blob/a54d6405311c829c85efec611f1e7efc93c3e33b/examples/docs/samples/crate.tsx) below. It creates three records in memory using Node’s built-in SQLite. The experimental SQLite notice on Node 22 is expected.
 
 <details>
 <summary><strong>Copy the page</strong> · <code>app/crate/page.tsx</code></summary>
