@@ -24,6 +24,8 @@ const token = randomUUID()
 const digest = data => createHash('sha256').update(data).digest('hex')
 const nav = {accept:'application/vnd.vessel+json'}
 const summary = {target:process.platform+'-'+process.arch,node:process.version,seconds,windows:[]}
+const compressPrivate=process.env.VESSEL_BENCH_COMPRESSION==='1'
+if (compressPrivate) summary.gzip={requests:0,decoded:0,wire:0,min:Infinity,max:0}
 
 function fixture() {
   const put = (name,data) => {
@@ -48,7 +50,8 @@ function fixture() {
       const build = process.env.BOOK_STAGE === 'publish'
       const marker = request.headers.get('cookie') ?? request.headers.get('authorization') ??
         request.headers.get('x-member') ?? new URL(request.url).search
-      return {id:params.id, marker:build?'public':marker, text:build?('book-'+params.id+' ').repeat(153601):'live'}
+      const live=process.env.BOOK_COMPRESSION==='on'?('live:'+params.id+':'+marker+'|').repeat(2048):'live'
+      return {id:params.id, marker:build?'public':marker, text:build?('book-'+params.id+' ').repeat(153601):live}
     }
     export default function Page({data}:PageProps<typeof load>){
       const [n,set]=useState(0)
@@ -58,7 +61,7 @@ function fixture() {
 }
 
 async function check(bin) {
-  const env={...process.env,BOOK_STAGE:'live',SOAK_TOKEN:token}
+  const env={...process.env,BOOK_STAGE:'live',SOAK_TOKEN:token,BOOK_COMPRESSION:compressPrivate?'on':'off'}
   build(app,{...env,BOOK_STAGE:'publish'},bin)
   const out=join(app,'.vessel/build')
   const m=json(join(out,'manifest.json'))
@@ -109,11 +112,33 @@ async function check(bin) {
     assert.equal(digest(Buffer.from(await res.arrayBuffer())),sums.get(path+'.'+format))
   }
   async function privateRead(path,credentials,marker) {
-    const res=await server.get(path,{headers:{...nav,...credentials}})
+    const headers={...nav,...credentials}
+    if (compressPrivate) headers['accept-encoding']='gzip'
+    const res=await server.get(path,{headers})
     assert.equal(res.status,200)
     assert.notEqual(res.headers.get('x-bless-cache'),'prerender')
     assert.equal(res.headers.get('cache-control'),'private, no-store')
-    assert.deepEqual((await res.json()).data,{id:path.split('/').at(-1).split('?')[0],marker,text:'live'})
+    const id=path.split('/').at(-1).split('?')[0]
+    if (!compressPrivate) {
+      assert.deepEqual((await res.json()).data,{id,marker,text:'live'})
+      return
+    }
+    assert.equal(res.headers.get('content-encoding'),'gzip')
+    const body=await res.text()
+    const bytes=Buffer.byteLength(body)
+    const wire=Number(res.headers.get('content-length'))
+    assert.ok(bytes>=16384 && bytes<131072 && wire>0 && wire<bytes)
+    const data=JSON.parse(body).data
+    // Compare digests so a failed check never prints a response-sized value.
+    assert.equal(data.id,id)
+    assert.equal(data.marker,marker)
+    assert.equal(digest(data.text),digest(('live:'+id+':'+marker+'|').repeat(2048)))
+    const stats=summary.gzip
+    stats.requests++
+    stats.decoded+=bytes
+    stats.wire+=wire
+    stats.min=Math.min(stats.min,bytes)
+    stats.max=Math.max(stats.max,bytes)
   }
   const cancel=()=>new Promise((resolve,reject)=>{
     httpGet(server.url+'/stream.bin',{agent:false,signal:AbortSignal.timeout(3000)},res=>{

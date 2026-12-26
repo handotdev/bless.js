@@ -17,7 +17,10 @@ import { prepareMeter, snapshot } from './system.mjs'
 
 const hash = data => createHash('sha256').update(data).digest('hex')
 const referenceSRI = 'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
-const archiveSRI = 'sha512-n07hJ8uXQueJcBkL+Sy9dljQPTNoPo3i5zLZZ7ECD3M+2LLaxDmqNFvSFpnqu8V+xyt/IHccVzb82kGas1nTLQ=='
+const compression = process.env.VESSEL_BENCH_COMPRESSION==='1'
+const archiveSRI = compression
+  ? 'sha512-InFyCjLpGxC42pUksAezKR7kASqHcIeUe89yctK1ObxacpEAPAF9Zsx8EQsT0zXYfK7A2ciys9B+IwLrA4eUxQ=='
+  : 'sha512-n07hJ8uXQueJcBkL+Sy9dljQPTNoPo3i5zLZZ7ECD3M+2LLaxDmqNFvSFpnqu8V+xyt/IHccVzb82kGas1nTLQ=='
 const payload = Array.from({length:256},(_,i)=>hash(String(i))).join('').slice(0,8192)
 const binary = n => Buffer.from(payload.repeat(n/8))
 const lanes = [
@@ -62,6 +65,28 @@ const website = [
   ['sitePrivate','/',16,768,{cookie:'session=fixture'}],
   ['siteProxy','/',16,768,forwarded],
   ['siteProxyPrivate','/',16,768,{...forwarded,cookie:'session=fixture'}]
+]
+// Use the same code and content as the uncompressed fixtures. Carry
+// separate controls for the idle case, small responses, a previously
+// asynchronous size, cached JSON and a public snapshot.
+const zip = {'accept-encoding':'gzip'}
+const documentHeaders = {...forwarded,...zip,'sec-fetch-dest':'document',accept:'text/html,*/*;q=0.8'}
+const signedIn = {...documentHeaders,cookie:'session=fixture'}
+const compressedSite = [
+  ['siteGzip',             '/',      16,768,documentHeaders],
+  ['siteOnePrivate',       '/',       1,384,signedIn],
+  ['siteTwoPrivate',       '/',       2,512,signedIn],
+  ['siteGzipPrivate',      '/',      16,768,signedIn],
+  ['siteOneGuidePrivate',  '/start',  1,384,signedIn],
+  ['siteGzipGuidePrivate', '/start', 16,768,signedIn]
+]
+const compressed = [
+  ['zip8','/fresh/8',16,1024,zip],
+  ['zip16','/fresh/16',16,1024,zip],
+  ['oneZip64','/fresh/64',1,1024,zip],
+  ['zip64','/fresh/64',16,1024,zip],
+  ['records','/records',16,768,zip],
+  ...lanes.filter(([name])=>name==='gzip256'||name==='jsonGzip')
 ]
 // A bandwidth-controlled repeat of the maximum-throughput mixed trial.
 // Four foreground sockets run for two seconds. Each background socket
@@ -232,6 +257,7 @@ async function preflight(port,lane,id) {
   }
   const logical=hash(normalized)
   return {path,headers,status:result.status,sha:hash(result.body),source:hash(body),logical,bytes:result.body.length,
+    decodedBytes:body.length,
     location:result.headers.location,redirect:result.headers['x-bless-redirect'],
     decision:result.headers['x-bless-cache'],encoding:result.headers['content-encoding']??'identity'}
 }
@@ -377,6 +403,7 @@ async function block(server,engine,lane,meter) {
     const pace=target && {target,late95:quantile(late,.95),late99:quantile(late,.99),
       ttfb:quantile(scheduledFirst,.5),p50:quantile(scheduled,.5),p95:quantile(scheduled,.95),p99:quantile(scheduled,.99)}
     return {name,clients,count,bytes:proof.bytes,status:proof.status,encoding:proof.encoding,decision:proof.decision,sha:proof.sha,source:proof.source,
+      decodedBytes:proof.decodedBytes,
       logical:proof.logical,location:proof.location,redirect:proof.redirect,
       ttfb:quantile(first,.5),ttfb95:quantile(first,.95),p50:quantile(full,.5),p95:quantile(full,.95),p99:quantile(full,.99),rate:count*1000/wall,
       cpu:1000*(after.cpuMs-before.cpuMs)/count,rss:Math.max(before.rssMiB,after.rssMiB),processes:after.processes.length,bulk,pace}
@@ -532,7 +559,9 @@ async function main() {
   const loaders=process.env.VESSEL_BENCH_READS==='1'
   const archive=process.env.VESSEL_BENCH_ARCHIVE
   assert([routing,site,matched,loaders].filter(Boolean).length<=1,'Run each delivery suite separately')
-  const suite=matched?competition:site?website:routing?configured:loaders?reads:lanes
+  if (compression) assert(!routing && !matched && !loaders,'Only the website or the standard fixtures support the compression suite')
+  const suite=compression ? (site?compressedSite:compressed) :
+    matched?competition:site?website:routing?configured:loaders?reads:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
   const area=join(root,'.work/delivery')
@@ -566,7 +595,7 @@ async function main() {
     const manifest=json(join(dir,'.vessel/build/manifest.json'))
     assert.equal(manifest.prerendered.length,pages)
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
-      archive:archive?archiveSRI:undefined,
+      archive:archive?archiveSRI:undefined,compression:compression||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
       target,react:json(join(dir,'node_modules/react/package.json')).version}
