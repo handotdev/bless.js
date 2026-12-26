@@ -1,4 +1,5 @@
 import { recent, latestCharts, latestFrameworks, latestHeadline, linuxSection, developmentSection, previousLinux, previousDevelopment } from "./latest.server.ts"
+import { stressSection } from "./stress.server.ts"
 import { followupSection, previousSection, latestSection, type FollowupViews } from "./followup.server.ts"
 import catalog from "../public/benchmarks.json" with { type: "json" }
 import { benchmarkPage } from "./contents.ts"
@@ -93,12 +94,13 @@ function details(id: string): BenchmarkSection {
 
 const groups: Group[] = [
   {
-    id: "current", title: "Vessel alpha.18", caption: "Server performance on Linux",
+    id: "current", title: "Vessel alpha.18", caption: "Server performance on Linux and macOS",
     sections: [
       { id: "latest-results", latest: recent("latency") },
       { ...linuxSection, collapsed: true },
       { id: "server-resources", latest: recent("cpu", "memory") },
       { ...latestSection, collapsed: true },
+      { ...stressSection, collapsed: true },
     ],
   },
   {

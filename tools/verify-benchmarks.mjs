@@ -704,9 +704,129 @@ export function verifyLatest(data, dev, linux) {
   return {headline,frameworks,metrics,launches,saved,retained,linuxPanels,linuxChanges}
 }
 
+// The pressure follow-up uses fresh sockets at every client count. Warmup
+// failures matter even if the following timed interval has no errors.
+export function verifyStress(data, mac) {
+  assert.equal(data.protocol, "stress-18-1")
+  assert.equal(data.scheduleSha256, "5fd7cdef86813a5e32c3c910fd16b4b6d2ddacafae6d579da6a9b3de312e11ac")
+  assert.equal(data.ledgerSha256, "579e15c8cf5ca6f64204c6ad9f526a0b2551dbd399cfc36337fafe67f89e84fe")
+  assert.ok(Date.parse(mac.lastStart) < Date.parse(data.first) && Date.parse(data.first) < Date.parse(data.end))
+  assert.deepEqual([data.environment, data.node, data.driver], ["Apple M4 Pro, macOS ARM64, loopback", "26.15.1", "22.18.0"])
+  assert.deepEqual(data.levels, [32, 64, 128, 256])
+  assert.deepEqual([data.rounds, data.warmup, data.timed, data.recovery, data.recoveryClients], [20, 2048, 20480, 2048, 32])
+  const ids = [...Object.keys(mac.servers), "v17"].sort()
+  assert.equal(ids.length, 10)
+  assert.deepEqual(Object.keys(data.servers).sort(), ids)
+  const positions = range(20).map(() => new Array(10))
+  const patterns = range(20).map(() => new Array(4))
+  const statusCount = (failures, total) => {
+    assert.ok(failures && typeof failures === "object" && !Array.isArray(failures))
+    let failed = 0
+    for (const [status, count] of Object.entries(failures)) {
+      assert.match(status, /^(0|[45]\d\d)$/)
+      assert.ok(Number.isInteger(count) && count > 0)
+      failed += count
+    }
+    assert.ok(failed <= total)
+    return failed
+  }
+  const summary = {}
+  for (const id of ids) {
+    const { name, version, blocks, lockSha256 } = data.servers[id]
+    const source = id === "v17" ? { name: "Vessel", version: "0.2.0-alpha.17" } : mac.servers[id]
+    assert.deepEqual([name, version], [source.name, source.version])
+    assert.match(lockSha256, /^[a-f0-9]{64}$/)
+    assert.deepEqual(Object.keys(blocks), data.levels.map(String))
+    summary[id] = data.levels.map(level => {
+      const rows = blocks[level]
+      assert.equal(rows.length, 20)
+      let warm = 0, timed = 0, recovery = 0, affected = 0, warm502 = 0
+      for (const [i, row] of rows.entries()) {
+        const { round, position, slot, p50Ms, p95Ms, p99Ms } = row
+        assert.equal(round, i + 1)
+        assert.ok(range(10).includes(position) && range(4).includes(slot))
+        if (level === 32) {
+          assert.equal(positions[i][position - 1], undefined)
+          positions[i][position - 1] = id
+        }
+        assert.equal(positions[i][position - 1], id)
+        if (id === ids[0]) {
+          assert.equal(patterns[i][slot - 1], undefined)
+          patterns[i][slot - 1] = level
+        }
+        assert.equal(patterns[i][slot - 1], level)
+        const w = statusCount(row.warmupFailures, data.warmup)
+        const t = statusCount(row.timedFailures, data.timed)
+        assert.ok(Number.isInteger(row.warmupReusedFailures) && row.warmupReusedFailures >= 0 && row.warmupReusedFailures <= w)
+        assert.ok([row.durationMs, p50Ms, p95Ms, p99Ms].every(Number.isFinite))
+        assert.ok(t < data.timed && row.durationMs > 0 && row.durationMs >= p99Ms && p99Ms >= p95Ms && p95Ms >= p50Ms && p50Ms > 0)
+        assert.equal(row.quarterFailures.length, 4)
+        assert.ok(row.quarterFailures.every(n => Number.isInteger(n) && n >= 0 && n <= data.timed / 4))
+        assert.equal(row.quarterFailures.reduce((a, b) => a + b), t)
+        if (level === 256) recovery += statusCount(row.recoveryFailures, data.recovery)
+        else assert.equal(row.recoveryFailures, undefined)
+        warm += w
+        warm502 += row.warmupFailures["502"] ?? 0
+        affected += Number(w > 0)
+        timed += t
+      }
+      for (const slot of range(4)) assert.equal(rows.filter(r => r.slot === slot).length, 5)
+      return { level, warm, timed, recovery, affected, warm502, p95: median(rows.map(r => r.p95Ms)) }
+    })
+  }
+  // Compare the reconstructed order with the launch and workload arrays in the frozen plan.
+  const recorded = rows => createHash("sha256").update(JSON.stringify(rows) + "\n").digest("hex")
+  assert.equal(recorded([positions, patterns]), "38cbb0135277350c1e750c44d973301e69fb1caa81594fe3b5c163a5c9495e8e")
+  // Each complete rotation balances launch order and every immediate predecessor.
+  for (const schedule of [positions, patterns]) {
+    const n = schedule[0].length
+    for (let i = 0; i < schedule.length; i += n) {
+      const square = schedule.slice(i, i + n)
+      const pairs = new Set()
+      for (const j of range(n)) {
+        assert.equal(new Set(square.map(row => row[j - 1])).size, n)
+        if (j < n) for (const row of square) pairs.add(row[j - 1] + "/" + row[j])
+      }
+      assert.equal(pairs.size, n * (n - 1))
+    }
+  }
+  for (const id of ids) {
+    if (!["vessel", "previous", "v17"].includes(id)) {
+      assert.ok(summary[id].every(r => r.warm + r.timed + r.recovery === 0))
+    }
+  }
+  assert.ok(data.servers.vessel.blocks["256"].every(r => r.warmupReusedFailures === 0))
+  assert.equal(recorded(data.servers), "f4c4379af6dea23af5717586c547850989828d7747ebc324760a2c3e77a7df11")
+
+  // Separate paired test on the same build, using one driver and a fresh process per launch.
+  const test = data.openingPattern
+  assert.equal(test.scheduleSha256, "d3420182f0b17fb799f20879c543089ef2e5ac3ead595be47a29ecc3b91e4aba")
+  assert.equal(test.ledgerSha256, "66ae328806408356f54653ce90e8d8adde25c51234c7fdab07bd941b1c4bccc1")
+  assert.ok(Date.parse(data.end) < Date.parse(test.first) && Date.parse(test.first) < Date.parse(test.end))
+  assert.deepEqual([test.rounds, test.clients, test.waves, test.launches.length], [16, 256, 8, 32])
+  const opening = { together: 0, staged: 0, later: 0 }
+  const valid = n => Number.isInteger(n) && n >= 0 && n <= test.clients
+  for (const [index, run] of test.launches.entries()) {
+    const { round, position, groupSize, first502, later502, laterReused } = run
+    assert.equal(round, Math.floor(index / 2) + 1)
+    assert.equal(position, index % 2 + 1)
+    assert.equal(groupSize, [256, 32, 32, 256, 32, 256, 256, 32][index % 8])
+    assert.ok(valid(first502) && later502.length === 7 && laterReused.length === 7)
+    opening[groupSize === 256 ? "together" : "staged"] += first502
+    for (const [i, errors] of later502.entries()) {
+      assert.ok(valid(errors) && valid(laterReused[i]) && errors + laterReused[i] <= test.clients)
+      opening.later += errors
+    }
+  }
+  assert.equal(recorded(test.launches), "c1996692a68dfc31ae28aed9ac32fac1239cf74ff6bb67c0c9b51edddfbffa62")
+  return { ...summary, opening }
+}
+
 export function readSession(read, edition) {
   const dataset = kind => read("benchmarks-" + kind + "-" + edition + ".json")
-  return { mac: dataset("alpha"), dev: dataset("dev"), linux: dataset("linux") }
+  const session = { mac: dataset("alpha"), dev: dataset("dev"), linux: dataset("linux") }
+  if (edition === "18") session.stress = dataset("stress")
+  return session
 }
 
 export function verifyPublic(report, delivery, blocks, followup, earlier, latest) {
@@ -725,6 +845,8 @@ export function verifyPublic(report, delivery, blocks, followup, earlier, latest
       ledgers.add(digest)
     }
   }
+  assert.ok(!ledgers.has(latest.stress.ledgerSha256), "The connection tests use a separate measurement log")
+  ledgers.add(latest.stress.ledgerSha256)
   const interruption = latest.linux.source.excludedAttempt
   assert.match(interruption.ledgerSHA256, /^[0-9a-f]{64}$/)
   assert.ok(!ledgers.has(interruption.ledgerSHA256))
@@ -732,7 +854,7 @@ export function verifyPublic(report, delivery, blocks, followup, earlier, latest
   const chronology = [latest.linux.source.planned, interruption.start, interruption.last, latest.linux.first].map(Date.parse)
   assert.ok(chronology.every((x, i) => Number.isFinite(x) && (i === 0 || x > chronology[i - 1])))
   assert.equal(delivery.date, report.date)
-  for (const evidence of [report, delivery, blocks, ...sessions]) {
+  for (const evidence of [report, delivery, blocks, latest.stress, ...sessions]) {
     assert.doesNotMatch(JSON.stringify(evidence), /\bvite\b|standalone|Vessel default|Vessel on Node/i)
   }
   for (const { mac: data } of [earlier, latest]) {
@@ -749,11 +871,12 @@ export function verifyPublic(report, delivery, blocks, followup, earlier, latest
     previous: verifyFollowup(earlier.mac, report, "17"),
     previousSummary: verifyLatest(earlier.mac, earlier.dev, earlier.linux),
     latest: verifyFollowup(latest.mac, report, "18"),
+    stress: verifyStress(latest.stress, latest.mac),
     current: verifyLatest(latest.mac, latest.dev, latest.linux)
   }
 }
 
-// Put all ten downloads in one directory. No network or npm install needed.
+// Put all eleven downloads in one directory. No network or npm install needed.
 if (import.meta.main) {
   const directory = process.argv[2] ?? "examples/docs/public"
   const read = file => JSON.parse(readFileSync(join(directory, file), "utf8"))
