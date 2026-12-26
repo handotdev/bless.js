@@ -19,6 +19,9 @@ pub struct Connection {
     key: u64,
     browser: i32,
     upstream: i32 = -1,
+    file: i32 = -1,
+    file_at: u64 = 0,
+    file_size: u64 = 0,
     front_watch: u8 = 0,
     back_watch: u8 = 0,
     phase: u8 = REQUEST,
@@ -85,7 +88,7 @@ priv fn change(mut p: std.sys.Poller, fd: i32, token: u64, mut previous: u8, nex
 }
 
 pub fn arm(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll } fails { std.sys.IoError } {
-    let blocked = c.phase != WAIT && c.to_client.len() > 0
+    let blocked = c.file >= 0 || (c.phase != WAIT && c.to_client.len() > 0)
     let mask = if blocked { READABLE + WRITABLE } else { READABLE }
     change(mut p, c.browser, c.key, mut c.front_watch, mask)?
     if c.upstream >= 0 {
@@ -111,7 +114,8 @@ priv fn detach(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, s
     }
 }
 
-pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net } {
+pub fn end_client(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll, std.sys.Net, std.sys.Fs } {
+    close_asset(mut c)
     detach(mut p, mut c)
     if c.front_watch != 0 { std.sys.Poll.deregister(mut p, c.browser) ?? () }
     release(c.browser)
@@ -209,7 +213,7 @@ priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
 }
 
 priv fn dispatch(runtime: Runtime, mut c: Connection)
-        needs { std.sys.Clock, std.sys.Net, std.os.Libc, DarwinClock } fails { Refusal } {
+        needs { std.sys.Clock, std.sys.Net, std.sys.Fs, std.os.Libc, DarwinClock } fails { Refusal } {
     if direct(runtime.routes, mut c) { return }
     if c.upstream < 0 {
         let .Some(sock) = (try std.os.unix_connect_nonblocking(runtime.socket)).ok() else {
@@ -262,6 +266,11 @@ pub fn advance(mut runtime: Runtime, mut c: Connection)
         if c.phase == CLOSING { return false }
         if c.phase == STREAM { return true }
         if c.phase == COMPLETE {
+            if c.file >= 0 {
+                if !pump_asset(mut c) { return false }
+                if c.file_at != c.file_size { return true }
+                close_asset(mut c)
+            }
             if c.request.close || c.reply.close || runtime.draining { return false }
             new_cycle(mut c, std.sys.Clock.now())
         }

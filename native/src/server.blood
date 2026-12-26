@@ -8,7 +8,7 @@ priv struct Server {
 }
 
 priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os.Fd, now: u64)
-        needs { std.sys.Net, std.sys.Poll } {
+        needs { std.sys.Net, std.sys.Poll, std.sys.Fs } {
     for _ in 0..64 {
         let .Some(peer) = (try std.sys.Net.accept_nonblocking(listener)).ok() else { break }
         if server.clients.len() >= CLIENT_LIMIT {
@@ -39,7 +39,7 @@ priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.
 }
 
 priv fn sweep(mut server: Server, mut p: std.sys.Poller, now: u64, shutdown: bool)
-        needs { std.sys.Poll, std.sys.Net } {
+        needs { std.sys.Poll, std.sys.Net, std.sys.Fs } {
     let expired: Vec<u64> = []
     for key in server.clients.keys_view() {
         if server.clients.get_view(key) is .Some(c) {

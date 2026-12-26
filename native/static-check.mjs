@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { get } from 'node:http'
+import { createHash } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -17,6 +19,9 @@ const asset = dir + '/blue hour.js'
 const cache = 'public, max-age=31536000, immutable'
 const mime = 'text/javascript; charset=utf-8'
 const large = Buffer.alloc(2 * 1024 * 1024, 77)
+const movie = Buffer.alloc(4 * 1024 * 1024 + 41)
+for (let i = 0; i < movie.length - 4; i += 4) movie.writeUInt32LE(i, i)
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const args = [dir + '/unused.sock', manifest]
 const tag = '"' + 'a'.repeat(43) + '"'
 async function identity(path) {
@@ -29,12 +34,17 @@ try {
   await writeFile(asset, body)
   await writeFile(asset + '.gz', zipped)
   await writeFile(asset + '.big', large)
+  const disk = asset + '.movie'
+  await writeFile(disk, movie)
+  await writeFile(disk + '.gz', gzipSync(movie))
   const routes = [
     ['__assets', 'asset', '/_bless/app.js', asset, mime, cache, asset + '.gz'],
     ['__public', 'public', '/record case.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate'],
     ['__public', 'public', '/tag.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate',
       asset + '.gz', tag, await identity(asset), await identity(asset + '.gz')],
     ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate'],
+    ['__public', 'public', '/disk.bin', disk, 'application/octet-stream', 'public, max-age=0, must-revalidate',
+      disk + '.gz', tag, await identity(disk), await identity(disk + '.gz')],
     ['r2', 'page', '/records/[slug]'],
   ]
   await writeFile(manifest, routes.map(row => row.join('\t')).join('\n') + '\n')
@@ -99,6 +109,47 @@ try {
   assert.equal((await failed.arrayBuffer()).byteLength, 0)
   assert.equal((await request('/tag.txt', 'identity', 'GET', { 'If-Match':'*', 'If-None-Match':'*' })).status, 304)
   assert.deepEqual(Buffer.from(await (await request('/large.bin')).arrayBuffer()), large)
+  const checkMovie = async coding => {
+    const file = await request('/disk.bin', coding)
+    assert.equal(file.status, 200)
+    assert.equal(file.headers.get('content-encoding'), coding === 'gzip' ? coding : null)
+    assert.equal(digest(Buffer.from(await file.arrayBuffer())), digest(movie))
+  }
+  await checkMovie('identity')
+  await checkMovie('gzip')
+  const diskHead = await request('/disk.bin', 'identity', 'HEAD')
+  assert.equal(diskHead.headers.get('content-length'), String(movie.length))
+  assert.equal((await diskHead.arrayBuffer()).byteLength, 0)
+  const validate = () => request('/disk.bin', 'identity', 'GET', { 'If-None-Match': tag })
+  assert.equal((await validate()).status, 304)
+  const pause = () => new Promise((resolve, reject) => {
+    get(origin + '/disk.bin', { agent:false, signal:AbortSignal.timeout(6000) }, res => {
+      res.pause()
+      resolve(res)
+    }).on('error', reject)
+  })
+  const slow = await pause()
+  assert.equal(slow.statusCode, 200)
+  for (let i = 0; i < 8; i++) (await pause()).destroy()
+  assert.equal((await request('/tag.txt', 'identity', 'HEAD')).status, 200)
+  // A checked transfer keeps reading the original file. Reopen attempts
+  // must reject a replacement, including on a conditional request.
+  await rename(disk, disk + '.saved')
+  await writeFile(disk, Buffer.alloc(movie.length, 23))
+  const missing = await validate()
+  assert.equal(missing.status, 404)
+  assert.equal(missing.headers.get('etag'), null)
+  await missing.arrayBuffer()
+  await rename(disk, disk + '.other')
+  await symlink(disk + '.other', disk)
+  const replaced = await request('/disk.bin')
+  assert.equal(replaced.status, 404)
+  await replaced.arrayBuffer()
+  const hash = createHash('sha256')
+  for await (const chunk of slow) hash.update(chunk)
+  assert.equal(hash.digest('hex'),digest(movie))
+  await rename(disk + '.saved', disk)
+  await checkMovie('identity')
   const busy = spawn(bin, [port, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
   const diagnostics = []
   busy.stderr.on('data', bytes => diagnostics.push(bytes))
@@ -110,7 +161,8 @@ try {
   const [orphanStatus] = await once(missingParent, 'exit')
   clearTimeout(deadline)
   assert.equal(orphanStatus, 0)
-  console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, renderer: 'absent', busyPort: status, orphanExit: orphanStatus }))
+  console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, revalidation: true, streamedBytes: movie.length,
+    renderer: 'absent', busyPort: status, orphanExit: orphanStatus }))
 } finally {
   if (child && child.exitCode == null && child.signalCode == null) {
     child.kill()

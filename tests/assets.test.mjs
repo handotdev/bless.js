@@ -186,7 +186,7 @@ test('public revalidation handles lists, weak comparison, coding and strong prec
 
 test('public files use the same validators through both production listeners', async t => {
   const root = fixture(t), file = 'public/file.txt'
-  for (const size of [9,4096]) {
+  for (const size of [9,4096,4 * 1024 * 1024]) {
     writeFileSync(join(root,file),Buffer.alloc(size,97))
     const asset = inventory('/file.txt','public',file,root,false)
     const table = async () => {

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync, lstatSync, mkdirSync, readdirSync, linkSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { nativePublicFile } from './assets.mjs'
+import { nativeFile } from './assets.mjs'
 
 export function outputRoot(root, mode) {
   const out = join(root, '.bless')
@@ -86,12 +86,12 @@ export function writeNativeRoutes(file, directory, manifest, prior) {
     if (manifest.dev && asset.kind === 'asset') continue
     const line = [asset.kind === 'asset' ? '__assets' : '__public', asset.kind, asset.path]
     // A direct reply would bypass configured redirects and slash handling.
-    if (!manifest.dev && !(manifest.routing && asset.kind === 'public') && asset.bytes <= 2 * 1024 * 1024) {
+    if (!manifest.dev && !(manifest.routing && asset.kind === 'public')) {
       const raw = join(directory, asset.file)
       const zipped = asset.compressed ? join(directory, asset.compressed) : ''
       line.push(raw, asset.type, asset.cache)
-      if (asset.kind === 'public' && asset.digest)
-        line.push(zipped, ...nativePublicFile(asset, raw, zipped))
+      if (asset.kind === 'asset' || asset.digest)
+        line.push(zipped, ...nativeFile(asset, raw, zipped))
       else if (zipped) line.push(zipped)
     }
     lines.push(line)

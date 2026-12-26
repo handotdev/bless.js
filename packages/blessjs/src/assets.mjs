@@ -106,10 +106,10 @@ function publicTag(entry) {
 // Only the private, pinned copy of a production build has stable file IDs.
 // Derive the same validator as serveStatic and let the listener check those
 // IDs against open descriptors before it uses the validator.
-export function nativePublicFile(entry, raw, zipped) {
+export function nativeFile(entry, raw, zipped) {
   const identity = fileIdentity(raw, entry.bytes)
   const gzipIdentity = zipped ? fileIdentity(zipped, entry.gzip) : '-'
-  const tag = publicTag({ digest:entry.digest, identity, zipped, gzipIdentity })
+  const tag = entry.kind === 'public' ? publicTag({ digest:entry.digest, identity, zipped, gzipIdentity }) : '-'
   return [tag, identity, gzipIdentity]
 }
 
