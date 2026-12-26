@@ -1,0 +1,62 @@
+namespace bless
+
+// Only validated public files with a single representation use ranges.
+// The end is exclusive. A present interval with end zero means 416.
+@derive(Copy)
+priv struct ByteRange {
+    present: bool = false,
+    first: u64 = 0,
+    end: u64 = 0,
+}
+
+// Saturate before multiplication. Continue checking the remaining digits
+// so an invalid field cannot turn into a valid range after truncation.
+priv fn byte_position(digits: [u8], total: u64) -> Option<u64> {
+    if digits.len == 0 { return .None }
+    let n: u64 = 0
+    for i in 0..digits.len {
+        let b = digits[i]
+        if b < '0' || b > '9' { return .None }
+        let digit = (b - '0').to_u64()
+        if n > total / 10 || (n == total / 10 && digit > total % 10) { n = total }
+        else { n = n * 10 + digit }
+    }
+    .Some(n)
+}
+
+priv fn byte_range(value: [u8], total: u64) -> ByteRange {
+    if total == 0 || value.len < 8 || !equal(value[0..6], "bytes=") { return ByteRange {} }
+    let split = std.bytes.find_byte(value, 6, value.len, '-')
+    if split == value.len { return ByteRange {} }
+    if split == 6 {
+        let .Some(count) = byte_position(value[7..value.len], total) else { return ByteRange {} }
+        if count == 0 { return ByteRange { present: true } }
+        return ByteRange { present: true, first: total - count, end: total }
+    }
+    let .Some(first) = byte_position(value[6..split], total) else { return ByteRange {} }
+    let end = total
+    if split + 1 < value.len {
+        let .Some(last) = byte_position(value[split + 1..value.len], total) else { return ByteRange {} }
+        if last < first { return ByteRange {} }
+        if last < total { end = last + 1 }
+    }
+    if first == total { return ByteRange { present: true } }
+    ByteRange { present: true, first: first, end: end }
+}
+
+test "byte positions are bounded before arithmetic, including suffixes" {
+    for text in ["bytes=3-", "bytes=-7", "BYTES=003-009", "bytes=3-99999999999999999999999"] {
+        let r = byte_range(text, 10)
+        assert r.present && r.first == 3 && r.end == 10
+    }
+    for text in ["bytes=-0", "bytes=10-", "bytes=99999999999999999999999-"] {
+        let r = byte_range(text, 10)
+        assert r.present && r.end == 0
+    }
+    for text in ["bits=0-1", "bytes=-", "bytes=3-1", "bytes=1-2,5-", "bytes=0-99999999999x"] {
+        assert !byte_range(text, 10).present
+    }
+    assert !byte_range("bytes=0-0", 0).present
+    assert byte_range("bytes=0-0", 10).end == 1
+    assert byte_range("bytes=-9999999999999999999999", 10).first == 0
+}

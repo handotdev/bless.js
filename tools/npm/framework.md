@@ -151,6 +151,10 @@ By default, Vessel renders one path at a time. If independent loaders spend time
 
 Add `app/404.tsx` and `app/error.tsx` to render failures with `ErrorPageProps`. Set `redirects` and `trailingSlash` in `vessel.config.json` for server routing. Static hosts handle these HTTP rules and the status codes for `404.html` and `500.html`. Custom errors, catch-all routes and routing configuration require the regular server or a static export.
 
+## Resume public downloads
+
+For a file such as `public/clip.mp4`, the regular production server advertises `Accept-Ranges: bytes` and a strong ETag. Send one `Range` on GET. To continue a download, send the original ETag in `If-Range`. Append only a 206 response with the expected offset. A 200 response contains the whole file. Files with a precompressed copy use a weak ETag and whole responses.
+
 ## Deploy a full-stack app
 
 Use `npm run build` and `npm start`. Blood handles HTTP on Apple silicon and glibc Linux on ARM64 and x64. In production, Blood usually manages one Node.js renderer for React, loaders, actions and API handlers. It can serve public files and prerendered responses while replacing a crashed renderer. Use an external process manager to restart a failed listener or a server that stops after repeated renderer exits. To listen directly with Node, run `npm start -- --engine node`. Both listeners use the same build and support the same Node packages.

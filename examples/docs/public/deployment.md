@@ -120,6 +120,14 @@ Only GET and HEAD requests to the exact public URL qualify. Cookies, authorizati
 
 Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render.
 
+## Resume a public download
+
+In the source preview after `0.2.0-alpha.18`, put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. Both Blood and the direct Node adapter can serve a slice of the file.
+
+Run `curl -sS -H 'Range: bytes=0-1023' http://localhost:3000/clip.mp4 -o clip.part -D -`. For a file larger than 1 KiB, expect `206 Partial Content` and a 1,024-byte body. To continue, send `Range: bytes=1024-` with the original ETag in `If-Range`. If the server returns 200, replace the earlier download with the complete response.
+
+Look for `Accept-Ranges: bytes`. The regular server supports one byte range per request on public files without a precompressed copy. Your CDN or static host may handle ranges separately.
+
 ## Prerender pages and feeds
 
 Use `npm run export` when the whole site can live in `dist/`. A static host has no live fallback for an unlisted path.

@@ -95,7 +95,8 @@ export function verifyListener(run,target,exe=listener(run,target)){
   assert(statSync(exe).mode&0o111)
   const [wire,assets,pressure]=r.data.checks
   assert(wire.calls>250&&wire.cancelled>=1)
-  assert(assets.directStatic&&assets.renderer==='absent'&&assets.gzip&&assets.busyPort===1&&assets.orphanExit===0)
+  assert(assets.directStatic&&assets.renderer==='absent'&&assets.gzip&&assets.revalidation&&assets.ranges&&
+    assets.busyPort===1&&assets.orphanExit===0)
   assert(pressure.filled>0&&pressure.expiryMs>=450&&pressure.expiryMs<3000)
   assert(pressure.writes===48&&pressure.cancelled&&pressure.pipelined&&pressure.direct)
   replay(r.source)

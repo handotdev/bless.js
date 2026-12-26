@@ -308,6 +308,11 @@ const pages: Record<string,Section[]> = {
       "Only GET and HEAD requests to the exact public URL qualify. Cookies, authorization, custom identity headers, cache directives, ranges and query strings use the live path. On a built response, look for `X-Bless-Cache: prerender`. The server keeps `Cache-Control: private, no-store` on these pages.",
       "Vessel ignores transport metadata that it already hides from loaders. A proxy can add `Forwarded`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Port` and `X-Forwarded-Proto` without forcing a live render. Vessel never takes the public origin from those values. Fields such as `X-Forwarded-User` and `X-Forwarded-Client-Cert` still force a live render."
     ] },
+    { id:"resume", title:"Resume a public download", text:[
+      "In the source preview after `0.2.0-alpha.18`, put a video in `public/clip.mp4`. Run `npm run build` and `npm start`. Both Blood and the direct Node adapter can serve a slice of the file.",
+      "Run `curl -sS -H 'Range: bytes=0-1023' http://localhost:3000/clip.mp4 -o clip.part -D -`. For a file larger than 1 KiB, expect `206 Partial Content` and a 1,024-byte body. To continue, send `Range: bytes=1024-` with the original ETag in `If-Range`. If the server returns 200, replace the earlier download with the complete response.",
+      "Look for `Accept-Ranges: bytes`. The regular server supports one byte range per request on public files without a precompressed copy. Your CDN or static host may handle ranges separately."
+    ] },
     { id:"prerender", title:"Prerender pages and feeds", text:[
       "Use `npm run export` when the whole site can live in `dist/`. A static host has no live fallback for an unlisted path.",
       "For a fixed page with a public loader, add `export const prerender = true`. Its result appears in the HTML. For a dynamic page, export `generateStaticParams()` and return an array with one object per path.",

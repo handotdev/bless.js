@@ -165,14 +165,15 @@ priv fn preload_pages(mut routes: Routes, table: str, budget: u64) needs { std.s
 
 // A comma inside a quoted opaque tag is data. Validate the whole list even
 // after a match. A malformed value must not turn a fresh 200 into a 304.
-priv fn unchanged(value: [u8], tag: str) -> bool {
+priv fn tag_matches(value: [u8], tag: str, allow_weak: bool) -> bool {
     if std.bytes.eq(value, "*") || std.bytes.eq(value, tag) { return true }
     let i: u64 = 0
     let hit = false
     while i < value.len {
         let b = value[i]
         if b == ' ' || b == '\t' || b == ',' { i += 1; continue }
-        if i + 1 < value.len && b == 'W' && value[i + 1] == '/' { i += 2 }
+        let weak = i + 1 < value.len && b == 'W' && value[i + 1] == '/'
+        if weak { i += 2 }
         if i >= value.len || value[i] != '"' { return false }
         let start = i
         i += 1
@@ -182,7 +183,7 @@ priv fn unchanged(value: [u8], tag: str) -> bool {
         }
         if i == value.len { return false }
         i += 1
-        if std.bytes.eq(value[start..i], tag) { hit = true }
+        if (allow_weak || !weak) && std.bytes.eq(value[start..i], tag) { hit = true }
         while i < value.len && (value[i] == ' ' || value[i] == '\t') { i += 1 }
         if i < value.len && value[i] != ',' { return false }
     }
@@ -255,15 +256,19 @@ pub fn pump_asset(mut c: Connection) -> bool needs { std.sys.Fs, std.sys.Net, st
 }
 
 priv struct Conditions {
-    if_match: bool = false,
-    failed: bool = false,
+    match_seen: bool = false,
+    if_match: std.bytes.Bytes = std.bytes.Bytes.new(),
     none_seen: bool = false,
     if_none_match: std.bytes.Bytes = std.bytes.Bytes.new(),
+    range: ByteRange = ByteRange {},
+    range_seen: bool = false,
+    if_range_seen: bool = false,
+    ignore_range: bool = false,
 }
 
 // Only inspect these fields for a pinned file. request_head has already
 // validated and bounded this complete header, including duplicate lines.
-priv fn conditions(bytes: [u8]) -> Conditions {
+priv fn conditions(bytes: [u8], tag: str, total: u64) -> Conditions {
     let result = Conditions {}
     let at = std.bytes.find(bytes, 0, bytes.len, "\r\n") + 2
     while at < bytes.len {
@@ -276,8 +281,19 @@ priv fn conditions(bytes: [u8]) -> Conditions {
             result.none_seen = true
             result.if_none_match.push_bytes(trim_field(bytes[colon + 1..stop]))
         } else if equal(name, "if-match") {
-            result.failed = result.if_match || !std.bytes.eq(trim_field(bytes[colon + 1..stop]), "*")
-            result.if_match = true
+            if result.match_seen { result.if_match.push_byte(',') }
+            result.match_seen = true
+            result.if_match.push_bytes(trim_field(bytes[colon + 1..stop]))
+        } else if total > 0 && equal(name, "range") {
+            if result.range_seen { result.ignore_range = true }
+            result.range_seen = true
+            result.range = byte_range(trim_field(bytes[colon + 1..stop]), total)
+        } else if total > 0 && equal(name, "if-range") {
+            // No Last-Modified date. Only a single exact strong tag works.
+            if result.if_range_seen || !std.bytes.eq(trim_field(bytes[colon + 1..stop]), tag) {
+                result.ignore_range = true
+            }
+            result.if_range_seen = true
         }
         at = stop + 2
     }
@@ -312,16 +328,26 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) ->
             return true
         }
     }
-    let cond = if file.tag.is_empty() { Conditions {} } else { conditions(c.inbuf.view_range(0, end)) }
-    let failed = cond.failed
-    let cached = !failed && cond.none_seen && unchanged(cond.if_none_match, file.tag)
+    let total = if disk { c.file_end - c.file_at } else if compressed { file.zipped.data.len() } else { file.raw.data.len() }
+    let strong = !file.tag.is_empty() && !file.vary
+    let cond = if file.tag.is_empty() { Conditions {} } else {
+        conditions(c.inbuf.view_range(0, end), file.tag, if strong && !c.request.head_only { total } else { 0 })
+    }
+    let failed = cond.match_seen && !std.bytes.eq(cond.if_match, "*") &&
+        (!strong || !tag_matches(cond.if_match, file.tag, false))
+    let cached = !failed && cond.none_seen && tag_matches(cond.if_none_match, file.tag, true)
+    let partial = !failed && !cached && cond.range.present && !cond.ignore_range
+    let outside = partial && cond.range.end == 0
+    let size = if partial { cond.range.end - cond.range.first } else { total }
     c.to_client.push_str(if failed { "HTTP/1.1 412 Precondition Failed" }
-        else if cached { "HTTP/1.1 304 Not Modified" } else { "HTTP/1.1 200 OK" })
+        else if cached { "HTTP/1.1 304 Not Modified" }
+        else if outside { "HTTP/1.1 416 Range Not Satisfiable" }
+        else if partial { "HTTP/1.1 206 Partial Content" } else { "HTTP/1.1 200 OK" })
     c.to_client.push_str("\r\nX-Bless-Engine: blood\r\nX-Content-Type-Options: nosniff\r\nCache-Control: ")
-    c.to_client.push_str(if failed { "no-store" } else { file.cache })
+    c.to_client.push_str(if failed || outside { "no-store" } else { file.cache })
     c.to_client.push_str("\r\n")
     if !file.tag.is_empty() {
-        c.to_client.push_str("ETag: W/")
+        c.to_client.push_str(if strong { "Accept-Ranges: bytes\r\nETag: " } else { "ETag: W/" })
         c.to_client.push_str(file.tag)
         c.to_client.push_str("\r\n")
     }
@@ -331,9 +357,24 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) ->
     if c.request.close { c.to_client.push_str("Connection: close\r\n") }
     c.to_node.clear()
     c.phase = COMPLETE
-    let size = if disk { c.file_end - c.file_at } else if compressed { file.zipped.data.len() } else { file.raw.data.len() }
     if disk && (failed || cached || c.request.head_only || size == 0) { close_asset(mut c) }
-    if failed { c.to_client.push_str("Content-Length: 0\r\n\r\n"); return true }
+    if partial {
+        c.to_client.push_str("Content-Range: bytes ")
+        if outside { c.to_client.push_str("*") }
+        else {
+            c.to_client.push_u64(cond.range.first)
+            c.to_client.push_str("-")
+            c.to_client.push_u64(cond.range.end - 1)
+            if disk {
+                c.file_at += cond.range.first
+                c.file_end = c.file_at + size
+            }
+        }
+        c.to_client.push_str("/")
+        c.to_client.push_u64(total)
+        c.to_client.push_str("\r\n")
+    }
+    if failed || outside { c.to_client.push_str("Content-Length: 0\r\n\r\n"); return true }
     if cached { c.to_client.push_str("\r\n"); return true }
     c.to_client.push_str("Content-Type: ")
     c.to_client.push_str(file.media)
@@ -344,8 +385,11 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) ->
     c.to_client.push_str("\r\n\r\n")
     if !disk && !c.request.head_only {
         if size > SLAB {
-            c.file_end = size
+            c.file_at = if partial { cond.range.first } else { 0 }
+            c.file_end = c.file_at + size
             c.file_json = json
+        } else if partial {
+            c.to_client.push_bytes(file.raw.data.view_range(cond.range.first, cond.range.end))
         } else if compressed { c.to_client.push_bytes(file.zipped.data) } else { c.to_client.push_bytes(file.raw.data) }
     }
     true
@@ -353,11 +397,13 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) ->
 
 test "conditional public reads require one complete list" {
     for value in ["*", "\"abc\"", "W/\"abc\"", "\"a,b\", W/\"abc\", \"c\"", ",,\"abc\","] {
-        assert unchanged(value, "\"abc\"")
+        assert tag_matches(value, "\"abc\"", true)
     }
     for value in ["", "\"ABC\"", "w/\"abc\"", "\"abc\" junk", "\"abc\",*", "\"a,\"abc\"", "bad,\"abc\""] {
-        assert !unchanged(value, "\"abc\"")
+        assert !tag_matches(value, "\"abc\"", true)
     }
+    assert !tag_matches("W/\"abc\"", "\"abc\"", false)
+    assert tag_matches("W/\"abc\", \"abc\"", "\"abc\"", false)
 }
 
 test "gzip agreement" {

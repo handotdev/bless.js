@@ -51,6 +51,10 @@ try {
     ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate', asset + '.big.gz'],
     ['__public', 'public', '/disk.bin', disk, 'application/octet-stream', 'public, max-age=0, must-revalidate',
       disk + '.gz', tag, await identity(disk), await identity(disk + '.gz')],
+    ['__public', 'public', '/piece.mp4', asset + '.big', 'video/mp4', 'public, max-age=0, must-revalidate',
+      '', tag, await identity(asset + '.big'), '-'],
+    ['__public', 'public', '/film.mp4', disk, 'video/mp4', 'public, max-age=0, must-revalidate',
+      '', tag, await identity(disk), '-'],
     ['r2', 'page', '/records/[slug]'],
     ['__pages','section','/prerender'],
     ['__pack','archive',archive,await identity(archive),'abcd1234abcd1234'],
@@ -121,6 +125,45 @@ try {
   assert.equal(failed.headers.get('cache-control'), 'no-store')
   assert.equal((await failed.arrayBuffer()).byteLength, 0)
   assert.equal((await request('/tag.txt', 'identity', 'GET', { 'If-Match':'*', 'If-None-Match':'*' })).status, 304)
+  // Check a non-aligned offset on both sides of the preload threshold.
+  // One slice crosses many sendfile / send_vectored2 polling turns.
+  for (const [url,bytes] of [['/piece.mp4',large],['/film.mp4',movie]]) {
+    const length = bytes.length
+    const part = (range,extra={}) => request(url,'gzip','GET',{range,...extra})
+    for (const [range,first,end] of [
+      ['bytes=0-0',0,1], ['bytes=1001-1700003',1001,1700004],
+      ['bytes=-13',length-13,length], ['BYTES='+(length-4)+'-',length-4,length],
+      ['bytes=314159-'+'9'.repeat(100),314159,length]
+    ]) {
+      const response = await part(range,{'if-range':tag,'if-match':'W/"other", '+tag})
+      assert.equal(response.status,206)
+      assert.equal(response.headers.get('accept-ranges'),'bytes')
+      assert.equal(response.headers.get('content-range'),'bytes '+first+'-'+(end-1)+'/'+length)
+      assert.equal(response.headers.get('content-length'),String(end-first))
+      assert.equal(response.headers.get('content-type'),'video/mp4')
+      assert.equal(response.headers.get('content-encoding'),null)
+      assert.equal(response.headers.get('etag'),tag)
+      assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(bytes.subarray(first,end)))
+    }
+    const miss = await part('bytes='+length+'-')
+    assert.equal(miss.status,416)
+    assert.equal(miss.headers.get('content-range'),'bytes */'+length)
+    assert.equal(miss.headers.get('cache-control'),'no-store')
+    assert.equal((await miss.arrayBuffer()).byteLength,0)
+    assert.equal((await part('bytes=-0',{'if-none-match':'W/'+tag})).status,304)
+    assert.equal((await part('bytes=0-0',{'if-match':'W/'+tag})).status,412)
+    const full = await part('bytes=0-0',{'if-range':'W/'+tag})
+    assert.equal(full.status,200)
+    assert.equal(full.headers.get('content-range'),null)
+    assert.equal(digest(Buffer.from(await full.arrayBuffer())),digest(bytes))
+    const metadata = await request(url,'identity','HEAD',{range:'bytes=0-1'})
+    assert.equal(metadata.status,200)
+    assert.equal(metadata.headers.get('content-length'),String(length))
+  }
+  const whole = await request('/tag.txt','gzip','GET',{range:'bytes=0-0'})
+  assert.equal(whole.status,200)
+  assert.equal(whole.headers.get('accept-ranges'),null)
+  assert.deepEqual(Buffer.from(await whole.arrayBuffer()),body)
   const checkResident = async coding => {
     const file = await request('/large.bin', coding)
     assert.equal(file.status, 200)
@@ -166,8 +209,8 @@ try {
   assert.equal((await diskHead.arrayBuffer()).byteLength, 0)
   const validate = () => request('/disk.bin', 'identity', 'GET', { 'If-None-Match': tag })
   assert.equal((await validate()).status, 304)
-  const pause = (path = '/disk.bin') => new Promise((resolve, reject) => {
-    get(origin + path, { agent:false, signal:AbortSignal.timeout(10000) }, res => {
+  const pause = (path = '/disk.bin',headers={}) => new Promise((resolve, reject) => {
+    get(origin + path, { agent:false,headers, signal:AbortSignal.timeout(10000) }, res => {
       res.pause()
       resolve(res)
     }).on('error', reject)
@@ -182,6 +225,9 @@ try {
   }))
   const slow = await pause()
   assert.equal(slow.statusCode, 200)
+  const partial = await pause('/film.mp4',{range:'bytes=9876-'})
+  assert.equal(partial.statusCode,206)
+  for (let i=0;i<4;i++) (await pause('/film.mp4',{range:'bytes=1-'})).destroy()
   for (let i = 0; i < 8; i++) (await pause()).destroy()
   assert.equal((await request('/tag.txt', 'identity', 'HEAD')).status, 200)
   // A checked transfer keeps reading the original file. Reopen attempts
@@ -190,6 +236,13 @@ try {
   await writeFile(disk, Buffer.alloc(movie.length, 23))
   const missing = await validate()
   assert.equal(missing.status, 404)
+  const changed = await request('/film.mp4','identity','GET',{range:'bytes=0-0','if-range':tag})
+  assert.equal(changed.status,404)
+  assert.equal(changed.headers.get('content-range'),null)
+  await changed.arrayBuffer()
+  const sum = createHash('sha256')
+  for await (const chunk of partial) sum.update(chunk)
+  assert.equal(sum.digest('hex'),digest(movie.subarray(9876)))
   assert.equal(missing.headers.get('etag'), null)
   await missing.arrayBuffer()
   await rename(disk, disk + '.other')
@@ -230,7 +283,7 @@ try {
     const invalid = spawn(bin,['0',...args],{stdio:'ignore',timeout:3000})
     assert.deepEqual(await once(invalid,'exit'),[1,null],String(change))
   }
-  console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, revalidation: true, streamedBytes: movie.length,
+  console.log(JSON.stringify({ engine: 'blood', directStatic: true, gzip: true, revalidation: true, ranges: true, streamedBytes: movie.length,
     renderer: 'absent', busyPort: status, orphanExit: orphanStatus }))
 } finally {
   if (child && child.exitCode == null && child.signalCode == null) {

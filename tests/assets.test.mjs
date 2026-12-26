@@ -143,6 +143,9 @@ test('large files share spare read space and return it on cancellation, completi
   const tag = full.fields.get('etag')
   assert.ok(tag)
   assert.equal((await readAsset(entry, { 'if-none-match': tag })).status, 304)
+  const rest = await readAsset(entry, { range:'bytes=31-', 'if-range':tag })
+  assert.equal(rest.status,206)
+  assert.ok(rest.body.equals(bytes.subarray(31)))
   const interrupted = await hold()
   assert.equal(await interrupted.next(), 256 * 1024)
   truncateSync(join(root,file))
@@ -161,6 +164,13 @@ test('public revalidation handles lists, weak comparison, coding and strong prec
     const tag = first.fields.get('etag')
     assert.match(tag,/^W\/"[A-Za-z0-9_-]+"$/)
     const strong = tag.slice(2)
+    for (const coding of ['identity','gzip']) {
+      const whole = await readAsset(entry,{range:'bytes=1-2','accept-encoding':coding})
+      assert.equal(whole.status,200)
+      assert.equal(whole.fields.get('accept-ranges'),null)
+      assert.equal(whole.fields.get('content-range'),null)
+      assert.deepEqual(whole.body,coding==='gzip'?readFileSync(join(root,meta.compressed)):bytes)
+    }
     for (const condition of [tag, strong, '*', '"a,b", \t'+tag+', "c"', ',,'+strong+',']) {
       for (const method of ['GET','HEAD']) {
         const response = await readAsset(entry,{'if-none-match':condition,'accept-encoding':'gzip'},method)
@@ -184,6 +194,72 @@ test('public revalidation handles lists, weak comparison, coding and strong prec
   }
 })
 
+test('a pinned single representation supports resumable reads with strong validators',async t=>{
+  const root = fixture(t), file = 'public/movie.mp4'
+  const bytes = Buffer.alloc(100003)
+  for (let i=0;i<bytes.length;i++) bytes[i]=i%251
+  writeFileSync(join(root,file),bytes)
+  const meta = inventory('/movie.mp4','public',file,root,false)
+  const huge = '9'.repeat(1000)
+  for (const preload of [true,false]) {
+    const entry = staticStore(root,[meta],preload,true).get(meta.path)
+    const get = (range,headers={},method) => readAsset(entry,{range,...headers},method)
+    const head = await get('bytes=1-2',{},'HEAD')
+    assert.equal(head.status,200)
+    assert.equal(head.body.length,0)
+    assert.equal(head.fields.get('content-range'),null)
+    assert.equal(head.fields.get('content-length'),String(bytes.length))
+    assert.equal(head.fields.get('accept-ranges'),'bytes')
+    const tag = head.fields.get('etag')
+    assert.match(tag,/^"[A-Za-z0-9_-]+"$/)
+    for (const [range,first,end] of [
+      ['bytes=0-0',0,1],['BYTES=0001-00012',1,13],['bytes=-7',99996,100003],
+      ['bytes=17-',17,100003],['bytes=65535-65537',65535,65538],['bytes=100002-100003',100002,100003],
+      ['bytes=12-'+huge,12,100003],['bytes=-'+huge,0,100003]
+    ]) {
+      const part = await get(range,{'if-match':'"a,b", W/"wrong", '+tag,'if-range':tag})
+      assert.equal(part.status,206,range)
+      assert.equal(part.fields.get('etag'),tag)
+      assert.equal(part.fields.get('accept-ranges'),'bytes')
+      assert.equal(part.fields.get('content-type'),'video/mp4')
+      assert.equal(part.fields.get('content-length'),String(end-first))
+      assert.equal(part.fields.get('content-range'),'bytes '+first+'-'+(end-1)+'/'+bytes.length)
+      assert.ok(part.body.equals(bytes.subarray(first,end)))
+    }
+    for (const range of ['bytes=-0','bytes=100003-','bytes='+huge+'-']) {
+      const outside = await get(range)
+      assert.equal(outside.status,416,range)
+      assert.equal(outside.body.length,0)
+      assert.equal(outside.fields.get('cache-control'),'no-store')
+      assert.equal(outside.fields.get('content-range'),'bytes */100003')
+    }
+    for (const range of ['units=1-10','bytes=-','bytes=4-3','bytes=1-2,4-6','bytes=1-2x','bytes=0-'+huge+'x']) {
+      const whole = await get(range)
+      assert.equal(whole.status,200,range)
+      assert.equal(whole.fields.get('content-range'),null)
+      assert.ok(whole.body.equals(bytes))
+    }
+    for (const guard of ['"old"','W/'+tag,tag+', '+tag,'*','','Wed, 21 Oct 2015 07:28:00 GMT']) {
+      const stale = await get('bytes=-0',{'if-range':guard})
+      assert.equal(stale.status,200,guard)
+      assert.ok(stale.body.equals(bytes))
+    }
+    for (const guard of ['W/'+tag,'"old"',tag+' trailing',tag+',*']) {
+      assert.equal((await get('bytes=1-',{'if-match':guard,'if-none-match':'*'})).status,412)
+    }
+    assert.equal((await get('bytes=-0',{'if-match':tag,'if-none-match':'W/'+tag})).status,304)
+    assert.equal((await get('bytes=0-0',{'if-match':'*','if-none-match':'"old"'})).status,206)
+  }
+  writeFileSync(join(root,file),'')
+  const empty = inventory('/movie.mp4','public',file,root,false)
+  for (const preload of [true,false]) {
+    const response = await readAsset(staticStore(root,[empty],preload,true).get(empty.path),{range:'bytes=0-0'})
+    assert.equal(response.status,200)
+    assert.equal(response.body.length,0)
+    assert.equal(response.fields.get('content-range'),null)
+  }
+})
+
 test('public files use the same validators through both production listeners', async t => {
   const root = fixture(t), file = 'public/file.txt'
   for (const size of [9,4096,4 * 1024 * 1024]) {
@@ -194,7 +270,7 @@ test('public files use the same validators through both production listeners', a
       const fields = readFileSync(join(root,'routes.tsv'),'utf8').trimEnd().split('\t')
       const entry = staticStore(root,[asset],true,true).get(asset.path)
       assert.deepEqual(fields.slice(8),[entry.identity,entry.gzipIdentity ?? '-'])
-      assert.equal('W/'+fields[7],(await readAsset(entry)).fields.get('etag'))
+      assert.equal((asset.compressed?'W/':'')+fields[7],(await readAsset(entry)).fields.get('etag'))
       return fields[7]
     }
     const first = await table()
@@ -209,7 +285,7 @@ test('a validator cannot bypass a changed file or cross into development or vers
   const meta = inventory('/file.txt','public',file,root,false)
   const entry = staticStore(root,[meta],false,true).get(meta.path)
   const tag = (await readAsset(entry)).fields.get('etag')
-  const headers = {'if-none-match':tag}
+  const headers = {'if-none-match':tag,'if-range':tag,range:'bytes=1-2'}
   renameSync(join(root,file),join(root,'previous'))
   writeFileSync(join(root,file),'Change')
   const missing = await readAsset(entry,headers)
@@ -222,8 +298,9 @@ test('a validator cannot bypass a changed file or cross into development or vers
   for (const kind of ['public','asset']) {
     const dev = kind === 'public'
     const asset = inventory(meta.path,kind,file,root,dev)
-    const other = await readAsset(staticStore(root,[asset],!dev).get(meta.path),{'if-none-match':'*'})
+    const other = await readAsset(staticStore(root,[asset],!dev).get(meta.path),{'if-none-match':'*',range:'bytes=1-2'})
     assert.equal(other.status,200)
+    assert.equal(other.fields.get('accept-ranges'),null)
     assert.equal(other.fields.get('etag'),null)
     assert.equal(other.body.toString(),'Change')
   }

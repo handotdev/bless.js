@@ -27,6 +27,8 @@ function release(version) {
   const dir = join(home, version)
   const app = join(dir, 'app')
   mkdirSync(app, { recursive:true })
+  mkdirSync(join(dir,'public'))
+  writeFileSync(join(dir,'public/preview.mp4'),version.repeat(8192))
   const bin = testSDK(dir, version === 'A' && archive ? published() : undefined)
   copyFileSync(join(root, 'tests/fixture/tsconfig.json'), join(dir, 'tsconfig.json'))
   writeFileSync(join(app, 'store.server.ts'), `
@@ -160,6 +162,27 @@ async function check(browser, engine, releases) {
     })
     const original = await start('A')
     upstream = original
+    // A media player can outlive the release it started on. A byte offset
+    // alone cannot identify a file, even if both versions have the same size.
+    async function media(version,previous) {
+      const read = tag => fetch(url+'/preview.mp4',{headers:{range:'bytes=1024-2047',...(tag && {'if-range':tag})}})
+      if (previous) {
+        const stale = await read(previous)
+        assert.equal(stale.status,200)
+        assert.equal(stale.headers.get('content-range'),null)
+        assert.equal(await stale.text(),version.repeat(8192))
+      }
+      if (archive && version==='A') return
+      const piece = await read()
+      assert.equal(piece.status,206)
+      assert.equal(piece.headers.get('content-range'),'bytes 1024-2047/8192')
+      assert.equal(await piece.text(),version.repeat(1024))
+      const tag = piece.headers.get('etag')
+      assert.match(tag,/^"[A-Za-z0-9_-]+"$/)
+      assert.notEqual(tag,previous)
+      return tag
+    }
+    const mediaA = await media('A')
     assert.equal((await post('', '0')).status, 401)
     // Keep an anonymous tab on the live page while the next build starts
     // serving its snapshots. This tab must not share the editor's cookie.
@@ -190,6 +213,7 @@ async function check(browser, engine, releases) {
     await ready('A', '0')
     const next = await start('B')
     upstream = next
+    const mediaB = await media('B',mediaA)
     await original.stop()
     assert.match(original.logs(), /Closed store A/)
     await readGuide('B built two')
@@ -214,6 +238,7 @@ async function check(browser, engine, releases) {
     await eventually(() => next.logs().includes('Write in flight'))
     upstream = rollback
     const [saved] = await Promise.all([saving, next.stop()])
+    await media('A',mediaB)
     assert.equal(saved.status, 303)
     assert.match(next.logs(), /Closed store B/)
     assert.doesNotMatch(next.logs(), /session=first|session=second|shutdown callback failed/i)

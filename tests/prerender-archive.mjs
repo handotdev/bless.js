@@ -18,9 +18,14 @@ const folder = join(app,'app/articles/[id]')
 const sum = b => createHash('sha256').update(b).digest('hex')
 const mib = 1024*1024
 const manifest = join(out,'build','manifest.json')
+const video = Buffer.alloc(3*mib+137)
+for (let at=0;at+4<=video.length;at+=4) video.writeUInt32LE(at,at)
+const media = new Map([['movie.mp4',video],['book.pdf',video.subarray(23,100034)]])
 
 function fixture() {
   mkdirSync(folder,{recursive:true})
+  mkdirSync(join(app,'public'))
+  for (const [file,bytes] of media) writeFileSync(join(app,'public',file),bytes)
   writeFileSync(join(app,'tsconfig.json'),readFileSync(join(root,'tests/fixture/tsconfig.json')))
   writeFileSync(join(folder,'page.tsx'),`
     import { useState } from 'react'
@@ -87,9 +92,63 @@ async function checkWire(url,{path,format,raw,zipped},gzip=false,method='GET') {
   assert.equal(hash.digest('hex'),sum(method==='HEAD'?'':expected))
 }
 
+async function checkRanges(url) {
+  for (const [file,bytes] of media) {
+    // Use node:http to exercise repeated fields without folding them first.
+    async function request(range,extra={},method='GET') {
+      const res = await new Promise((resolve,reject)=>{
+        const headers = {range,'accept-encoding':'gzip',...extra}
+        get(url+'/'+file,{headers,method,signal:AbortSignal.timeout(10000)},resolve).on('error',reject)
+      })
+      const chunks = []
+      for await (const chunk of res) chunks.push(chunk)
+      assert.equal(res.headers['accept-ranges'],'bytes')
+      assert.equal(res.headers['content-encoding'],undefined)
+      return {code:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}
+    }
+    const a = await request('bytes=0-65536')
+    assert.equal(a.code,206)
+    const tag = a.headers.etag
+    assert.match(tag,/^"[A-Za-z0-9_-]+"$/)
+    const b = await request('bytes=65537-',{'if-range':tag,'if-match':['"other"',tag]})
+    assert.equal(b.code,206)
+    assert.equal(b.headers['content-range'],'bytes 65537-'+(bytes.length-1)+'/'+bytes.length)
+    assert.ok(Buffer.concat([a.body,b.body]).equals(bytes))
+    const head = await request('bytes=0-0',{},'HEAD')
+    assert.equal(head.code,200)
+    assert.equal(head.body.length,0)
+    assert.equal(Number(head.headers['content-length']),bytes.length)
+    for (const [range,extra] of [
+      [['bytes=0-0','bytes=-10'],{}],['bytes=10-',{'if-range':[tag,tag]}],
+      ['bytes=0-0',{'if-range':'W/'+tag}],['bytes=1-2,3-4',{}]
+    ]) {
+      const fallback = await request(range,extra)
+      assert.equal(fallback.code,200)
+      assert.equal(fallback.headers['content-range'],undefined)
+      assert.ok(fallback.body.equals(bytes))
+    }
+    const past = await request('bytes='+'9'.repeat(1000)+'-')
+    assert.equal(past.code,416)
+    assert.equal(past.body.length,0)
+    assert.equal(past.headers['content-range'],'bytes */'+bytes.length)
+    assert.equal((await request('bytes=-0',{'if-match':'W/'+tag})).code,412)
+    assert.equal((await request('bytes=-0',{'if-none-match':['"other"','W/'+tag]})).code,304)
+    // Vary both alignment and end position for in-memory and disk sources.
+    for (let i=1;i<=24;i++) {
+      const first = i*104729 % bytes.length
+      const last = first + i*8191 % 131071
+      const part = await request('bytes='+first+'-'+last)
+      assert.equal(part.code,206)
+      assert.ok(part.body.equals(bytes.subarray(first,last+1)))
+      assert.equal(part.headers['content-range'],'bytes '+first+'-'+(first+part.body.length-1)+'/'+bytes.length)
+    }
+  }
+}
+
 async function verify(bin,engine,samples) {
   const server = await serve(app,{bin,engine})
   try {
+    await checkRanges(server.url)
     assert.equal((await server.get('/prerender.bin')).status,404)
     const dirs = readdirSync(out).filter(n=>n.startsWith('run-'))
     assert.equal(dirs.length,1)
@@ -118,7 +177,7 @@ async function verify(bin,engine,samples) {
     const privateRead = await server.get(last.path,{headers:{cookie:'user=one',accept:'application/vnd.vessel+json'}})
     assert.equal(privateRead.status,200)
     assert.deepEqual((await privateRead.json()).data,{id:'18',data:'live',cookie:'user=one'})
-    console.log(engine,samples.length,'HTML and navigation responses, gzip, disk slices and replacement verified')
+    console.log(engine,samples.length,'HTML and navigation responses, gzip, resumed file reads, disk slices and replacement verified')
   } finally { await server.stop() }
   assert(!readdirSync(out).some(n=>n.startsWith('run-')))
 }

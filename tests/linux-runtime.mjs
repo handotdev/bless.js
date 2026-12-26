@@ -158,6 +158,10 @@ function check(target) {
             const file = await get('/bulk.bin')
             assert.equal(Buffer.from(await file.arrayBuffer()).equals(Buffer.alloc(2*1024*1024+101,73)),true)
             assert.equal((await get('/bulk.bin',{'if-none-match':file.headers.get('etag')})).status,304)
+            const piece = await get('/bulk.bin',{range:'bytes=-73','if-range':file.headers.get('etag')})
+            assert.equal(piece.status,206)
+            assert.equal(piece.headers.get('content-range'),'bytes 2097180-2097252/2097253')
+            assert.ok(Buffer.from(await piece.arrayBuffer()).equals(Buffer.alloc(73,73)))
           } finally { if (managed) process.kill(pid,'SIGCONT') }
           if (managed) {
             process.kill(pid,'SIGKILL')
