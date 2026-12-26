@@ -10,8 +10,9 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { gzipSync } from 'node:zlib'
 import { checkHost } from './clock.mjs'
 
-const [lab,output,...archives] = process.argv.slice(2).map(arg=>resolve(arg))
-assert(lab && output && archives.length===3,'Use burst.mjs lab new-output alpha18.tgz before.tgz after.tgz')
+const headers=process.argv[2]==='--headers'
+const [lab,output,...archives] = process.argv.slice(headers?3:2).map(arg=>resolve(arg))
+assert(lab && output && archives.length===3,'Use burst.mjs [--headers] lab new-output alpha18.tgz before.tgz after.tgz')
 assert.equal(process.version,'v22.18.0')
 assert.equal(process.platform+'-'+process.arch,'darwin-arm64')
 const hash = bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -22,8 +23,13 @@ const plans = {
   'open-18':'d3420182f0b17fb799f20879c543089ef2e5ac3ead595be47a29ecc3b91e4aba',
   'stress-18':'5fd7cdef86813a5e32c3c910fd16b4b6d2ddacafae6d579da6a9b3de312e11ac'
 }
-const pins = {
-  reference:'sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg==',
+const reference='sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg=='
+const pins = headers ? {
+  reference,
+  ranges:'sha512-xyAYsARlSQ/QWfOLjhupnmSdHpYd7WMxcQJ61jhheB6f1QpzoMYpSy7xBeLh0Zo9ZPnTEn6+1vtFBs1wXAooUA==',
+  live:'sha512-z3tB+3Cj0JNeHhNp1VLHyDJmVWbITNPWDuv5V4ba7/UMHfVYvwNwSIoOnYRiear6zpAK1x/f0bBvcpSxANv4FQ=='
+} : {
+  reference,
   api:'sha512-l0ney6lC3MAkPw/BwznJ21EL2S8t/aLuKjAqrAhyZFvC9/AWNXluLQXmQhkANG3i++1M8K3cvuAs615OCGoiGw==',
   fixed:'sha512-Xebj1R/UnsqWNhYjUUUJ04LUov394qxBi7mVa+KoX7GAV4ZaaVMNiYAwj4Tqysz4+GIrKvhltCnoginaWU2x/w=='
 }
@@ -76,10 +82,11 @@ for (const [i,id] of ids.entries()) {
     app:hash(JSON.stringify(inventory(join(cwd,'app')))),build:meta.id}
   assert.equal(builds[id].app,builds.reference.app)
 }
-const files = new Set([...Object.keys(contents.api),...Object.keys(contents.fixed)])
-const changed = [...files].filter(file=>contents.api[file]!==contents.fixed[file])
-assert.deepEqual(changed,['bin/vessel-darwin-arm64','bin/vessel-linux-arm64','bin/vessel-linux-x64'])
-assert.equal(builds.api.manifest,builds.fixed.manifest)
+const [,before,after]=ids
+const files = new Set([...Object.keys(contents[before]),...Object.keys(contents[after])])
+const changed = [...files].filter(file=>contents[before][file]!==contents[after][file])
+assert.deepEqual(changed,headers?['src/runtime.mjs']:['bin/vessel-darwin-arm64','bin/vessel-linux-arm64','bin/vessel-linux-x64'])
+assert.equal(builds[before].manifest,builds[after].manifest)
 console.log('Matched',builds,'changed',changed)
 
 // Store the result of every attempt including the warmup. Each little-endian
