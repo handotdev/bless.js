@@ -1,8 +1,15 @@
 // Use the same fresh-HTML series and framework labels as the homepage.
 import { readFileSync } from 'node:fs'
 
-export function responseChart({ metrics, frameworks }, mobile = false) {
-  const latency = metrics.find(m => m.key === 'latency')
+export function responseChart({ servers, tests, rounds }, mobile = false) {
+  const { configurations } = tests.find(test => test.id === 'html' && test.clients === 32)
+  function p50(id) {
+    const samples = configurations[id].rounds.map(row => row[0]).sort((a, b) => a - b)
+    if (rounds !== 12 || samples.length !== rounds || !samples.every(n => n > 0 && Number.isFinite(n))) {
+      throw new Error('Incomplete response time sample for ' + id)
+    }
+    return (samples[5] + samples[6]) / 2
+  }
   const series = [
     ['vessel', 'favicon', 27],
     ['next', 'brands/nextjs-white', 23],
@@ -14,8 +21,8 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
     ['svelte', 'brands/svelte', 22]
   ]
   const rows = series.map(([id, asset, size]) => {
-    const name = id === 'router-node' ? 'React Router' : frameworks[id].name
-    const value = latency.values.find(row => row.id === id).value
+    const name = id === 'router-node' ? 'React Router' : servers[id].name
+    const value = p50(id)
     const icon = readFileSync('examples/docs/public/' + asset + '.svg', 'utf8').trim()
       .replace(/^[\s\S]*?<svg /, '<svg ')
       .replace(/ width="\d+" height="\d+"/, '')
@@ -27,9 +34,9 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
     return { id, name, value, icon }
   })
   const max = Math.ceil(Math.max(...rows.map(row => row.value)) / 4) * 4
-  const label = n => n.toFixed(latency.precision) + ' ' + latency.unit
+  const label = n => n.toFixed(2) + ' ms'
   const results = rows.map(({ name, value }) => name + ' ' + label(value))
-  const alt = 'Median response time across ' + latency.count + ' rounds. Lower is faster. ' +
+  const alt = 'Median response time across ' + rounds + ' rounds. Lower is faster. ' +
     results.slice(0, -1).join(', ') + ' and ' + results.at(-1) + '.'
   const width = mobile ? 400 : 810
   const height = mobile ? 106 + rows.length * 58 : 108 + rows.length * 44
@@ -58,5 +65,7 @@ ${rows.map(({ id, name, icon, value }, i) => `    <g transform="translate(0 ${mo
   </g>
 </svg>
 `
-  return { svg, alt, median: label(rows[0].value) }
+  const reduction = 100 * (1 - p50('vessel') / p50('next'))
+  const change = Math.abs(reduction).toFixed(1) + '% ' + (reduction >= 0 ? 'less' : 'more')
+  return { svg, alt, median: label(p50('vessel')), change }
 }

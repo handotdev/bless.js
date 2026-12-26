@@ -98,8 +98,8 @@
     options('subject',entries,entries.some(e=>e[0]===subject)?subject:test.primary)
     const a=$('subject').value
     const remaining=entries.filter(([id])=>id!==a)
-    const edition=(test.id.startsWith('alpha17-')||test.id.startsWith('site17-'))?'17':'16'
-    const matches = {default16:'default15',default17:'default15',default15:'default'+edition,
+    const edition=test.id.match(/^(?:alpha|site)(1[678])-/)?.[1]||'16'
+    const matches = {default14:'default18',default16:'default15',default17:'default15',default18:'default15',default15:'default'+edition,
       export15:'export14','current-blood':'prior-blood',default:'previous',actions:'api','0.2.0-alpha.15':'0.2.0-alpha.14'}
     const fallback=test.group==='Servers'||test.group==='Browser'||test.group==='Storefront'||test.group==='Development'||test.group==='Builds'?'next':matches[a]
     const selected=[peer,fallback,matches[a],'next','vessel'].find(x=>remaining.some(([id])=>id===x))
@@ -263,8 +263,48 @@
       downloadCsv([header,...grid],'vessel-alpha15-local-comparison.csv')
     }
   }
+  function controls(){
+    if(!data.controls)return
+    const {groups,labels,peers}=data.controls
+    const schedule=groups[0].sessions.map((_,i)=>i?'Repeat '+i:'Original')
+    options('control-case',groups.map(r=>[r.key,r.label]),'ssr-32')
+    const select=()=>groups.find(group=>group.key===$('control-case').value)
+    const update=()=>{
+      const section=select(), k=$('control-field').value, mode='vessel'
+      const series=section.sessions.map(({id,keys})=>({id,keys,card:byId.get(id)}))
+      const summary=series.map(s=>shown(mid(chosen(s.keys[mode],k,s.card).v[k]),k))
+      $('control-reading').textContent=labels[mode]+' · '+titles[k][0]+' · '+summary.join(' / ')+'. '+
+        (better(k)>0?'The percentages show extra throughput.':'The percentages show reductions against each peer.')
+      const results=peers.map(peer=>{
+        const line=[labels[peer]]
+        for(const [index,{id,keys,card}]of series.entries()){
+          const a=keys[mode],b=keys[peer]
+          const {estim,show}=comparison(card,k,a,b)
+          const link=el('a',show(estim))
+          link.dataset.peer=peer
+          link.dataset.effect=String(estim)
+          link.setAttribute('aria-label',[labels[peer],schedule[index],show(estim),'see matched rounds'].join(', '))
+          link.href='#trials?'+new URLSearchParams({test:id,metric:k,a,b,order:'performance'})
+          link.addEventListener('click',event=>{
+            if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&link.hash===location.hash)onLink()
+          })
+          line.push(link)
+        }
+        return line
+      })
+      safeTable('control-grid',['Peer',...schedule],results)
+    }
+    const refresh=()=>{
+      metricOptions('control-field',select().metrics,$('control-field').value)
+      update()
+    }
+    $('control-field').onchange=update
+    $('control-case').onchange=refresh
+    refresh()
+  }
   function start(){
     if($('score'))overview()
+    controls()
     options('family',families.map(v=>[v,v]),'Servers')
     activate(byId.get('linux-catalog-ssr-32')||panels[0])
     $('family').onchange=()=>activate(panels.find(t=>t.group===$('family').value))
@@ -312,7 +352,7 @@
     const header=el('h3','Development checks'),scroll=el('div',null,'scroll')
     scroll.id='coverage-table';scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Development validation coverage')
     $('coverage').replaceChildren(header,el('p','Each launch attempts ten updates. A changed heading alone does not establish that the document, filter and counter survived.'),scroll)
-    const cohorts=[['dev-catalog','100 pages'],['dev-ready','Ready signal'],['dev-large','1,000 pages'],['dev-ready-17','Alpha.17']]
+    const cohorts=[['dev-catalog','100 pages'],['dev-ready','Ready signal'],['dev-large','1,000 pages'],['dev-ready-17','Alpha.17'],['dev-ready-18','Alpha.18']]
     safeTable('coverage-table',['Schedule','Configuration','Verified clicks','Edits observed','State kept','Complete sequences'],
       cohorts.flatMap(([source,label])=>Object.entries(data.status[source]||{}).map(([id,row])=>[label,name(id),row.click_ok+' / 12',row.edits,row.retained,row.valid_series+' / 12'])))
   }

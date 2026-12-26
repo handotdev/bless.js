@@ -25,7 +25,7 @@ export const studies = [
     date: "2026-12-24",
     title: "Alpha 6 benchmarks",
     topic: "A 100-page React catalog",
-    hint: "Compare the frameworks on fresh HTML, JSON and static files, then follow a visit through the first click.",
+    hint: "Compare how quickly each framework serves a page, returns JSON and sends an image. Then follow a visit through the first click.",
     download: "/studies/alpha-6.json",
   },
 ]
