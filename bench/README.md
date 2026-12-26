@@ -1,5 +1,7 @@
 # Reproduce the comparison
 
+The [Phase 1 comparison](../native/experiments/phase1/peers/README.md) reruns the launch catalog with the private Vessel preview, alpha.18, direct Node, standalone, Next.js App and Pages, React Router and TanStack Start. [Regenerate the tables](../native/experiments/phase1/peers/README.md#check-the-results) from the archived summaries or run the pinned Linux ARM64 experiment.
+
 See the [live catalog results](../native/experiments/phase1/reads/CATALOG.md) for a six-round run of this harness with Vessel, direct Node and Next.js. The catalog harness uses the source checkout. The [live loader comparison](../native/experiments/phase1/reads/README.md) and [delivery study](../native/experiments/phase1/archive/README.md) exercise packaged servers with alpha.18, direct Node and standalone.
 
 The [compression study](../native/experiments/phase1/gzip/README.md) compares the packaged servers on gzip responses. Its [fixed-rate tests](../native/experiments/phase1/gzip/PRESSURE.md) track small file reads while larger pages compete for CPU. To check the saved results locally, run `node --test tests/delivery-report.test.mjs`.

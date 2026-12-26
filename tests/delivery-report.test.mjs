@@ -5,6 +5,46 @@ import { load, median, report, validate, validateSoak } from '../native/experime
 import { scaleReport, validateScale } from '../native/experiments/phase1/scale.mjs'
 import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
 import { checkClock, checkHost } from '../bench/peers/clock.mjs'
+import { peerReport, validatePeers } from '../native/experiments/phase1/peers.mjs'
+
+test('the Linux launch study retains every process, ordered block and checked workload',()=>{
+  const data=load('peers/summary')
+  const path=new URL('../native/experiments/phase1/peers/RESULTS.md',import.meta.url)
+  assert.equal(peerReport(data),readFileSync(path,'utf8'))
+  const vessel=d=>d.blocks.find(b=>b.id==='vessel' && b.tag==='ssr32')
+  const first=d=>d.starts.find(s=>s.id==='vessel')
+  for (const change of [
+    d=>{d.host[1].wall+=20000},
+    d=>{d.sha256='a'.repeat(64)},
+    d=>{d.inputs.runner['worker.mjs']='b'.repeat(64)},
+    d=>{d.header.builds.next.versions.next='different'},
+    d=>{d.header.builds.node.lock='different'},
+    d=>{d.header.builds.router.loader='different'},
+    d=>{d.header.builds.standalone.runtime='different'},
+    d=>{d.header.configs[5].rate++},
+    d=>{d.starts[1].position++},
+    d=>{first(d).initial.pop()},
+    d=>{first(d).cache='prerender'},
+    d=>{[d.blocks[0],d.blocks[1]]=[d.blocks[1],d.blocks[0]]},
+    d=>{vessel(d).after[1].start++},
+    d=>{vessel(d).before[1].parent++},
+    d=>{vessel(d).after[1].ticks++},
+    d=>{vessel(d).rss++},
+    d=>{vessel(d).cpu++},
+    d=>{vessel(d).p50=vessel(d).p99+1},
+    d=>{vessel(d).n--},
+    d=>{vessel(d).warm--},
+    d=>{vessel(d).bytes=0},
+    d=>{vessel(d).failed=1},
+    d=>{vessel(d).at=d.ended},
+    d=>{d.blocks.find(b=>b.tag==='paced').lag95=1e5},
+    d=>{d.total++}
+  ]) {
+    const damaged=structuredClone(data)
+    change(damaged)
+    assert.throws(()=>validatePeers(damaged),assert.AssertionError)
+  }
+})
 
 test('host clock differences catch suspensions outside the guest VM',()=>{
   const stamp=(wall,monotonic)=>({wall,monotonic})
