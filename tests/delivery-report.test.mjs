@@ -3,6 +3,26 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { load, median, report, validate, validateSoak } from '../native/experiments/phase1/report.mjs'
 import { scaleReport, validateScale } from '../native/experiments/phase1/scale.mjs'
+import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
+
+test('live catalog compares every request type on the same builds and two-process Blood server',()=>{
+  const data=load('archive/catalog')
+  const path=new URL('../native/experiments/phase1/archive/CATALOG.md',import.meta.url)
+  assert.equal(catalogReport(data),readFileSync(path,'utf8'))
+  for (const change of [
+    run=>{run.runSHA256='f'.repeat(64)},
+    run=>{run.audit.errors++},
+    run=>{run.config.warmup--},
+    run=>{run.summary.http[0].count--},
+    run=>{run.summary.http.find(row=>row.engine==='blood').processes.max=3},
+    run=>{run.summary.dev[0].edit.n--},
+    run=>{run.host.versions.next='different'}
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>catalogReport(run),assert.AssertionError)
+  }
+})
 
 test('scale measurements include two complete, alternating app builds per round',()=>{
   const data=load('scale')

@@ -1,6 +1,6 @@
 # Default Vessel with a shared page archive
 
-[Full tables](RESULTS.md) · [10,000-page build and startup](../SCALE.md) · [First implementation](../README.md) · [Server driver](../../../../bench/delivery.mjs)
+[Full tables](RESULTS.md) · [Live React vs Next.js](CATALOG.md) · [10,000-page build and startup](../SCALE.md) · [First implementation](../README.md) · [Server driver](../../../../bench/delivery.mjs)
 
 The clearest improvement came from serving a public page without running React on every request. An anonymous visit to a local copy of Vessel’s homepage finished in 0.36 ms on macOS and 0.33 ms on Linux at 16 clients. With a cookie, that same URL ran through React in 15.93 and 13.86 ms. This is a measurement of warm servers on loopback. It excludes the public network, TLS, a CDN, database access, page rendering in the browser and cold starts.
 
@@ -30,6 +30,10 @@ Each cell shows median completion in milliseconds for alpha.18 → the private P
 **Files.** Conditional requests save a complete transfer. The preview and direct Node returned 304. Alpha.18 and standalone returned 200 and the full file. With eight clients the 4 MiB file finished earlier, though first byte went from 0.560 to 1.314 ms on macOS and 1.133 to 1.342 ms on Linux. Smaller files were mixed. The plain 2 MiB file on macOS went from 2.115 to 2.267 ms.
 
 **Memory.** Blood supervised the renderer, replacing a separate Node supervisor. Median idle resident memory for the controlled fixture fell from 116.6 to 67.1 MiB on macOS and from 126.7 to 70.9 MiB on Linux. During 48 paused 2 MiB downloads, the additional resident memory fell from 98.85 to 1.66 MiB on macOS and from 2.29 to 0.24 MiB on Linux. These are sums across processes. Shared pages can be counted more than once, and kernel socket buffers are excluded.
+
+## Live React and Next.js
+
+The [separate 100-page comparison](CATALOG.md) forces a fresh render on every HTML request. At 32 clients Vessel finished the live HTML request earlier than direct Node and Next.js in all six rounds on the Mac. Median completion was 1.038 ms, 1.121 ms and 21.264 ms respectively. At one client direct Node led in every round, with a median of 0.074 ms against Vessel’s 0.099 ms. Next.js had the quicker navigation back to the catalog in Chrome. Vessel reached a working development page in 426 ms and finished a clean strict build in 558 ms, compared with 1,405 ms and 2,441 ms for Next.js.
 
 ## When downloads compete with page requests
 
