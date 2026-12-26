@@ -52,6 +52,7 @@ node tools/docs-test.mjs --packed
 ```
 
 - Repeat the upload, streaming and rollout browser checks with `VESSEL_TEST_BROWSER=firefox` and `VESSEL_TEST_BROWSER=webkit` where the matching Playwright browsers are installed. The rollout test uses a local HTTP proxy, two separately compiled versions, SQLite and fixture sessions. It keeps hashed assets from both builds available.
+- To rehearse a change of SDK, run `node tests/rollout.mjs --from .work/vessel-react-0.2.0-alpha.18.tgz` with a local copy of the SDK pinned by the [website lockfile](../../examples/docs/package-lock.json). The test checks the archive before extracting it. One anonymous tab visits a live page, navigates to two prerendered guides after the upgrade and returns to live rendering after rollback. Another tab saves a record across the upgrade. A second user's write must finish while the new server shuts down.
 - With Docker running, use `node tests/starter-container.mjs` for the generated image. Run `node tests/linux-runtime.mjs` with both architectures of the pinned image available locally. It disables pulls and network access. `VESSEL_TEST_IMAGE` can select another installed test image. Record the actual version and any emulation.
 - Keep the commit, manifest, receipt, audit output, platform, proxy settings and redacted canary results together. Never publish the private installers.
 
