@@ -69,6 +69,39 @@ test('the two catalog studies use separate SDKs, locks, inputs and traces',()=>{
   }
 })
 
+test('the preview checks public and private bodies, encodings and separate identical warmup blocks',()=>{
+  const path=new URL('../native/experiments/phase1/candidate/RESULTS.md',import.meta.url)
+  assert.equal(report('candidate'),readFileSync(path,'utf8'))
+  for (const [site,change] of [
+    [false,d=>{d.framework.integrity=load('gzip/macos').framework.integrity}],
+    [false,d=>{d.framework.build='a'.repeat(16)}],
+    [false,d=>{d.rows.find(r=>r.id==='blood' && r.name==='repeat').status=200}],
+    [false,d=>{d.rows.find(r=>r.id==='blood' && r.name==='prebuiltData').decision='fresh'}],
+    [false,d=>{for (const r of d.rows) if (r.name==='file4096') r.logical='f'.repeat(64)}],
+    [true,d=>{d.clock[1].wall+=10000}],
+    [true,d=>{d.rows[0].decodedBytes++}],
+    [true,d=>{d.rows.find(r=>r.name==='siteGzipPrivate').decision='prerender'}],
+    [true,d=>{delete d.framework.compression}],
+    [true,d=>{for (const r of d.rows) if (r.id==='node' && r.name==='siteGzip') r.bytes--}]
+  ]) {
+    const trial=load('candidate/macos'+(site?'-site':''))
+    change(trial)
+    assert.throws(()=>validate(trial,'darwin-arm64',false,site,'candidate'),assert.AssertionError)
+  }
+  for (const change of [
+    d=>{d.framework.passes=1},
+    d=>{d.rows[1].pass=1},
+    d=>{d.rows.splice(4,4)},
+    d=>{d.rows[7].name='prebuilt'},
+    d=>{d.rows[11].decision='prerender'},
+    d=>{d.framework.driver=load('candidate/macos').framework.driver}
+  ]) {
+    const repeat=load('candidate/macos-private')
+    change(repeat)
+    assert.throws(()=>validate(repeat,'darwin-arm64',false,false,'repeats'),assert.AssertionError)
+  }
+})
+
 test('host clock differences catch suspensions outside the guest VM',()=>{
   const stamp=(wall,monotonic)=>({wall,monotonic})
   assert.equal(checkHost([stamp(0,100),stamp(15102,15200)]),2)

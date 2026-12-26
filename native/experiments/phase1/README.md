@@ -7,6 +7,7 @@ The production CLI lets Blood serve files, known redirects and [explicitly publi
 | Question | Evidence |
 | --- | --- |
 | Where does the preview lead or trail other servers? | [Eight production configurations on Linux, 24 rounds](peers/README.md) |
+| How much does the private path depend on earlier traffic? | [Website, files and equal warmup on two platforms](candidate/README.md) |
 | Which API handlers can avoid building a Request? | [5.2 million JSON responses and a cookie control](api/README.md) |
 | How much faster are live pages with gzip? | [Five servers, CPU, memory and recovery](gzip/README.md) |
 | Does that slow down a competing file read? | [Fixed traffic and bursts](gzip/PRESSURE.md) |
