@@ -52,12 +52,16 @@ const configured = [
   ['redirectNav','/legacy',32,4096,{accept:'application/vnd.vessel+json'}],
   ['file256','/256.bin',16,512]
 ]
+const forwarded = {forwarded:'for=192.0.2.7;proto=https','x-forwarded-for':'192.0.2.7','x-real-ip':'192.0.2.7',
+  'x-forwarded-host':'site.example','x-forwarded-port':'443','x-forwarded-proto':'https'}
 const website = [
   ['siteHome','/',16,768],
   ['siteGuide','/start',16,768,{'accept-encoding':'gzip'}],
   ['siteNav','/start',16,768,{accept:'application/vnd.vessel+json','accept-encoding':'gzip'}],
   ['siteReport','/benchmarks',8,192],
-  ['sitePrivate','/',16,768,{cookie:'session=fixture'}]
+  ['sitePrivate','/',16,768,{cookie:'session=fixture'}],
+  ['siteProxy','/',16,768,forwarded],
+  ['siteProxyPrivate','/',16,768,{...forwarded,cookie:'session=fixture'}]
 ]
 // A bandwidth-controlled repeat of the maximum-throughput mixed trial.
 // Four foreground sockets run for two seconds. Each background socket
@@ -157,6 +161,8 @@ function get(port, path, headers, agent) {
 
 async function preflight(port,lane,id) {
   const [name,path,,,original]=lane
+  const engine=id==='reference'||id==='archive'?'blood':id
+  const current=id==='blood'||id==='node'||id==='archive'
   const headers={...original}
   const first=await get(port,path,headers,false)
   assert.equal(first.status,name==='redirect'?307:200,path)
@@ -168,7 +174,7 @@ async function preflight(port,lane,id) {
     assert.deepEqual(JSON.parse(body),{redirect:'/prebuilt'})
   }
   else if (name.startsWith('site')) {
-    assert.equal(first.headers['x-bless-engine'],id==='reference'?'blood':id)
+    assert.equal(first.headers['x-bless-engine'],engine)
     const html=name!=='siteNav'
     const state=JSON.parse(html?body.toString().match(/<script id="__bless" type="application\/json">(.+?)<\/script>/s)[1]:body)
     assert.match(state.build,/^[0-9a-f]{16}$/)
@@ -176,11 +182,11 @@ async function preflight(port,lane,id) {
     if (path==='/start') assert.equal(state.data.path,path)
     else if (path==='/') assert.equal(state.data.records[0].title,'Blue Hour')
     else assert(state.data.groups.length>0)
-    const built=(id==='blood'||id==='node') && name!=='sitePrivate'
+    const built=current && !original?.cookie && !(id==='archive' && name==='siteProxy')
     assert.equal(first.headers['x-bless-cache'],built?'prerender':'fresh')
   }
   else {
-    assert.equal(first.headers['x-bless-engine'],id==='reference'?'blood':id)
+    assert.equal(first.headers['x-bless-engine'],engine)
     if (name.startsWith('json')) assert.equal(JSON.parse(body.toString()).data.payload,payload.repeat(name==='json64'?8:32))
     else if (name==='prebuiltData') assert.equal(JSON.parse(body.toString()).data.title,'Build once')
     else {
@@ -198,7 +204,6 @@ async function preflight(port,lane,id) {
     }
   }
   if (headers['accept-encoding']==='gzip') assert.equal(first.headers['content-encoding'],'gzip')
-  const current=id==='blood'||id==='node'
   if (name==='prebuilt'||name==='prebuiltData'||name==='private')
     assert.equal(first.headers['x-bless-cache']==='prerender',current && name!=='private')
   if (name==='repeat') {
@@ -218,7 +223,7 @@ async function preflight(port,lane,id) {
   // The website inlines Function.toString(). The standalone compiler
   // minifies this script. Report each actual byte count and check every
   // byte within each build. Only the cross-build check omits that script.
-  if (name==='siteHome'||name==='sitePrivate') {
+  if (name.startsWith('site') && path==='/') {
     const hero=/<script id="hero-frame">([\s\S]+?)<\/script>/g
     const scripts=[...normalized.matchAll(hero)]
     assert.equal(scripts.length,1)
@@ -461,7 +466,7 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
         idle.push({round:i+1,id,rss:tree.rssMiB,processes:tree.processes.length,
           main:tree.processes.find(row=>row[0]===server.pid)[2]/1048576})
         for (const lane of rotate(chosen,i)) {
-          const result=await block(server,id==='archive'?'blood':id,lane,meter)
+          const result=await block(server,id,lane,meter)
           assert.equal(result.processes,tree.processes.length)
           rows.push({round:i+1,id,...result})
           console.error(i+1,id,result.name,result.status,result.bytes,result.p50.toFixed(3),result.p95.toFixed(3))
