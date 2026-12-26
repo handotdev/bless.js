@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { build, cli, eventually, root } from './support.mjs'
@@ -125,8 +125,26 @@ async function restart() {
     pid = await orphan.worker()
     assert.deepEqual(await orphan.stop('SIGKILL'),[null,'SIGKILL'])
     await stopped(pid)
+    assert.deepEqual(runDirs(),[])
     console.log('Reused the port, drained on interrupt and exited after abrupt parent loss')
   } finally { await orphan.stop() }
+  for (const signal of ['SIGTERM','SIGKILL']) {
+    const displaced = await launch()
+    try {
+      pid = await displaced.worker()
+      const run = join(out,runDirs()[0])
+      const moved = join(app,'moved-'+signal)
+      renameSync(run,moved)
+      mkdirSync(run)
+      copyFileSync(join(moved,'owner'),join(run,'owner'))
+      writeFileSync(join(run,'keep'),token)
+      await displaced.stop(signal)
+      await stopped(pid)
+      assert.equal(readFileSync(join(run,'keep'),'utf8'),token)
+      rmSync(run,{recursive:true})
+    } finally { await displaced.stop() }
+  }
+  console.log('Both the listener and the orphaned worker preserved a replacement directory')
 }
 
 try {
