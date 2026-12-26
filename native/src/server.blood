@@ -85,10 +85,17 @@ priv fn run(mut runtime: Runtime, listener: std.os.Fd, owner: u64, mut p: std.sy
             if worker.endpoint >= 0 && !runtime.draining { supervise(mut worker, now)? }
         }
         if runtime.draining && (server.clients.len() == 0 || now >= server.stop_after) { break }
+        // Service new work and renderer replies before resuming downstream
+        // writes. Both passes finish every batch, even under constant load.
         for ev in events {
             if ev.token.raw == 0 {
                 if !runtime.draining { accept_ready(mut server, mut p, listener, now) }
-            } else {
+            } else if ev.token.raw % 2 == 1 || ev.readable || !ev.writable {
+                dispatch_event(mut runtime, mut server, mut p, ev, now)
+            }
+        }
+        for ev in events {
+            if ev.token.raw != 0 && ev.token.raw % 2 == 0 && !ev.readable && ev.writable {
                 dispatch_event(mut runtime, mut server, mut p, ev, now)
             }
         }
