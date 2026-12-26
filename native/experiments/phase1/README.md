@@ -1,0 +1,74 @@
+# Default Vessel response delivery
+
+[Timing tables, process measurements and the recovery run](RESULTS.md) · [Test driver](../../../bench/delivery.mjs) · [Mixed website](../../../tests/site-fixture.mjs) · [Stress test](../../../bench/delivery-soak.mjs)
+
+These experiments compare a private Phase 1 build with the published alpha.18 serving stack, the direct Node adapter and the standalone Blood + V8 executable. They measure a warm single-machine server on loopback. They exclude DNS, TLS, public networks, CDN hits, database access, browser rendering and cold starts.
+
+## What changed
+
+Across 2,357,248 timed responses, the clearest wins came from avoiding work. The public homepage at 16 clients completed in 0.31 ms on macOS and 0.35 ms on Linux, down from 13.21 and 13.88 ms with live rendering on alpha.18. Direct Node served the same snapshot in 0.45 and 0.44 ms. Most of the gain came from prerendering. The site fixtures are local copies at the measured revision. No requests went to the hosted website.
+
+| Median for alpha.18 → Phase 1 | macOS ARM64 | Linux ARM64 |
+| --- | ---: | ---: |
+| 256 KiB fresh HTML, 16 clients | 16.05 → 8.87 ms | 15.33 → 9.59 ms |
+| 256 KiB cached navigation, 16 clients | 4.63 → 1.85 ms | 2.55 → 1.20 ms |
+| 4 MiB file, 8 clients | 26.75 → 5.37 ms | 7.57 → 5.22 ms |
+| Small HTML, 32 clients | 0.80 → 0.97 ms | 0.94 → 1.01 ms |
+| Idle resident memory, controlled fixture | 117.1 → 67.3 MiB | 127.0 → 70.9 MiB |
+
+The large file finished sooner, but at eight clients its first byte arrived later on both platforms. During four continuous downloads on the Mac, the new server delivered 3,465 MiB/s in the background versus 305 MiB/s. The small foreground page took 0.57 ms versus 0.24 ms. That test measures contention at each server’s own limit.
+
+The homepage with a cookie still took 13 to 15 ms under load. On macOS the median wait for its first byte rose from 6.50 to 13.32 ms. Direct Node and standalone often finished fresh React pages sooner. The 192-record fixture barely changed on either platform. These measurements support the explicit public-page optimization and leave room to improve live rendering.
+
+## What runs
+
+| Name | Serving processes | Public page | Private page |
+| --- | --- | --- | --- |
+| alpha.18 | Node supervisor, Blood listener, Node renderer | Live React | Live React |
+| Phase 1 | Blood listener and supervisor, Node renderer | Native snapshot | Live React |
+| Direct Node | Node | Node snapshot | Live React |
+| Standalone | Blood and embedded V8 | Live React | Live React |
+
+The first three read one identical regular build. Alpha.18 serves that build with its own listener and renderer. This isolates serving changes and excludes differences between the compilers. Direct Node shares the preview’s JavaScript improvements. The standalone compiler uses the same source and its own embedded build. The [separate routing test](../../../bench/delivery.mjs) uses the three engines that support the configuration.
+
+- **Website.** Copy the actual Vessel site and add a literal `prerender = true` to each public page. List the existing guide and report paths with `generateStaticParams()`. The [integration test](../../../tests/prerender-docs.mjs) compares the generated HTML and JSON byte for byte to the live responses on both adapters. The request with a cookie uses the exact homepage URL. The inline animation serializes functions and is smaller in the minified standalone build. The test checks the full body within each build. Only the cross-build comparison strips that one script from the homepage and normalizes build IDs.
+- **Controlled workload.** The fresh pages load either a plain string or 192 structured records. The string size labels describe the loader payload. The component renders a short excerpt plus a button and the page carries the full hydration state. The separate records page renders 192 actual list items. Cached navigation uses a warm public loader entry with a one-hour lifetime. The repeated 8 KiB text compresses unusually well. The file sizes refer to exact binary response bodies.
+- **Conditional requests.** First fetch the file, then send its validator if present. Compare status, body length and bytes. The control without an ETag pays for a full download. The measured delta includes that saved work.
+- **Configuration.** A literal redirect and a public file coexist with a trailing slash policy. The driver checks the 307 location and the navigation JSON independently on every response.
+
+## Measurement
+
+Each suite rotates the order of fresh servers and reverses the second cycle. Each engine goes first and last twice. Workload order rotates within a round. One to four worker threads use warm keep-alive sockets, discarding at least two requests per client and one eighth of each block. Every timed request must reuse its socket. Each response must have the expected status, cache decision, encoding and SHA-256. The regular engines must produce identical decompressed bytes for the same request. A disagreement fails the run.
+
+First byte starts immediately before the HTTP call and stops at the first socket data event. Completion stops at the response end event. Copying and hashing the full response happens after this timestamp and before sending another request. This work affects throughput, dispatch timing and contention on the shared machine. Rates can be client-limited. Reported p50 and p95 values are medians of per-round percentiles. The wins column is a paired direction count. Small differences should be treated cautiously.
+
+Most workloads immediately issue the next request on completion. Two paced cases stagger four independent sockets over one second, keeping every original deadline when a response is late. The scheduling table includes that delay. The mixed case adds four continuous 4 MiB downloads and reports their throughput alongside the small foreground page. A slower background transfer can make a foreground response look faster.
+
+The [process meter](../../../bench/system.mjs) counts the server and its descendants before and after each block. CPU includes renderer work and excludes the test client. Linux CPU samples have coarse tick resolution. Idle RSS is taken 200 ms after readiness. A second server pauses 48 readers after headers for 200 ms before resuming them. RSS excludes kernel buffers and may count shared pages repeatedly. The two platforms have different socket buffers and run on the same underlying Mac. Compare engines within one platform.
+
+## Reproduce
+
+Read the archived blocks and check the generated tables without installing any packages.
+
+```sh
+node native/experiments/phase1/report.mjs
+node --test tests/delivery-report.test.mjs
+```
+
+For a fresh experiment use the measured revision `0ba35cf4ea49ba7e2958b88280de0e41efd9696d`, an Apple silicon Mac with the command line tools, Node 22.18.0 and the [pinned Linux image](../../../tools/npm/template/Dockerfile.vercel) already available locally. Follow the [package instructions](../../../tools/npm/README.md) to restore the pinned inputs. The benchmark verifies the reference archive against a fixed SHA-512 before extraction. The preview version is a local label.
+
+```sh
+npm ci --ignore-scripts --include=dev --include=optional
+npm run prime:npm
+VESSEL_NPM_VERSION=0.2.0-alpha.19 npm run pack:npm -- --preview
+npm pack vessel-react@0.2.0-alpha.18 --ignore-scripts --pack-destination .work
+control=.work/vessel-react-0.2.0-alpha.18.tgz
+
+node tests/prerender-docs.mjs --browser
+npm run soak:delivery -- check-soak 600
+VESSEL_BENCH_STANDALONE=1 npm run bench:delivery -- check-mac 8 "$control"
+VESSEL_BENCH_STANDALONE=1 VESSEL_BENCH_SITE=1 npm run bench:delivery -- check-site 8 "$control"
+VESSEL_BENCH_ROUTING=1 npm run bench:delivery -- check-routes 6 "$control"
+```
+
+Repeat the three timing commands with `VESSEL_BENCH_DOCKER=1` and fresh labels for Linux ARM64. Run one command at a time. The driver writes the measured blocks to `.work/delivery/LABEL.json`. Each archived `.json.gz` holds the complete block report with version, binary hashes, machine information, timings and resource snapshots. No individual visitor or application data is recorded.

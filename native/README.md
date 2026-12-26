@@ -4,6 +4,8 @@ Vessel uses [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.
 
 The [compiler pin](blood.version) selects the same release for the local build, the Docker builds and the [npm runtime inputs](prebuilt/manifest.json). Historical installers and benchmark reports retain the versions they measured.
 
+The [Phase 1 delivery study](experiments/phase1/README.md) compares the default server with alpha.18, direct Node and the standalone executable. It includes the Vessel website, private reads, blocked downloads and recovery from renderer loss.
+
 ## Run the standalone proof
 
 From the checkout root after installing the workspace dependencies, run these on the tested Apple Silicon host with Xcode Command Line Tools.
@@ -62,6 +64,7 @@ node .github/scripts/native-inventory.mjs
 npm run pack:npm -- --preview
 node tests/native-supervisor.mjs --packed
 node tests/prerender.mjs --packed --browser
+node tests/prerender-docs.mjs --browser
 node tests/linux-runtime.mjs
 ```
 

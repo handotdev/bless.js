@@ -1,5 +1,7 @@
 # Reproduce the comparison
 
+For the current packaged server and its alpha.18 control, see the [Phase 1 delivery study](../native/experiments/phase1/README.md). The catalog harness below uses the source checkout.
+
 Use the Bless repository root, Node 22.18.0, npm 10.9.3, Google Chrome and a verified platform binary in `packages/blessjs/bin/`. On macOS the HTTP meter also needs Clang and the macOS SDK. The benchmark only binds to loopback. Keep one run active at a time. Quit other builds, load generators and media processing before collecting numbers.
 
 Install both locks once. The second command has its own dependency tree and npm cache. Network access is only required for uncached packages.
@@ -58,7 +60,7 @@ The default suite generates 100 real interactive page files, including the index
 | hit | `/archive/[slug]` | Prime once under a unique key, then require that same UUID for the whole block |
 | miss | `/archive/[slug]` | A never-used key and a new UUID on every request |
 
-Bless uses a single production build with two runtime modes. Node accepts requests, selects routes and renders in one process. In Blood mode a Node supervisor starts the native listener and a warm Node renderer. Public files can stay in Blood. The HTTP client checks `X-Bless-Engine` for every response and the corresponding `X-Bless-Cache` decision for every page. The production meter requires the native process tree to be present.
+The checkout uses one production build for both runtime modes. Direct Node accepts requests, selects routes and renders in one process. In the current default CLI, Blood owns the public socket and supervises one Node renderer. Historical builds and the compatibility fallback have a separate Node supervisor. The process meter verifies both arrangements. The HTTP client checks `X-Bless-Engine` on every response and `X-Bless-Cache` on every page. All catalog pages render on demand, including the ones that reuse loader data.
 
 The stable control uses the Next.js App Router with Turbopack, `next start`, a client view and a server page that awaits [connection()](https://nextjs.org/docs/app/api-reference/functions/connection) before reading data. Both archives cache **only loader data** for 60 seconds. Next wraps the read in [unstable_cache](https://nextjs.org/docs/app/api-reference/functions/unstable_cache) outside the page. This lets the page render dynamically on every request without opting into a static shell. Its cache can persist on disk. Bless uses an in-process cache. Unique prefixes prevent an earlier run from warming the timed keys. The two cache timings therefore include different storage costs and are separate from fresh SSR.
 
