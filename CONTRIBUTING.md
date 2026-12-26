@@ -2,7 +2,7 @@
 
 Found a bug? A small example that reproduces it helps us fix it. If a guide left you stuck, tell us which step and what you saw.
 
-[Report a bug](https://github.com/handotdev/vessel.js/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/handotdev/vessel.js/issues/new?template=feature.yml) · [Ask a question](https://github.com/handotdev/vessel.js/discussions)
+[Report a bug](https://github.com/handotdev/vessel/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/handotdev/vessel/issues/new?template=feature.yml) · [Ask a question](https://github.com/handotdev/vessel/discussions)
 
 If you suspect a vulnerability, [report it privately](SECURITY.md). Keep the details out of public issues, discussions and pull requests.
 
@@ -11,8 +11,8 @@ If you suspect a vulnerability, [report it privately](SECURITY.md). Keep the det
 Use Node.js 22.24.0 and npm 10 to match the main Linux checks. If you’re working from a fork, use its URL in the first command.
 
 ```sh
-git clone https://github.com/handotdev/vessel.js.git
-cd vessel.js
+git clone https://github.com/handotdev/vessel.git
+cd vessel
 git switch -c my-change
 npm ci --ignore-scripts --include=dev --include=optional
 npm run prime:npm

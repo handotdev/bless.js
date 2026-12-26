@@ -105,7 +105,7 @@ In our 100-page catalog, **Vessel alpha.15** served fresh HTML in **1.11 ms** at
 
 Each request looked up a record in memory and rendered a new page. We ran 32 concurrent clients in a Linux ARM64 VM on an Apple M4 Pro and took the median of 12 rounds. Vessel used Blood for HTTP and Node.js for rendering.
 
-[See the alpha.15 chart](https://github.com/handotdev/vessel.js/blob/d63293a6598c28c7c9102f0cb9875818e8c32e0d/BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
+[See the alpha.15 chart](https://github.com/handotdev/vessel/blob/d63293a6598c28c7c9102f0cb9875818e8c32e0d/BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
 
 <details>
 <summary>npm download sizes through alpha.18</summary>
@@ -127,7 +127,7 @@ Sizes are in bytes before installing dependencies. We verified each file against
 
 See the [contributor guide](CONTRIBUTING.md) for setup and tests. To try the examples without downloading the benchmark archives, use the [small checkout](START-HERE.md#small-checkout).
 
-[Report a bug](https://github.com/handotdev/vessel.js/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/handotdev/vessel.js/issues/new?template=feature.yml) · [Get help](https://github.com/handotdev/vessel.js/discussions)
+[Report a bug](https://github.com/handotdev/vessel/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/handotdev/vessel/issues/new?template=feature.yml) · [Get help](https://github.com/handotdev/vessel/discussions)
 
 Please [report suspected vulnerabilities privately](SECURITY.md).
 
