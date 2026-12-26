@@ -31,7 +31,7 @@ const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'conte
 const invalidation = Symbol.for('bless.invalidate')
 const compress = compressionBudget()
 
-async function toRequest(req, signal, configured, route, bodyBytes) {
+function toRequest(req, signal, configured, route, body) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
   const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
@@ -47,6 +47,19 @@ async function toRequest(req, signal, configured, route, bodyBytes) {
     headers.set(key, req.headers[key])
   }
   if (configured) headers.set('host', configured.host)
+  try {
+    // The cache needs a canonical URL, normalized headers and cancellation.
+    // Construct the Web Request only if this read actually runs a loader.
+    if (pageRead && route.seconds)
+      return { url: new URL(url).href, method: req.method, headers, signal }
+    const request = new Request(url, { method: req.method, headers, body, signal })
+    // A page action needs both parsed fields and an untouched Web Request.
+    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
+    return request
+  } catch { throw new Response(null, { status: 400 }) }
+}
+
+async function receiveRequest(req, signal, configured, route, bodyBytes) {
   let body
   if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers['content-length'] || req.headers['transfer-encoding'])) {
     let size = 0
@@ -61,16 +74,7 @@ async function toRequest(req, signal, configured, route, bodyBytes) {
     }
     body = bytes.subarray(0, size)
   }
-  try {
-    // The cache needs a canonical URL, normalized headers and cancellation.
-    // Construct the Web Request only if this read actually runs a loader.
-    if (pageRead && route.seconds)
-      return { url: new URL(url).href, method: req.method, headers, signal }
-    const request = new Request(url, { method: req.method, headers, body, signal })
-    // A page action needs both parsed fields and an untouched Web Request.
-    if (route.kind === 'page' && req.method === 'POST') return { request, bytes: body }
-    return request
-  } catch { throw new Response(null, { status: 400 }) }
+  return toRequest(req, signal, configured, route, body)
 }
 
 function apiMethods(module) {
@@ -111,7 +115,11 @@ function appState(directory, manifest, engine, metadata) {
   function loadModules(route) {
     if (!modules.has(route.id)) {
       manifest.memory?.prepare(route.server)
-      modules.set(route.id, Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file))))))
+      const pending = Promise.all(route.server.map(file => import(pathToFileURL(join(directory, file)))))
+      modules.set(route.id, pending.then(components => {
+        modules.set(route.id, components)
+        return components
+      }))
     }
     return modules.get(route.id)
   }
@@ -382,7 +390,19 @@ async function handle(req, res, current, engine, signal, changes, observation, d
   manifest.memory?.begin()
   try {
     const beforeImport = performance.now()
-    const [components, incoming] = await Promise.all([app.loadModules(route), toRequest(req, signal, app.origin, route, observation.bodyBytes)])
+    let components = app.loadModules(route)
+    let incoming
+    // Skip Promise.all only for warm, uncached page reads. Cold imports
+    // still overlap body collection and every request has its own signal.
+    const freshRead = route.kind === 'page' && !route.seconds && !route.stream &&
+      (req.method === 'GET' || req.method === 'HEAD')
+    if (freshRead && Array.isArray(components)) {
+      incoming = toRequest(req, signal, app.origin, route)
+    } else {
+      [components, incoming] = await Promise.all([
+        components, receiveRequest(req, signal, app.origin, route, observation.bodyBytes)
+      ])
+    }
     let request = incoming
     signal.throwIfAborted()
     moduleMs = performance.now() - beforeImport
@@ -451,7 +471,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (route.loader) {
       phase = 'load()'
       const before = phaseStart = performance.now()
-      const result = await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, async (workSignal, shared) => {
+      const load = async (workSignal, shared) => {
         const headers = submission?.headers ?? new Headers()
         const loaderRequest = shared ? new Request(request.url, { signal: workSignal }) :
           route.seconds && !submission ? new Request(request.url, request) : request
@@ -471,12 +491,15 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         const encoded = encodeLoader(data, !shared && !wantsJSON, isProxy)
         ownData = encoded.data
         return { json:encoded.json, headers }
-      })
+      }
+      const result = freshRead ? await load(request.signal, false)
+        : await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, load)
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before
       dataJSON = result.json
       if (!manifest.dev && !changes) entry = result.entry
-      reuse = { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
+      reuse = freshRead ? { decision:'fresh', reason:'no shared policy' } :
+        { decision: result.decision, reason: result.reason, expiresIn: result.expiresIn }
       outgoing(res, result.headers)
     } else if (submission) outgoing(res, submission.headers)
     // Browser history may remember scroll. A shared proxy must never remember

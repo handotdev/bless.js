@@ -86,9 +86,20 @@ function fixture() {
     export default function Page({data}:PageProps<typeof load>){return <p>{data.value}</p>}
   `)
   put('app/private/page.tsx',`
+    import type { LoadContext } from '${sdk}'
     export const prerender = false
     export function generateStaticParams(){throw Error("Private generator executed")}
-    export function load(){if(process.env.SITE_PHASE!=='live') throw Error('Private loader executed');return {title:'private'}}
+    let reads = 0
+    export async function load({request,headers}:LoadContext){
+      if(process.env.SITE_PHASE!=='live') throw Error('Private loader executed')
+      const n = ++reads
+      const user = request.headers.get('cookie') ?? 'private'
+      await new Promise<void>(resolve=>setImmediate(resolve))
+      request.signal.throwIfAborted()
+      headers.set('X-Read-Number',String(n))
+      headers.set('X-Read-User',user)
+      return {title:user}
+    }
     export default function Page({data}:{data:{title:string}}) {return <main>{data.title}</main>}
   `)
   put('app/unknown/[id]/page.tsx',`
@@ -168,6 +179,24 @@ async function check(server, engine, first) {
   assert.equal((await get('/logo.txt/',{redirect:'manual'})).status,308)
   assert.equal((await get('/posts/one/',{redirect:'manual'})).status,308)
   assert.equal((await get('/posts/one',{method:'POST'})).status,405)
+  // Only the imported modules are shared. Verify separate requests,
+  // headers and results both while importing and once the route is warm.
+  const reads = new Set()
+  for (let pass=0;pass<2;pass++) await Promise.all(Array.from({length:24},async (_,i)=>{
+    const cookie = 'member='+pass+'_'+i
+    const headers = i%3===1 ? {...nav,cookie} : {cookie}
+    const method = i%3===2?'HEAD':'GET'
+    const res = await get('/private',{headers,method})
+    assert.equal(res.status,200)
+    assert.equal(res.headers.get('x-bless-cache'),'fresh')
+    assert.equal(res.headers.get('cache-control'),'private, no-store')
+    assert.equal(res.headers.get('x-read-user'),cookie)
+    reads.add(Number(res.headers.get('x-read-number')))
+    if (method==='HEAD') assert.equal(await res.text(),'')
+    else if (headers.accept) assert.deepEqual((await res.json()).data,{title:cookie})
+    else assert((await res.text()).includes('<main>'+cookie+'</main>'))
+  }))
+  assert.deepEqual([...reads].sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i+1))
   assert.match(await (await get('/private')).text(),/<main>private<\/main>/)
   assert.match(await (await get('/unknown/x')).text(),/<main>dynamic<\/main>/)
   assert.equal(await (await get('/logo.txt')).text(),'Logo')
