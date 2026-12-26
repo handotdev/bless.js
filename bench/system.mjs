@@ -133,7 +133,11 @@ export function identifyServer(server, output = meter) {
     ? execFileSync('ps',['-p',String(pid),'-o','command='],{encoding:'utf8'})
     : readFileSync('/proc/'+pid+'/cmdline','utf8').replaceAll('\0',' ')
   const render = ids.find(pid=>pid!==server.pid && /\/renderer\.mjs\s/.test(command(pid)))
-  const accept = ids.find(pid=>pid!==server.pid && command(pid).includes('bless-'+platform()+'-'+arch()+' '+server.port+' '))
+  const accept = ids.find(pid => {
+    const string = command(pid)
+    const args = pid === server.pid ? '--supervise ' + server.port + ' ' : server.port + ' '
+    return ['bless','vessel'].some(name => string.includes('/'+name+'-'+platform()+'-'+arch()+' '+args))
+  })
   if (!render || !accept || render===accept || (listener && listener!==accept)) throw Error('Missing or incorrect Blood process role')
   return { supervisor:server.pid, listener:accept, renderer:render }
 }

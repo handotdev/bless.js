@@ -9,6 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {Agent} from 'node:http'
 import {order} from '../../bench/options.mjs'
 import {processCost,spread} from '../../bench/report.mjs'
+import {bloodProcesses} from '../../bench/audit.mjs'
 import {round,request} from '../../bench/http.mjs'
 import {prepareMeter,snapshot} from '../../bench/system.mjs'
 import {shopClients,shopColumns,shopStats} from '../bench/shop-traffic.mjs'
@@ -195,7 +196,7 @@ export function audit(tag){
       assert(rows.every(row=>row[0]+row[5]<=b.ms+0.001))
       assert.deepEqual(processCost(b),b.cost)
       assert(b.cost.stable&&b.cost.cpuMs>0)
-      assert.equal(b.cost.processes,arm==='blood'?3:1)
+      assert.equal(b.cost.processes,arm==='blood'?bloodProcesses(s.roles):1)
       assert(b.before.processes.some(p=>p[0]===s.roles.listener))
       const rec={arm,index:i,clients:c,workload:'shop',busy:utilization(b.start,b.end),
         full:b.stats.completion,ttfb:b.stats.ttfb,rate:round(t.samples*1000/b.ms),reused:b.stats.reused,

@@ -2,7 +2,6 @@
 // parallel client tests. The public framework comparison keeps its original
 // serial generator so both client policies can be reviewed independently.
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {gzipSync,gunzipSync} from 'node:zlib'
@@ -22,17 +21,10 @@ import {paired,auditTiming,verifyCommand} from './replay.mjs'
 
 export function identify(s,meter){
   if(s.engine!=='blood')return identifyServer(s,meter)
-  const run=(file,...args)=>execFileSync(file,args,{encoding:'utf8'}).trim()
+  const roles=identifyServer(s,meter)
   const ids=snapshot(s.pid,meter).processes.map(p=>p[0])
-  assert.equal(ids.length,3)
-  assert(ids.includes(s.pid))
-  const listener=Number(run('lsof','-nP','-tiTCP:'+s.port,'-sTCP:LISTEN'))
-  assert(ids.includes(listener)&&listener!==s.pid)
-  const renderer=ids.find(id=>id!==listener&&id!==s.pid)
-  const command=id=>run('ps','-p',String(id),'-o','command=')
-  assert(command(listener).includes('/vessel-darwin-arm64 '+s.port+' '))
-  assert.match(command(renderer),/\/renderer\.mjs\s/)
-  return {listener,supervisor:s.pid,renderer}
+  assert.deepEqual(new Set(ids),new Set(Object.values(roles)))
+  return roles
 }
 export function verifyProgram(app,args,port){
   const {id,workers,exe}=app

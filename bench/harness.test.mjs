@@ -5,6 +5,15 @@ import { validate, stats, timingStats } from "./http.mjs"
 import { configFrom, order, comparison } from "./options.mjs"
 import { processCost, spread } from "./report.mjs"
 import { compatible, delta } from "./compare.mjs"
+import { bloodProcesses } from "./audit.mjs"
+
+test("the native listener may own the renderer while the renderer stays distinct", () => {
+  assert.equal(bloodProcesses({supervisor:10, listener:10, renderer:11}),2)
+  assert.equal(bloodProcesses({supervisor:10, listener:12, renderer:11}),3)
+  assert.throws(() => bloodProcesses({supervisor:10, listener:10, renderer:10}))
+  assert.throws(() => bloodProcesses({supervisor:10, listener:12, renderer:12}))
+  assert.throws(() => bloodProcesses({supervisor:10, listener:12}))
+})
 
 const id = "ddaeabfd-ef79-42c2-89a2-aa37012910b4"
 const other = "a5216d12-6984-4a02-baf2-5625d397d016"
