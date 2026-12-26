@@ -431,14 +431,15 @@ Output can include copies of dependencies and browser assets. Adding these colum
 | Nuxt | 0.639 | 52.343 | 167.880 | 1.963 |
 | SvelteKit | 0.442 | 17.341 | 45.401 | 1.831 |
 
-### npm downloads through alpha.17
+### npm downloads through alpha.18
 
-The `vessel-react` archive for 0.2.0-alpha.17 is 29,717 bytes smaller than alpha.15, a 3.3% reduction. These are the compressed files on npm, before installing dependencies.
+The `vessel-react` archive for 0.2.0-alpha.18 is 74,938 bytes smaller than alpha.15 (8.2%). These are the compressed files on npm, before installing dependencies.
 
 The generator creates the app. These downloads exclude dependencies. Browser JavaScript is measured separately.
 
 | Release | SDK (bytes) | Generator (bytes) |
 | --- | --- | --- |
+| 0.2.0-alpha.18 | 837,453 | 80,292 |
 | 0.2.0-alpha.17 | 882,674 | 80,089 |
 | 0.2.0-alpha.16 | 912,554 | 80,085 |
 | 0.2.0-alpha.15 | 912,391 | 80,085 |
