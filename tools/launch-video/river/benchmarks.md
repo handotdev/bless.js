@@ -2,7 +2,7 @@
 
 [Catalog results](https://vesseljs.com/benchmarks) · [Machine-readable rounds](https://vesseljs.com/benchmarks.json)
 
-Vessel standalone 0.2.0-alpha.1 and Next.js App Router 16.5.3. Fresh HTML was measured on Linux ARM64, 32 clients, 12 rounds. Lower is better for the values shown here.
+Vessel standalone 0.2.0-alpha.1 and Next.js App Router 16.5.3. The fresh HTML test ran on Linux ARM64 with 32 clients. Each framework served 10,000 timed requests in each of 12 paired rounds, excluding warmup. Lower is better for the values shown here.
 
 | Measurement | Unit | Vessel | Next.js App Router |
 | --- | --- | ---: | ---: |

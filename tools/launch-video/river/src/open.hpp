@@ -120,22 +120,21 @@ void proof(Draw &d) {
   F t = d.t, L = T ? 104 : 196, R = W - L, top = T ? 482 : 234;
   F rise = ride(6.91, 7.83, t);
   F px = T ? L : 914;
-  F size = T ? 268 : 253;
-  F valY = top + (T ? 192 : 199);
+  F size = T ? 246 : 239;
+  F valY = top + (T ? 163 : 173);
   F a = s(6.935, 7.46, t);
   d.save();
   d.move(0, (1 - rise) * 126);
   d.txt("95%", L - 8, valY, size, blush, a, 1, -.085, 0, T ? 835 : 645);
-  if (T) {
-    d.txt("lower median", L, valY + 199, 91, porcelain, a, 1, -.056, 0, 857);
-    d.txt("response time", L, valY + 293, 91, porcelain, a, 1, -.056, 0, 857);
-  } else {
-    d.txt("lower median", L, valY + 178, 78, porcelain, a, 1, -.052, 0);
-    d.txt("response time", L, valY + 259, 78, porcelain, a, 1, -.052, 0);
-  }
+  F line = valY + (T ? 177 : 165);
+  F type = T ? 85 : 75;
+  F leading = T ? 89 : 78;
+  d.txt("lower median", L, line, type, porcelain, a, 1, -.052, 0);
+  d.txt("response time", L, line + leading, type, porcelain, a, 1, -.052, 0);
+  d.txt("vs. Next.js", L, line + 2 * leading, T ? 70 : 63, blush, a, 1, -.052, 0);
   d.restore();
-  F foot = T ? 1498 : 837;
-  F yy = T ? 1160 : 483;
+  F foot = T ? 1512 : 857;
+  F yy = T ? 1181 : 483;
   for (int j = 0; j < 2; j++) {
     F py = yy + (T ? 177 : 202) * j;
     F delay = j * .147, fade = s(7.12 + delay, 7.57 + delay, t),
@@ -147,8 +146,8 @@ void proof(Draw &d) {
     d.move(0, 42 * (1 - fade));
     if (!j)
       d.mark(px + 20, py - 72, 42, blush, fade);
-    d.txt(j ? "Next.js App Router" : "Vessel", px + (j ? 0 : 57), py - 72, f, porcelain, fade, 1,
-          -.045, 0, 510);
+    d.txt(j ? "Next.js App Router" : "Vessel standalone", px + (j ? 0 : 57), py - 72, f, porcelain,
+          fade, 1, -.045, 0, 510);
     d.txt(j ? "15.27 ms" : "0.69 ms", R, py - 72, f + 1, j ? porcelain : blush, fade, 0, -.035, 1);
     d.rect(px, py - 6, R - px, 2, muted, fade * .34);
     if (dist > 0) {
@@ -167,13 +166,9 @@ void proof(Draw &d) {
   }
   F b = s(7.31, 7.73, t);
   d.line(L, foot - 59, R, foot - 59, muted, 1.2, .46 * b);
-  if (T) {
-    d.mono("Fresh HTML  /  32 concurrent clients", L, foot, 31, muted, b, 0);
-    d.mono("Vessel standalone  ·  Linux ARM64", L, foot + 47, 31, muted, b, 0);
-  } else {
-    d.mono("Fresh HTML  /  32 concurrent clients", L, foot, 30, muted, b, 0);
-    d.mono("Vessel standalone  ·  Linux ARM64", R, foot, 30, muted, b, 1);
-  }
+  F note = T ? 31 : 34;
+  d.mono("12 runs × 10K requests", L, foot, note, muted, b, 0, T ? 407 : 720);
+  d.mono("vesseljs.com/benchmarks", R, foot, note, blush, b, 1, T ? 426 : 720);
 }
 void pageOne(Draw &d) {
   F t = d.t;
