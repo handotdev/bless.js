@@ -95,7 +95,8 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     if (stopping) return
     if (existsSync(socket)) unlinkSync(socket)
     const proc = renderer = fork(join(here, 'renderer.mjs'), [directory, socket, metadata], {
-      cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: []
+      cwd: root, stdio: ['ignore','inherit','inherit','ipc'], execArgv: [],
+      ...(process.platform === 'darwin' && { execPath:binary, execArgv:['--renderer', process.execPath] })
     })
     await waitFor(proc, once(proc, 'message'), 'React renderer')
     proc.once('exit', () => {

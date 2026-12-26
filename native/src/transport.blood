@@ -361,7 +361,17 @@ pub fn handle_event(mut runtime: Runtime, mut p: std.sys.Poller, mut c: Connecti
             if c.phase == REQUEST && n > 0 && c.inbuf.len() == n.to_u64() { c.deadline = now + DEADLINE }
             if c.phase >= WAIT && c.inbuf.len() > SLAB * 2 { return false }
         }
-    } else if !renderer_event(mut p, mut c, ev, now) { return false }
+    } else {
+        // Reuse one poll wake-up for a bounded burst. Flush each read before
+        // asking for more, yield on backpressure and never cross a reply.
+        for _ in 0..4 {
+            if !renderer_event(mut p, mut c, ev, now) { return false }
+            if c.phase != STREAM || c.reply.chunked || c.reply.until_close ||
+                c.to_client.len() == 0 { break }
+            if !send(c.browser, mut c.to_client, mut c.sent) { return false }
+            if c.to_client.len() > 0 { return true }
+        }
+    }
     advance(mut runtime, mut c)
 }
 

@@ -111,9 +111,33 @@ priv fn serve(port: u16, socket: str, manifest: str, host: str, owner: u64)
     run(mut runtime, listener, owner, mut p, signals)?
 }
 
+// Darwin's default Unix socket send buffer is 8 KiB. Set the send window
+// on the listening end before Node starts accepting connections. Hand over
+// that descriptor in place so the renderer keeps its PID and IPC channel.
+priv fn renderer(argv: Vec<str>) -> u8 needs { std.os.Libc, std.sys.ProcSys, std.sys.Env, std.sys.Stdio } {
+    try {
+        let listener = std.os.unix_listen_with_mode(argv[4], 256, 384)?
+        defer std.os.close(move listener) ?? ()
+        // Leave space for framing above a 256 KiB write. This is only a
+        // hint, so a host with a smaller kernel limit still serves normally.
+        std.os.set_option(listener, std.os.SOL_SOCKET, std.os.SO_SNDBUF, 288 * 1024) ?? ()
+        let raw = listener.borrow().raw_fd()
+        let _ = std.os.Libc.fcntl(raw, std.os.F_SETFD, 0)?
+        let args: Vec<str> = [argv[1].clone(), argv[2].clone(), argv[3].clone(), argv[4].clone(), argv[5].clone(), "$raw"]
+        std.sys.exec_replace(argv[1], args, std.sys.Env.snapshot())?
+        1
+    } catch {
+        err => {
+            std.sys.Stdio.eprintln("Renderer socket setup failed (${err.name()}).")
+            1
+        },
+    }
+}
+
 pub fn main() -> u8 {
-    provide { std.sys.Host, std.os.Libc, DarwinClock } {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, DarwinClock } {
         let argv = std.os.args()
+        if argv.len() == 6 && argv[0] == "--renderer" { return renderer(argv) }
         if argv.len() < 3 || argv.len() > 4 {
             std.sys.Stdio.eprintln("Usage: bless-native PORT SOCKET_PATH MANIFEST_PATH [127.0.0.1|0.0.0.0]")
             return 2

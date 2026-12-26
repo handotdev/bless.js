@@ -14,6 +14,8 @@ const socket = dir + '/r.sock'
 const manifest = dir + '/routes.tsv'
 const table = 'r0\tpage\t/\nr1\tpage\t/records/new\nr2\tpage\t/records/[slug]\nr3\tapi\t/api/records\n__dev\tdev\t/_bless/dev\n'
 const metrics = { calls: 0, connections: 0, delays: [], cancelled: 0 }
+const fixed = Buffer.alloc(320 * 1024 + 1)
+for (let i = 0; i < fixed.length - 4; i += 4) fixed.writeUInt32LE(i, i)
 const renderer = createServer(async (req, res) => {
   metrics.calls++
   const route = req.headers['x-bless-route']
@@ -34,6 +36,12 @@ const renderer = createServer(async (req, res) => {
   }
   if (req.url === '/?empty') { res.writeHead(204).end(); return }
   if (req.url === '/?huge') { res.end(Buffer.alloc(2 * 1024 * 1024, 65)); return }
+  if (req.url.startsWith('/?fixed=')) {
+    const size = Number(req.url.slice(8))
+    res.setHeader('Content-Length', String(size))
+    res.end(fixed.subarray(0,size))
+    return
+  }
   const body = []
   for await (const chunk of req) body.push(chunk)
   res.end(JSON.stringify({ route, path: req.url, body: Buffer.concat(body).toString(), cookie: req.headers.cookie }))
@@ -80,6 +88,11 @@ try {
   const streamed = await request('/api/records', { method: 'POST', body: (async function* () { yield 'piece'; yield ' by piece' })(), duplex: 'half' })
   assert.equal((await streamed.json()).body, 'piece by piece')
   assert.equal((await (await request('/?huge')).arrayBuffer()).byteLength, 2 * 1024 * 1024)
+  for (const size of [32767,32768,32769,65536,131071,131072,131073,fixed.length]) {
+    const response = await request('/?fixed=' + size)
+    assert.equal(response.status, 200)
+    assert(Buffer.from(await response.arrayBuffer()).equals(fixed.subarray(0,size)))
+  }
   await writeFile(manifest + '.next', table + 'r4\tpage\t/new\n')
   await rename(manifest + '.next', manifest)
   assert.equal((await (await request('/new')).json()).route, 'r4')
