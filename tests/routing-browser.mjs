@@ -29,7 +29,7 @@ function fixture(dir) {
       </nav>{children}</main>
     }
   `)
-  put('app/base.css', 'h1 { color: rgb(16, 16, 16) }')
+  put('app/base.css', 'h1 { color: rgb(16, 16, 16) } main { min-height: 3000px }')
   put('app/page.tsx', `
     import { useState } from 'react'
     export default function Home() {
@@ -152,6 +152,52 @@ async function checkServer(browser, dir) {
   } finally { await server.stop() }
 }
 
+async function checkScroll(browser, dir) {
+  const server = await serve(dir, { engine: 'node' })
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(7000)
+    const scrolled = y => page.waitForFunction(y => scrollY === y, y)
+    await page.goto(server.url)
+    await ready(page)
+    await page.evaluate(() => scrollTo(0, 900))
+    await page.reload()
+    await ready(page)
+    await scrolled(900)
+    // The position of an earlier page also survives a refresh of the current one.
+    await page.getByRole('link', { name: 'Guide', exact: true }).evaluate(link => link.click())
+    await heading(page, 'café / start')
+    await scrolled(0)
+    await page.reload()
+    await ready(page)
+    await page.goBack()
+    await heading(page, 'Welcome')
+    await scrolled(900)
+    await page.goto('data:text/html,<h1>Another site</h1>')
+    await page.goBack()
+    await ready(page)
+    await scrolled(900)
+    // Scrolling before the browser script runs takes priority.
+    const gate = Promise.withResolvers()
+    await page.route('**/*.js', async route => {
+      await gate.promise
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    await heading(page, 'Welcome')
+    await page.evaluate(() => scrollTo(0, 1500))
+    gate.resolve()
+    await ready(page)
+    await scrolled(1500)
+    await page.unroute('**/*.js')
+    // A new visit in the same tab starts at the top.
+    await page.goto(server.url + '/docs/caf%C3%A9/start')
+    await ready(page)
+    await scrolled(0)
+    await page.close()
+  } finally { await server.stop() }
+}
+
 async function checkStatic(browser, dist) {
   // Serve exported bytes only. There is no JSON navigation endpoint.
   const files = new Set(readdirSync(dist, { recursive: true, withFileTypes: true })
@@ -198,8 +244,9 @@ try {
   command(dir, ['export'])
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
   await checkServer(browser, dir)
+  await checkScroll(browser, dir)
   await checkStatic(browser, join(dir, 'dist'))
-  console.log('Verified server navigation, custom error recovery, redirects and hydrated static links')
+  console.log('Verified server navigation, custom error recovery, redirects, scroll restoration and hydrated static links')
 } finally {
   await browser?.close()
   rmSync(dir, { recursive: true, force: true })

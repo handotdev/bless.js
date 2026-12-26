@@ -15,9 +15,9 @@ function revive(state) {
 const initial = revive(JSON.parse(document.getElementById('__bless').textContent))
 const overlay = __BLESS_DEV__ ? createOverlay() : null
 const loadModules = route => Promise.all(route.modules.map(url => import(url)))
-const positions = new Map()
+let positions = savedPositions()
 let index, indexURL, active, serial = 0, pageKey = 0
-let current = history.state?.__blessID ?? 0
+let current = history.state?.__blessID ?? Date.now() + Math.random()
 let activePath = location.pathname
 let next = Math.max(Date.now(), current)
 // A static host only has HTML. Let the browser follow links and restore
@@ -25,13 +25,32 @@ let next = Math.max(Date.now(), current)
 if (!initial.static) {
   history.scrollRestoration = 'manual'
   history.replaceState({ ...history.state, __blessID: current }, '')
+  const saved = positions.get(current)
+  // Leave the page alone if someone scrolled it before this script ran.
+  if (saved && !scrollX && !scrollY) window.scrollTo({ left: saved[0], top: saved[1], behavior: 'instant' })
+}
+
+// Keep positions for this tab so a refresh or a return from another site can
+// restore them. Storage can be unavailable or hold unreadable data.
+function savedPositions(fallback = new Map()) {
+  try { return new Map(JSON.parse(sessionStorage.getItem('vessel:scroll'))) } catch { return fallback }
+}
+
+function savePositions() {
+  remember()
+  try { sessionStorage.setItem('vessel:scroll', JSON.stringify([...positions])) } catch {}
 }
 
 function remember() {
   if (positions.size >= 100 && !positions.has(current)) positions.delete(positions.keys().next().value)
   positions.set(current, [scrollX, scrollY])
 }
-if (!initial.static) window.addEventListener('scroll', remember, { passive: true })
+if (!initial.static) {
+  window.addEventListener('scroll', remember, { passive: true })
+  window.addEventListener('pagehide', savePositions)
+  // Pages visited since this one was cached have saved newer positions.
+  window.addEventListener('pageshow', event => { if (event.persisted) positions = savedPositions(positions) })
+}
 
 function Failure({ status, title, detail }) {
   return h('main', { role: 'alert', style: { maxWidth: 600, margin: '12vh auto', padding: '0 24px', fontFamily: 'system-ui' } },
