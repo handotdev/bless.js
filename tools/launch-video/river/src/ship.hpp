@@ -190,7 +190,7 @@ void signature(Draw &d) {
   d.alpha(b);
   F z = g((t - 28.82) / .069);
   d.line(px, yy - fs, px, yy + fs * 1.72, wine, 4.5);
-  string s1 = "Start a Vessel app using", s2 = "https://vesseljs.com/start.md";
+  string s1 = "Start a Vessel app using", s2 = "vesseljs.com/start.md";
   F typed = s1.size() * u(26.4, 27.36, t) + s2.size() * u(27.53, 28.38, t);
   int count = round(typed + .32 * sin(typed * 1.3));
   string part1 = s1.substr(0, count), part2 = s2.substr(0, max(0, count - int(s1.size())));

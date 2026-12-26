@@ -55,5 +55,5 @@ The edit follows one record shop across two examples. The native Save form and t
 
 ```text
 Start a Vessel app using
-https://vesseljs.com/start.md
+vesseljs.com/start.md
 ```
