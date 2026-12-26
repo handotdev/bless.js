@@ -144,7 +144,15 @@ function fixture() {
   put('app/viewer/route.ts',`
     export function GET() {
       const req = arguments[0] as Request
-      return Response.json([req instanceof Request,req.headers.get('cookie'),req.url])
+      const copy = req.clone()
+      req.headers.set('cookie','changed')
+      const h = copy.headers
+      if (!(req instanceof Request) || !(req.headers instanceof Headers) ||
+          !(req.signal instanceof AbortSignal) || req.signal.aborted || copy.signal.aborted ||
+          ['x-bless-route','x-forwarded-host','forwarded','x-real-ip','connection'].some(key => h.has(key)))
+        throw Error('invalid web request')
+      return Response.json([h.get('cookie'),copy.url,h.get('host'),h.get('authorization'),h.get('accept-language')],
+        {headers:{'x-observed':copy.method+' '+h.get('cookie')}})
     }
   `)
 }
@@ -313,8 +321,28 @@ async function check(server, engine, first) {
     assert.equal(head.headers.get('x-read-user'),cookie)
     const post = await get(path,{method:'POST',headers,body:id})
     assert.deepEqual(await post.json(),['POST',cookie,id])
-    const viewer = await get('/viewer?entry='+id,{headers})
-    assert.deepEqual(await viewer.json(),[true,cookie,'https://site.example/viewer?entry='+id])
+    const entry = '/viewer?entry='+id+'%2Fblue'
+    const authorization = 'Bearer local'+i
+    for (const method of ['GET','HEAD']) {
+      const viewer = await get(entry,{method,headers:{...headers,...forwarded,authorization,
+        'accept-language':'en-US, en;q=0.8','x-bless-route':'forged'}})
+      assert.equal(viewer.status,200)
+      assert.equal(viewer.headers.get('x-observed'),method+' '+cookie)
+      if (method === 'HEAD') assert.equal(await viewer.text(),'')
+      else assert.deepEqual(await viewer.json(),[cookie,'https://site.example'+entry,
+        'site.example',authorization,'en-US, en;q=0.8'])
+    }
+  }
+  // Send the same valid authority around a duplicate on a real connection.
+  for (const duplicate of [false,true,false]) {
+    const fields = ['Host','site.example','X-Note','host']
+    if (duplicate) fields.push('hOsT','site.example')
+    const call = request(server.url+'/worker',{headers:fields,signal:AbortSignal.timeout(5000)})
+    call.end()
+    const [response] = await once(call,'response')
+    response.resume()
+    await once(response,'end')
+    assert.equal(response.statusCode,duplicate ? 400 : 200)
   }
   assert.match(await (await get('/unknown/x')).text(),/<main>dynamic<\/main>/)
   assert.equal(await (await get('/logo.txt')).text(),'Logo')

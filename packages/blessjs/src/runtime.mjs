@@ -43,13 +43,18 @@ function toRequest(req, signal, configured, route, body) {
     if (!URL.canParse(url)) throw new Response(null, { status: 400 })
     return
   }
-  const headers = new Headers()
-  for (const key of Object.keys(req.headers)) {
-    if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
-    headers.set(key, req.headers[key])
-  }
-  if (configured) headers.set('host', configured.host)
   try {
+    // A live read owns its Web Request immediately. Fill its headers once
+    // instead of building and then copying a second collection.
+    const live = !route.seconds && (req.method === 'GET' || req.method === 'HEAD')
+      ? new Request(url, { method: req.method, signal }) : undefined
+    const headers = live?.headers ?? new Headers()
+    for (const key of Object.keys(req.headers)) {
+      if (skipped.has(key) || transportOnly(key) || (configured && key === 'host')) continue
+      headers.set(key, req.headers[key])
+    }
+    if (configured) headers.set('host', configured.host)
+    if (live) return live
     // The cache needs a canonical URL, normalized headers and cancellation.
     // Construct the Web Request only if this read actually runs a loader.
     if (pageRead && route.seconds)
@@ -158,16 +163,36 @@ async function pageFailure(app, req, res, status, changes, hint, issues) {
   } finally { manifest.memory?.end() }
 }
 
+// Node keeps only the first Host in req.headers. Scan the original names
+// without building a second map of every field and all its values.
+function duplicateHost(fields) {
+  let seen = false
+  for (let i = 0; i < fields.length; i += 2) {
+    const name = fields[i]
+    if (name.length !== 4 || name.toLowerCase() !== 'host') continue
+    if (seen) return true
+    seen = true
+  }
+  return false
+}
+
 // Reserve a worst-case body for unknown-length uploads. Admission is per
 // server and released on response close, including errors and disconnects.
 export function requestBudget(engine, limit = uploadBudget, bodyBytes = defaultBodyBytes) {
   let reserved = 0
+  let lastValidHost
   return (req, res) => {
     if (req.url.length > MAX_TARGET) return 414
     const host = req.headers.host
     const legacy = req.httpVersion === '1.0' || (engine === 'blood' && req.headers['x-bless-legacy'] === '1')
-    if (host === undefined ? !legacy : !validAuthority(host)) return 400
-    if (req.headersDistinct.host?.length > 1) return 400
+    if (duplicateHost(req.rawHeaders)) return 400
+    // Reuse only the grammar check for one exact, bounded string.
+    if (host === undefined) {
+      if (!legacy) return 400
+    } else if (host !== lastValidHost) {
+      if (!validAuthority(host)) return 400
+      lastValidHost = host
+    }
     const size = Number(req.headers['content-length'] ?? 0)
     if (!Number.isSafeInteger(size) || size < 0) return 400
     if (size > bodyBytes) return 413

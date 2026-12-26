@@ -197,10 +197,35 @@ test('direct Node delivers a complete 413 while a multipart client is still writ
   }
 })
 
+test('a repeated authority still requires a single valid Host on each message', () => {
+  for (const engine of ['blood', 'node']) {
+    const admit = requestBudget(engine)
+    const read = (host, other = [], httpVersion = '1.1', legacy) => admit({
+      httpVersion, method:'GET', url:'/', headers:{host, 'x-bless-legacy':legacy},
+      rawHeaders:[...(host === undefined ? [] : ['Host',host]), ...other]
+    })
+    for (const host of ['shop.example:443', '[::1]:3000', 'shop.example:8443']) {
+      assert.equal(read(host), 0)
+      assert.equal(read(host, ['Name','Host','X-Host','host']), 0)
+      for (const extra of [host, '', 'other.example']) {
+        const many = Array.from({length:2100}, () => ['A','a']).flat()
+        assert.equal(read(host, [...many,'hOsT',extra]), 400)
+      }
+      assert.equal(read(host), 0)
+      assert.equal(read('shop.example:65536'), 400)
+      assert.equal(read('shop.example:65536'), 400)
+      assert.equal(read(''), 400)
+      assert.equal(read(undefined), 400)
+      assert.equal(read(undefined, [], '1.0'), 0)
+      assert.equal(read(undefined, [], '1.1', '1'), engine === 'blood' ? 0 : 400)
+    }
+  }
+})
+
 test('upload reservations are bounded per server and released on close', () => {
   const admit = requestBudget('node', 1024 * 1024)
   const incoming = (headers = {}, method = 'POST') => ({
-    method, url: '/upload', headers:{host:'localhost', ...headers}, headersDistinct:{host:['localhost']}
+    method, url: '/upload', headers:{host:'localhost', ...headers}, rawHeaders:['Host','localhost']
   })
   const upload = new EventEmitter()
   const one = incoming({ 'content-length': '1' })
@@ -214,7 +239,6 @@ test('upload reservations are bounded per server and released on close', () => {
   assert.equal(admit(incoming({ 'content-length': '1048577' }), new EventEmitter()), 413)
   assert.equal(admit(incoming({ 'content-length': '1' }, 'HEAD'), new EventEmitter()), 400)
   assert.equal(admit({ ...one, url: '/'+ 'a'.repeat(8192) }, new EventEmitter()), 414)
-  assert.equal(admit({ ...one, headersDistinct: { host:['a','b'] } }, new EventEmitter()), 400)
 })
 
 test('production builds keep server modules and assets in their own directories', t => {
