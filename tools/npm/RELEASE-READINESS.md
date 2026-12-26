@@ -38,6 +38,11 @@ node standalone/tests/payload-sanitizer.mjs
 node tests/dev-overlay.mjs --packed
 node tests/server-limits.mjs
 node tests/shutdown.mjs --packed
+node tests/native-supervisor.mjs --packed
+node tests/prerender.mjs --packed --browser
+node tests/prerender-archive.mjs --packed
+node tests/prerender-docs.mjs --browser
+node tests/delivery-demo.mjs --packed
 node tests/uploads.mjs --browser
 node tests/stream-pages.mjs --browser
 node tests/forms.mjs --packed --browser

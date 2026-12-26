@@ -77,6 +77,7 @@ jobs:
       - run: node tests/prerender.mjs --packed --browser
       - run: node tests/prerender-archive.mjs --packed
       - run: node tests/prerender-docs.mjs --browser
+      - run: node tests/delivery-demo.mjs --packed
       - run: node tests/uploads.mjs --browser
       - run: node tests/stream-pages.mjs --browser
       - run: node tests/forms.mjs --packed --browser

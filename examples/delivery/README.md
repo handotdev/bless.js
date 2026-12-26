@@ -39,6 +39,10 @@ After `npm run pack:npm -- --preview`, run `node examples/delivery/project.mjs /
 
 With Chrome installed and the npm cache primed, run `node tests/npm-preview.mjs --browser`. It checks the meter before and after saving a record and confirms a second visitor has an empty shelf with JavaScript off.
 
+## Check the default server in a browser
+
+After `npm run pack:npm`, run `node tests/delivery-demo.mjs --packed` with Chrome installed. The first visit checks that Blood serves the anonymous tempo page and the meter hydrates. The browser then saves records, visits the same page with a cookie, searches and removes a record. It checks the script downloads against `vessel explain` at desktop and mobile widths, with scripting enabled and disabled. Add `--screenshots` to save the JavaScript-enabled views in `.work/demo-default/screens/`.
+
 ## Check the packed standalone executable
 
 After `npm run pack:npm`, build an unused label for your platform. The three targets are `darwin-arm64`, `linux-arm64` and `linux-x64`. The Mac build needs macOS. Omit the target list on a Mac to build all three.

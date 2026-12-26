@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync
 import { join } from 'node:path'
 import { command, digest, json, root } from '../../../tests/support.mjs'
 import { testSDK } from '../../../tests/test-sdk.mjs'
+import { deliveryRoutes } from '../../../tests/delivery-routes.mjs'
 import { createDemo } from '../../../examples/delivery/create.mjs'
 
 const [label,...selection]=process.argv.slice(2)
@@ -30,20 +31,7 @@ for (const target of targets) {
     assert.equal(report.target,target)
     const exe=join(app,'dist/listening-shelf')
     assert.equal(report.sha256,digest(exe))
-    const modes={'/':'html','/tempo':'islands','/search':'full'}
-    const routes={}
-    for (const [path,mode] of Object.entries(modes)) {
-      const route=graph.routes.find(r=>r.pattern===path)
-      const {browser}=JSON.parse(command(app,['explain',path,'--json'],env,bin)).build
-      assert.equal(browser.mode,mode)
-      const assets=route.js.map(path=>{
-        const info=graph.assets.find(asset=>asset.path===path)
-        return [path,info.compressed?info.gzip:info.bytes]
-      })
-      assert.equal(browser.wireBytesWithGzip,assets.reduce((n,[,bytes])=>n+bytes,0))
-      routes[path]={mode,bytes:browser.wireBytesWithGzip,scripts:Object.fromEntries(assets)}
-    }
-    assert.equal(routes['/'].bytes,0)
+    const routes=deliveryRoutes(app,bin,graph,env)
     const dir=join(out,target)
     mkdirSync(dir)
     renameSync(exe,join(dir,'listening-shelf'))
