@@ -15,6 +15,7 @@ const reduction = 100 * (1 - after.compressed / release.packages[0].compressed)
 // Compressed npm archives, checked byte for byte against the registry integrity values.
 // Keep newer downloads separate from the dated measurements in delivery.json.
 export const archives = [
+  { version: "0.2.0-alpha.18", sdk: 837453, generator: 80292 },
   { version: "0.2.0-alpha.17", sdk: 882674, generator: 80089 },
   { version: "0.2.0-alpha.16", sdk: 912554, generator: 80085 },
   { version: after.version, sdk: after.compressed, generator: 80085 },
@@ -121,8 +122,8 @@ const sections = [
     after: "Both runs used macOS ARM64 and Node.js 22.18.0. Both apps installed React 19.3.1. Next.js App Router bundles its own React canary."
   },
   {
-    id: "package-versions", title: "npm downloads through alpha.17", text: [
-      `The ${code("vessel-react")} archive for ${latest.version} is ${label(after.compressed - latest.sdk)} bytes smaller than alpha.15, a ${archiveChange}% reduction. These are the compressed files on npm, before installing dependencies.`,
+    id: "package-versions", title: "npm downloads through alpha.18", text: [
+      `The ${code("vessel-react")} archive for ${latest.version} is ${label(after.compressed - latest.sdk)} bytes smaller than alpha.15 (${archiveChange}%). These are the compressed files on npm, before installing dependencies.`,
       "The generator creates the app. These downloads exclude dependencies. Browser JavaScript is measured separately.",
     ],
     comparison: {

@@ -9,6 +9,26 @@ type Release = {
 
 export const releases: Release[] = [
   {
+    version: "0.2.0-alpha.18",
+    published: "2026-12-26T02:05:28.021Z",
+    title: "Full-Stack Alpha",
+    notes: [
+      "Handle file uploads in a page action with `export const multipart = true`. To show the page while a slower query finishes, use `export const stream = true` with React Suspense.",
+      "The regular server can log request IDs, limit uploads and close a database pool on shutdown. New container projects use the same Node.js dependencies as `npm run build` and `npm start`.",
+      "If someone submits a form from a tab opened before a deployment, Vessel can load a fresh page after the save without repeating the POST. The dev server also picks up subsequent edits after an editor replaces a file on Linux.",
+    ],
+    guide: { label: "Plan an upgrade and rollback", href: "/deployment#rollout" },
+  },
+  {
+    version: "0.2.0-alpha.17",
+    published: "2026-12-25T23:33:28.362Z",
+    title: "Blood 0.0.23 on all three platforms",
+    notes: [
+      "The HTTP listener and the optional standalone runtime now use Blood 0.0.23 on Apple silicon and on glibc Linux for ARM64 and x64. Restart the regular server after you upgrade. For standalone, rebuild your executable with the updated runtime.",
+    ],
+    guide: { label: "Choose an engine", href: "/deployment#part-2" },
+  },
+  {
     version: "0.2.0-alpha.16",
     published: "2026-12-25T19:41:34.636Z",
     title: "Faster signed-in pages and a fix for idle connections",
