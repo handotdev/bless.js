@@ -1,8 +1,9 @@
 import { useLayoutEffect } from "react"
 import { Link, type PageProps } from "vessel-react"
 import { benchmarkReport, type BenchmarkSection } from "../../lib/benchmarks.server"
+import { FrameworkLabel } from "../framework-label"
 import { ChartGrid } from "../benchmark-charts"
-import { CloudTable, Delivery, ReleaseTable, ResultsTable, SizeTable, Trials } from "../trials"
+import { CloudTable, Delivery, FollowupTable, ReleaseTable, ResultsTable, SizeTable, Trials } from "../trials"
 import { studies, studyDate } from "../../lib/studies"
 import { Metadata } from "../metadata"
 import { prose } from "../prose"
@@ -21,6 +22,7 @@ function Results({ section, data }: { section: BenchmarkSection, data: Report })
   const contents = <>
     {section.text?.map(line => <p key={line}>{prose(line)}</p>)}
     {section.charts && <ChartGrid metrics={section.charts} frameworks={data.frameworks} reduction={data.reduction} />}
+    {section.followup && <FollowupTable views={section.followup} id={section.id} />}
     {section.sizes && <SizeTable panels={section.sizes} frameworks={data.trials.frameworks} />}
     {section.changes && <ReleaseTable groups={section.changes} />}
     {section.cloud && <CloudTable cloud={data.cloud} frameworks={data.trials.frameworks} />}
@@ -30,15 +32,20 @@ function Results({ section, data }: { section: BenchmarkSection, data: Report })
           <thead role="rowgroup"><tr role="row">
             {comparison.headings.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}
           </tr></thead>
-          <tbody role="rowgroup">{comparison.rows.map(([version, ...values]) => (
+          <tbody role="rowgroup">{comparison.rows.map(([version, ...values], index) => (
             <tr role="row" key={version + "-" + values[0]}>
-              <th role="rowheader" scope="row">{version}</th>
+              <th role="rowheader" scope="row">
+                {comparison.brands
+                  ? <FrameworkLabel id={comparison.brands[index]}>{version}</FrameworkLabel>
+                  : version}
+              </th>
               {values.map((value, i) => <td role="cell" data-label={columns[i]} key={columns[i]}>{value}</td>)}
             </tr>
           ))}</tbody>
         </table>
       </div>
     </div>}
+    {section.download && <p className="footnote"><a href={section.download.path} download>{section.download.label}</a></p>}
     {section.explorer && <Trials data={data.trials} />}
     {section.study && <Delivery study={section.study} release={data.trials.release} />}
     {section.table && <ResultsTable data={data.trials} workload={section.table} />}
@@ -80,7 +87,7 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
       <main className="wrap benchmarkPage">
         <h1>{data.title}</h1>
         <p className="benchmarkIntro">
-          {data.hint} See the <a href="#cloud">30-pair cloud study</a> or <a href="#history">historical studies</a>.
+          {data.hint} See <a href="#dev-17">edit times</a>, the <a href="#cloud">alpha.15 cloud study</a> or <a href="#history">historical studies</a>.
         </p>
         {data.groups.map(group => (
           <section key={group.id} id={group.id} aria-labelledby={group.id + "-heading"}>

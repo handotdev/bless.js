@@ -1,0 +1,86 @@
+import data16 from "../public/benchmarks-alpha-16.json" with { type: "json" }
+import data17 from "../public/benchmarks-alpha-17.json" with { type: "json" }
+
+// Only send the chart summaries. Full precision measurements stay in the separate download.
+type Sample = { position: number[]; rounds: number[][] }
+type Series = Record<string, Sample>
+type Label = { name: string; version: string }
+function summarize(data: typeof data16 | typeof data17, edition: "16" | "17") {
+  const roster: Record<string, Label> = data.servers
+  const [oldPackage, newPackage] = data.packages
+  const labels: Record<string,Label> = {
+    ...roster,
+    "current-blood": { name: "Vessel", version: newPackage.framework.version },
+    "prior-blood": { name: "Vessel", version: oldPackage.framework.version },
+  }
+  function middle(xs:number[]) {
+    const sorted = [...xs].sort((a,b)=>a-b)
+    return (sorted[5]+sorted[6])/2
+  }
+  function table(id:string, name:string, columns:string[], source:Series) {
+    return {
+      id, name, columns,
+      rows: Object.entries(source).map(([key, sample])=>({
+        id: key, name: labels[key].name, version: labels[key].version,
+        metrics: columns.map((_, i)=>{
+          const v=sample.rounds.map(row=>row[i])
+          return [middle(v),Math.min(...v),Math.max(...v)]
+        })
+      }))
+    }
+  }
+  function group(id:string) {
+    const found=data.tests.find(t=>t.id===id)
+    if(!found) throw Error("Missing follow-up results for "+id)
+    return found
+  }
+  function change(set:Series,current:string,reference:string) {
+    const now=set[current].rounds
+    const prior=set[reference].rounds
+    const paired=now.map((row,i)=>100*(1-row[0]/prior[i][0]))
+    const pct=middle(paired)
+    const delta=Math.abs(pct)<.05?"under 0.05% change":Math.abs(pct).toFixed(1)+"% "+(pct>0?"lower":"higher")+" p50"
+    const wins=paired.filter(n=>n>0).length
+    return delta+" ("+wins+" of "+paired.length+" rounds faster)"
+  }
+  const views = [
+    ...data.tests.map(t=>table(t.id,t.name,t.columns,t.configurations)),
+    ...data.lists.map(t=>table(t.id,
+      (t.response==="nav"?"Navigation":"HTML")+" · "+t.records.toLocaleString("en-US")+" records"+(t.encoding==="gzip"?" · gzip":" · plain"),
+      data.listColumns,t.configurations)),
+    ...data.paths.map(t => {
+      const now = t.configurations["current-blood"].status
+      const before = t.configurations["prior-blood"].status
+      const status = now === before ? "Both responses returned HTTP " + now + "." :
+        "Alpha." + edition + " returned HTTP " + now + " and alpha.15 returned HTTP " + before + "."
+      return {
+        ...table(t.id, t.name, data.pathColumns, t.configurations),
+        detail: t.clients + " loopback clients. Each round used " + t.warmup.toLocaleString("en-US") + " warmups and " +
+          t.count.toLocaleString("en-US") + " checked requests for each release. " + status,
+      }
+    })
+  ]
+  const bytes = (n:number)=>n.toLocaleString("en-US")
+  const shop=group("shop").configurations
+  const html=group("html").configurations
+  const dates=[data.first,data.lastStart].map(d=>new Date(d).toISOString().slice(0,10))
+  const range=dates[0]===dates[1]?dates[0]:dates.join(" to ")
+  const newer = edition === "17"
+  return {
+    id: "alpha-" + edition,
+    title: "Alpha." + edition + " on macOS",
+    followup: views,
+    text: [
+      "The tables show alpha." + edition + ", alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (" + range + " UTC). The [30-pair cloud study](#cloud) tested alpha.15.",
+      "On the signed-in SQLite shop, alpha." + edition + " recorded " + change(shop, "vessel", "previous") + " compared with alpha.15. On the in-memory catalog it recorded " + change(html, "vessel", "previous") + ". Each figure is the median percentage change within matched rounds at 32 clients.",
+      "The npm archive for `vessel-react` went from " + bytes(oldPackage.framework.size) + " to " + bytes(newPackage.framework.size) + " bytes.",
+      newer ? "Each follow-up includes its own alpha.15 measurements. Compare releases within a session. Machine conditions can change between sessions." :
+        "Two synthetic users alternate requests for the same page in the list tests. The server bypasses shared caching and returns all records for the right user. HTML initially shows eight list items. These tests omit login services and databases.",
+    ],
+    after: newer ? "[How we ran Vessel](#server-modes) or [see the earlier follow-up](#alpha-16)." :
+      "[How we ran Vessel](#server-modes) or [read the alpha.16 release notes](/changelog#v0.2.0-alpha.16)."
+  }
+}
+export const followupSection = summarize(data16, "16")
+export const latestSection = summarize(data17, "17")
+export type FollowupViews = (typeof followupSection.followup[number] & { detail?: string })[]

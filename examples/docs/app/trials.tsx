@@ -1,3 +1,4 @@
+import type { FollowupViews } from "../lib/followup.server"
 import { useState } from "react"
 import type { release as studyResults } from "../lib/delivery.server"
 import type { CloudResults, ReleaseMetric, SdkChanges } from "../lib/cloud-results"
@@ -488,4 +489,88 @@ export function Trials({ data }: { data: Results }) {
       </div>
     </details>
   </>
+}
+
+export function FollowupTable({ views, id: section }: { views: FollowupViews, id: string }) {
+  const edition = section === "alpha-16" ? "16" : "17"
+  const linux = section === "linux-17"
+  const name = linux ? "Linux alpha.17" : "Alpha." + edition
+  const file = linux ? "/benchmarks-linux-17.json" : "/benchmarks-alpha-" + edition + ".json"
+  const [id, setId] = useState("html")
+  const [field, select] = useState(0)
+  const view = views.find(t=>t.id === id)!
+  const metric = view.columns[field]
+  const higher = metric === "Valid req/s"
+  const rows = [...view.rows].sort((a,b) => (higher ? -1 : 1) * (a.metrics[field][0] - b.metrics[field][0]))
+  const decimals = higher ? 0 : metric === "RSS MiB" ? 1 : 3
+  const lists = views.filter(t => t.rows.length === 2 && !t.id.startsWith("path-"))
+  const paths = views.filter(t => t.id.startsWith("path-"))
+  const controls = view.rows.length === 2
+  const single = id.startsWith("single-")
+  const key = single ? id.slice(7) : id
+  const notes: Record<string, string> = {
+    html: "A fresh page for every request, with a new identifier.",
+    shop: "Logged-in reads and writes across distinct SQLite sessions.",
+    api: "Fresh JSON from the catalog API.",
+    static: "The same 283-byte SVG file on every server.",
+    wave: "The same 10,121-byte SVG file on every server.",
+    launch: "From process launch until the first TCP connection. Memory is the process tree RSS after a short idle interval.",
+    index: "The catalog home page in fresh Chrome contexts. JS and HTML use gzip level 6 in decimal kB. Cold click includes launching the server.",
+    repeat: "A second production build in the same project without any edits.",
+    browser: "Fresh Chrome contexts at the detail page. External scripts and HTML use gzip level 6 in decimal kB. Cold click includes launching the server.",
+    warm: "Navigation to a verified counter click or first contentful paint. Each round uses the median of three fresh browser contexts on a warm server.",
+    build: "Twelve clean builds with dependencies installed. Vessel, Next.js, React Router and TanStack Start include type checks. Output uses decimal MB.",
+    edit: "An edit after a clean build and an unchanged rebuild. Each round starts with a fresh project.",
+  }
+  return (
+    <div className="facts">
+      <div className={styles.panel}>
+        <div className={styles.pickers}>
+          <label>{name} test
+            <select value={id} onChange={e => { setId(e.target.value); select(0) }}>
+              <optgroup label="Frameworks">
+                {views.filter(t=>t.rows.length !== 2).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+              </optgroup>
+              {paths.length > 0 && <optgroup label="Vessel routes">
+                {paths.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+              </optgroup>}
+              {lists.length > 0 && <optgroup label="Personalized lists">
+                {lists.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+              </optgroup>}
+            </select>
+          </label>
+          <label>{name} measure
+            <select value={String(field)} onChange={e=>select(Number(e.target.value))}>
+              {view.columns.map((label,i)=><option key={label} value={i}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className={styles.cloudTable}>
+          <div className="table-scroll" role="region" aria-label={view.name + ", " + metric} tabIndex={0}>
+            <table role="table">
+              <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col">Configuration</th><th role="columnheader" scope="col">Median</th><th role="columnheader" scope="col">Lowest</th><th role="columnheader" scope="col">Highest</th>
+              </tr></thead>
+              <tbody role="rowgroup">{rows.map(row => (
+                <tr role="row" key={row.id} data-series={row.id}>
+                  <th role="rowheader" scope="row">
+                    <FrameworkLabel id={controls || row.name.startsWith("Vessel") ? "vessel" : row.id}>
+                      {row.name} <small className={styles.version}>v{row.version}</small>
+                    </FrameworkLabel>
+                  </th>
+                  {row.metrics[field].map((n,i)=><td role="cell" data-label={["Median", "Lowest", "Highest"][i]} key={i}>{format(n,decimals)}</td>)}
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="footnote" aria-live="polite">
+            {metric} over 12 rounds. {higher ? "Higher" : "Lower"} is better. {view.detail || notes[key] || "The list tests compare two Vessel releases. Each request must return the expected body for the active user."}
+            {!view.detail && (controls || view.columns.length === 6) && (single ? " Load uses one client on loopback." : " Load uses 32 clients on loopback.")}
+            {!controls && " Astro uses a React island."}
+          </p>
+        </div>
+      </div>
+      <p><a href={file} download>Download the {linux ? "Linux " : ""}alpha.{edition} measurements (JSON)</a></p>
+    </div>
+  )
 }

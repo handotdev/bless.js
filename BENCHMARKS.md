@@ -4,7 +4,17 @@
 
 ## Compressed npm downloads
 
-The [alpha.17 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) contains 882,674 bytes, compared with 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+The [alpha.18 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) contains 837,453 bytes, compared with 882,674 for [alpha.17](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz), 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
+
+## Alpha.17 on the homepage
+
+The homepage uses [alpha.17 on Linux ARM64](https://vesseljs.com/benchmarks#linux-17) for the server charts and timer. The JavaScript, build and edit charts use alpha.17 on macOS. The headline compares the medians of twelve fresh HTML p50 measurements with 32 clients. The 30-pair cloud study used alpha.15. Compare the releases within the new Linux rounds. Changes in activity between separate sessions can affect both frameworks.
+
+[Compare startup and edit times](https://vesseljs.com/benchmarks#dev-17). Each launch starts from the same clean project with its dependencies installed. Each development server has twelve attempts and ten planned edits per launch. We show an edit time only if all 120 changes preserved browser state.
+
+## Production comparisons on macOS
+
+We tested [alpha.17](https://vesseljs.com/benchmarks#alpha-17) and [alpha.16](https://vesseljs.com/benchmarks#alpha-16) against alpha.15 in separate sessions. Each used 12 rounds for each of the nine configurations shown on one Apple M4 Pro. Compare each update with its own alpha.15 control. Neither local test changes the alpha.15 cloud findings.
 
 ## Browser JavaScript in alpha.15
 
@@ -30,18 +40,18 @@ The median paired reduction in p50 response time was 90.2% versus Next.js App Ro
 
 ## Verify the published numbers
 
-Run `node tools/verify-benchmarks.mjs` from this checkout with Node 22.18 or later. The [checker](tools/verify-benchmarks.mjs) accepts a directory containing [benchmarks.json](examples/docs/public/benchmarks.json), [delivery.json](examples/docs/public/delivery.json) and [benchmark-cloud.json](examples/docs/public/benchmark-cloud.json). It works offline with no dependencies.
+Run `node tools/verify-benchmarks.mjs` from this checkout with Node 22.18 or later. The [checker](tools/verify-benchmarks.mjs) accepts a directory containing [benchmarks.json](examples/docs/public/benchmarks.json), [delivery.json](examples/docs/public/delivery.json), [benchmark-cloud.json](examples/docs/public/benchmark-cloud.json), [benchmarks-alpha-16.json](examples/docs/public/benchmarks-alpha-16.json), [benchmarks-alpha-17.json](examples/docs/public/benchmarks-alpha-17.json), [benchmarks-dev-17.json](examples/docs/public/benchmarks-dev-17.json) and [benchmarks-linux-17.json](examples/docs/public/benchmarks-linux-17.json). It works offline with no dependencies.
 
 The checker verifies every published cloud launch position against the filtered schedule and recomputes the catalog medians, browser transfers, release comparisons, paired changes, group summaries and diagnostic warnings. Original launch positions include gaps. Hashes of the full source plans remain in the download. The published data is descriptive.
 
 ## Fresh HTML response time
 
-Vessel `0.2.0-alpha.15` took **1.11 ms** to deliver a freshly rendered page at p50 in our 100-page catalog, 94.4% less time than Next.js App Router.
+Vessel `0.2.0-alpha.17` took **1.12 ms** to deliver a freshly rendered page at p50 in our 100-page catalog, 94.6% less time than Next.js App Router.
 
 <a href="https://vesseljs.com/benchmarks">
   <picture>
     <source media="(max-width: 540px)" srcset="docs/response-time-mobile.svg">
-    <img src="docs/response-time.svg" alt="Median response time across 12 rounds. Lower is faster. Vessel 1.11 ms, Next.js App Router 19.99 ms, Next.js Pages Router 5.89 ms, TanStack Start 2.83 ms, React Router 10.98 ms, Astro + React 4.95 ms, Nuxt 17.15 ms and SvelteKit 2.01 ms.">
+    <img src="docs/response-time.svg" alt="Median response time across 12 rounds. Lower is faster. Vessel 1.12 ms, Next.js App Router 20.85 ms, Next.js Pages Router 6.45 ms, TanStack Start 2.92 ms, React Router 11.68 ms, Astro + React 5.54 ms, Nuxt 19.20 ms and SvelteKit 2.02 ms.">
   </picture>
 </a>
 

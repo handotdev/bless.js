@@ -1,3 +1,5 @@
+import { latestCharts, latestFrameworks, latestHeadline, linuxSection, developmentSection } from "./latest.server.ts"
+import { followupSection, latestSection, type FollowupViews } from "./followup.server.ts"
 import catalog from "../public/benchmarks.json" with { type: "json" }
 import { benchmarkPage } from "./contents.ts"
 import { release } from "./delivery.server.ts"
@@ -21,8 +23,10 @@ export type BenchmarkSection = {
   explorer?: boolean
   cloud?: boolean
   sizes?: typeof catalog.sizes
+  followup?: FollowupViews
   changes?: SdkChanges[]
-  comparison?: { label: string, headings: string[], short?: string[], rows: string[][] }
+  download?: { path: string, label: string }
+  comparison?: { label: string, brands?: string[], headings: string[], short?: string[], rows: string[][] }
   study?: "scripts" | "timing" | "package"
   table?: string
   collapsed?: boolean
@@ -49,18 +53,10 @@ function metric(key: string): Metric {
 }
 
 export function highlights() {
-  const { pages, ...primary } = frameworks
-  const charts = [
-    metric("latency"),
-    { ...metric("memory"), label: "Server memory", detail: "Linux ARM64 · Resident memory (RSS)" },
-    { ...metric("js"), detail: "Gzipped scripts on the first visit" },
-    { ...metric("build"), detail: "100 pages · Dependencies installed" },
-    { ...metric("edit"), detail: "120 saves with state preserved per qualifying framework" },
-  ]
   return {
-    frameworks: primary,
-    headline: { median: catalog.headline.median, reduction },
-    metrics: charts.map(chart => ({ ...chart, values: chart.values.filter(row => row.id !== "pages") })),
+    frameworks: latestFrameworks,
+    headline: latestHeadline,
+    metrics: latestCharts,
   }
 }
 
@@ -71,6 +67,15 @@ function details(id: string): BenchmarkSection {
 }
 
 const groups: Group[] = [
+  {
+    id: "current", title: "Vessel alpha.17", caption: "Linux VM and macOS · Apple M4 Pro · 12 rounds",
+    sections: [
+      linuxSection,
+      latestSection,
+      developmentSection,
+      result("package-versions"),
+    ],
+  },
   {
     id: "server", title: "Server", caption: "Alpha.15 · 100-page catalog · Apple M4 Pro · 12 rounds",
     sections: [
@@ -85,7 +90,7 @@ const groups: Group[] = [
     sections: [result("cloud"), details("cloud-method")],
   },
   {
-    id: "browser", title: "Browser", caption: "Fresh visits in Chrome · Lower is better",
+    id: "browser", title: "Browser", caption: "Alpha.15 · Fresh visits in Chrome",
     sections: [
       { id: "catalog-browser", charts: ["js", "click", "html", "nav", "paint", "resident"].map(metric) },
       { id: "delivery", title: "How much JavaScript does a form need?", text: [
@@ -95,16 +100,16 @@ const groups: Group[] = [
     ],
   },
   {
-    id: "development", title: "Development", caption: "100 pages · Dependencies installed · Lower is better",
+    id: "development", title: "Development", caption: "Alpha.15 · 100 pages · Dependencies installed",
     sections: [
       { id: "builds", charts: ["edit", "startup", "build", "rebuild"].map(metric),
         after: "The edit chart includes only complete sequences with state preserved. [Read the test conditions](#part-7)." },
-      result("sizes"), result("package-versions"), details("package"), details("first-build"), details("static-export"),
+      result("sizes"), details("package"), details("first-build"), details("static-export"),
     ],
   },
   {
     id: "releases", title: "Release comparisons", caption: "Matched rounds · Same workload",
-    sections: [result("release")],
+    sections: [followupSection, result("release")],
   },
   {
     id: "methodology", title: "Method and detailed results", caption: "Individual rounds are available in the downloads",

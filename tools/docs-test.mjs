@@ -2,6 +2,7 @@
 // the documentation site itself with and without JavaScript on both engines.
 import { checkDocsSdk, docs as src, vessel as bin } from './docs-sdk.mjs'
 import './docs-sync.mjs'
+import { verifyLatest } from './verify-benchmarks.mjs'
 import { studies as history } from '../examples/docs/lib/studies.ts'
 import { chapters } from '../examples/docs/lib/contents.ts'
 import { guide } from '../examples/docs/lib/guides.server.ts'
@@ -162,7 +163,7 @@ async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
   const keys=locator=>locator.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric))
   if(full) {
     assert.deepEqual(await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-      ['/benchmark-cloud.json','/benchmarks.json','/delivery.json'])
+      ['/benchmarks-linux-17.json','/benchmarks-alpha-17.json','/benchmarks-dev-17.json','/benchmark-cloud.json','/benchmarks-alpha-16.json','/benchmarks.json','/delivery.json'])
     assert.deepEqual(await keys(section.locator('#server')),['latency','cpu','memory','median','rss'])
     assert.deepEqual(await keys(section.locator('#browser')),['js','click','html','nav','paint','resident','initial-form','initial-control'])
     assert.deepEqual(await keys(section.locator('#development')),['edit','startup','build','rebuild'])
@@ -180,7 +181,7 @@ async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
     assert.deepEqual(await keys(section),['latency','memory','js','build','edit'])
   }
   const charts=section.locator('.trial:visible:not([data-metric^="initial-"])')
-  assert.equal(metrics.length,15)
+  assert.equal(metrics.length,full?15:5)
   const shown=(await keys(section)).filter(key=>!key.startsWith('initial-')).map(key=>metrics.find(m=>m.key===key))
   const rows=shown.flatMap(m=>m.values
     .filter(row=>(row.id!=='router'||!m.values.some(r=>r.id==='router-node'))&&(full||row.id!=='pages'))
@@ -328,8 +329,10 @@ async function site(engine) {
     assert.match(await tab.locator('#player-code .watch').textContent(),/data.records\[1\].*After Rain/)
     await tab.keyboard.press('Escape')
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
-    const trials=await (await tab.request.get(server.url+'/benchmarks.json')).json()
-    await checkCharts(tab,trials)
+    const results=async path=>await (await tab.request.get(server.url+path)).json()
+    const trials=await results('/benchmarks.json')
+    const latest=verifyLatest(await results('/benchmarks-alpha-17.json'),await results('/benchmarks-dev-17.json'),await results('/benchmarks-linux-17.json'))
+    await checkCharts(tab,latest)
     const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.vessel+json'}})
     assert.equal(migration.status(),200)
     const prompts=(await migration.json()).data.sections.filter(s=>s.prompt)
@@ -481,7 +484,7 @@ async function site(engine) {
     for (const width of [390,320]) {
       await tab.setViewportSize({width,height:844})
       await clean('/ · '+width)
-      await checkCharts(tab,trials)
+      await checkCharts(tab,latest)
       if(width===390) await shot('guide-mobile')
       await tab.locator('#navToggle').click()
       await tab.locator('#phoneNav a[href="/changelog"]').click()
@@ -545,7 +548,7 @@ async function site(engine) {
       assert.equal(r.status(),200)
       assert.equal(await plain.locator('h1').count(),1)
       if(path==='') {
-        await checkCharts(plain,trials)
+        await checkCharts(plain,latest)
         assert.ok(await plain.locator('#resources a[href="/changelog"]').isVisible())
       }
       if(path==='benchmarks') await checkCharts(plain,trials,true)

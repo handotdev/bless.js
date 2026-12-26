@@ -31,7 +31,7 @@ const markdown = new Set([...guides, benchmarkPage.path].map(path => path + '.md
 const studyFiles = new Set(studies.flatMap(study => [study.download, study.cloudDownload].filter(Boolean)))
 const publicFiles = [
   /^\/llms\.txt$/,
-  /^\/(apple-touch-icon\.png|benchmarks\.json|benchmark-cloud\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
+  /^\/(apple-touch-icon\.png|benchmarks\.json|benchmark-cloud\.json|benchmarks-alpha-(?:16|17)\.json|benchmarks-(?:dev|linux)-17\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,
   /^\/brands\/(?:nextjs-(?:black|white)|react-router-(?:dark|light)|tanstack|astro-(?:dark|light)|svelte|nuxt|vite)\.svg$/,

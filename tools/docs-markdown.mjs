@@ -105,6 +105,7 @@ export function benchmarkMarkdown(page) {
         blocks.push((section.title ? '#### ' : '### ') + chart.label, chart.detail,
           table(['Framework', 'Version', chart.unit], rows))
       }
+      if (section.download) blocks.push('[' + section.download.label + '](' + siteOrigin + section.download.path + ')')
       if (section.explorer) {
         blocks.push('[Compare workloads and individual rounds](' + url + '#' + section.id + ')')
       }
@@ -128,6 +129,14 @@ export function benchmarkMarkdown(page) {
       if (section.sizes) for (const panel of section.sizes) {
         blocks.push('#### ' + panel.label, table(['Configuration', ...panel.columns.map(c => c + ' ' + panel.unit)],
           panel.rows.map(r => [page.trials.frameworks[r.id].name, ...r.values.map(v => format(v / panel.divisor, 3))])))
+      }
+      if (section.followup) {
+        for (const view of section.followup) {
+          const rows = view.rows.map(row => [row.name + ' ' + row.version,
+            ...row.metrics.map(([v], i) => format(v, view.columns[i] === 'Valid req/s' ? 0 : view.columns[i] === 'RSS MiB' ? 1 : 3))])
+          blocks.push('#### ' + view.name, ...(view.detail ? [view.detail] : []), table(['Configuration', ...view.columns], rows))
+        }
+        blocks.push('[Download the ' + section.title + ' measurements (JSON)](' + siteOrigin + '/benchmarks-' + section.id + '.json)')
       }
       if (section.changes) blocks.push('[Explore matched release comparisons](' + url + '#' + section.id + ')')
       if (section.study || section.table) blocks.push(measurements(section, page.trials))

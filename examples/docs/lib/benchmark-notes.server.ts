@@ -1,3 +1,5 @@
+import alpha16 from "../public/benchmarks-alpha-16.json" with { type: "json" }
+import alpha17 from "../public/benchmarks-alpha-17.json" with { type: "json" }
 import benchmarks from "../public/benchmarks.json" with { type: "json" }
 import { release } from "./delivery.server.ts"
 import type { CloudResults, ReleaseMetric, SdkChanges } from "./cloud-results.ts"
@@ -14,14 +16,17 @@ const sizeDelta = after.compressed - before.compressed
 const reduction = 100 * (1 - after.compressed / release.packages[0].compressed)
 // Compressed npm archives, checked byte for byte against the registry integrity values.
 // Keep newer downloads separate from the dated measurements in delivery.json.
-export const archives = [
+const measured = [alpha17.packages[1], alpha16.packages[1], alpha17.packages[0]].map(({ framework, generator }) => ({
+  version: framework.version,
+  sdk: framework.size,
+  generator: generator.size,
+}))
+const archives = [
   { version: "0.2.0-alpha.18", sdk: 837453, generator: 80292 },
-  { version: "0.2.0-alpha.17", sdk: 882674, generator: 80089 },
-  { version: "0.2.0-alpha.16", sdk: 912554, generator: 80085 },
-  { version: after.version, sdk: after.compressed, generator: 80085 },
+  ...measured,
 ]
 const latest = archives[0]
-export const archiveChange = (100 * (1 - latest.sdk / after.compressed)).toFixed(1)
+const archiveChange = (100 * (1 - latest.sdk / after.compressed)).toFixed(1)
 const { paths, starter } = benchmarks.releaseChecks
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b)
@@ -75,7 +80,7 @@ const excluded = Object.entries(benchmarks.development)
     return `${name} retained state on ${result.retained} of ${result.edits} observed edits and completed ${result.valid_series} of 12 sequences.`
   }).join(" ")
 
-// The same summary drives the headline, the guide and the downloadable table.
+// The cloud table and its downloadable data use the same summary.
 export const cloud: CloudResults = benchmarks.cloud
 
 function cloudSections(study: CloudResults) {
@@ -109,7 +114,7 @@ const sections = [
   },
   {
     id: "browser-bytes", title: "External scripts, inline code and HTML", study: "scripts" as const, text: [
-      `Vessel ${code(version)} sent zero bytes of JavaScript for a record page with a native Save form. Adding a React counter brought the external scripts to 70,447 bytes, 48.6% less than Next.js App Router ${code(frameworks.next.version)} on the same page. All three Vessel servers delivered the same script sizes.`,
+      `Vessel ${code(version)} sent zero bytes of JavaScript for a record page with a native Save form. Adding a React counter brought the external scripts to 70,447 bytes, 48.6% less than Next.js App Router ${code(frameworks.next.version)} on the same page. The script sizes matched in both runs.`,
       "Both apps read a cookie, query SQLite and handle a native POST to the same endpoint. Each visit saved and removed a record, checked both redirects and clicked the counter when scripting was enabled. Server Actions are outside this comparison."
     ],
     after: "We made 48 visits in fresh Chrome 159 contexts across two runs. Each page and server had six visits with scripting enabled and six with it disabled. All forms worked in both cases. [Try an HTML-only form](/data#forms) or [hydrate a single control](/rendering#islands)."
@@ -122,7 +127,7 @@ const sections = [
     after: "Both runs used macOS ARM64 and Node.js 22.18.0. Both apps installed React 19.3.1. Next.js App Router bundles its own React canary."
   },
   {
-    id: "package-versions", title: "npm downloads through alpha.18", text: [
+    id: "package-versions", title: `npm downloads through ${latest.version.split("-")[1]}`, text: [
       `The ${code("vessel-react")} archive for ${latest.version} is ${label(after.compressed - latest.sdk)} bytes smaller than alpha.15 (${archiveChange}%). These are the compressed files on npm, before installing dependencies.`,
       "The generator creates the app. These downloads exclude dependencies. Browser JavaScript is measured separately.",
     ],
@@ -175,7 +180,7 @@ const sections = [
   },
   ...cloudSections(cloud),
   {
-    id: "part-1", title: "Fresh HTML on Linux", table: "linux", text: [
+    id: "part-1", title: "Fresh HTML on Linux with alpha.15", table: "linux", text: [
       `At 32 clients, Vessel ${code(version)} had ${headline.reduction.toFixed(1)}% lower median response time than Next.js App Router. A full response took ${value("linux", "vessel")} for Vessel and ${value("linux", "next")} for Next.js at p50. Vessel had the lower p50 in ${headline.wins} of 12 rounds.`,
       `Vessel used ${headline.cpuReduction.toFixed(1)}% less CPU time per request and ${headline.memoryReduction.toFixed(1)}% less resident memory across the server processes. At p95, responses took ${value("linux", "vessel", "end")} for Vessel and ${value("linux", "next", "end")} for Next.js.`,
       "These are local results for a 100-page catalog in a Linux ARM64 virtual machine on an Apple M4 Pro. Each request rendered fresh HTML using in-memory data and a new identifier. A different workload, deployment or client count can change the order."
@@ -204,17 +209,17 @@ const sections = [
     ]
   },
   {
-    id: "part-6", title: "How we measured", text: [
+    id: "part-6", title: "How we measured alpha.15", text: [
       "We tested alpha.15 from npm on December 25, 2026 UTC. The local machine was a 14-core Apple M4 Pro with macOS 26.6.2. The macOS catalog and shop used a Node.js 22.18.0 client. Linux used Node.js 26.15.1. All Node production servers in the catalog and shop used 26.15.1.",
       "Vessel used Blood and Node. TanStack Start used Nitro. React Router Serve and the Node adapter used the same application build. The summary charts show the Node adapter. The tables show both servers. React projects installed React 19.3.1.",
       "Astro used its Node adapter, a React island hydrated on load and its client router. SvelteKit used adapter-node. Nuxt used Nitro and Vue.",
       "For each workload we rotated server order and warmed each block. Clients reused HTTP connections on loopback and validated every response. Four driver threads shared the 32-client catalog. The server and driver shared the host, which can limit throughput.",
-      "Each round reports time through the last byte at the 50th, 95th and 99th percentiles. The tables take the median of each statistic across rounds. The Linux headline uses the unrounded medians with Next.js App Router as the baseline. These repeated rounds on one computer describe the tested setup.",
+      "Each round reports time through the last byte at the 50th, 95th and 99th percentiles. The tables take the median of each statistic across rounds. The alpha.15 Linux chart uses the unrounded medians with Next.js App Router as the baseline. These repeated rounds on one computer describe the tested setup.",
       "CPU time and resident memory (RSS) cover the process tree. We took the larger RSS reading from before and after each timed block. Shared pages may count twice. Linux CPU measurements have clock-tick resolution."
     ]
   },
   {
-    id: "part-7", title: "Browser and development", text: [
+    id: "part-7", title: "Browser and development in alpha.15", text: [
       "Chrome 159 opened the same record in 12 isolated contexts per configuration. The clock ran from production server launch to verified HTML and then to a working click. Chrome was already open. Client navigation timed the move back to the catalog.",
       "The warm-server test started the clock at navigation. After 32 valid warmup pages, each of 12 processes served three new Chrome contexts. The charts show the median across the 12 sets of three visits. First contentful paint uses the browser clock. The click test waits for the counter to change.",
       "For the catalog, we compressed each external script separately at gzip level 6. The total includes React or the corresponding runtime and application code. It excludes inline scripts, headers and HTML. The form study above uses the actual transferred response bodies.",
