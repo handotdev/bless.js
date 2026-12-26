@@ -4,16 +4,7 @@
 
 ## Compressed npm downloads
 
-The `vessel-react` SDK shrank by **74,938 bytes** between alpha.15 and alpha.18. The starter is `create-vessel-app`. Each size links to the compressed npm archive, before installing dependencies.
-
-| Release | SDK | Starter |
-| --- | ---: | ---: |
-| 0.2.0-alpha.18 | [837,453](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) | [80,292](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.18.tgz) |
-| 0.2.0-alpha.17 | [882,674](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) | [80,089](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.17.tgz) |
-| 0.2.0-alpha.16 | [912,554](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) | [80,085](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.16.tgz) |
-| 0.2.0-alpha.15 | [912,391](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz) | [80,085](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.15.tgz) |
-
-Sizes are in bytes. We verified each download against npm’s SHA-512 integrity value. [Compare package sizes](https://vesseljs.com/benchmarks#package-versions).
+The [alpha.17 SDK archive](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) contains 882,674 bytes, compared with 912,554 for [alpha.16](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) and 912,391 for [alpha.15](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz). We checked each downloaded file against npm's SHA-512 integrity value. [Compare SDKs and starter generators](https://vesseljs.com/benchmarks#package-versions). Browser transfer sizes use separate measurements.
 
 ## Browser JavaScript in alpha.15
 

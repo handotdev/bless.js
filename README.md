@@ -105,7 +105,23 @@ In our 100-page catalog, **Vessel alpha.15** served fresh HTML in **1.11 ms** at
 
 Each request looked up a record in memory and rendered a new page. We ran 32 concurrent clients in a Linux ARM64 VM on an Apple M4 Pro and took the median of 12 rounds. Vessel used Blood for HTTP and Node.js for rendering.
 
-[Compare response times](BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
+[See the alpha.15 chart](https://github.com/handotdev/vessel.js/blob/d63293a6598c28c7c9102f0cb9875818e8c32e0d/BENCHMARKS.md#fresh-html-response-time) · [Verify offline](BENCHMARKS.md#verify-the-published-numbers)
+
+<details>
+<summary>npm download sizes through alpha.18</summary>
+
+The `vessel-react` SDK shrank by **74,938 bytes** between alpha.15 and alpha.18. Each size below links to the compressed npm archive for the SDK or the `create-vessel-app` starter.
+
+| Release | SDK | Starter |
+| --- | ---: | ---: |
+| 0.2.0-alpha.18 | [837,453](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.18.tgz) | [80,292](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.18.tgz) |
+| 0.2.0-alpha.17 | [882,674](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.17.tgz) | [80,089](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.17.tgz) |
+| 0.2.0-alpha.16 | [912,554](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.16.tgz) | [80,085](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.16.tgz) |
+| 0.2.0-alpha.15 | [912,391](https://registry.npmjs.org/vessel-react/-/vessel-react-0.2.0-alpha.15.tgz) | [80,085](https://registry.npmjs.org/create-vessel-app/-/create-vessel-app-0.2.0-alpha.15.tgz) |
+
+Sizes are in bytes before installing dependencies. We verified each file against npm’s SHA-512 integrity value. [Compare package sizes](https://vesseljs.com/benchmarks#package-versions).
+
+</details>
 
 ## Contributing
 
