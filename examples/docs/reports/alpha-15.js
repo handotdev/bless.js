@@ -266,7 +266,7 @@
   function controls(){
     if(!data.controls)return
     const {groups,labels,peers}=data.controls
-    const schedule=['Original','Repeat 1','Repeat 2']
+    const schedule=groups[0].sessions.map((_,i)=>i?'Repeat '+i:'Original')
     options('control-case',groups.map(r=>[r.key,r.label]),'ssr-32')
     const select=()=>groups.find(group=>group.key===$('control-case').value)
     const update=()=>{

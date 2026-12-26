@@ -395,19 +395,24 @@ export function verifyLocal(report) {
 // Read only the anonymous local release observations. Do not use these
 // observations as extra samples for the registered server comparison.
 export function verifyFollowup(data, report, edition = "16") {
-  assert.ok(edition === "16" || edition === "17")
-  const latest = edition === "17"
+  const editions = {
+    "16": ["2026-12-25T19:44:18.215Z", 912554, 80085],
+    "17": ["2026-12-25T23:35:22.090Z", 882674, 80089],
+    "18": ["2026-12-26T02:06:50.551Z", 837453, 80292]
+  }
+  assert.ok(Object.hasOwn(editions, edition))
+  const [published, sdk, generator] = editions[edition]
   assert.equal(data.protocol, "local-alpha" + edition + "-1")
   assert.equal(data.node, "26.15.1")
   assert.equal(data.rounds, 12)
   assert.equal(data.clients, 32)
   assert.equal(data.label, "Apple M4 Pro · macOS ARM64")
-  assert.ok(Date.parse(data.first) > Date.parse(latest ? "2026-12-25T23:35:22.090Z" : "2026-12-25T19:44:18.215Z"))
+  assert.ok(Date.parse(data.first) > Date.parse(published))
   assert.ok(Date.parse(data.lastStart) > Date.parse(data.first))
   const prior = "0.2.0-alpha.15", current = "0.2.0-alpha." + edition
   assert.equal(report.frameworks.vessel.version, prior)
   assert.deepEqual(data.packages.map(p => [p.framework.version,p.framework.size,p.generator.version,p.generator.size]), [
-    [prior, 912391, prior, 80085], [current, latest ? 882674 : 912554, current, latest ? 80089 : 80085]
+    [prior, 912391, prior, 80085], [current, sdk, current, generator]
   ])
   const pins = {
     "0.2.0-alpha.15": {
@@ -421,6 +426,10 @@ export function verifyFollowup(data, report, edition = "16") {
     "0.2.0-alpha.17": {
       "framework": "sha512-DNeqig8IvwK7QrgOWjWafiL9d+G4G2arB5WI/WKshSZ9RKhTHkmqkkNEKrn2M4zHMBXoIfdIM2mwbVwgc9BODg==",
       "generator": "sha512-mBED1n2Sr5taycIC3aarkERraNQdcm3EiI76Ti4H84iJXA1FqcgxcOBNCKb4XI7nsN9BHBJOuJzCxsSomz2J+w=="
+    },
+    "0.2.0-alpha.18": {
+      "framework": "sha512-yjtOs5KG0RaJD9UC8sRAQzlJKI2c2bruL+HicjRXe/eTNlvS2r/r0dukMENFihtfTBUiJ0Om/jX3JLVQtRs4mg==",
+      "generator": "sha512-QQsSZy5HlkcN4QbGQVVZSPairgtFkbdjo9faqM8H0TA5HfL4caS5PDsMZV1X9wnnj2tyymef+kvlK6W/QG55UQ=="
     }
   }
   for (const entry of data.packages) {
@@ -539,11 +548,13 @@ export function verifyFollowup(data, report, edition = "16") {
 // Independent check of every development attempt and every number displayed
 // on the home page. No React, Node packages or product source tree required.
 export function verifyLatest(data, dev, linux) {
-  assert.equal(linux.protocol, "linux-catalog-17-1")
+  const edition = data.servers.vessel.version.split(".").at(-1)
+  assert.ok(edition === "17" || edition === "18")
+  assert.equal(linux.protocol, "linux-catalog-" + edition + "-1")
   assert.equal(linux.label, "Linux ARM64 VM")
   assert.equal(linux.node, data.node)
   assert.deepEqual(linux.servers, data.servers)
-  assert.ok(Date.parse(linux.first) > Date.parse("2026-12-25T23:35:22.090Z"))
+  assert.ok(Date.parse(linux.first) > Date.parse(edition === "18" ? "2026-12-26T02:06:50.551Z" : "2026-12-25T23:35:22.090Z"))
   assert.ok(Date.parse(linux.last) > Date.parse(linux.first))
   assert.deepEqual([linux.warmup,linux.perBlock,linux.rounds,linux.errors],[1024,10000,12,0])
   assert.equal(linux.requests,10000*12*9*4)
@@ -583,8 +594,8 @@ export function verifyLatest(data, dev, linux) {
     verifyOrder(order, Object.keys(linux.servers))
     return {id:test.id,columns:test.columns.length,rows}
   })
-  assert.equal(data.protocol, "local-alpha17-1")
-  assert.equal(dev.protocol, "dev-ready-17-1")
+  assert.equal(data.protocol, "local-alpha" + edition + "-1")
+  assert.equal(dev.protocol, "dev-ready-" + edition + "-1")
   assert.equal(dev.chrome, data.chrome)
   assert.equal(dev.label, data.label)
   assert.equal(dev.node, data.node)
@@ -593,7 +604,7 @@ export function verifyLatest(data, dev, linux) {
   assert.equal(dev.savesPerLaunch, 10)
   assert.ok(Date.parse(dev.first) > Date.parse(data.lastStart))
   assert.ok(Date.parse(dev.last) > Date.parse(dev.first))
-  const prior = "0.2.0-alpha.15", current = "0.2.0-alpha.17"
+  const prior = "0.2.0-alpha.15", current = "0.2.0-alpha." + edition
   const ids = ["vessel","prior","next","pages","router","start","astro","svelte","nuxt"]
   assert.deepEqual(Object.keys(dev.servers).sort(), [...ids].sort())
   const sequences = range(12).map(()=>Array(12))
@@ -681,39 +692,81 @@ export function verifyLatest(data, dev, linux) {
     const deltas = linuxP50[a].rounds.map(([x],i)=>100*(1-x/linuxP50[b].rounds[i][0]))
     return {median:median(deltas),wins:deltas.filter(x=>x>0).length,min:Math.min(...deltas),max:Math.max(...deltas)}
   }
-  const linuxChanges={next:difference("vessel","next"),vessel:difference("vessel","previous")}
+  const sensitivity = range(12).map(round => {
+    const without = id => median(linuxP50[id].rounds.filter((_, i) => i + 1 !== round).map(([value]) => value))
+    return 100 * (1 - without("vessel") / without("next"))
+  })
+  const linuxChanges = {
+    next: difference("vessel", "next"),
+    vessel: difference("vessel", "previous"),
+    leaveOneOut: [Math.min(...sensitivity), Math.max(...sensitivity)]
+  }
   return {headline,frameworks,metrics,launches,saved,retained,linuxPanels,linuxChanges}
 }
 
-export function verifyPublic(report, delivery, blocks, followup, latest, development, linux) {
-  for (const sample of [followup, latest, development, linux]) {
+export function readSession(read, edition) {
+  const dataset = kind => read("benchmarks-" + kind + "-" + edition + ".json")
+  return { mac: dataset("alpha"), dev: dataset("dev"), linux: dataset("linux") }
+}
+
+export function verifyPublic(report, delivery, blocks, followup, earlier, latest) {
+  const mac = [followup, earlier.mac, latest.mac]
+  const sessions = [...mac, earlier.dev, earlier.linux, latest.dev, latest.linux]
+  const ledgers = new Set()
+  for (const sample of sessions) {
     const { planned, planSHA256, ledgerSHA256 } = sample.source
     assert.ok(Date.parse(planned) < Date.parse(sample.first))
     assert.match(planSHA256, /^[0-9a-f]{64}$/)
     const hashes = Object.values(ledgerSHA256)
-    assert.equal(hashes.length, sample === followup || sample === latest ? 7 : 1)
-    assert.equal(new Set(hashes).size, hashes.length)
-    for (const digest of hashes) assert.match(digest, /^[0-9a-f]{64}$/)
+    assert.equal(hashes.length, mac.includes(sample) ? 7 : 1)
+    for (const digest of hashes) {
+      assert.match(digest, /^[0-9a-f]{64}$/)
+      assert.ok(!ledgers.has(digest), "Each measurement log can belong to only one study")
+      ledgers.add(digest)
+    }
   }
+  const interruption = latest.linux.source.excludedAttempt
+  assert.match(interruption.ledgerSHA256, /^[0-9a-f]{64}$/)
+  assert.ok(!ledgers.has(interruption.ledgerSHA256))
+  assert.deepEqual([interruption.blocks, interruption.required, interruption.responses], [399, 576, 3990000])
+  const chronology = [latest.linux.source.planned, interruption.start, interruption.last, latest.linux.first].map(Date.parse)
+  assert.ok(chronology.every((x, i) => Number.isFinite(x) && (i === 0 || x > chronology[i - 1])))
   assert.equal(delivery.date, report.date)
-  for (const evidence of [report, delivery, blocks, followup, latest, development, linux]) {
+  for (const evidence of [report, delivery, blocks, ...sessions]) {
     assert.doesNotMatch(JSON.stringify(evidence), /\bvite\b|standalone|Vessel default|Vessel on Node/i)
+  }
+  for (const { mac: data } of [earlier, latest]) {
+    assert.deepEqual(data.packages[0], followup.packages[0])
+    for (const id of Object.keys(followup.servers)) {
+      if (id !== "vessel") assert.deepEqual(data.servers[id], followup.servers[id])
+    }
   }
   return {
     catalog: verifyLocal(report),
     personalized: verifyDelivery(delivery, report.frameworks.vessel.version),
     cloud: verifyCloud(blocks, report),
     followup: verifyFollowup(followup, report),
-    latest: verifyFollowup(latest, report, "17"),
-    current: verifyLatest(latest, development, linux)
+    previous: verifyFollowup(earlier.mac, report, "17"),
+    previousSummary: verifyLatest(earlier.mac, earlier.dev, earlier.linux),
+    latest: verifyFollowup(latest.mac, report, "18"),
+    current: verifyLatest(latest.mac, latest.dev, latest.linux)
   }
 }
 
-// Put all seven downloads in one directory. No network or npm install needed.
+// Put all ten downloads in one directory. No network or npm install needed.
 if (import.meta.main) {
   const directory = process.argv[2] ?? "examples/docs/public"
   const read = file => JSON.parse(readFileSync(join(directory, file), "utf8"))
-  const summary = verifyPublic(read("benchmarks.json"), read("delivery.json"), read("benchmark-cloud.json"), read("benchmarks-alpha-16.json"), read("benchmarks-alpha-17.json"), read("benchmarks-dev-17.json"), read("benchmarks-linux-17.json"))
+  const summary = verifyPublic(read("benchmarks.json"), read("delivery.json"), read("benchmark-cloud.json"),
+    read("benchmarks-alpha-16.json"), readSession(read, "17"), readSession(read, "18"))
   const summaryOf = ({ panels, effects }) => ({ panelCount: panels.length, effects })
-  console.log(JSON.stringify({ ...summary, current: { ...summary.current.headline, linuxChanges: summary.current.linuxChanges, retained: summary.current.retained, saved: summary.current.saved }, followup: summaryOf(summary.followup), latest: summaryOf(summary.latest) }, null, 2))
+  const numbers = ({ headline, linuxChanges, retained, saved }) => ({ ...headline, linuxChanges, retained, saved })
+  console.log(JSON.stringify({
+    ...summary,
+    current: numbers(summary.current),
+    previousSummary: numbers(summary.previousSummary),
+    followup: summaryOf(summary.followup),
+    previous: summaryOf(summary.previous),
+    latest: summaryOf(summary.latest)
+  }, null, 2))
 }

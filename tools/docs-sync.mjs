@@ -62,7 +62,7 @@ compare('Initial JS · gzip',e=>fmt(pick(comparison.browser.filter(b=>b.slug==='
 const metrics = {run:label,rows,note:'Apple M4 Pro · 100 pages · Next.js 16.5.3 · '+label+
   '. Median of five trials, 25 edits per engine. SSR measures time to first byte on loopback. JS counts external scripts on Blue Hour. See the method for other costs.'}
 const report = read('BENCHMARKS.md')
-const benchmarks = get('examples/docs/public/benchmarks-linux-17.json')
+const benchmarks = get('examples/docs/public/benchmarks-linux-18.json')
 for (const mobile of [false, true]) {
   const chart = responseChart(benchmarks, mobile)
   const path = mobile ? 'docs/response-time-mobile.svg' : 'docs/response-time.svg'

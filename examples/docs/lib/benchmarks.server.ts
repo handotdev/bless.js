@@ -1,5 +1,5 @@
-import { latestCharts, latestFrameworks, latestHeadline, linuxSection, developmentSection } from "./latest.server.ts"
-import { followupSection, latestSection, type FollowupViews } from "./followup.server.ts"
+import { latestCharts, latestFrameworks, latestHeadline, linuxSection, developmentSection, previousLinux, previousDevelopment } from "./latest.server.ts"
+import { followupSection, previousSection, latestSection, type FollowupViews } from "./followup.server.ts"
 import catalog from "../public/benchmarks.json" with { type: "json" }
 import { benchmarkPage } from "./contents.ts"
 import { release } from "./delivery.server.ts"
@@ -68,7 +68,7 @@ function details(id: string): BenchmarkSection {
 
 const groups: Group[] = [
   {
-    id: "current", title: "Vessel alpha.17", caption: "Linux VM and macOS · Apple M4 Pro · 12 rounds",
+    id: "current", title: "Vessel alpha.18", caption: "Linux VM and macOS · Apple M4 Pro · 12 rounds",
     sections: [
       linuxSection,
       latestSection,
@@ -109,7 +109,13 @@ const groups: Group[] = [
   },
   {
     id: "releases", title: "Release comparisons", caption: "Matched rounds · Same workload",
-    sections: [followupSection, result("release")],
+    sections: [
+      previousLinux,
+      { ...previousSection, collapsed: true },
+      previousDevelopment,
+      { ...followupSection, collapsed: true },
+      result("release"),
+    ],
   },
   {
     id: "methodology", title: "Method and detailed results", caption: "Individual rounds are available in the downloads",

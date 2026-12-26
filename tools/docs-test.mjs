@@ -163,7 +163,8 @@ async function checkCharts(tab,{metrics,frameworks,headline},full=false) {
   const keys=locator=>locator.locator('.trial:visible').evaluateAll(rows=>rows.map(row=>row.dataset.metric))
   if(full) {
     assert.deepEqual(await section.locator('a[download]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),
-      ['/benchmarks-linux-17.json','/benchmarks-alpha-17.json','/benchmarks-dev-17.json','/benchmark-cloud.json','/benchmarks-alpha-16.json','/benchmarks.json','/delivery.json'])
+      ['/benchmarks-linux-18.json','/benchmarks-alpha-18.json','/benchmarks-dev-18.json','/benchmark-cloud.json',
+        '/benchmarks-linux-17.json','/benchmarks-alpha-17.json','/benchmarks-dev-17.json','/benchmarks-alpha-16.json','/benchmarks.json','/delivery.json'])
     assert.deepEqual(await keys(section.locator('#server')),['latency','cpu','memory','median','rss'])
     assert.deepEqual(await keys(section.locator('#browser')),['js','click','html','nav','paint','resident','initial-form','initial-control'])
     assert.deepEqual(await keys(section.locator('#development')),['edit','startup','build','rebuild'])
@@ -331,7 +332,7 @@ async function site(engine) {
     assert.equal(await tab.locator('.switch').getAttribute('aria-expanded'),'false')
     const results=async path=>await (await tab.request.get(server.url+path)).json()
     const trials=await results('/benchmarks.json')
-    const latest=verifyLatest(await results('/benchmarks-alpha-17.json'),await results('/benchmarks-dev-17.json'),await results('/benchmarks-linux-17.json'))
+    const latest=verifyLatest(await results('/benchmarks-alpha-18.json'),await results('/benchmarks-dev-18.json'),await results('/benchmarks-linux-18.json'))
     await checkCharts(tab,latest)
     const migration=await tab.request.get(server.url+'/migration',{headers:{Accept:'application/vnd.vessel+json'}})
     assert.equal(migration.status(),200)

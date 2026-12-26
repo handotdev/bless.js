@@ -87,7 +87,7 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
       <main className="wrap benchmarkPage">
         <h1>{data.title}</h1>
         <p className="benchmarkIntro">
-          {data.hint} See <a href="#dev-17">edit times</a>, the <a href="#cloud">alpha.15 cloud study</a> or <a href="#history">historical studies</a>.
+          {data.hint} See <a href="#dev-18">edit times</a>, the <a href="#cloud">alpha.15 cloud study</a> or <a href="#history">historical studies</a>.
         </p>
         {data.groups.map(group => (
           <section key={group.id} id={group.id} aria-labelledby={group.id + "-heading"}>

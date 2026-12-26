@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
-import { verifyPublic } from '../tools/verify-benchmarks.mjs'
+import { readSession, verifyPublic } from '../tools/verify-benchmarks.mjs'
 import { studies } from '../examples/docs/lib/studies.ts'
 import { benchmarkPage, chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 import { benchmarkMarkdown, guideMarkdown, guideIndex as expectedGuideIndex } from '../tools/docs-markdown.mjs'
@@ -37,9 +37,11 @@ const report = json(join(dist, 'benchmarks.json'))
 const delivery = json(join(dist, 'delivery.json'))
 const released = delivery.runs[0]
 const supplement = json(join(dist, 'benchmarks-alpha-16.json'))
-const latestLocal = json(join(dist, 'benchmarks-alpha-17.json'))
-const devLocal = json(join(dist, 'benchmarks-dev-17.json'))
-const checked = verifyPublic(report, delivery, json(join(dist, 'benchmark-cloud.json')), supplement, latestLocal, devLocal, json(join(dist, 'benchmarks-linux-17.json')))
+const releaseFiles = file => json(join(dist, file))
+const earlier = readSession(releaseFiles, '17')
+const latest = readSession(releaseFiles, '18')
+const latestLocal = latest.mac
+const checked = verifyPublic(report, delivery, json(join(dist, 'benchmark-cloud.json')), supplement, earlier, latest)
 function checkInitial(initial, observation = delivery) {
   const first = observation.runs[0]
   assert.deepEqual(initial.map(m => m.key), ['initial-form', 'initial-control'])
@@ -406,7 +408,8 @@ try {
   assert.ok(results.includes('| 2 | 16 | Vessel | 9,747 |'), 'The repeat run is readable without scripts')
   assert.doesNotMatch(results, /\b(?:NaN|undefined|vite|standalone)\b|Vessel default|Vessel on Node/i)
   const excluded = /\bvite\b|standalone|Vessel default|Vessel on Node/i
-  for (const file of ['benchmarks.json', 'benchmark-cloud.json', 'delivery.json', 'benchmarks-alpha-16.json', 'benchmarks-alpha-17.json', 'benchmarks-dev-17.json', 'benchmarks-linux-17.json', ...studies.flatMap(s => [s.download, s.cloudDownload].filter(Boolean))]) {
+  for (const file of ['benchmarks.json', 'benchmark-cloud.json', 'delivery.json', 'benchmarks-alpha-16.json', 'benchmarks-alpha-17.json', 'benchmarks-dev-17.json', 'benchmarks-linux-17.json',
+    'benchmarks-alpha-18.json', 'benchmarks-dev-18.json', 'benchmarks-linux-18.json', ...studies.flatMap(s => [s.download, s.cloudDownload].filter(Boolean))]) {
     assert.doesNotMatch(readFileSync(join(dist, file), 'utf8'), excluded, file)
   }
   const agentGuide = await get('/start.md', 'text/markdown')
@@ -681,7 +684,14 @@ try {
       assert.ok(document.includes('href="/benchmarks-alpha-16.json" download'))
       assert.ok(document.includes('href="/changelog#v0.2.0-alpha.16"'))
       assert.ok(document.includes('href="/benchmarks-alpha-17.json" download'))
-      for (const [id, source, verified] of [['alpha-16', supplement, checked.followup], ['alpha-17', latestLocal, checked.latest]]) {
+      assert.ok(document.includes('href="/benchmarks-alpha-18.json" download'))
+      assert.ok(document.includes('href="#dev-18"'))
+      assert.equal(state.data.groups[0].title, 'Vessel alpha.18')
+      for (const [id, source, verified] of [
+        ['alpha-16', supplement, checked.followup],
+        ['alpha-17', earlier.mac, checked.previous],
+        ['alpha-18', latestLocal, checked.latest],
+      ]) {
         const update = state.data.groups.flatMap(g => g.sections).find(s => s.id === id)
         assert.ok(update.text[0].includes('alpha.15'))
         assert.equal(update.followup.length, 40)
@@ -714,32 +724,41 @@ try {
       assert.ok(downloads.text[0].includes(recent[0]))
       assert.deepEqual(downloads.comparison.rows.find(row => row[0] === '0.2.0-alpha.18'),
         ['0.2.0-alpha.18', '837,453', '80,292'])
-      const linuxSection = sections.find(s => s.id === 'linux-17')
-      assert.equal(linuxSection.followup.length, 4)
-      const completion = checked.current.linuxChanges.next
-      assert.ok(linuxSection.text.includes('Vessel had a lower p50 than Next.js App Router in ' +
-        completion.wins + ' of 12 rounds. The within-round reduction ranged from ' +
-        completion.min.toFixed(1) + '% to ' + completion.max.toFixed(1) + '%. These are repeated runs on one machine.'))
-      const prior = checked.current.linuxChanges.vessel
-      const comparison = percent => Math.abs(percent) < .05 ? 'within 0.05% of the reference' :
-        Math.abs(percent).toFixed(1) + (percent > 0 ? '% lower' : '% higher')
-      assert.ok(linuxSection.text.includes('Alpha.17 had a lower p50 than alpha.15 in ' + prior.wins +
-        ' of 12 rounds. Across paired rounds, the median change was ' + comparison(prior.median) +
-        '. Individual results ranged from ' + comparison(prior.min) + ' to ' + comparison(prior.max) + '.'))
-      assert.ok(document.includes('href="/benchmarks-linux-17.json" download'))
-      assert.ok(results.includes('/benchmarks-linux-17.json)'))
-      for (const [i, panel] of checked.current.linuxPanels.entries()) {
-        const view = linuxSection.followup[i]
-        assert.equal(view.id, panel.id)
-        assert.deepEqual(view.rows.map(({ id, metrics }) => ({ id, metrics })), panel.rows)
+      for (const [edition, summary] of [['17', checked.previousSummary], ['18', checked.current]]) {
+        const linuxSection = sections.find(s => s.id === 'linux-' + edition)
+        assert.equal(linuxSection.followup.length, 4)
+        const completion = summary.linuxChanges.next
+        assert.ok(linuxSection.text.includes('Vessel had a lower p50 than Next.js App Router in ' +
+          completion.wins + ' of 12 rounds. The within-round reduction ranged from ' +
+          completion.min.toFixed(1) + '% to ' + completion.max.toFixed(1) + '%. These are repeated runs on one machine.'))
+        if (edition === '18') {
+          const [low, high] = summary.linuxChanges.leaveOneOut
+          assert.ok(linuxSection.text[0].includes('one matched round at a time, the reduction ranged from ' +
+            low.toFixed(2) + '% to ' + high.toFixed(2) + '%.'))
+        }
+        const prior = summary.linuxChanges.vessel
+        const comparison = percent => Math.abs(percent) < .05 ? 'within 0.05% of the reference' :
+          Math.abs(percent).toFixed(1) + (percent > 0 ? '% lower' : '% higher')
+        assert.ok(linuxSection.text.includes('Alpha.' + edition + ' had a lower p50 than alpha.15 in ' + prior.wins +
+          ' of 12 rounds. Across paired rounds, the median change was ' + comparison(prior.median) +
+          '. Individual results ranged from ' + comparison(prior.min) + ' to ' + comparison(prior.max) + '.'))
+        assert.ok(document.includes('href="/benchmarks-linux-' + edition + '.json" download'))
+        assert.ok(results.includes('/benchmarks-linux-' + edition + '.json)'))
+        for (const [i, panel] of summary.linuxPanels.entries()) {
+          const view = linuxSection.followup[i]
+          assert.equal(view.id, panel.id)
+          assert.deepEqual(view.rows.map(({ id, metrics }) => ({ id, metrics })), panel.rows)
+        }
+        const dev = sections.find(s => s.id === 'dev-' + edition)
+        assert.equal(Boolean(linuxSection.collapsed), edition === '17')
+        assert.equal(Boolean(dev.collapsed), edition === '17')
+        const number = n => n === null ? 'Incomplete' : n.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+        assert.deepEqual(dev.comparison.rows, Object.values(summary.launches).map(d =>
+          [d.label + ' v' + d.version, number(d.startup), number(d.edit), d.kept + ' / ' + d.total]))
+        assert.ok(document.includes('href="/benchmarks-dev-' + edition + '.json" download'))
+        assert.ok(results.includes('/benchmarks-dev-' + edition + '.json)'))
+        assert.ok(results.includes(summary.headline.median.toFixed(3) + ' ms at p50'))
       }
-      const dev = sections.find(s => s.id === 'dev-17')
-      const number = n => n === null ? 'Incomplete' : n.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-      assert.deepEqual(dev.comparison.rows, Object.values(checked.current.launches).map(d =>
-        [d.label + ' v' + d.version, number(d.startup), number(d.edit), d.kept + ' / ' + d.total]))
-      assert.ok(document.includes('href="/benchmarks-dev-17.json" download'))
-      assert.ok(results.includes('/benchmarks-dev-17.json)'))
-      assert.ok(results.includes(checked.current.headline.median.toFixed(3) + ' ms at p50'))
       assert.deepEqual(sections.find(s => s.id === 'sizes').sizes, report.sizes)
       const modes = sections.find(s => s.id === 'server-modes').text.join(' ')
       for (const phrase of ['Blood for HTTP', 'separate Node.js process', 'npm run build', 'npm start']) assert.ok(modes.includes(phrase))
@@ -911,7 +930,8 @@ try {
     if (asset.path.endsWith('.js')) {
       assert.ok(!body.includes(released.sdk.integrity), 'Bundled delivery observations')
       assert.ok(!body.includes(supplement.packages[1].framework.integrity), 'Bundled second release observations')
-      assert.ok(!body.includes(latestLocal.packages[1].framework.integrity), 'Bundled third release observations')
+      assert.ok(!body.includes(earlier.mac.packages[1].framework.integrity), 'Bundled third release observations')
+      assert.ok(!body.includes(latestLocal.packages[1].framework.integrity), 'Bundled latest release observations')
     }
     if (asset.path.endsWith('.css')) {
       for (const [, url] of body.toString().matchAll(/url\(["']?(\/[^)"']+)/g)) {

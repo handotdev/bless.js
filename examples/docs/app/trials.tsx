@@ -195,7 +195,7 @@ export function ReleaseTable({ groups }: { groups: SdkChanges[] }) {
               ? "Each launch used 512 warmups and 2,560 requests for 64 KiB of catalog data over gzip. In the last row, 80% of requests went to 32 popular records."
               : id.endsWith("-gzip")
               ? "These tests compress every response. Sizes refer to the data field before compression. Base64 encodes pseudo-random bytes."
-              : "The default server returned the full file on repeat requests in both releases."}
+              : "Both releases of Vessel returned the full file on repeat requests."}
           </p>
         </div>
       </div>
@@ -492,10 +492,10 @@ export function Trials({ data }: { data: Results }) {
 }
 
 export function FollowupTable({ views, id: section }: { views: FollowupViews, id: string }) {
-  const edition = section === "alpha-16" ? "16" : "17"
-  const linux = section === "linux-17"
-  const name = linux ? "Linux alpha.17" : "Alpha." + edition
-  const file = linux ? "/benchmarks-linux-17.json" : "/benchmarks-alpha-" + edition + ".json"
+  const [kind, edition] = section.split("-")
+  const linux = kind === "linux"
+  const name = (linux ? "Linux alpha." : "Alpha.") + edition
+  const file = "/benchmarks-" + section + ".json"
   const [id, setId] = useState("html")
   const [field, select] = useState(0)
   const view = views.find(t=>t.id === id)!

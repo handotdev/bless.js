@@ -1,5 +1,6 @@
 import alpha16 from "../public/benchmarks-alpha-16.json" with { type: "json" }
 import alpha17 from "../public/benchmarks-alpha-17.json" with { type: "json" }
+import alpha18 from "../public/benchmarks-alpha-18.json" with { type: "json" }
 import benchmarks from "../public/benchmarks.json" with { type: "json" }
 import { release } from "./delivery.server.ts"
 import type { CloudResults, ReleaseMetric, SdkChanges } from "./cloud-results.ts"
@@ -16,15 +17,11 @@ const sizeDelta = after.compressed - before.compressed
 const reduction = 100 * (1 - after.compressed / release.packages[0].compressed)
 // Compressed npm archives, checked byte for byte against the registry integrity values.
 // Keep newer downloads separate from the dated measurements in delivery.json.
-const measured = [alpha17.packages[1], alpha16.packages[1], alpha17.packages[0]].map(({ framework, generator }) => ({
+const archives = [alpha18.packages[1], alpha17.packages[1], alpha16.packages[1], alpha18.packages[0]].map(({ framework, generator }) => ({
   version: framework.version,
   sdk: framework.size,
   generator: generator.size,
 }))
-const archives = [
-  { version: "0.2.0-alpha.18", sdk: 837453, generator: 80292 },
-  ...measured,
-]
 const latest = archives[0]
 const archiveChange = (100 * (1 - latest.sdk / after.compressed)).toFixed(1)
 const { paths, starter } = benchmarks.releaseChecks
@@ -159,9 +156,9 @@ const sections = [
   },
   {
     id: "release", title: "What changed since alpha.14", changes: sdkChanges, text: [
-      `Alpha.15 can reuse compressed responses. With 32 clients requesting a cached 64 KiB catalog over gzip, the default server took ${change("linux-blood-gzip", "catalog-warm")} time at p50 in Linux and ${change("mac-blood-gzip", "catalog-warm")} time on macOS.`,
+      `Alpha.15 can reuse compressed responses. With 32 clients requesting a cached 64 KiB catalog over gzip, Vessel took ${change("linux-blood-gzip", "catalog-warm")} time at p50 in Linux and ${change("mac-blood-gzip", "catalog-warm")} time on macOS.`,
       `The gain depended on reuse. Cycling through 32 records took ${change("linux-blood-cache", "keys32")} time in Linux. Cycling through 512 took ${change("linux-blood-cache", "keys512")} time. Fresh, uncompressed 256 KiB HTML took ${change("linux-blood", "html256")} time.`,
-      `With 64 clients requesting fresh HTML containing a 256 KiB base64 field, the default server on Linux took ${change("linux-blood-load", "opaque-c64")} time at p50 and ${change("linux-blood-load", "opaque-c64", "p95")} at p95. The p95 time was higher in all 12 rounds. The same macOS test took ${change("mac-blood-load", "opaque-c64", "p95")} time at p95.`,
+      `With 64 clients requesting fresh HTML containing a 256 KiB base64 field, Vessel on Linux took ${change("linux-blood-load", "opaque-c64")} time at p50 and ${change("linux-blood-load", "opaque-c64", "p95")} at p95. The p95 time was higher in all 12 rounds. The same macOS test took ${change("mac-blood-load", "opaque-c64", "p95")} time at p95.`,
       `At 32 clients the p95 result varied. It took ${change("linux-blood-gzip", "opaque-high", "p95")} time in the first gzip test and ${change("linux-blood-load", "opaque-c32", "p95")} in the longer follow-up. Choose Concurrency for the longer tests.`,
       "Each row covers 12 matched rounds. Savings use the median percentage change calculated within rounds. Positive savings mean less time or CPU per request."
     ]

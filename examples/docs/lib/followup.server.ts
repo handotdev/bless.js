@@ -1,11 +1,12 @@
 import data16 from "../public/benchmarks-alpha-16.json" with { type: "json" }
 import data17 from "../public/benchmarks-alpha-17.json" with { type: "json" }
+import data18 from "../public/benchmarks-alpha-18.json" with { type: "json" }
 
 // Only send the chart summaries. Full precision measurements stay in the separate download.
 type Sample = { position: number[]; rounds: number[][] }
 type Series = Record<string, Sample>
 type Label = { name: string; version: string }
-function summarize(data: typeof data16 | typeof data17, edition: "16" | "17") {
+function summarize(data: typeof data16 | typeof data17 | typeof data18, edition: "16" | "17" | "18") {
   const roster: Record<string, Label> = data.servers
   const [oldPackage, newPackage] = data.packages
   const labels: Record<string,Label> = {
@@ -34,14 +35,37 @@ function summarize(data: typeof data16 | typeof data17, edition: "16" | "17") {
     if(!found) throw Error("Missing follow-up results for "+id)
     return found
   }
-  function change(set:Series,current:string,reference:string) {
+  function pairedChanges(set:Series,current:string,reference:string) {
     const now=set[current].rounds
     const prior=set[reference].rounds
-    const paired=now.map((row,i)=>100*(1-row[0]/prior[i][0]))
+    return now.map((row,i)=>100*(1-row[0]/prior[i][0]))
+  }
+  function change(set:Series,current:string,reference:string) {
+    const paired=pairedChanges(set,current,reference)
     const pct=middle(paired)
     const delta=Math.abs(pct)<.05?"under 0.05% change":Math.abs(pct).toFixed(1)+"% "+(pct>0?"lower":"higher")+" p50"
     const wins=paired.filter(n=>n>0).length
     return delta+" ("+wins+" of "+paired.length+" rounds faster)"
+  }
+  function workloadNotes() {
+    if (edition !== "18") return []
+    const reductions = data.lists.filter(test => test.records === 1024).map(test =>
+      middle(pairedChanges(test.configurations, "current-blood", "prior-blood")))
+    const first = data.paths.find(test => test.id === "path-first")
+    if (reductions.length !== 4 || !first) throw Error("Missing list or route measurements")
+    const low = Math.min(...reductions)
+    const high = Math.max(...reductions)
+    const range = low.toFixed(1) + "% to " + high.toFixed(1) + "%"
+    const time = (id: keyof typeof shop, column: number) =>
+      middle(shop[id].rounds.map(r => r[column])).toFixed(2) + " ms"
+    return [
+      "With 32 clients in the shop, Vessel had a p50 of " + time("vessel", 0) + " and SvelteKit " + time("svelte", 0) +
+      ". At p95, SvelteKit took " + time("svelte", 1) + ", TanStack Start " + time("start", 1) +
+      " and Vessel " + time("vessel", 1) + ". One in five requests wrote to SQLite.",
+      "With 1,024 records, the reduction in p50 from alpha.15 to alpha.18 ranged from " + range +
+      " across the HTML and navigation tests with and without gzip. On the first of 256 routes, alpha.18 recorded " +
+      change(first.configurations, "current-blood", "prior-blood") + " compared with alpha.15."
+    ]
   }
   const views = [
     ...data.tests.map(t=>table(t.id,t.name,t.columns,t.configurations)),
@@ -65,7 +89,7 @@ function summarize(data: typeof data16 | typeof data17, edition: "16" | "17") {
   const html=group("html").configurations
   const dates=[data.first,data.lastStart].map(d=>new Date(d).toISOString().slice(0,10))
   const range=dates[0]===dates[1]?dates[0]:dates.join(" to ")
-  const newer = edition === "17"
+  const newer = edition !== "16"
   return {
     id: "alpha-" + edition,
     title: "Alpha." + edition + " on macOS",
@@ -73,14 +97,16 @@ function summarize(data: typeof data16 | typeof data17, edition: "16" | "17") {
     text: [
       "The tables show alpha." + edition + ", alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (" + range + " UTC). The [30-pair cloud study](#cloud) tested alpha.15.",
       "On the signed-in SQLite shop, alpha." + edition + " recorded " + change(shop, "vessel", "previous") + " compared with alpha.15. On the in-memory catalog it recorded " + change(html, "vessel", "previous") + ". Each figure is the median percentage change within matched rounds at 32 clients.",
+      ...workloadNotes(),
       "The npm archive for `vessel-react` went from " + bytes(oldPackage.framework.size) + " to " + bytes(newPackage.framework.size) + " bytes.",
       newer ? "Each follow-up includes its own alpha.15 measurements. Compare releases within a session. Machine conditions can change between sessions." :
         "Two synthetic users alternate requests for the same page in the list tests. The server bypasses shared caching and returns all records for the right user. HTML initially shows eight list items. These tests omit login services and databases.",
     ],
-    after: newer ? "[How we ran Vessel](#server-modes) or [see the earlier follow-up](#alpha-16)." :
+    after: newer ? "[How we ran Vessel](#server-modes) or [see the earlier follow-up](#alpha-" + (Number(edition) - 1) + ")." :
       "[How we ran Vessel](#server-modes) or [read the alpha.16 release notes](/changelog#v0.2.0-alpha.16)."
   }
 }
 export const followupSection = summarize(data16, "16")
-export const latestSection = summarize(data17, "17")
+export const previousSection = summarize(data17, "17")
+export const latestSection = summarize(data18, "18")
 export type FollowupViews = (typeof followupSection.followup[number] & { detail?: string })[]

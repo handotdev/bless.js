@@ -6,19 +6,23 @@ Compare server response times, browser downloads and the time it takes to see an
 
 The charts show medians for the listed versions. Lower is better for times, memory and bytes. Throughput counts completed requests per second.
 
-## Vessel alpha.17
+## Vessel alpha.18
 
 Linux VM and macOS · Apple M4 Pro · 12 rounds
 
 ### Fresh requests on Linux
 
-At 32 clients, Vessel served fresh HTML in 1.122 ms at p50. Next.js App Router took 20.852 ms. The homepage compares these two medians over 12 rounds in a Linux ARM64 VM.
+At 32 clients, Vessel served fresh HTML in 1.078 ms at p50. Next.js App Router took 19.019 ms. Each figure is the median of 12 rounds in a Linux ARM64 VM. The homepage compares these two medians. When we left out one matched round at a time, the reduction ranged from 94.26% to 94.40%.
 
-Vessel had a lower p50 than Next.js App Router in 12 of 12 rounds. The within-round reduction ranged from 91.2% to 95.2%. These are repeated runs on one machine.
+Vessel had a lower p50 than Next.js App Router in 12 of 12 rounds. The within-round reduction ranged from 92.6% to 94.7%. These are repeated runs on one machine.
 
-Alpha.17 had a lower p50 than alpha.15 in 7 of 12 rounds. Across paired rounds, the median change was 2.7% lower. Individual results ranged from 61.2% higher to 37.0% lower.
+Alpha.18 had a lower p50 than alpha.15 in 6 of 12 rounds. Across paired rounds, the median change was 0.1% higher. Individual results ranged from 13.6% higher to 21.5% lower.
+
+The two overall medians put alpha.18 4.2% lower than alpha.15. The paired result goes the other way because it compares the releases in each round first. These rounds show no consistent advantage for either release.
 
 The Linux guest ran on the same Apple M4 Pro as the macOS tests. The load generator shared the guest with each server. Each block used 1,024 warmups and 10,000 checked requests. All 4,320,000 measured responses in the nine rows shown passed validation.
+
+The Linux guest disconnected during the first attempt. We excluded all 399 completed blocks and reran the full 576-block schedule from the beginning. The download identifies both runs.
 
 The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15 on separate servers and clients.
 
@@ -26,67 +30,71 @@ The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.122 | 2.356 | 3.641 | 23,319 | 75.500 | 240.3 |
-| Next.js App Router 16.5.3 | 20.852 | 30.962 | 44.454 | 1,462 | 934.000 | 401.6 |
-| Next.js Pages Router 16.5.3 | 6.450 | 11.854 | 17.887 | 4,384 | 323.500 | 340.1 |
-| TanStack Start 1.170.3 | 2.923 | 5.686 | 7.899 | 9,141 | 158.500 | 253.9 |
-| React Router Node 8.5.5 | 11.685 | 20.470 | 27.733 | 2,476 | 523.500 | 304.4 |
-| Vessel 0.2.0-alpha.15 | 1.200 | 2.707 | 3.625 | 22,303 | 75.500 | 237.8 |
-| Astro + React 7.5.3 | 5.537 | 8.865 | 14.035 | 5,258 | 262.500 | 264.6 |
-| SvelteKit 3.7.0 | 2.018 | 4.297 | 7.567 | 12,774 | 117.000 | 237.1 |
-| Nuxt 4.7.1 | 19.203 | 29.564 | 35.654 | 1,555 | 1,009.000 | 299.2 |
+| Vessel 0.2.0-alpha.18 | 1.078 | 2.254 | 3.153 | 24,486 | 73.000 | 243.2 |
+| Next.js App Router 16.5.3 | 19.019 | 24.259 | 35.268 | 1,636 | 834.500 | 399.9 |
+| Next.js Pages Router 16.5.3 | 5.625 | 9.365 | 15.125 | 5,188 | 288.000 | 336.2 |
+| TanStack Start 1.170.3 | 2.793 | 5.140 | 6.917 | 9,960 | 150.000 | 255.0 |
+| React Router Node 8.5.5 | 10.575 | 16.457 | 22.430 | 2,864 | 451.000 | 305.0 |
+| Vessel 0.2.0-alpha.15 | 1.126 | 2.266 | 3.079 | 23,848 | 70.000 | 235.6 |
+| Astro + React 7.5.3 | 4.785 | 6.595 | 10.783 | 6,316 | 223.000 | 266.1 |
+| SvelteKit 3.7.0 | 1.938 | 3.735 | 5.689 | 14,033 | 106.500 | 236.9 |
+| Nuxt 4.7.1 | 16.205 | 23.991 | 28.955 | 1,866 | 856.500 | 301.1 |
 
 #### Fresh HTML · one client
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.145 | 0.222 | 0.306 | 5,926 | 108.500 | 220.4 |
-| Next.js App Router 16.5.3 | 1.153 | 2.541 | 4.145 | 704 | 1,538.000 | 354.4 |
-| Next.js Pages Router 16.5.3 | 0.250 | 0.508 | 1.602 | 3,105 | 348.000 | 328.1 |
-| TanStack Start 1.170.3 | 0.180 | 0.380 | 0.956 | 4,109 | 224.000 | 240.3 |
-| React Router Node 8.5.5 | 0.486 | 1.055 | 1.811 | 1,668 | 621.000 | 233.1 |
-| Vessel 0.2.0-alpha.15 | 0.167 | 0.284 | 0.451 | 4,974 | 137.500 | 220.2 |
-| Astro + React 7.5.3 | 0.328 | 0.616 | 1.211 | 2,409 | 345.000 | 253.0 |
-| SvelteKit 3.7.0 | 0.135 | 0.265 | 0.585 | 5,515 | 157.000 | 227.2 |
-| Nuxt 4.7.1 | 0.791 | 1.902 | 3.832 | 987 | 1,294.500 | 292.0 |
+| Vessel 0.2.0-alpha.18 | 0.138 | 0.229 | 0.329 | 6,042 | 109.000 | 222.2 |
+| Next.js App Router 16.5.3 | 0.687 | 1.482 | 2.592 | 1,163 | 1,013.500 | 373.7 |
+| Next.js Pages Router 16.5.3 | 0.236 | 0.403 | 1.250 | 3,491 | 317.000 | 325.0 |
+| TanStack Start 1.170.3 | 0.154 | 0.245 | 0.526 | 5,396 | 177.000 | 242.4 |
+| React Router Node 8.5.5 | 0.377 | 0.715 | 1.346 | 2,162 | 503.000 | 263.8 |
+| Vessel 0.2.0-alpha.15 | 0.132 | 0.190 | 0.275 | 6,604 | 99.500 | 217.9 |
+| Astro + React 7.5.3 | 0.242 | 0.413 | 0.917 | 3,311 | 274.500 | 251.2 |
+| SvelteKit 3.7.0 | 0.120 | 0.193 | 0.301 | 6,773 | 130.500 | 227.4 |
+| Nuxt 4.7.1 | 0.524 | 1.219 | 2.975 | 1,448 | 974.000 | 296.5 |
 
 #### JSON API
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.822 | 1.930 | 2.976 | 30,864 | 60.500 | 237.2 |
-| Next.js App Router 16.5.3 | 3.901 | 7.265 | 10.447 | 7,149 | 179.500 | 379.9 |
-| Next.js Pages Router 16.5.3 | 2.036 | 3.917 | 5.350 | 13,691 | 95.000 | 322.5 |
-| TanStack Start 1.170.3 | 0.779 | 2.289 | 4.168 | 30,351 | 49.500 | 242.4 |
-| React Router Node 8.5.5 | 3.297 | 4.864 | 7.186 | 8,983 | 122.500 | 239.7 |
-| Vessel 0.2.0-alpha.15 | 0.805 | 2.026 | 3.570 | 30,502 | 61.500 | 238.1 |
-| Astro + React 7.5.3 | 1.964 | 3.675 | 5.574 | 14,452 | 106.000 | 254.6 |
-| SvelteKit 3.7.0 | 0.864 | 2.506 | 3.901 | 27,479 | 55.000 | 226.3 |
-| Nuxt 4.7.1 | 0.538 | 1.266 | 2.352 | 52,423 | 26.000 | 259.6 |
+| Vessel 0.2.0-alpha.18 | 0.802 | 1.796 | 2.529 | 32,538 | 57.000 | 238.4 |
+| Next.js App Router 16.5.3 | 3.430 | 6.046 | 8.529 | 8,167 | 161.000 | 378.2 |
+| Next.js Pages Router 16.5.3 | 1.835 | 3.611 | 4.366 | 14,983 | 87.000 | 323.2 |
+| TanStack Start 1.170.3 | 0.695 | 1.599 | 2.723 | 38,412 | 40.000 | 241.6 |
+| React Router Node 8.5.5 | 3.154 | 4.268 | 6.673 | 9,546 | 117.500 | 261.6 |
+| Vessel 0.2.0-alpha.15 | 0.753 | 1.681 | 2.369 | 34,266 | 56.000 | 233.5 |
+| Astro + React 7.5.3 | 1.755 | 3.110 | 4.110 | 16,228 | 94.000 | 255.0 |
+| SvelteKit 3.7.0 | 0.840 | 2.236 | 3.128 | 30,093 | 51.500 | 225.0 |
+| Nuxt 4.7.1 | 0.504 | 0.920 | 1.984 | 57,819 | 21.500 | 266.1 |
 
 #### Small SVG
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.162 | 0.541 | 0.868 | 135,407 | 5.000 | 217.3 |
-| Next.js App Router 16.5.3 | 2.146 | 3.470 | 4.556 | 14,186 | 122.500 | 354.1 |
-| Next.js Pages Router 16.5.3 | 2.178 | 3.486 | 4.335 | 13,918 | 126.500 | 304.8 |
-| TanStack Start 1.170.3 | 0.908 | 1.557 | 2.356 | 31,607 | 57.000 | 226.1 |
-| React Router Node 8.5.5 | 0.255 | 0.864 | 1.653 | 89,961 | 13.000 | 193.4 |
-| Vessel 0.2.0-alpha.15 | 0.181 | 0.731 | 1.445 | 116,951 | 5.000 | 216.5 |
-| Astro + React 7.5.3 | 1.931 | 2.734 | 3.935 | 16,054 | 112.500 | 251.7 |
-| SvelteKit 3.7.0 | 0.544 | 0.967 | 1.548 | 53,501 | 35.000 | 221.7 |
-| Nuxt 4.7.1 | 1.048 | 2.206 | 3.825 | 26,742 | 58.000 | 212.7 |
+| Vessel 0.2.0-alpha.18 | 0.145 | 0.446 | 0.680 | 153,279 | 4.000 | 218.9 |
+| Next.js App Router 16.5.3 | 2.055 | 3.409 | 4.296 | 14,434 | 124.500 | 361.5 |
+| Next.js Pages Router 16.5.3 | 1.969 | 3.018 | 3.884 | 15,456 | 116.000 | 307.4 |
+| TanStack Start 1.170.3 | 0.856 | 1.258 | 1.793 | 35,088 | 50.500 | 231.0 |
+| React Router Node 8.5.5 | 0.237 | 0.522 | 0.736 | 111,455 | 11.000 | 192.1 |
+| Vessel 0.2.0-alpha.15 | 0.143 | 0.433 | 0.647 | 160,712 | 4.000 | 213.4 |
+| Astro + React 7.5.3 | 1.878 | 2.326 | 2.551 | 16,591 | 106.000 | 251.5 |
+| SvelteKit 3.7.0 | 0.544 | 0.811 | 1.016 | 55,086 | 34.000 | 220.1 |
+| Nuxt 4.7.1 | 0.991 | 1.419 | 2.724 | 30,279 | 53.500 | 218.5 |
 
-[Download the Fresh requests on Linux measurements (JSON)](https://vesseljs.com/benchmarks-linux-17.json)
+[Download the Fresh requests on Linux measurements (JSON)](https://vesseljs.com/benchmarks-linux-18.json)
 
-### Alpha.17 on macOS
+### Alpha.18 on macOS
 
-The tables show alpha.17, alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (2026-12-26 UTC). The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15.
+The tables show alpha.18, alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (2026-12-26 UTC). The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15.
 
-On the signed-in SQLite shop, alpha.17 recorded 5.3% lower p50 (7 of 12 rounds faster) compared with alpha.15. On the in-memory catalog it recorded 5.4% lower p50 (8 of 12 rounds faster). Each figure is the median percentage change within matched rounds at 32 clients.
+On the signed-in SQLite shop, alpha.18 recorded 1.3% higher p50 (4 of 12 rounds faster) compared with alpha.15. On the in-memory catalog it recorded 0.9% higher p50 (6 of 12 rounds faster). Each figure is the median percentage change within matched rounds at 32 clients.
 
-The npm archive for `vessel-react` went from 912,391 to 882,674 bytes.
+With 32 clients in the shop, Vessel had a p50 of 3.11 ms and SvelteKit 3.94 ms. At p95, SvelteKit took 6.27 ms, TanStack Start 8.75 ms and Vessel 9.82 ms. One in five requests wrote to SQLite.
+
+With 1,024 records, the reduction in p50 from alpha.15 to alpha.18 ranged from 10.5% to 16.0% across the HTML and navigation tests with and without gzip. On the first of 256 routes, alpha.18 recorded 8.5% higher p50 (2 of 12 rounds faster) compared with alpha.15.
+
+The npm archive for `vessel-react` went from 912,391 to 837,453 bytes.
 
 Each follow-up includes its own alpha.15 measurements. Compare releases within a session. Machine conditions can change between sessions.
 
@@ -94,309 +102,309 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.916 | 2.043 | 2.832 | 28,129 | 62.771 | 252.0 |
-| Next.js App Router 16.5.3 | 17.369 | 22.635 | 31.655 | 1,762 | 771.866 | 423.3 |
-| Next.js Pages Router 16.5.3 | 5.274 | 8.759 | 12.010 | 5,610 | 257.157 | 353.2 |
-| TanStack Start 1.170.3 | 2.658 | 5.214 | 7.193 | 10,489 | 139.212 | 262.2 |
-| React Router Node 8.5.5 | 9.528 | 15.915 | 20.746 | 3,129 | 410.551 | 309.7 |
-| Vessel 0.2.0-alpha.15 | 1.004 | 2.335 | 3.743 | 25,559 | 67.149 | 255.8 |
-| Astro + React 7.5.3 | 4.419 | 7.256 | 9.291 | 6,897 | 198.721 | 283.0 |
-| SvelteKit 3.7.0 | 1.789 | 3.866 | 5.713 | 14,411 | 103.272 | 254.1 |
-| Nuxt 4.7.1 | 15.045 | 20.340 | 25.615 | 2,043 | 767.860 | 371.2 |
+| Vessel 0.2.0-alpha.18 | 0.953 | 2.257 | 3.248 | 26,226 | 67.070 | 260.6 |
+| Next.js App Router 16.5.3 | 17.770 | 22.862 | 30.203 | 1,740 | 781.483 | 426.8 |
+| Next.js Pages Router 16.5.3 | 5.304 | 8.734 | 12.144 | 5,629 | 258.204 | 354.4 |
+| TanStack Start 1.170.3 | 2.546 | 4.723 | 6.300 | 10,823 | 137.558 | 263.5 |
+| React Router Node 8.5.5 | 9.503 | 15.147 | 20.620 | 3,149 | 413.957 | 310.2 |
+| Vessel 0.2.0-alpha.15 | 0.947 | 2.151 | 3.151 | 26,586 | 66.664 | 258.3 |
+| Astro + React 7.5.3 | 4.384 | 7.675 | 9.935 | 6,816 | 205.602 | 285.7 |
+| SvelteKit 3.7.0 | 1.771 | 3.768 | 5.284 | 14,765 | 102.221 | 255.8 |
+| Nuxt 4.7.1 | 15.567 | 20.627 | 24.212 | 2,001 | 803.139 | 328.7 |
 
 #### JSON API
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.651 | 1.618 | 2.634 | 38,633 | 54.229 | 243.2 |
-| Next.js App Router 16.5.3 | 3.242 | 5.860 | 8.079 | 8,720 | 150.190 | 381.9 |
-| Next.js Pages Router 16.5.3 | 1.759 | 3.726 | 4.884 | 15,227 | 90.937 | 324.0 |
-| TanStack Start 1.170.3 | 0.743 | 1.953 | 2.966 | 33,841 | 43.514 | 246.5 |
-| React Router Node 8.5.5 | 2.920 | 4.103 | 6.338 | 10,350 | 109.902 | 226.4 |
-| Vessel 0.2.0-alpha.15 | 0.725 | 1.776 | 2.544 | 35,479 | 53.425 | 242.6 |
-| Astro + React 7.5.3 | 1.660 | 3.168 | 4.180 | 17,094 | 88.148 | 256.1 |
-| SvelteKit 3.7.0 | 0.822 | 2.375 | 3.699 | 28,855 | 54.098 | 244.1 |
-| Nuxt 4.7.1 | 0.617 | 1.366 | 2.025 | 44,349 | 24.793 | 257.8 |
+| Vessel 0.2.0-alpha.18 | 0.635 | 1.541 | 2.509 | 38,524 | 53.704 | 245.4 |
+| Next.js App Router 16.5.3 | 3.285 | 6.270 | 8.710 | 8,439 | 159.820 | 383.4 |
+| Next.js Pages Router 16.5.3 | 1.728 | 3.500 | 4.624 | 15,421 | 89.159 | 324.0 |
+| TanStack Start 1.170.3 | 0.705 | 1.877 | 2.736 | 34,270 | 43.736 | 243.7 |
+| React Router Node 8.5.5 | 2.816 | 4.155 | 6.099 | 10,595 | 110.016 | 232.0 |
+| Vessel 0.2.0-alpha.15 | 0.690 | 1.633 | 2.535 | 37,586 | 52.678 | 242.0 |
+| Astro + React 7.5.3 | 1.688 | 3.362 | 4.615 | 16,674 | 87.574 | 260.9 |
+| SvelteKit 3.7.0 | 0.817 | 2.387 | 3.762 | 29,223 | 53.640 | 237.9 |
+| Nuxt 4.7.1 | 0.627 | 1.181 | 2.102 | 45,795 | 26.855 | 253.7 |
 
 #### Signed-in shop
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 3.222 | 10.412 | 13.078 | 7,272 | 170.913 | 248.6 |
-| Next.js App Router 16.5.3 | 24.985 | 34.041 | 41.852 | 1,631 | 760.066 | 384.4 |
-| Next.js Pages Router 16.5.3 | 12.126 | 19.229 | 26.710 | 2,472 | 458.818 | 332.4 |
-| TanStack Start 1.170.3 | 6.555 | 10.507 | 15.429 | 4,543 | 258.691 | 254.2 |
-| React Router Node 8.5.5 | 8.246 | 13.877 | 21.064 | 3,463 | 315.492 | 249.2 |
-| Vessel 0.2.0-alpha.15 | 3.420 | 11.507 | 14.716 | 6,472 | 177.329 | 248.3 |
-| Astro + React 7.5.3 | 9.179 | 15.385 | 19.748 | 3,272 | 346.663 | 277.0 |
-| SvelteKit 3.7.0 | 4.305 | 7.360 | 10.644 | 6,828 | 190.855 | 253.0 |
-| Nuxt 4.7.1 | 12.382 | 19.576 | 25.609 | 2,845 | 444.854 | 277.5 |
+| Vessel 0.2.0-alpha.18 | 3.112 | 9.819 | 12.231 | 7,558 | 167.684 | 252.8 |
+| Next.js App Router 16.5.3 | 24.927 | 32.590 | 37.591 | 1,677 | 753.913 | 375.6 |
+| Next.js Pages Router 16.5.3 | 11.069 | 16.743 | 23.827 | 2,739 | 418.004 | 352.1 |
+| TanStack Start 1.170.3 | 6.167 | 8.750 | 13.337 | 4,904 | 244.515 | 255.2 |
+| React Router Node 8.5.5 | 7.165 | 10.749 | 15.945 | 4,161 | 281.118 | 251.7 |
+| Vessel 0.2.0-alpha.15 | 3.043 | 9.685 | 11.858 | 7,780 | 163.852 | 246.3 |
+| Astro + React 7.5.3 | 8.431 | 13.944 | 16.954 | 3,566 | 327.899 | 278.3 |
+| SvelteKit 3.7.0 | 3.939 | 6.272 | 8.709 | 7,444 | 169.738 | 257.0 |
+| Nuxt 4.7.1 | 11.609 | 16.984 | 21.478 | 3,186 | 427.542 | 279.5 |
 
 #### Catalog detail
 
 | Configuration | Page JS kB | HTML kB | Cold click ms |
 | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 73.789 | 0.897 | 279.064 |
-| Next.js App Router 16.5.3 | 140.865 | 2.277 | 335.336 |
-| Next.js Pages Router 16.5.3 | 125.526 | 1.095 | 294.678 |
-| TanStack Start 1.170.3 | 118.583 | 1.147 | 147.723 |
-| React Router Node 8.5.5 | 112.790 | 1.453 | 148.935 |
-| Vessel 0.2.0-alpha.15 | 73.789 | 0.897 | 261.922 |
-| Astro + React 7.5.3 | 75.085 | 3.237 | 179.179 |
-| SvelteKit 3.7.0 | 38.424 | 1.076 | 114.818 |
-| Nuxt 4.7.1 | 80.586 | 1.106 | 165.771 |
+| Vessel 0.2.0-alpha.18 | 73.908 | 0.898 | 268.060 |
+| Next.js App Router 16.5.3 | 140.865 | 2.279 | 359.501 |
+| Next.js Pages Router 16.5.3 | 125.526 | 1.095 | 310.468 |
+| TanStack Start 1.170.3 | 118.583 | 1.148 | 148.599 |
+| React Router Node 8.5.5 | 112.790 | 1.454 | 162.905 |
+| Vessel 0.2.0-alpha.15 | 73.789 | 0.898 | 272.340 |
+| Astro + React 7.5.3 | 75.085 | 3.238 | 176.757 |
+| SvelteKit 3.7.0 | 38.424 | 1.076 | 116.348 |
+| Nuxt 4.7.1 | 80.586 | 1.107 | 167.348 |
 
 #### Warmed server
 
 | Configuration | First click ms | FCP ms |
 | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 64.026 | 48.000 |
-| Next.js App Router 16.5.3 | 60.888 | 46.000 |
-| Next.js Pages Router 16.5.3 | 49.081 | 54.000 |
-| TanStack Start 1.170.3 | 66.296 | 40.000 |
-| React Router Node 8.5.5 | 63.033 | 40.000 |
-| Vessel 0.2.0-alpha.15 | 65.779 | 48.000 |
-| Astro + React 7.5.3 | 60.576 | 42.000 |
-| SvelteKit 3.7.0 | 61.708 | 44.000 |
-| Nuxt 4.7.1 | 79.656 | 48.000 |
+| Vessel 0.2.0-alpha.18 | 64.598 | 44.000 |
+| Next.js App Router 16.5.3 | 60.165 | 48.000 |
+| Next.js Pages Router 16.5.3 | 62.007 | 52.000 |
+| TanStack Start 1.170.3 | 71.117 | 44.000 |
+| React Router Node 8.5.5 | 65.296 | 46.000 |
+| Vessel 0.2.0-alpha.15 | 65.901 | 50.000 |
+| Astro + React 7.5.3 | 60.609 | 40.000 |
+| SvelteKit 3.7.0 | 61.070 | 44.000 |
+| Nuxt 4.7.1 | 77.180 | 48.000 |
 
 #### Clean build
 
 | Configuration | Seconds | Output MB |
 | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.259 | 0.587 |
-| Next.js App Router 16.5.3 | 5.743 | 10.093 |
-| Next.js Pages Router 16.5.3 | 5.391 | 10.156 |
-| TanStack Start 1.170.3 | 4.644 | 1.674 |
-| React Router Node 8.5.5 | 4.236 | 0.538 |
-| Vessel 0.2.0-alpha.15 | 1.991 | 0.587 |
-| Astro + React 7.5.3 | 4.586 | 1.006 |
-| SvelteKit 3.7.0 | 3.743 | 1.832 |
-| Nuxt 4.7.1 | 6.118 | 1.963 |
+| Vessel 0.2.0-alpha.18 | 1.346 | 0.587 |
+| Next.js App Router 16.5.3 | 5.350 | 10.093 |
+| Next.js Pages Router 16.5.3 | 5.256 | 10.156 |
+| TanStack Start 1.170.3 | 4.856 | 1.674 |
+| React Router Node 8.5.5 | 4.093 | 0.538 |
+| Vessel 0.2.0-alpha.15 | 1.776 | 0.587 |
+| Astro + React 7.5.3 | 4.850 | 1.006 |
+| SvelteKit 3.7.0 | 3.604 | 1.832 |
+| Nuxt 4.7.1 | 6.010 | 1.963 |
 
 #### Edited build
 
 | Configuration | Seconds |
 | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.674 |
-| Next.js App Router 16.5.3 | 2.209 |
-| Next.js Pages Router 16.5.3 | 1.774 |
-| TanStack Start 1.170.3 | 2.109 |
-| React Router Node 8.5.5 | 1.612 |
-| Vessel 0.2.0-alpha.15 | 0.674 |
-| Astro + React 7.5.3 | 0.718 |
-| SvelteKit 3.7.0 | 1.640 |
-| Nuxt 4.7.1 | 2.978 |
+| Vessel 0.2.0-alpha.18 | 0.657 |
+| Next.js App Router 16.5.3 | 2.115 |
+| Next.js Pages Router 16.5.3 | 1.865 |
+| TanStack Start 1.170.3 | 2.265 |
+| React Router Node 8.5.5 | 1.606 |
+| Vessel 0.2.0-alpha.15 | 0.666 |
+| Astro + React 7.5.3 | 0.817 |
+| SvelteKit 3.7.0 | 1.573 |
+| Nuxt 4.7.1 | 2.537 |
 
 #### Fresh HTML · one client
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.086 | 0.158 | 0.334 | 9,036 | 79.005 | 245.6 |
-| Next.js App Router 16.5.3 | 0.890 | 1.651 | 2.662 | 980 | 1,048.941 | 390.1 |
-| Next.js Pages Router 16.5.3 | 0.224 | 0.396 | 1.115 | 3,677 | 288.697 | 332.9 |
-| TanStack Start 1.170.3 | 0.129 | 0.246 | 0.445 | 6,015 | 151.810 | 236.0 |
-| React Router Node 8.5.5 | 0.388 | 0.720 | 1.210 | 2,171 | 466.690 | 227.6 |
-| Vessel 0.2.0-alpha.15 | 0.089 | 0.157 | 0.309 | 8,904 | 80.320 | 246.1 |
-| Astro + React 7.5.3 | 0.204 | 0.391 | 0.802 | 3,759 | 241.015 | 256.8 |
-| SvelteKit 3.7.0 | 0.102 | 0.199 | 0.331 | 7,342 | 122.983 | 246.3 |
-| Nuxt 4.7.1 | 0.589 | 1.216 | 2.685 | 1,398 | 875.466 | 256.4 |
+| Vessel 0.2.0-alpha.18 | 0.087 | 0.146 | 0.269 | 9,265 | 78.069 | 251.0 |
+| Next.js App Router 16.5.3 | 0.930 | 1.727 | 2.705 | 936 | 1,096.192 | 379.5 |
+| Next.js Pages Router 16.5.3 | 0.238 | 0.449 | 1.096 | 3,388 | 305.191 | 328.8 |
+| TanStack Start 1.170.3 | 0.132 | 0.243 | 0.435 | 6,059 | 157.802 | 236.9 |
+| React Router Node 8.5.5 | 0.372 | 0.731 | 1.193 | 2,218 | 463.578 | 229.7 |
+| Vessel 0.2.0-alpha.15 | 0.089 | 0.155 | 0.305 | 8,939 | 80.871 | 245.6 |
+| Astro + React 7.5.3 | 0.205 | 0.402 | 0.796 | 3,736 | 246.755 | 258.2 |
+| SvelteKit 3.7.0 | 0.108 | 0.208 | 0.357 | 6,961 | 124.768 | 243.3 |
+| Nuxt 4.7.1 | 0.617 | 1.279 | 2.822 | 1,316 | 933.901 | 318.2 |
 
 #### JSON API · one client
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.075 | 0.128 | 0.211 | 11,274 | 63.407 | 247.9 |
-| Next.js App Router 16.5.3 | 0.160 | 0.279 | 0.511 | 5,375 | 188.498 | 405.8 |
-| Next.js Pages Router 16.5.3 | 0.103 | 0.197 | 0.323 | 7,871 | 105.287 | 341.0 |
-| TanStack Start 1.170.3 | 0.060 | 0.105 | 0.153 | 13,439 | 50.560 | 249.8 |
-| React Router Node 8.5.5 | 0.127 | 0.191 | 0.293 | 7,036 | 119.834 | 232.8 |
-| Vessel 0.2.0-alpha.15 | 0.076 | 0.141 | 0.274 | 10,497 | 63.975 | 250.5 |
-| Astro + React 7.5.3 | 0.097 | 0.163 | 0.260 | 8,526 | 99.161 | 267.5 |
-| SvelteKit 3.7.0 | 0.064 | 0.119 | 0.216 | 12,240 | 60.468 | 241.7 |
-| Nuxt 4.7.1 | 0.055 | 0.089 | 0.126 | 15,106 | 31.922 | 267.1 |
+| Vessel 0.2.0-alpha.18 | 0.076 | 0.131 | 0.207 | 11,083 | 64.900 | 261.9 |
+| Next.js App Router 16.5.3 | 0.152 | 0.264 | 0.480 | 5,556 | 181.896 | 407.7 |
+| Next.js Pages Router 16.5.3 | 0.102 | 0.181 | 0.314 | 8,054 | 105.530 | 338.6 |
+| TanStack Start 1.170.3 | 0.062 | 0.106 | 0.158 | 13,145 | 48.795 | 249.4 |
+| React Router Node 8.5.5 | 0.130 | 0.209 | 0.330 | 6,629 | 120.981 | 242.3 |
+| Vessel 0.2.0-alpha.15 | 0.074 | 0.121 | 0.213 | 11,410 | 61.684 | 252.6 |
+| Astro + React 7.5.3 | 0.096 | 0.164 | 0.276 | 8,639 | 94.597 | 267.3 |
+| SvelteKit 3.7.0 | 0.064 | 0.101 | 0.151 | 12,948 | 56.288 | 238.6 |
+| Nuxt 4.7.1 | 0.056 | 0.090 | 0.122 | 14,869 | 33.930 | 266.0 |
 
 #### Signed-in shop · one client
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.199 | 0.383 | 0.668 | 4,170 | 195.949 | 221.7 |
-| Next.js App Router 16.5.3 | 1.064 | 2.017 | 2.843 | 872 | 1,098.182 | 355.5 |
-| Next.js Pages Router 16.5.3 | 0.487 | 0.862 | 1.329 | 1,797 | 512.930 | 300.7 |
-| TanStack Start 1.170.3 | 0.281 | 0.562 | 0.812 | 3,063 | 281.625 | 236.0 |
-| React Router Node 8.5.5 | 0.338 | 0.680 | 1.042 | 2,493 | 331.647 | 230.2 |
-| Vessel 0.2.0-alpha.15 | 0.197 | 0.381 | 0.648 | 4,223 | 192.450 | 230.5 |
-| Astro + React 7.5.3 | 0.389 | 0.756 | 1.040 | 2,247 | 389.025 | 246.8 |
-| SvelteKit 3.7.0 | 0.182 | 0.399 | 0.775 | 4,382 | 201.526 | 232.4 |
-| Nuxt 4.7.1 | 0.530 | 1.164 | 2.204 | 1,611 | 582.640 | 254.3 |
+| Vessel 0.2.0-alpha.18 | 0.183 | 0.371 | 0.613 | 4,475 | 188.345 | 235.5 |
+| Next.js App Router 16.5.3 | 0.918 | 1.868 | 2.665 | 979 | 1,036.762 | 360.5 |
+| Next.js Pages Router 16.5.3 | 0.405 | 0.745 | 1.089 | 2,123 | 451.525 | 338.3 |
+| TanStack Start 1.170.3 | 0.263 | 0.489 | 0.754 | 3,385 | 259.437 | 237.9 |
+| React Router Node 8.5.5 | 0.322 | 0.614 | 0.907 | 2,768 | 322.581 | 231.9 |
+| Vessel 0.2.0-alpha.15 | 0.186 | 0.360 | 0.595 | 4,539 | 188.494 | 226.8 |
+| Astro + React 7.5.3 | 0.371 | 0.710 | 1.042 | 2,411 | 374.083 | 240.8 |
+| SvelteKit 3.7.0 | 0.164 | 0.291 | 0.536 | 5,183 | 178.645 | 234.3 |
+| Nuxt 4.7.1 | 0.464 | 0.938 | 1.937 | 1,983 | 520.055 | 256.6 |
 
 #### Small SVG · one client
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.035 | 0.056 | 0.077 | 23,629 | 8.355 | 245.6 |
-| Next.js App Router 16.5.3 | 0.119 | 0.188 | 0.306 | 7,431 | 131.315 | 394.0 |
-| Next.js Pages Router 16.5.3 | 0.119 | 0.187 | 0.266 | 7,391 | 127.260 | 335.4 |
-| TanStack Start 1.170.3 | 0.088 | 0.158 | 0.243 | 9,555 | 72.829 | 243.7 |
-| React Router Node 8.5.5 | 0.045 | 0.076 | 0.105 | 18,811 | 22.624 | 228.0 |
-| Vessel 0.2.0-alpha.15 | 0.036 | 0.063 | 0.102 | 22,489 | 8.642 | 244.5 |
-| Astro + React 7.5.3 | 0.116 | 0.184 | 0.250 | 7,641 | 114.120 | 258.6 |
-| SvelteKit 3.7.0 | 0.084 | 0.143 | 0.220 | 9,987 | 64.792 | 242.2 |
-| Nuxt 4.7.1 | 0.092 | 0.147 | 0.207 | 9,560 | 76.095 | 257.9 |
+| Vessel 0.2.0-alpha.18 | 0.036 | 0.061 | 0.080 | 22,739 | 8.733 | 247.2 |
+| Next.js App Router 16.5.3 | 0.119 | 0.187 | 0.268 | 7,320 | 133.944 | 398.2 |
+| Next.js Pages Router 16.5.3 | 0.124 | 0.214 | 0.309 | 6,878 | 135.377 | 335.8 |
+| TanStack Start 1.170.3 | 0.087 | 0.137 | 0.222 | 10,085 | 73.264 | 242.3 |
+| React Router Node 8.5.5 | 0.046 | 0.074 | 0.099 | 18,562 | 22.518 | 230.9 |
+| Vessel 0.2.0-alpha.15 | 0.035 | 0.056 | 0.080 | 23,554 | 8.488 | 245.0 |
+| Astro + React 7.5.3 | 0.121 | 0.196 | 0.276 | 7,293 | 120.608 | 260.0 |
+| SvelteKit 3.7.0 | 0.083 | 0.129 | 0.187 | 10,593 | 62.620 | 236.6 |
+| Nuxt 4.7.1 | 0.094 | 0.151 | 0.253 | 9,419 | 79.226 | 292.2 |
 
 #### Small SVG
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.293 | 0.832 | 1.351 | 80,858 | 8.371 | 244.2 |
-| Next.js App Router 16.5.3 | 1.542 | 2.926 | 3.791 | 18,240 | 130.685 | 396.5 |
-| Next.js Pages Router 16.5.3 | 1.597 | 2.793 | 3.727 | 18,662 | 129.704 | 335.5 |
-| TanStack Start 1.170.3 | 0.838 | 1.573 | 2.329 | 34,748 | 81.911 | 242.0 |
-| React Router Node 8.5.5 | 0.380 | 0.957 | 1.469 | 66,897 | 17.363 | 223.3 |
-| Vessel 0.2.0-alpha.15 | 0.303 | 0.906 | 1.529 | 77,924 | 8.489 | 243.4 |
-| Astro + React 7.5.3 | 1.515 | 2.111 | 2.706 | 20,363 | 115.359 | 257.4 |
-| SvelteKit 3.7.0 | 0.729 | 1.644 | 2.406 | 37,457 | 70.844 | 238.5 |
-| Nuxt 4.7.1 | 0.944 | 1.884 | 2.680 | 29,908 | 80.564 | 254.0 |
+| Vessel 0.2.0-alpha.18 | 0.260 | 0.718 | 1.079 | 90,919 | 7.900 | 243.6 |
+| Next.js App Router 16.5.3 | 1.628 | 3.292 | 5.173 | 17,238 | 130.856 | 388.8 |
+| Next.js Pages Router 16.5.3 | 1.569 | 2.879 | 3.701 | 18,413 | 129.794 | 331.2 |
+| TanStack Start 1.170.3 | 0.777 | 1.256 | 2.002 | 37,973 | 75.891 | 239.1 |
+| React Router Node 8.5.5 | 0.371 | 0.915 | 1.530 | 68,066 | 17.285 | 226.3 |
+| Vessel 0.2.0-alpha.15 | 0.256 | 0.661 | 1.013 | 93,817 | 7.772 | 242.3 |
+| Astro + React 7.5.3 | 1.430 | 1.892 | 2.388 | 21,592 | 113.989 | 258.9 |
+| SvelteKit 3.7.0 | 0.688 | 1.391 | 2.238 | 41,012 | 68.112 | 233.2 |
+| Nuxt 4.7.1 | 0.919 | 1.664 | 2.503 | 30,940 | 77.989 | 254.4 |
 
 #### Large SVG
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.307 | 0.828 | 1.374 | 76,611 | 9.286 | 245.8 |
-| Next.js App Router 16.5.3 | 1.606 | 2.895 | 3.838 | 18,405 | 127.085 | 391.2 |
-| Next.js Pages Router 16.5.3 | 1.595 | 2.833 | 3.791 | 18,228 | 127.852 | 343.6 |
-| TanStack Start 1.170.3 | 0.867 | 1.614 | 2.548 | 32,716 | 78.290 | 257.7 |
-| React Router Node 8.5.5 | 0.383 | 0.888 | 1.410 | 68,142 | 16.837 | 259.9 |
-| Vessel 0.2.0-alpha.15 | 0.338 | 0.982 | 1.605 | 70,658 | 9.446 | 243.7 |
-| Astro + React 7.5.3 | 1.440 | 1.923 | 2.673 | 21,092 | 114.656 | 267.0 |
-| SvelteKit 3.7.0 | 0.685 | 1.517 | 2.814 | 39,399 | 73.137 | 276.3 |
-| Nuxt 4.7.1 | 0.945 | 2.024 | 2.830 | 29,133 | 80.293 | 270.6 |
+| Vessel 0.2.0-alpha.18 | 0.309 | 0.861 | 1.409 | 75,798 | 8.919 | 251.4 |
+| Next.js App Router 16.5.3 | 1.675 | 3.076 | 4.082 | 17,712 | 130.468 | 411.8 |
+| Next.js Pages Router 16.5.3 | 1.698 | 3.045 | 4.254 | 17,407 | 131.326 | 341.6 |
+| TanStack Start 1.170.3 | 0.825 | 1.535 | 2.445 | 34,113 | 78.815 | 260.6 |
+| React Router Node 8.5.5 | 0.404 | 0.980 | 1.690 | 63,618 | 17.738 | 240.0 |
+| Vessel 0.2.0-alpha.15 | 0.314 | 0.888 | 1.447 | 73,552 | 9.222 | 250.5 |
+| Astro + React 7.5.3 | 1.495 | 1.989 | 2.607 | 20,587 | 114.947 | 268.3 |
+| SvelteKit 3.7.0 | 0.636 | 1.294 | 2.413 | 43,697 | 71.177 | 271.6 |
+| Nuxt 4.7.1 | 0.940 | 1.913 | 2.927 | 29,038 | 82.234 | 287.0 |
 
 #### Process launch
 
 | Configuration | TCP ready ms | RSS MiB |
 | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 709.351 | 143.1 |
-| Next.js App Router 16.5.3 | 426.387 | 119.3 |
-| Next.js Pages Router 16.5.3 | 433.707 | 115.0 |
-| TanStack Start 1.170.3 | 299.614 | 67.2 |
-| React Router Node 8.5.5 | 373.826 | 80.8 |
-| Vessel 0.2.0-alpha.15 | 705.938 | 143.1 |
-| Astro + React 7.5.3 | 367.668 | 92.3 |
-| SvelteKit 3.7.0 | 320.591 | 76.3 |
-| Nuxt 4.7.1 | 326.515 | 73.9 |
+| Vessel 0.2.0-alpha.18 | 285.715 | 144.9 |
+| Next.js App Router 16.5.3 | 443.228 | 119.5 |
+| Next.js Pages Router 16.5.3 | 252.549 | 115.3 |
+| TanStack Start 1.170.3 | 72.884 | 67.2 |
+| React Router Node 8.5.5 | 126.869 | 80.8 |
+| Vessel 0.2.0-alpha.15 | 500.359 | 142.9 |
+| Astro + React 7.5.3 | 173.292 | 92.2 |
+| SvelteKit 3.7.0 | 323.896 | 76.3 |
+| Nuxt 4.7.1 | 83.917 | 73.7 |
 
 #### Catalog home
 
 | Configuration | Page JS kB | HTML kB | Cold click ms |
 | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 73.789 | 0.896 | 250.107 |
-| Next.js App Router 16.5.3 | 140.865 | 2.197 | 333.925 |
-| Next.js Pages Router 16.5.3 | 125.516 | 1.093 | 285.977 |
-| TanStack Start 1.170.3 | 118.583 | 1.134 | 147.362 |
-| React Router Node 8.5.5 | 112.790 | 1.429 | 147.293 |
-| Vessel 0.2.0-alpha.15 | 73.789 | 0.896 | 264.654 |
-| Astro + React 7.5.3 | 75.085 | 3.240 | 170.262 |
-| SvelteKit 3.7.0 | 38.424 | 1.069 | 122.670 |
-| Nuxt 4.7.1 | 80.540 | 1.104 | 164.438 |
+| Vessel 0.2.0-alpha.18 | 73.908 | 0.895 | 286.918 |
+| Next.js App Router 16.5.3 | 140.865 | 2.198 | 341.969 |
+| Next.js Pages Router 16.5.3 | 125.516 | 1.094 | 312.535 |
+| TanStack Start 1.170.3 | 118.583 | 1.134 | 147.626 |
+| React Router Node 8.5.5 | 112.790 | 1.429 | 149.963 |
+| Vessel 0.2.0-alpha.15 | 73.789 | 0.895 | 266.217 |
+| Astro + React 7.5.3 | 75.085 | 3.239 | 186.858 |
+| SvelteKit 3.7.0 | 38.424 | 1.068 | 126.068 |
+| Nuxt 4.7.1 | 80.540 | 1.106 | 175.505 |
 
 #### Unchanged rebuild
 
 | Configuration | Seconds |
 | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.582 |
-| Next.js App Router 16.5.3 | 2.177 |
-| Next.js Pages Router 16.5.3 | 1.887 |
-| TanStack Start 1.170.3 | 1.876 |
-| React Router Node 8.5.5 | 1.759 |
-| Vessel 0.2.0-alpha.15 | 0.613 |
-| Astro + React 7.5.3 | 0.939 |
-| SvelteKit 3.7.0 | 1.935 |
-| Nuxt 4.7.1 | 3.017 |
+| Vessel 0.2.0-alpha.18 | 0.580 |
+| Next.js App Router 16.5.3 | 2.051 |
+| Next.js Pages Router 16.5.3 | 1.739 |
+| TanStack Start 1.170.3 | 1.866 |
+| React Router Node 8.5.5 | 1.417 |
+| Vessel 0.2.0-alpha.15 | 0.561 |
+| Astro + React 7.5.3 | 1.240 |
+| SvelteKit 3.7.0 | 1.895 |
+| Nuxt 4.7.1 | 2.885 |
 
 #### HTML · 8 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.562 | 3.225 | 4.296 | 86.081 |
-| Vessel 0.2.0-alpha.15 | 1.586 | 3.236 | 4.486 | 91.590 |
+| Vessel 0.2.0-alpha.18 | 1.505 | 3.120 | 4.012 | 81.763 |
+| Vessel 0.2.0-alpha.15 | 1.605 | 3.304 | 4.318 | 94.267 |
 
 #### HTML · 8 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 2.365 | 4.358 | 5.561 | 136.753 |
-| Vessel 0.2.0-alpha.15 | 2.240 | 4.352 | 5.288 | 126.557 |
+| Vessel 0.2.0-alpha.18 | 2.287 | 4.433 | 5.281 | 135.102 |
+| Vessel 0.2.0-alpha.15 | 2.238 | 4.629 | 5.622 | 132.647 |
 
 #### Navigation · 8 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.162 | 2.461 | 3.020 | 71.427 |
-| Vessel 0.2.0-alpha.15 | 1.285 | 2.757 | 4.075 | 72.373 |
+| Vessel 0.2.0-alpha.18 | 1.168 | 2.537 | 3.291 | 67.427 |
+| Vessel 0.2.0-alpha.15 | 1.207 | 2.756 | 3.936 | 74.101 |
 
 #### Navigation · 8 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.765 | 3.744 | 4.346 | 110.925 |
-| Vessel 0.2.0-alpha.15 | 1.950 | 3.903 | 5.310 | 114.933 |
+| Vessel 0.2.0-alpha.18 | 1.797 | 3.911 | 4.763 | 114.758 |
+| Vessel 0.2.0-alpha.15 | 1.879 | 3.947 | 5.063 | 116.571 |
 
 #### HTML · 128 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 6.163 | 8.342 | 9.738 | 240.023 |
-| Vessel 0.2.0-alpha.15 | 6.702 | 8.809 | 10.146 | 246.612 |
+| Vessel 0.2.0-alpha.18 | 6.153 | 7.849 | 9.339 | 231.314 |
+| Vessel 0.2.0-alpha.15 | 7.008 | 8.697 | 10.098 | 264.499 |
 
 #### HTML · 128 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 7.286 | 11.657 | 14.084 | 325.609 |
-| Vessel 0.2.0-alpha.15 | 7.917 | 11.863 | 15.742 | 335.797 |
+| Vessel 0.2.0-alpha.18 | 7.602 | 12.164 | 14.828 | 340.540 |
+| Vessel 0.2.0-alpha.15 | 7.804 | 12.622 | 16.132 | 342.069 |
 
 #### Navigation · 128 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 4.775 | 6.631 | 7.613 | 187.942 |
-| Vessel 0.2.0-alpha.15 | 5.438 | 7.256 | 8.642 | 207.599 |
+| Vessel 0.2.0-alpha.18 | 4.666 | 6.619 | 7.236 | 189.352 |
+| Vessel 0.2.0-alpha.15 | 5.805 | 7.779 | 8.976 | 224.095 |
 
 #### Navigation · 128 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 6.041 | 10.374 | 12.431 | 275.510 |
-| Vessel 0.2.0-alpha.15 | 6.515 | 10.271 | 12.571 | 283.656 |
+| Vessel 0.2.0-alpha.18 | 6.120 | 9.956 | 11.865 | 282.292 |
+| Vessel 0.2.0-alpha.15 | 6.658 | 10.739 | 13.145 | 294.863 |
 
 #### HTML · 1,024 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 38.769 | 46.947 | 62.665 | 1,434.813 |
-| Vessel 0.2.0-alpha.15 | 43.012 | 53.635 | 70.376 | 1,563.129 |
+| Vessel 0.2.0-alpha.18 | 40.963 | 47.370 | 61.224 | 1,476.408 |
+| Vessel 0.2.0-alpha.15 | 46.120 | 62.815 | 76.493 | 1,679.686 |
 
 #### HTML · 1,024 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 46.747 | 62.077 | 68.662 | 1,578.382 |
-| Vessel 0.2.0-alpha.15 | 50.223 | 60.501 | 62.396 | 1,664.849 |
+| Vessel 0.2.0-alpha.18 | 46.482 | 62.327 | 62.991 | 1,541.699 |
+| Vessel 0.2.0-alpha.15 | 51.109 | 62.053 | 62.200 | 1,708.831 |
 
 #### Navigation · 1,024 records · plain
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 31.916 | 40.993 | 50.703 | 1,158.744 |
-| Vessel 0.2.0-alpha.15 | 35.584 | 42.683 | 58.875 | 1,318.432 |
+| Vessel 0.2.0-alpha.18 | 31.623 | 40.878 | 53.661 | 1,176.998 |
+| Vessel 0.2.0-alpha.15 | 37.748 | 51.418 | 62.701 | 1,417.864 |
 
 #### Navigation · 1,024 records · gzip
 
 | Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
 | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 37.231 | 49.782 | 53.935 | 1,269.937 |
-| Vessel 0.2.0-alpha.15 | 42.249 | 51.916 | 55.164 | 1,388.260 |
+| Vessel 0.2.0-alpha.18 | 38.814 | 48.134 | 51.061 | 1,291.857 |
+| Vessel 0.2.0-alpha.15 | 43.804 | 53.324 | 54.931 | 1,459.241 |
 
 #### First of 256 routes
 
@@ -404,8 +412,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.882 | 2.475 | 3.878 | 29,228 | 51.730 | 367.8 |
-| Vessel 0.2.0-alpha.15 | 0.905 | 2.284 | 3.211 | 29,322 | 50.984 | 355.1 |
+| Vessel 0.2.0-alpha.18 | 0.512 | 1.191 | 1.603 | 50,528 | 40.041 | 357.8 |
+| Vessel 0.2.0-alpha.15 | 0.510 | 1.112 | 1.598 | 51,017 | 39.000 | 346.0 |
 
 #### Last of 256 routes
 
@@ -413,8 +421,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.867 | 2.388 | 3.736 | 29,606 | 47.901 | 333.0 |
-| Vessel 0.2.0-alpha.15 | 0.875 | 2.234 | 3.305 | 29,934 | 48.106 | 336.7 |
+| Vessel 0.2.0-alpha.18 | 0.489 | 1.070 | 1.517 | 53,800 | 37.552 | 354.6 |
+| Vessel 0.2.0-alpha.15 | 0.500 | 1.122 | 1.520 | 51,846 | 38.181 | 341.2 |
 
 #### Form submission and 303 response
 
@@ -422,8 +430,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 0.822 | 2.867 | 4.189 | 13,909 | 99.038 | 332.1 |
-| Vessel 0.2.0-alpha.15 | 0.812 | 2.657 | 4.208 | 14,601 | 94.865 | 344.0 |
+| Vessel 0.2.0-alpha.18 | 0.474 | 1.193 | 1.753 | 24,924 | 72.893 | 358.0 |
+| Vessel 0.2.0-alpha.15 | 0.458 | 1.202 | 1.872 | 25,550 | 70.892 | 347.9 |
 
 #### Cached navigation · 8 KiB gzip
 
@@ -431,8 +439,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.033 | 2.840 | 4.520 | 24,305 | 57.755 | 347.3 |
-| Vessel 0.2.0-alpha.15 | 1.010 | 2.704 | 4.080 | 25,035 | 57.371 | 338.0 |
+| Vessel 0.2.0-alpha.18 | 0.609 | 1.327 | 2.041 | 42,066 | 43.316 | 363.7 |
+| Vessel 0.2.0-alpha.15 | 0.588 | 1.329 | 1.861 | 44,362 | 44.948 | 361.3 |
 
 #### Cached navigation · 64 KiB gzip
 
@@ -440,8 +448,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.407 | 3.280 | 4.413 | 19,026 | 62.643 | 352.9 |
-| Vessel 0.2.0-alpha.15 | 1.198 | 3.173 | 5.351 | 19,948 | 63.868 | 347.6 |
+| Vessel 0.2.0-alpha.18 | 0.672 | 1.438 | 1.900 | 40,711 | 47.804 | 348.3 |
+| Vessel 0.2.0-alpha.15 | 0.670 | 1.437 | 2.242 | 39,871 | 48.020 | 351.1 |
 
 #### Cached navigation · 64 KiB plain
 
@@ -449,8 +457,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 4.561 | 8.148 | 11.949 | 6,431 | 210.268 | 346.4 |
-| Vessel 0.2.0-alpha.15 | 3.509 | 7.473 | 10.865 | 7,741 | 172.945 | 338.6 |
+| Vessel 0.2.0-alpha.18 | 2.522 | 3.983 | 5.110 | 11,770 | 149.263 | 336.4 |
+| Vessel 0.2.0-alpha.15 | 2.396 | 3.823 | 4.803 | 12,088 | 142.948 | 351.8 |
 
 #### Fresh HTML · 64 KiB plain
 
@@ -458,8 +466,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 3.507 | 6.798 | 9.004 | 3,928 | 258.989 | 343.4 |
-| Vessel 0.2.0-alpha.15 | 2.939 | 5.435 | 7.223 | 4,916 | 279.197 | 343.5 |
+| Vessel 0.2.0-alpha.18 | 2.070 | 3.005 | 3.758 | 7,228 | 205.517 | 369.3 |
+| Vessel 0.2.0-alpha.15 | 2.079 | 3.237 | 4.078 | 7,126 | 209.420 | 348.3 |
 
 #### Fresh HTML · 256 KiB plain
 
@@ -467,8 +475,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 11.017 | 16.100 | 19.038 | 1,391 | 821.025 | 323.5 |
-| Vessel 0.2.0-alpha.15 | 10.191 | 15.295 | 20.424 | 1,459 | 800.147 | 331.6 |
+| Vessel 0.2.0-alpha.18 | 6.934 | 8.976 | 10.326 | 2,205 | 649.862 | 339.8 |
+| Vessel 0.2.0-alpha.15 | 6.982 | 9.698 | 11.520 | 2,160 | 666.713 | 328.5 |
 
 #### Fresh HTML · 256 KiB gzip
 
@@ -476,8 +484,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 7.253 | 13.618 | 16.096 | 1,960 | 1,150.407 | 369.7 |
-| Vessel 0.2.0-alpha.15 | 7.170 | 12.744 | 16.167 | 2,087 | 1,117.878 | 363.8 |
+| Vessel 0.2.0-alpha.18 | 4.843 | 7.943 | 9.427 | 3,110 | 905.773 | 349.5 |
+| Vessel 0.2.0-alpha.15 | 4.456 | 7.755 | 8.669 | 3,266 | 874.061 | 363.2 |
 
 #### Static file · 256 KiB
 
@@ -485,8 +493,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.533 | 4.008 | 5.686 | 7,366 | 62.751 | 327.7 |
-| Vessel 0.2.0-alpha.15 | 1.398 | 3.712 | 5.177 | 7,763 | 60.353 | 335.1 |
+| Vessel 0.2.0-alpha.18 | 0.778 | 1.938 | 2.823 | 14,927 | 51.120 | 341.1 |
+| Vessel 0.2.0-alpha.15 | 0.802 | 2.054 | 2.950 | 13,867 | 50.310 | 325.3 |
 
 #### Repeat file request · 256 KiB
 
@@ -494,8 +502,8 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 1.480 | 4.156 | 6.154 | 7,339 | 61.170 | 278.2 |
-| Vessel 0.2.0-alpha.15 | 1.586 | 4.746 | 6.184 | 7,033 | 60.694 | 289.2 |
+| Vessel 0.2.0-alpha.18 | 0.779 | 1.849 | 2.677 | 14,556 | 51.004 | 292.7 |
+| Vessel 0.2.0-alpha.15 | 0.809 | 1.986 | 2.830 | 14,234 | 50.357 | 294.8 |
 
 #### Static file · 4 MiB
 
@@ -503,12 +511,12 @@ Each follow-up includes its own alpha.15 measurements. Compare releases within a
 
 | Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vessel 0.2.0-alpha.17 | 46.213 | 74.058 | 78.195 | 152 | 8,915.080 | 343.7 |
-| Vessel 0.2.0-alpha.15 | 50.936 | 78.630 | 87.738 | 140 | 9,239.414 | 326.4 |
+| Vessel 0.2.0-alpha.18 | 27.668 | 33.857 | 36.232 | 258 | 7,741.037 | 329.0 |
+| Vessel 0.2.0-alpha.15 | 28.371 | 34.104 | 35.736 | 258 | 7,739.979 | 345.1 |
 
-[Download the Alpha.17 on macOS measurements (JSON)](https://vesseljs.com/benchmarks-alpha-17.json)
+[Download the Alpha.18 on macOS measurements (JSON)](https://vesseljs.com/benchmarks-alpha-18.json)
 
-[How we ran Vessel](https://vesseljs.com/benchmarks#server-modes) or [see the earlier follow-up](https://vesseljs.com/benchmarks#alpha-16).
+[How we ran Vessel](https://vesseljs.com/benchmarks#server-modes) or [see the earlier follow-up](https://vesseljs.com/benchmarks#alpha-17).
 
 ### Development startup and edits
 
@@ -516,21 +524,23 @@ Each launch starts from a clean project with dependencies installed. Startup inc
 
 We attempted up to 10 edits per launch. Edit times are the median of 12 launch medians. An edit time requires 12 complete launches, including shutdown, and all 120 edits must preserve the document, counter and search filter. Startup requires all 12 clicks.
 
-Nuxt preserved state on 120 edits. One shutdown check failed, so we left its edit time unranked. The SvelteKit fixture reset state on 110 edits and one initial visit failed. These outcomes describe this test setup.
+SvelteKit kept state on 0 of 120 edits. We left its edit time unranked (state reset in 12 launches).
 
-[Download the development measurements (JSON)](https://vesseljs.com/benchmarks-dev-17.json)
+Nuxt kept state on 120 of 120 edits. We left its edit time unranked (shutdown check failed in 1 launch). The test runner hit an operating system permission error during cleanup after recording the edits.
+
+[Download the alpha.18 development measurements (JSON)](https://vesseljs.com/benchmarks-dev-18.json)
 
 | Configuration | Startup (ms) | Edit (ms) | Kept state |
 | --- | --- | --- | --- |
-| Vessel v0.2.0-alpha.17 | 1,200.8 | 27.4 | 120 / 120 |
-| Vessel v0.2.0-alpha.15 | 1,807.6 | 27.3 | 120 / 120 |
-| Next.js App Router v16.5.3 | 3,583.5 | 43.6 | 120 / 120 |
-| Next.js Pages Router v16.5.3 | 3,186.1 | 43.4 | 120 / 120 |
-| React Router v8.5.5 | 2,358.6 | 60.3 | 120 / 120 |
-| TanStack Start v1.170.3 | 4,102.9 | 43.6 | 120 / 120 |
-| Astro + React v7.5.3 | 4,393.6 | 44.2 | 120 / 120 |
-| SvelteKit v3.7.0 | Incomplete | Incomplete | 0 / 110 |
-| Nuxt v4.7.1 | 4,682.1 | Incomplete | 120 / 120 |
+| Vessel v0.2.0-alpha.18 | 1,233.6 | 26.6 | 120 / 120 |
+| Vessel v0.2.0-alpha.15 | 1,665.2 | 26.4 | 120 / 120 |
+| Next.js App Router v16.5.3 | 3,691.0 | 43.1 | 120 / 120 |
+| Next.js Pages Router v16.5.3 | 3,257.5 | 42.4 | 120 / 120 |
+| React Router v8.5.5 | 2,600.7 | 59.5 | 120 / 120 |
+| TanStack Start v1.170.3 | 3,942.3 | 43.6 | 120 / 120 |
+| Astro + React v7.5.3 | 4,364.4 | 43.4 | 120 / 120 |
+| SvelteKit v3.7.0 | 2,483.3 | Incomplete | 0 / 120 |
+| Nuxt v4.7.1 | 4,626.1 | Incomplete | 120 / 120 |
 
 ### npm downloads through alpha.18
 
@@ -1010,6 +1020,530 @@ We timed the full command on macOS across 12 rounds per setting. Every export pr
 
 Matched rounds · Same workload
 
+### Alpha.17 on Linux
+
+At 32 clients, Vessel served fresh HTML in 1.122 ms at p50. Next.js App Router took 20.852 ms. Each figure is the median of 12 rounds in a Linux ARM64 VM.
+
+Vessel had a lower p50 than Next.js App Router in 12 of 12 rounds. The within-round reduction ranged from 91.2% to 95.2%. These are repeated runs on one machine.
+
+Alpha.17 had a lower p50 than alpha.15 in 7 of 12 rounds. Across paired rounds, the median change was 2.7% lower. Individual results ranged from 61.2% higher to 37.0% lower.
+
+The Linux guest ran on the same Apple M4 Pro as the macOS tests. The load generator shared the guest with each server. Each block used 1,024 warmups and 10,000 checked requests. All 4,320,000 measured responses in the nine rows shown passed validation.
+
+The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15 on separate servers and clients.
+
+#### Fresh HTML
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.122 | 2.356 | 3.641 | 23,319 | 75.500 | 240.3 |
+| Next.js App Router 16.5.3 | 20.852 | 30.962 | 44.454 | 1,462 | 934.000 | 401.6 |
+| Next.js Pages Router 16.5.3 | 6.450 | 11.854 | 17.887 | 4,384 | 323.500 | 340.1 |
+| TanStack Start 1.170.3 | 2.923 | 5.686 | 7.899 | 9,141 | 158.500 | 253.9 |
+| React Router Node 8.5.5 | 11.685 | 20.470 | 27.733 | 2,476 | 523.500 | 304.4 |
+| Vessel 0.2.0-alpha.15 | 1.200 | 2.707 | 3.625 | 22,303 | 75.500 | 237.8 |
+| Astro + React 7.5.3 | 5.537 | 8.865 | 14.035 | 5,258 | 262.500 | 264.6 |
+| SvelteKit 3.7.0 | 2.018 | 4.297 | 7.567 | 12,774 | 117.000 | 237.1 |
+| Nuxt 4.7.1 | 19.203 | 29.564 | 35.654 | 1,555 | 1,009.000 | 299.2 |
+
+#### Fresh HTML · one client
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.145 | 0.222 | 0.306 | 5,926 | 108.500 | 220.4 |
+| Next.js App Router 16.5.3 | 1.153 | 2.541 | 4.145 | 704 | 1,538.000 | 354.4 |
+| Next.js Pages Router 16.5.3 | 0.250 | 0.508 | 1.602 | 3,105 | 348.000 | 328.1 |
+| TanStack Start 1.170.3 | 0.180 | 0.380 | 0.956 | 4,109 | 224.000 | 240.3 |
+| React Router Node 8.5.5 | 0.486 | 1.055 | 1.811 | 1,668 | 621.000 | 233.1 |
+| Vessel 0.2.0-alpha.15 | 0.167 | 0.284 | 0.451 | 4,974 | 137.500 | 220.2 |
+| Astro + React 7.5.3 | 0.328 | 0.616 | 1.211 | 2,409 | 345.000 | 253.0 |
+| SvelteKit 3.7.0 | 0.135 | 0.265 | 0.585 | 5,515 | 157.000 | 227.2 |
+| Nuxt 4.7.1 | 0.791 | 1.902 | 3.832 | 987 | 1,294.500 | 292.0 |
+
+#### JSON API
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.822 | 1.930 | 2.976 | 30,864 | 60.500 | 237.2 |
+| Next.js App Router 16.5.3 | 3.901 | 7.265 | 10.447 | 7,149 | 179.500 | 379.9 |
+| Next.js Pages Router 16.5.3 | 2.036 | 3.917 | 5.350 | 13,691 | 95.000 | 322.5 |
+| TanStack Start 1.170.3 | 0.779 | 2.289 | 4.168 | 30,351 | 49.500 | 242.4 |
+| React Router Node 8.5.5 | 3.297 | 4.864 | 7.186 | 8,983 | 122.500 | 239.7 |
+| Vessel 0.2.0-alpha.15 | 0.805 | 2.026 | 3.570 | 30,502 | 61.500 | 238.1 |
+| Astro + React 7.5.3 | 1.964 | 3.675 | 5.574 | 14,452 | 106.000 | 254.6 |
+| SvelteKit 3.7.0 | 0.864 | 2.506 | 3.901 | 27,479 | 55.000 | 226.3 |
+| Nuxt 4.7.1 | 0.538 | 1.266 | 2.352 | 52,423 | 26.000 | 259.6 |
+
+#### Small SVG
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.162 | 0.541 | 0.868 | 135,407 | 5.000 | 217.3 |
+| Next.js App Router 16.5.3 | 2.146 | 3.470 | 4.556 | 14,186 | 122.500 | 354.1 |
+| Next.js Pages Router 16.5.3 | 2.178 | 3.486 | 4.335 | 13,918 | 126.500 | 304.8 |
+| TanStack Start 1.170.3 | 0.908 | 1.557 | 2.356 | 31,607 | 57.000 | 226.1 |
+| React Router Node 8.5.5 | 0.255 | 0.864 | 1.653 | 89,961 | 13.000 | 193.4 |
+| Vessel 0.2.0-alpha.15 | 0.181 | 0.731 | 1.445 | 116,951 | 5.000 | 216.5 |
+| Astro + React 7.5.3 | 1.931 | 2.734 | 3.935 | 16,054 | 112.500 | 251.7 |
+| SvelteKit 3.7.0 | 0.544 | 0.967 | 1.548 | 53,501 | 35.000 | 221.7 |
+| Nuxt 4.7.1 | 1.048 | 2.206 | 3.825 | 26,742 | 58.000 | 212.7 |
+
+[Download the Alpha.17 on Linux measurements (JSON)](https://vesseljs.com/benchmarks-linux-17.json)
+
+### Alpha.17 on macOS
+
+The tables show alpha.17, alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (2026-12-26 UTC). The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15.
+
+On the signed-in SQLite shop, alpha.17 recorded 5.3% lower p50 (7 of 12 rounds faster) compared with alpha.15. On the in-memory catalog it recorded 5.4% lower p50 (8 of 12 rounds faster). Each figure is the median percentage change within matched rounds at 32 clients.
+
+The npm archive for `vessel-react` went from 912,391 to 882,674 bytes.
+
+Each follow-up includes its own alpha.15 measurements. Compare releases within a session. Machine conditions can change between sessions.
+
+#### Fresh HTML
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.916 | 2.043 | 2.832 | 28,129 | 62.771 | 252.0 |
+| Next.js App Router 16.5.3 | 17.369 | 22.635 | 31.655 | 1,762 | 771.866 | 423.3 |
+| Next.js Pages Router 16.5.3 | 5.274 | 8.759 | 12.010 | 5,610 | 257.157 | 353.2 |
+| TanStack Start 1.170.3 | 2.658 | 5.214 | 7.193 | 10,489 | 139.212 | 262.2 |
+| React Router Node 8.5.5 | 9.528 | 15.915 | 20.746 | 3,129 | 410.551 | 309.7 |
+| Vessel 0.2.0-alpha.15 | 1.004 | 2.335 | 3.743 | 25,559 | 67.149 | 255.8 |
+| Astro + React 7.5.3 | 4.419 | 7.256 | 9.291 | 6,897 | 198.721 | 283.0 |
+| SvelteKit 3.7.0 | 1.789 | 3.866 | 5.713 | 14,411 | 103.272 | 254.1 |
+| Nuxt 4.7.1 | 15.045 | 20.340 | 25.615 | 2,043 | 767.860 | 371.2 |
+
+#### JSON API
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.651 | 1.618 | 2.634 | 38,633 | 54.229 | 243.2 |
+| Next.js App Router 16.5.3 | 3.242 | 5.860 | 8.079 | 8,720 | 150.190 | 381.9 |
+| Next.js Pages Router 16.5.3 | 1.759 | 3.726 | 4.884 | 15,227 | 90.937 | 324.0 |
+| TanStack Start 1.170.3 | 0.743 | 1.953 | 2.966 | 33,841 | 43.514 | 246.5 |
+| React Router Node 8.5.5 | 2.920 | 4.103 | 6.338 | 10,350 | 109.902 | 226.4 |
+| Vessel 0.2.0-alpha.15 | 0.725 | 1.776 | 2.544 | 35,479 | 53.425 | 242.6 |
+| Astro + React 7.5.3 | 1.660 | 3.168 | 4.180 | 17,094 | 88.148 | 256.1 |
+| SvelteKit 3.7.0 | 0.822 | 2.375 | 3.699 | 28,855 | 54.098 | 244.1 |
+| Nuxt 4.7.1 | 0.617 | 1.366 | 2.025 | 44,349 | 24.793 | 257.8 |
+
+#### Signed-in shop
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 3.222 | 10.412 | 13.078 | 7,272 | 170.913 | 248.6 |
+| Next.js App Router 16.5.3 | 24.985 | 34.041 | 41.852 | 1,631 | 760.066 | 384.4 |
+| Next.js Pages Router 16.5.3 | 12.126 | 19.229 | 26.710 | 2,472 | 458.818 | 332.4 |
+| TanStack Start 1.170.3 | 6.555 | 10.507 | 15.429 | 4,543 | 258.691 | 254.2 |
+| React Router Node 8.5.5 | 8.246 | 13.877 | 21.064 | 3,463 | 315.492 | 249.2 |
+| Vessel 0.2.0-alpha.15 | 3.420 | 11.507 | 14.716 | 6,472 | 177.329 | 248.3 |
+| Astro + React 7.5.3 | 9.179 | 15.385 | 19.748 | 3,272 | 346.663 | 277.0 |
+| SvelteKit 3.7.0 | 4.305 | 7.360 | 10.644 | 6,828 | 190.855 | 253.0 |
+| Nuxt 4.7.1 | 12.382 | 19.576 | 25.609 | 2,845 | 444.854 | 277.5 |
+
+#### Catalog detail
+
+| Configuration | Page JS kB | HTML kB | Cold click ms |
+| --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 73.789 | 0.897 | 279.064 |
+| Next.js App Router 16.5.3 | 140.865 | 2.277 | 335.336 |
+| Next.js Pages Router 16.5.3 | 125.526 | 1.095 | 294.678 |
+| TanStack Start 1.170.3 | 118.583 | 1.147 | 147.723 |
+| React Router Node 8.5.5 | 112.790 | 1.453 | 148.935 |
+| Vessel 0.2.0-alpha.15 | 73.789 | 0.897 | 261.922 |
+| Astro + React 7.5.3 | 75.085 | 3.237 | 179.179 |
+| SvelteKit 3.7.0 | 38.424 | 1.076 | 114.818 |
+| Nuxt 4.7.1 | 80.586 | 1.106 | 165.771 |
+
+#### Warmed server
+
+| Configuration | First click ms | FCP ms |
+| --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 64.026 | 48.000 |
+| Next.js App Router 16.5.3 | 60.888 | 46.000 |
+| Next.js Pages Router 16.5.3 | 49.081 | 54.000 |
+| TanStack Start 1.170.3 | 66.296 | 40.000 |
+| React Router Node 8.5.5 | 63.033 | 40.000 |
+| Vessel 0.2.0-alpha.15 | 65.779 | 48.000 |
+| Astro + React 7.5.3 | 60.576 | 42.000 |
+| SvelteKit 3.7.0 | 61.708 | 44.000 |
+| Nuxt 4.7.1 | 79.656 | 48.000 |
+
+#### Clean build
+
+| Configuration | Seconds | Output MB |
+| --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.259 | 0.587 |
+| Next.js App Router 16.5.3 | 5.743 | 10.093 |
+| Next.js Pages Router 16.5.3 | 5.391 | 10.156 |
+| TanStack Start 1.170.3 | 4.644 | 1.674 |
+| React Router Node 8.5.5 | 4.236 | 0.538 |
+| Vessel 0.2.0-alpha.15 | 1.991 | 0.587 |
+| Astro + React 7.5.3 | 4.586 | 1.006 |
+| SvelteKit 3.7.0 | 3.743 | 1.832 |
+| Nuxt 4.7.1 | 6.118 | 1.963 |
+
+#### Edited build
+
+| Configuration | Seconds |
+| --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.674 |
+| Next.js App Router 16.5.3 | 2.209 |
+| Next.js Pages Router 16.5.3 | 1.774 |
+| TanStack Start 1.170.3 | 2.109 |
+| React Router Node 8.5.5 | 1.612 |
+| Vessel 0.2.0-alpha.15 | 0.674 |
+| Astro + React 7.5.3 | 0.718 |
+| SvelteKit 3.7.0 | 1.640 |
+| Nuxt 4.7.1 | 2.978 |
+
+#### Fresh HTML · one client
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.086 | 0.158 | 0.334 | 9,036 | 79.005 | 245.6 |
+| Next.js App Router 16.5.3 | 0.890 | 1.651 | 2.662 | 980 | 1,048.941 | 390.1 |
+| Next.js Pages Router 16.5.3 | 0.224 | 0.396 | 1.115 | 3,677 | 288.697 | 332.9 |
+| TanStack Start 1.170.3 | 0.129 | 0.246 | 0.445 | 6,015 | 151.810 | 236.0 |
+| React Router Node 8.5.5 | 0.388 | 0.720 | 1.210 | 2,171 | 466.690 | 227.6 |
+| Vessel 0.2.0-alpha.15 | 0.089 | 0.157 | 0.309 | 8,904 | 80.320 | 246.1 |
+| Astro + React 7.5.3 | 0.204 | 0.391 | 0.802 | 3,759 | 241.015 | 256.8 |
+| SvelteKit 3.7.0 | 0.102 | 0.199 | 0.331 | 7,342 | 122.983 | 246.3 |
+| Nuxt 4.7.1 | 0.589 | 1.216 | 2.685 | 1,398 | 875.466 | 256.4 |
+
+#### JSON API · one client
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.075 | 0.128 | 0.211 | 11,274 | 63.407 | 247.9 |
+| Next.js App Router 16.5.3 | 0.160 | 0.279 | 0.511 | 5,375 | 188.498 | 405.8 |
+| Next.js Pages Router 16.5.3 | 0.103 | 0.197 | 0.323 | 7,871 | 105.287 | 341.0 |
+| TanStack Start 1.170.3 | 0.060 | 0.105 | 0.153 | 13,439 | 50.560 | 249.8 |
+| React Router Node 8.5.5 | 0.127 | 0.191 | 0.293 | 7,036 | 119.834 | 232.8 |
+| Vessel 0.2.0-alpha.15 | 0.076 | 0.141 | 0.274 | 10,497 | 63.975 | 250.5 |
+| Astro + React 7.5.3 | 0.097 | 0.163 | 0.260 | 8,526 | 99.161 | 267.5 |
+| SvelteKit 3.7.0 | 0.064 | 0.119 | 0.216 | 12,240 | 60.468 | 241.7 |
+| Nuxt 4.7.1 | 0.055 | 0.089 | 0.126 | 15,106 | 31.922 | 267.1 |
+
+#### Signed-in shop · one client
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.199 | 0.383 | 0.668 | 4,170 | 195.949 | 221.7 |
+| Next.js App Router 16.5.3 | 1.064 | 2.017 | 2.843 | 872 | 1,098.182 | 355.5 |
+| Next.js Pages Router 16.5.3 | 0.487 | 0.862 | 1.329 | 1,797 | 512.930 | 300.7 |
+| TanStack Start 1.170.3 | 0.281 | 0.562 | 0.812 | 3,063 | 281.625 | 236.0 |
+| React Router Node 8.5.5 | 0.338 | 0.680 | 1.042 | 2,493 | 331.647 | 230.2 |
+| Vessel 0.2.0-alpha.15 | 0.197 | 0.381 | 0.648 | 4,223 | 192.450 | 230.5 |
+| Astro + React 7.5.3 | 0.389 | 0.756 | 1.040 | 2,247 | 389.025 | 246.8 |
+| SvelteKit 3.7.0 | 0.182 | 0.399 | 0.775 | 4,382 | 201.526 | 232.4 |
+| Nuxt 4.7.1 | 0.530 | 1.164 | 2.204 | 1,611 | 582.640 | 254.3 |
+
+#### Small SVG · one client
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.035 | 0.056 | 0.077 | 23,629 | 8.355 | 245.6 |
+| Next.js App Router 16.5.3 | 0.119 | 0.188 | 0.306 | 7,431 | 131.315 | 394.0 |
+| Next.js Pages Router 16.5.3 | 0.119 | 0.187 | 0.266 | 7,391 | 127.260 | 335.4 |
+| TanStack Start 1.170.3 | 0.088 | 0.158 | 0.243 | 9,555 | 72.829 | 243.7 |
+| React Router Node 8.5.5 | 0.045 | 0.076 | 0.105 | 18,811 | 22.624 | 228.0 |
+| Vessel 0.2.0-alpha.15 | 0.036 | 0.063 | 0.102 | 22,489 | 8.642 | 244.5 |
+| Astro + React 7.5.3 | 0.116 | 0.184 | 0.250 | 7,641 | 114.120 | 258.6 |
+| SvelteKit 3.7.0 | 0.084 | 0.143 | 0.220 | 9,987 | 64.792 | 242.2 |
+| Nuxt 4.7.1 | 0.092 | 0.147 | 0.207 | 9,560 | 76.095 | 257.9 |
+
+#### Small SVG
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.293 | 0.832 | 1.351 | 80,858 | 8.371 | 244.2 |
+| Next.js App Router 16.5.3 | 1.542 | 2.926 | 3.791 | 18,240 | 130.685 | 396.5 |
+| Next.js Pages Router 16.5.3 | 1.597 | 2.793 | 3.727 | 18,662 | 129.704 | 335.5 |
+| TanStack Start 1.170.3 | 0.838 | 1.573 | 2.329 | 34,748 | 81.911 | 242.0 |
+| React Router Node 8.5.5 | 0.380 | 0.957 | 1.469 | 66,897 | 17.363 | 223.3 |
+| Vessel 0.2.0-alpha.15 | 0.303 | 0.906 | 1.529 | 77,924 | 8.489 | 243.4 |
+| Astro + React 7.5.3 | 1.515 | 2.111 | 2.706 | 20,363 | 115.359 | 257.4 |
+| SvelteKit 3.7.0 | 0.729 | 1.644 | 2.406 | 37,457 | 70.844 | 238.5 |
+| Nuxt 4.7.1 | 0.944 | 1.884 | 2.680 | 29,908 | 80.564 | 254.0 |
+
+#### Large SVG
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.307 | 0.828 | 1.374 | 76,611 | 9.286 | 245.8 |
+| Next.js App Router 16.5.3 | 1.606 | 2.895 | 3.838 | 18,405 | 127.085 | 391.2 |
+| Next.js Pages Router 16.5.3 | 1.595 | 2.833 | 3.791 | 18,228 | 127.852 | 343.6 |
+| TanStack Start 1.170.3 | 0.867 | 1.614 | 2.548 | 32,716 | 78.290 | 257.7 |
+| React Router Node 8.5.5 | 0.383 | 0.888 | 1.410 | 68,142 | 16.837 | 259.9 |
+| Vessel 0.2.0-alpha.15 | 0.338 | 0.982 | 1.605 | 70,658 | 9.446 | 243.7 |
+| Astro + React 7.5.3 | 1.440 | 1.923 | 2.673 | 21,092 | 114.656 | 267.0 |
+| SvelteKit 3.7.0 | 0.685 | 1.517 | 2.814 | 39,399 | 73.137 | 276.3 |
+| Nuxt 4.7.1 | 0.945 | 2.024 | 2.830 | 29,133 | 80.293 | 270.6 |
+
+#### Process launch
+
+| Configuration | TCP ready ms | RSS MiB |
+| --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 709.351 | 143.1 |
+| Next.js App Router 16.5.3 | 426.387 | 119.3 |
+| Next.js Pages Router 16.5.3 | 433.707 | 115.0 |
+| TanStack Start 1.170.3 | 299.614 | 67.2 |
+| React Router Node 8.5.5 | 373.826 | 80.8 |
+| Vessel 0.2.0-alpha.15 | 705.938 | 143.1 |
+| Astro + React 7.5.3 | 367.668 | 92.3 |
+| SvelteKit 3.7.0 | 320.591 | 76.3 |
+| Nuxt 4.7.1 | 326.515 | 73.9 |
+
+#### Catalog home
+
+| Configuration | Page JS kB | HTML kB | Cold click ms |
+| --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 73.789 | 0.896 | 250.107 |
+| Next.js App Router 16.5.3 | 140.865 | 2.197 | 333.925 |
+| Next.js Pages Router 16.5.3 | 125.516 | 1.093 | 285.977 |
+| TanStack Start 1.170.3 | 118.583 | 1.134 | 147.362 |
+| React Router Node 8.5.5 | 112.790 | 1.429 | 147.293 |
+| Vessel 0.2.0-alpha.15 | 73.789 | 0.896 | 264.654 |
+| Astro + React 7.5.3 | 75.085 | 3.240 | 170.262 |
+| SvelteKit 3.7.0 | 38.424 | 1.069 | 122.670 |
+| Nuxt 4.7.1 | 80.540 | 1.104 | 164.438 |
+
+#### Unchanged rebuild
+
+| Configuration | Seconds |
+| --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.582 |
+| Next.js App Router 16.5.3 | 2.177 |
+| Next.js Pages Router 16.5.3 | 1.887 |
+| TanStack Start 1.170.3 | 1.876 |
+| React Router Node 8.5.5 | 1.759 |
+| Vessel 0.2.0-alpha.15 | 0.613 |
+| Astro + React 7.5.3 | 0.939 |
+| SvelteKit 3.7.0 | 1.935 |
+| Nuxt 4.7.1 | 3.017 |
+
+#### HTML · 8 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.562 | 3.225 | 4.296 | 86.081 |
+| Vessel 0.2.0-alpha.15 | 1.586 | 3.236 | 4.486 | 91.590 |
+
+#### HTML · 8 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 2.365 | 4.358 | 5.561 | 136.753 |
+| Vessel 0.2.0-alpha.15 | 2.240 | 4.352 | 5.288 | 126.557 |
+
+#### Navigation · 8 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.162 | 2.461 | 3.020 | 71.427 |
+| Vessel 0.2.0-alpha.15 | 1.285 | 2.757 | 4.075 | 72.373 |
+
+#### Navigation · 8 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.765 | 3.744 | 4.346 | 110.925 |
+| Vessel 0.2.0-alpha.15 | 1.950 | 3.903 | 5.310 | 114.933 |
+
+#### HTML · 128 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 6.163 | 8.342 | 9.738 | 240.023 |
+| Vessel 0.2.0-alpha.15 | 6.702 | 8.809 | 10.146 | 246.612 |
+
+#### HTML · 128 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 7.286 | 11.657 | 14.084 | 325.609 |
+| Vessel 0.2.0-alpha.15 | 7.917 | 11.863 | 15.742 | 335.797 |
+
+#### Navigation · 128 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 4.775 | 6.631 | 7.613 | 187.942 |
+| Vessel 0.2.0-alpha.15 | 5.438 | 7.256 | 8.642 | 207.599 |
+
+#### Navigation · 128 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 6.041 | 10.374 | 12.431 | 275.510 |
+| Vessel 0.2.0-alpha.15 | 6.515 | 10.271 | 12.571 | 283.656 |
+
+#### HTML · 1,024 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 38.769 | 46.947 | 62.665 | 1,434.813 |
+| Vessel 0.2.0-alpha.15 | 43.012 | 53.635 | 70.376 | 1,563.129 |
+
+#### HTML · 1,024 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 46.747 | 62.077 | 68.662 | 1,578.382 |
+| Vessel 0.2.0-alpha.15 | 50.223 | 60.501 | 62.396 | 1,664.849 |
+
+#### Navigation · 1,024 records · plain
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 31.916 | 40.993 | 50.703 | 1,158.744 |
+| Vessel 0.2.0-alpha.15 | 35.584 | 42.683 | 58.875 | 1,318.432 |
+
+#### Navigation · 1,024 records · gzip
+
+| Configuration | p50 ms | p95 ms | p99 ms | CPU µs/req |
+| --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 37.231 | 49.782 | 53.935 | 1,269.937 |
+| Vessel 0.2.0-alpha.15 | 42.249 | 51.916 | 55.164 | 1,388.260 |
+
+#### First of 256 routes
+
+32 loopback clients. Each round used 1,024 warmups and 8,192 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.882 | 2.475 | 3.878 | 29,228 | 51.730 | 367.8 |
+| Vessel 0.2.0-alpha.15 | 0.905 | 2.284 | 3.211 | 29,322 | 50.984 | 355.1 |
+
+#### Last of 256 routes
+
+32 loopback clients. Each round used 1,024 warmups and 8,192 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.867 | 2.388 | 3.736 | 29,606 | 47.901 | 333.0 |
+| Vessel 0.2.0-alpha.15 | 0.875 | 2.234 | 3.305 | 29,934 | 48.106 | 336.7 |
+
+#### Form submission and 303 response
+
+16 loopback clients. Each round used 512 warmups and 4,096 checked requests for each release. Both responses returned HTTP 303.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 0.822 | 2.867 | 4.189 | 13,909 | 99.038 | 332.1 |
+| Vessel 0.2.0-alpha.15 | 0.812 | 2.657 | 4.208 | 14,601 | 94.865 | 344.0 |
+
+#### Cached navigation · 8 KiB gzip
+
+32 loopback clients. Each round used 512 warmups and 4,096 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.033 | 2.840 | 4.520 | 24,305 | 57.755 | 347.3 |
+| Vessel 0.2.0-alpha.15 | 1.010 | 2.704 | 4.080 | 25,035 | 57.371 | 338.0 |
+
+#### Cached navigation · 64 KiB gzip
+
+32 loopback clients. Each round used 512 warmups and 2,048 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.407 | 3.280 | 4.413 | 19,026 | 62.643 | 352.9 |
+| Vessel 0.2.0-alpha.15 | 1.198 | 3.173 | 5.351 | 19,948 | 63.868 | 347.6 |
+
+#### Cached navigation · 64 KiB plain
+
+32 loopback clients. Each round used 512 warmups and 2,048 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 4.561 | 8.148 | 11.949 | 6,431 | 210.268 | 346.4 |
+| Vessel 0.2.0-alpha.15 | 3.509 | 7.473 | 10.865 | 7,741 | 172.945 | 338.6 |
+
+#### Fresh HTML · 64 KiB plain
+
+16 loopback clients. Each round used 128 warmups and 1,024 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 3.507 | 6.798 | 9.004 | 3,928 | 258.989 | 343.4 |
+| Vessel 0.2.0-alpha.15 | 2.939 | 5.435 | 7.223 | 4,916 | 279.197 | 343.5 |
+
+#### Fresh HTML · 256 KiB plain
+
+16 loopback clients. Each round used 64 warmups and 512 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 11.017 | 16.100 | 19.038 | 1,391 | 821.025 | 323.5 |
+| Vessel 0.2.0-alpha.15 | 10.191 | 15.295 | 20.424 | 1,459 | 800.147 | 331.6 |
+
+#### Fresh HTML · 256 KiB gzip
+
+16 loopback clients. Each round used 64 warmups and 512 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 7.253 | 13.618 | 16.096 | 1,960 | 1,150.407 | 369.7 |
+| Vessel 0.2.0-alpha.15 | 7.170 | 12.744 | 16.167 | 2,087 | 1,117.878 | 363.8 |
+
+#### Static file · 256 KiB
+
+16 loopback clients. Each round used 64 warmups and 512 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.533 | 4.008 | 5.686 | 7,366 | 62.751 | 327.7 |
+| Vessel 0.2.0-alpha.15 | 1.398 | 3.712 | 5.177 | 7,763 | 60.353 | 335.1 |
+
+#### Repeat file request · 256 KiB
+
+16 loopback clients. Each round used 64 warmups and 512 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 1.480 | 4.156 | 6.154 | 7,339 | 61.170 | 278.2 |
+| Vessel 0.2.0-alpha.15 | 1.586 | 4.746 | 6.184 | 7,033 | 60.694 | 289.2 |
+
+#### Static file · 4 MiB
+
+8 loopback clients. Each round used 16 warmups and 128 checked requests for each release. Both responses returned HTTP 200.
+
+| Configuration | p50 ms | p95 ms | p99 ms | Valid req/s | CPU µs/req | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vessel 0.2.0-alpha.17 | 46.213 | 74.058 | 78.195 | 152 | 8,915.080 | 343.7 |
+| Vessel 0.2.0-alpha.15 | 50.936 | 78.630 | 87.738 | 140 | 9,239.414 | 326.4 |
+
+[Download the Alpha.17 on macOS measurements (JSON)](https://vesseljs.com/benchmarks-alpha-17.json)
+
+[How we ran Vessel](https://vesseljs.com/benchmarks#server-modes) or [see the earlier follow-up](https://vesseljs.com/benchmarks#alpha-16).
+
+### Alpha.17 development startup and edits
+
+Each launch starts from a clean project with dependencies installed. Startup includes the first working click in Chrome. Edit time runs from saving a heading to seeing its replacement after two animation frames.
+
+We attempted up to 10 edits per launch. Edit times are the median of 12 launch medians. An edit time requires 12 complete launches, including shutdown, and all 120 edits must preserve the document, counter and search filter. Startup requires all 12 clicks.
+
+SvelteKit kept state on 0 of 110 edits. We left its edit time unranked (state reset in 11 launches, initial visit incomplete in 1 launch).
+
+Nuxt kept state on 120 of 120 edits. We left its edit time unranked (shutdown check failed in 1 launch). The test runner hit an operating system permission error during cleanup after recording the edits.
+
+[Download the alpha.17 development measurements (JSON)](https://vesseljs.com/benchmarks-dev-17.json)
+
+| Configuration | Startup (ms) | Edit (ms) | Kept state |
+| --- | --- | --- | --- |
+| Vessel v0.2.0-alpha.17 | 1,200.8 | 27.4 | 120 / 120 |
+| Vessel v0.2.0-alpha.15 | 1,807.6 | 27.3 | 120 / 120 |
+| Next.js App Router v16.5.3 | 3,583.5 | 43.6 | 120 / 120 |
+| Next.js Pages Router v16.5.3 | 3,186.1 | 43.4 | 120 / 120 |
+| React Router v8.5.5 | 2,358.6 | 60.3 | 120 / 120 |
+| TanStack Start v1.170.3 | 4,102.9 | 43.6 | 120 / 120 |
+| Astro + React v7.5.3 | 4,393.6 | 44.2 | 120 / 120 |
+| SvelteKit v3.7.0 | Incomplete | Incomplete | 0 / 110 |
+| Nuxt v4.7.1 | 4,682.1 | Incomplete | 120 / 120 |
+
 ### Alpha.16 on macOS
 
 The tables show alpha.16, alpha.15 and seven other configurations over 12 rounds on one Apple M4 Pro (2026-12-26 UTC). The [30-pair cloud study](https://vesseljs.com/benchmarks#cloud) tested alpha.15.
@@ -1442,11 +1976,11 @@ Two synthetic users alternate requests for the same page in the list tests. The 
 
 ### What changed since alpha.14
 
-Alpha.15 can reuse compressed responses. With 32 clients requesting a cached 64 KiB catalog over gzip, the default server took 88.7% less time at p50 in Linux and 89.6% less time on macOS.
+Alpha.15 can reuse compressed responses. With 32 clients requesting a cached 64 KiB catalog over gzip, Vessel took 88.7% less time at p50 in Linux and 89.6% less time on macOS.
 
 The gain depended on reuse. Cycling through 32 records took 90.6% less time in Linux. Cycling through 512 took 2.5% less time. Fresh, uncompressed 256 KiB HTML took 9.0% more time.
 
-With 64 clients requesting fresh HTML containing a 256 KiB base64 field, the default server on Linux took 42.0% less time at p50 and 134.0% more at p95. The p95 time was higher in all 12 rounds. The same macOS test took 8.8% more time at p95.
+With 64 clients requesting fresh HTML containing a 256 KiB base64 field, Vessel on Linux took 42.0% less time at p50 and 134.0% more at p95. The p95 time was higher in all 12 rounds. The same macOS test took 8.8% more time at p95.
 
 At 32 clients the p95 result varied. It took 34.0% more time in the first gzip test and 15.7% less in the longer follow-up. Choose Concurrency for the longer tests.
 
