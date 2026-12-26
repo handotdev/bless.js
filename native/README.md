@@ -63,6 +63,7 @@ node native/prebuild.mjs my-listener --listeners-only
 node .github/scripts/native-inventory.mjs
 npm run pack:npm -- --preview
 node tests/native-supervisor.mjs --packed
+node tests/prerender-archive.mjs --packed
 node tests/prerender.mjs --packed --browser
 node tests/prerender-docs.mjs --browser
 node tests/linux-runtime.mjs
@@ -113,7 +114,11 @@ Development, embedded callers, IPC launches and Node versions without `process.e
 
 ### Public pages in a live app
 
-The regular compiler reads an explicit `export const prerender = true` on each page. [The builder](../packages/blessjs/src/export.mjs) writes public snapshots and includes their contents in the build ID. The private table names the HTML and JSON files separately from route patterns. [The delivery check](src/prerender.blood) requires the exact target and an anonymous GET or HEAD. Credentials, custom fields, query strings and cache directives fall through to the renderer. A stale navigation uses the regular document reload contract. Literal redirects can also bypass React when the configured rule and target are known. Dynamic data caches stay with the renderer.
+The regular compiler reads an explicit `export const prerender = true` on each page. [The builder](../packages/blessjs/src/export.mjs) writes public snapshots and includes their contents in the build ID. [The delivery check](src/prerender.blood) requires the exact target and an anonymous GET or HEAD. Credentials, custom fields, query strings and cache directives fall through to the renderer. A stale navigation uses the regular document reload contract. Literal redirects can also bypass React when the configured rule and target are known. Dynamic data caches stay with the renderer.
+
+HTML and navigation JSON share one private `prerender.bin`. The URL table follows the route patterns, so listing one parameter never changes which route owns the others. Each pair stores HTML, optional compressed HTML, JSON and optional compressed JSON in order. Both readers derive offsets from validated lengths and check the total against the opened file. They share the asset preload budget, applying the 2 MiB limit per representation. A disk response reads only its own slice of the pinned build. The [archive test](../tests/prerender-archive.mjs) checks concurrent transfers, gzip, replacement and reads beyond the 32 MiB budget.
+
+The server starts each poll batch with incoming requests and renderer replies. It then resumes writable downloads in the same batch. A continuous stream of new work cannot starve those writes.
 
 Files in memory use vectored writes above 32 KiB. Each paused reader keeps its offsets while the route table owns the shared bytes. Files on disk use the same 256 KiB per-turn bound. The renderer connection can relay up to four 32 KiB reads per poll event for a fixed-length response. Partial writes, chunk boundaries and end-of-response checks take precedence over this limit.
 

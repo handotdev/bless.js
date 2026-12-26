@@ -1,5 +1,7 @@
 # Default Vessel response delivery
 
+The [10,000-page follow-up](SCALE.md) measures the next revision. Replacing individual prerendered files with one archive cut median startup from 10.06 seconds to 286 ms. The original delivery measurements below used separate files.
+
 [Timing tables, process measurements and the recovery run](RESULTS.md) · [Test driver](../../../bench/delivery.mjs) · [Mixed website](../../../tests/site-fixture.mjs) · [Stress test](../../../bench/delivery-soak.mjs)
 
 These experiments compare a private Phase 1 build with the published alpha.18 serving stack, the direct Node adapter and the standalone Blood + V8 executable. They measure a warm single-machine server on loopback. They exclude DNS, TLS, public networks, CDN hits, database access, browser rendering and cold starts.

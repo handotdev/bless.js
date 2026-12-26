@@ -2,6 +2,25 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { load, median, report, validate, validateSoak } from '../native/experiments/phase1/report.mjs'
+import { scaleReport, validateScale } from '../native/experiments/phase1/scale.mjs'
+
+test('scale measurements include two complete, alternating app builds per round',()=>{
+  const data=load('scale')
+  assert.equal(scaleReport(data),readFileSync(new URL('../native/experiments/phase1/SCALE.md',import.meta.url),'utf8'))
+  for (const change of [
+    run=>run.rows.pop(),
+    run=>{ [run.rows[0],run.rows[1]]=[run.rows[1],run.rows[0]] },
+    run=>run.rows[1].order.reverse(),
+    run=>run.rows[0].blood.clones++,
+    run=>run.rows[1].node.requests--,
+    run=>run.rows[1].ms=0,
+    run=>run.integrity=run.control
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateScale(run),assert.AssertionError)
+  }
+})
 
 test('delivery tables are reproducible from complete paired server measurements',()=>{
   assert.equal(median([4,1,3,8]),3.5)
