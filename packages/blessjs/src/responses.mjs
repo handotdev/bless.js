@@ -22,13 +22,14 @@ export function outgoing(res, headers, allowCachePolicy = false) {
 const zip = promisify(gzip)
 const level = 4
 
-// The first large response in an idle turn can finish directly. Offload
-// overlapping work without keeping an unbounded queue of response bodies.
+// Keep small replies and the first compression in an idle turn synchronous.
+// Overlapping medium-sized pages can otherwise hold up unrelated renders.
+// The limits count both queued and running inputs, before compression.
 export function compressionBudget(maxJobs = 24, maxBytes = 8 * 1024 * 1024) {
   let jobs = 0, bytes = 0
   return raw => {
     const size = raw.length
-    if (size < 128 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
+    if (size < 16 * 1024 || jobs >= maxJobs || bytes + size > maxBytes) return
     if (!jobs) {
       jobs++
       setImmediate(() => { jobs-- }).unref()

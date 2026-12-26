@@ -31,6 +31,41 @@ test('large gzip jobs overlap within input and job limits, then return to the di
   }
 })
 
+test('medium gzip responses overlap by UTF-8 byte size, without delaying the first response', async () => {
+  const req = { headers: { 'accept-encoding':'gzip' } }
+  const threshold = 16 * 1024
+  const compress = compressionBudget(24, 2 * threshold - 1)
+  const prepare = text => prepareBody(req, text, { compress })
+  const medium = 'é'.repeat(threshold / 2)
+  const direct = prepare(medium)
+  assert.equal(direct.encoding,'gzip')
+  assert.equal(direct.decodedBytes,threshold)
+  assert.equal(prepare('s'.repeat(threshold-1)).encoding,'gzip')
+  const queued = prepare(medium)
+  assert.ok(queued instanceof Promise)
+  // Even one byte above the combined input budget forces the direct path.
+  assert.deepEqual(prepare(medium),direct)
+  assert.deepEqual(await queued,direct)
+  await nextTurn()
+  assert.deepEqual(prepare(medium),direct)
+  assert.deepEqual(await prepare(medium),direct)
+})
+
+test('a burst of distinct private responses never queues more than the gzip job budget', async () => {
+  const req = { headers: { 'accept-encoding':'br, gzip' } }
+  const compress = compressionBudget()
+  const pages = Array.from({length:48},(_,i)=>JSON.stringify({id:i,private:('visitor '+i+' ').repeat(2048)}))
+  const replies = pages.map(text=>prepareBody(req,text,{compress}))
+  // One direct response reserves the current turn. Busy readers can use
+  // the remaining 23 slots. Overflow does not join or replace another job.
+  assert.deepEqual(replies.map((r,i)=>r instanceof Promise),pages.map((_,i)=>i>0 && i<24))
+  for (const [i,reply] of (await Promise.all(replies)).entries()) {
+    assert.equal(reply.encoding,'gzip')
+    assert.equal(reply.decodedBytes,Buffer.byteLength(pages[i]))
+    assert.equal(gunzipSync(reply.body).toString(),pages[i])
+  }
+})
+
 test('small, non-gzip and already shared responses do not queue additional compression', async () => {
   const text = 'big'.repeat(65536)
   const req = { headers: { 'accept-encoding': 'gzip' } }

@@ -107,7 +107,7 @@ function fixture() {
       request.signal.throwIfAborted()
       headers.set('X-Read-Number',String(n))
       headers.set('X-Read-User',user)
-      return {title:user}
+      return {title:user.startsWith('wide=')?(user+'|').repeat(3072):user}
     }
     export default function Page({data}:{data:{title:string}}) {return <main>{data.title}</main>}
   `)
@@ -249,18 +249,24 @@ async function check(server, engine, first) {
   // headers and results both while importing and once the route is warm.
   const reads = new Set()
   for (let pass=0;pass<2;pass++) await Promise.all(Array.from({length:24},async (_,i)=>{
-    const cookie = 'member='+pass+'_'+i
-    const headers = i%3===1 ? {...nav,cookie} : {cookie}
+    const cookie = (pass?'wide=':'member=')+i
+    const title = pass ? (cookie+'|').repeat(3072) : cookie
+    const headers = {...(i%3===1 && nav),cookie,'accept-encoding':pass?'gzip':'identity'}
     const method = i%3===2?'HEAD':'GET'
     const res = await get('/private',{headers,method})
     assert.equal(res.status,200)
     assert.equal(res.headers.get('x-bless-cache'),'fresh')
     assert.equal(res.headers.get('cache-control'),'private, no-store')
     assert.equal(res.headers.get('x-read-user'),cookie)
+    assert.equal(res.headers.get('content-encoding'),pass?'gzip':null)
+    if (pass) {
+      const bytes=Number(res.headers.get('content-length'))
+      assert.ok(bytes>0 && bytes<Buffer.byteLength(title))
+    }
     reads.add(Number(res.headers.get('x-read-number')))
     if (method==='HEAD') assert.equal(await res.text(),'')
-    else if (headers.accept) assert.deepEqual((await res.json()).data,{title:cookie})
-    else assert((await res.text()).includes('<main>'+cookie+'</main>'))
+    else if (headers.accept) assert.equal((await res.json()).data.title,title)
+    else assert((await res.text()).includes('<main>'+title+'</main>'))
   }))
   assert.deepEqual([...reads].sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i+1))
   assert.match(await (await get('/private')).text(),/<main>private<\/main>/)
