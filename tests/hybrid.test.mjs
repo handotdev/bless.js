@@ -27,6 +27,33 @@ test('only an explicit literal may execute a loader while building a regular app
     assert.equal(compile(source).prerender,undefined,source)
 })
 
+test('only immutable local loaders with a closed signature can omit the Web Request', () => {
+  const check = source => splitPage(source + '\nexport default function Page(){return <p/>}').omitRequest
+  for (const source of [
+    'export async function load(){ return 1 }',
+    'export function load({params}: Input) {return params.id}',
+    'export const load = ({params: {id}, headers: out}) => id',
+    'export const load = async function({ "headers": out }) {out.set("x-done","ok")}'
+  ]) assert.equal(check(source),true,source)
+  for (const source of [
+    'export function load(context) { return context.request.url }',
+    'export function load({request: r}) { return r.url }',
+    'export function load({params,...rest}) { return rest.request.url }',
+    'export function load({[key]: r}) { return r.url }',
+    'export const load = ({params} = other) => params.id',
+    'export function load(...args) { return args[0].request.url }',
+    'export function load() { return arguments[0].request.method }',
+    'export function load() { return argu\\u006dents[0].request.method }',
+    'export function load({params}) { return eval(expression) }',
+    'export function load({params}) { if (params.id) load = other; return params.id }',
+    'export let load = () => 1',
+    'export const load = wrapper(() => 1)',
+    'export { load } from "./external.server"',
+    'function read() {return 1}; export {read as load}'
+  ]) assert.equal(check(source),undefined,source)
+  assert.throws(()=>check('export function load() { return 1 }; load = other'),/browser expression/)
+})
+
 test('page metadata cannot inject file paths, types or response policy', () => {
   const m = manifest()
   Object.assign(m.prerendered[0].html, { file:'../secret', type:'text/plain', cache:'public',offset:-1,total:100 })

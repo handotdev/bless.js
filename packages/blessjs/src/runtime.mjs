@@ -36,9 +36,9 @@ function toRequest(req, signal, configured, route, body) {
   const origin = configured?.origin ?? 'http://' + (req.headers.host ?? 'localhost')
   const url = origin + req.url
   const pageRead = route.kind === 'page' && (req.method === 'GET' || req.method === 'HEAD')
-  if (pageRead && !route.loader) {
-    // A component cannot observe a Request. Still reject authorities that
-    // pass the HTTP grammar but fail URL parsing, just as Request would.
+  if (pageRead && (!route.loader || (route.omitRequest === true && !route.stream && !route.seconds))) {
+    // The page and loader cannot observe a Request. Still reject authorities
+    // that pass the HTTP grammar but fail URL parsing, just as Request would.
     if (!URL.canParse(url)) throw new Response(null, { status: 400 })
     return
   }
@@ -496,7 +496,7 @@ async function handle(req, res, current, engine, signal, changes, observation, d
         ownData = encoded.data
         return { json:encoded.json, headers }
       }
-      const result = freshRead ? await load(request.signal, false)
+      const result = freshRead ? await load(signal, false)
         : await app.cache.read(route.id + ' ' + request.url, submission ? null : route.seconds, request, load)
       signal.throwIfAborted()
       loadMs = (loadMs ?? 0) + performance.now() - before

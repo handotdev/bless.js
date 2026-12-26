@@ -107,6 +107,17 @@ function fixture() {
     export function generateStaticParams(){throw Error('Requires explicit prerender opt-in')}
     export default function Page(){return <main>dynamic</main>}
   `)
+  // The three browser modules are identical. An input optimization must
+  // follow the individual loader, even when the compiler shares view work.
+  for (const [name,loader] of [
+    ['params',`export function load({params,headers}:LoadContext<'id'>){headers.set('X-Entry',params.id);return params.id}`],
+    ['direct',`export function load({request}:LoadContext<'id'>){return request.headers.get('cookie')}`],
+    ['indirect',`export function load(){return (arguments[0] as LoadContext).request.headers.get('cookie')}`]
+  ]) put('app/'+name+'/[id]/page.tsx',`
+    import type { LoadContext, PageProps } from '${sdk}'
+    ${loader}
+    export default function Page({data}:PageProps<typeof load>) {return <main>{data}</main>}
+  `)
   put('app/worker/route.ts',`
     export function GET(){return Response.json({pid:process.pid,parent:process.ppid})}
   `)
@@ -199,6 +210,18 @@ async function check(server, engine, first) {
   }))
   assert.deepEqual([...reads].sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i+1))
   assert.match(await (await get('/private')).text(),/<main>private<\/main>/)
+  for (const name of ['params','direct','indirect']) {
+    const path = '/'+name+'/blue'
+    const route = first.routes.find(route=>route.pattern==='/'+name+'/[id]')
+    assert.equal(route.omitRequest,name==='params'?true:undefined)
+    for (const cookie of ['user=one','user=two']) {
+      const res = await get(path,{headers:{...nav,cookie}})
+      assert.equal(res.status,200)
+      assert.equal(res.headers.get('x-bless-cache'),'fresh')
+      assert.equal(res.headers.get('x-entry'),name==='params'?'blue':null)
+      assert.equal((await res.json()).data,name==='params'?'blue':cookie)
+    }
+  }
   assert.match(await (await get('/unknown/x')).text(),/<main>dynamic<\/main>/)
   assert.equal(await (await get('/logo.txt')).text(),'Logo')
   assert.equal((await get('/prerender/0.json')).status,404)
