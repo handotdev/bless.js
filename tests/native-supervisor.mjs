@@ -5,7 +5,7 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { Agent, get as httpGet } from 'node:http'
+import { Agent, get as httpGet, request as httpRequest } from 'node:http'
 import { dirname, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { build, cli, eventually, root } from './support.mjs'
@@ -97,9 +97,62 @@ async function firstWave() {
 async function stopped(pid) {
   await eventually(() => {
     try { process.kill(pid,0) } catch (error) { return error.code === 'ESRCH' }
-    // An orphan in a minimal Linux container can await reaping by PID 1.
-    return process.platform === 'linux' && /^State:\s*Z/m.test(readFileSync('/proc/'+pid+'/status','utf8'))
+    // An orphan or a worker whose parent is paused can await reaping.
+    // Linux may report a zombie leader while another thread still holds
+    // the renderer socket. A request sent then is genuinely in flight.
+    if (process.platform !== 'linux') return false
+    const status = readFileSync('/proc/'+pid+'/status','utf8')
+    return /^State:\s*Z/m.test(status) && /^Threads:\s*1$/m.test(status)
   })
+}
+
+// Queue a browser write and the previous renderer's hangup in the same
+// epoll batch, in that order. A stale hangup must not turn an accepted
+// write into a 502. Use the same browser socket across both replacements.
+async function reconnect() {
+  const server = await launch()
+  const agent = new Agent({keepAlive:true,maxSockets:1})
+  const address = {host:'127.0.0.1',port:server.port,path:'/identity',agent}
+  const {child} = server
+  try {
+    const [warm] = await once(httpGet({...address, signal:AbortSignal.timeout(5000)}),'response')
+    assert.equal(warm.statusCode,200)
+    let body = ''
+    for await (const part of warm) body += part
+    let current = JSON.parse(body).pid
+    assert.equal(current,await server.worker())
+    for (const value of ['a','b']) {
+      assert.equal(Number(ps(current,'ppid')),child.pid)
+      assert(child.kill('SIGSTOP'))
+      let response
+      try {
+        await eventually(() => /^State:\s*T/m.test(readFileSync('/proc/'+child.pid+'/status','utf8')))
+        const req = httpRequest({...address,method:'POST',signal:AbortSignal.timeout(10000)})
+        const finished = once(req,'finish')
+        response = once(req,'response')
+        req.end(value)
+        await finished
+        assert(req.reusedSocket)
+        process.kill(current,'SIGKILL')
+        await stopped(current)
+      } finally {
+        child.kill('SIGCONT')
+      }
+      const [reply] = await response
+      assert.equal(reply.statusCode,200,'Stale renderer hangup cancelled a new write\n'+server.logs())
+      let answer = ''
+      for await (const part of reply) answer += part
+      assert.equal(answer,'ok')
+      const next = await server.worker()
+      assert.notEqual(next,current)
+      current = next
+    }
+    assert.equal(readFileSync(join(app,'reconnects'),'utf8'),'ab')
+    console.log('Replaced two private sockets on one browser connection, each write acknowledged exactly once')
+  } finally {
+    agent.destroy()
+    assert.deepEqual(await server.stop(),[0,null],server.logs())
+  }
 }
 
 async function restart() {
@@ -196,8 +249,9 @@ try {
   writeFileSync(join(app,'app/identity/route.ts'),`
     import { appendFileSync } from 'node:fs'
     export async function POST(request:Request) {
-      appendFileSync('writes',await request.text())
-      await new Promise(resolve => setTimeout(resolve,3000))
+      const value = await request.text()
+      appendFileSync(value === 'once' ? 'writes' : 'reconnects',value)
+      if (value === 'once') await new Promise(resolve => setTimeout(resolve,3000))
       return new Response('ok')
     }
     export function GET() {
@@ -214,7 +268,10 @@ try {
   } finally { assert.deepEqual(await fallback.stop(),[0,null],fallback.logs()) }
   assert.deepEqual(runDirs(),[])
   console.log('CLI still supports Node runtimes without process.execve')
-  if (typeof process.execve === 'function') await restart()
+  if (typeof process.execve === 'function') {
+    await restart()
+    if (process.platform === 'linux') await reconnect()
+  }
 } finally {
   rmSync(app,{recursive:true,force:true})
 }

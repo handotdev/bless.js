@@ -1,9 +1,10 @@
 namespace bless
 
-// Even keys denote browsers, odd keys their private renderer connection.
+// Each browser owns a block of four tokens. The odd tokens alternate
+// between generations of its private renderer connection.
 priv struct Server {
     clients: Map<u64, Connection>,
-    serial: u64 = 2,
+    serial: u64 = 4,
     stop_after: u64 = 0,
 }
 
@@ -16,7 +17,7 @@ priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os
             std.sys.Net.close_quiet(move peer)
         } else {
             let key = server.serial
-            server.serial += 2
+            server.serial += 4
             let c = Connection { key: key, browser: std.os.into_raw(move peer), deadline: now + DEADLINE }
             if (try arm(mut p, mut c)).is_ok() {
                 server.clients.insert(key, move c)
@@ -29,7 +30,7 @@ priv fn accept_ready(mut server: Server, mut p: std.sys.Poller, listener: std.os
 
 priv fn dispatch_event(mut runtime: Runtime, mut server: Server, mut p: std.sys.Poller, ev: std.sys.PollEvent, now: u64)
         needs { std.sys.Net, std.sys.Poll, std.sys.Fs, std.sys.Clock, std.os.Libc, DarwinClock } {
-    let key = ev.token.raw - ev.token.raw % 2
+    let key = ev.token.raw - ev.token.raw % 4
     let .Some(c) = server.clients.remove(key) else { return }
     if handle_event(mut runtime, mut p, mut c, ev, now) && (try arm(mut p, mut c)).is_ok() {
         server.clients.insert(key, move c)

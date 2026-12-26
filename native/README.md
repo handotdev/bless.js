@@ -129,7 +129,9 @@ The operating system can accept fewer pending connections on the private socket 
 
 An unsent request can wait 500 ms for a connection. That interval counts toward the response deadline and the ingress timing. A busy queue that never clears yields 502. On macOS, a stale socket file can also return `ECONNREFUSED` and incur this wait. A missing path fails immediately. No request is replayed after a successful or partial write.
 
-The [queue test](backlog-check.mjs) pauses a disposable renderer, fills its private socket and checks expiration, cancellation, direct files, fixed and chunked POST bodies, and pipelined replies. The [CLI test](../tests/native-supervisor.mjs) also opens all 256 clients at once, validates a unique response for each, then repeats twice over the same connections.
+Blood gives a replacement renderer connection a different poll token. A disconnect event for the previous connection can arrive in the same batch as a new browser request. The old event must never cancel the new response, even when the kernel has already reused the file descriptor.
+
+The [queue test](backlog-check.mjs) pauses a disposable renderer, fills its private socket and checks expiration, cancellation, direct files, fixed and chunked POST bodies, and pipelined replies. The [CLI test](../tests/native-supervisor.mjs) opens all 256 clients at once, validates a unique response for each, then repeats twice over the same connections. On Linux it also forces two renderer replacements on one browser connection and verifies that each new write is acknowledged once. A separate test kills the worker after a write commits and checks that the listener returns 502 without replaying it.
 
 ### Production ownership
 

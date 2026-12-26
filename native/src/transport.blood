@@ -22,6 +22,7 @@ pub struct Connection {
     key: u64,
     browser: i32,
     upstream: i32 = -1,
+    upstream_token: u64 = 0,
     file: i32 = -1,
     file_at: u64 = 0,
     file_end: u64 = 0,
@@ -103,7 +104,7 @@ pub fn arm(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll } fail
     if c.upstream >= 0 {
         let flags = if c.to_node.len() > 0 && c.phase == WAIT { WRITABLE }
             else if blocked { 0 } else { READABLE }
-        change(mut p, c.upstream, c.key + 1, mut c.back_watch, flags)?
+        change(mut p, c.upstream, c.upstream_token, mut c.back_watch, flags)?
     }
 }
 
@@ -235,6 +236,10 @@ pub fn open_renderer(socket: str, mut c: Connection) -> bool needs { std.os.Libc
         },
     }
     c.upstream = std.os.into_raw(move sock)
+    // A browser event can reconnect before the retired socket's hangup in
+    // the same poll batch, even reusing its fd. A new socket cannot supply
+    // a reply until the next poll, so two alternating tokens suffice.
+    c.upstream_token = if c.upstream_token == c.key + 1 { c.key + 3 } else { c.key + 1 }
     c.phase = WAIT
     if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
     true
@@ -402,6 +407,8 @@ pub fn handle_event(mut runtime: Runtime, mut p: std.sys.Poller, mut c: Connecti
             if c.phase == REQUEST && n > 0 && c.inbuf.len() == n.to_u64() { c.deadline = now + DEADLINE }
             if c.phase >= WAIT && c.inbuf.len() > SLAB * 2 { return false }
         }
+    } else if ev.token.raw != c.upstream_token {
+        return true
     } else {
         // Reuse one poll wake-up for a bounded burst. Flush each read before
         // asking for more, yield on backpressure and never cross a reply.
