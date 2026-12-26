@@ -22,6 +22,7 @@ pub struct Connection {
     file: i32 = -1,
     file_at: u64 = 0,
     file_size: u64 = 0,
+    file_json: bool = false,
     front_watch: u8 = 0,
     back_watch: u8 = 0,
     phase: u8 = REQUEST,
@@ -91,7 +92,7 @@ priv fn change(mut p: std.sys.Poller, fd: i32, token: u64, mut previous: u8, nex
 }
 
 pub fn arm(mut p: std.sys.Poller, mut c: Connection) needs { std.sys.Poll } fails { std.sys.IoError } {
-    let blocked = c.file >= 0 || (c.phase != WAIT && c.to_client.len() > 0)
+    let blocked = c.file_size > 0 || (c.phase != WAIT && c.to_client.len() > 0)
     let mask = if blocked { READABLE + WRITABLE } else { READABLE }
     change(mut p, c.browser, c.key, mut c.front_watch, mask)?
     if c.upstream >= 0 {
@@ -274,6 +275,13 @@ pub fn advance(mut runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
         -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Fs, std.os.Libc, DarwinClock } {
     while true {
         if c.phase == WAIT { return true }
+        if c.file_size > 0 && c.file < 0 {
+            if !pump_memory(runtime.routes, mut c) { return false }
+            if c.file_at < c.file_size { return true }
+            c.to_client.clear()
+            c.sent = 0
+            close_asset(mut c)
+        }
         if c.to_client.len() > 0 {
             if !send(c.browser, mut c.to_client, mut c.sent) { return false }
             if c.to_client.len() > 0 { return true }

@@ -151,6 +151,33 @@ pub fn close_asset(mut c: Connection) needs { std.sys.Fs } {
         std.sys.Fs.close_quiet(std.os.from_raw(c.file))
         c.file = -1
     }
+    c.file_size = 0
+    c.file_at = 0
+    c.file_json = false
+}
+
+// Preloaded bytes belong to the immutable production route table. Borrow
+// them only for this syscall. A slow socket retains two offsets, never a
+// private copy of the whole file, even if the first write split the header.
+pub fn pump_memory(routes: Routes, mut c: Connection) -> bool needs { std.sys.Net, std.sys.Clock } {
+    let file = if c.file_json { routes.files.get_view_str(data_key(c.request.path)) }
+        else { routes.files.get_view_str(c.request.path) }
+    let .Some(item) = file else { return false }
+    let last = std.num.min(c.file_at + 262144, c.file_size)
+    let header = c.to_client.len() - c.sent
+    let sock = std.os.from_raw(c.browser)
+    defer { let _ = std.os.into_raw(move sock) }
+    try {
+        let head = c.to_client.view_range(c.sent, c.to_client.len())
+        let body = if c.request.gzip && item.vary { item.zipped.data.view_range(c.file_at, last) }
+            else { item.raw.data.view_range(c.file_at, last) }
+        let n = std.sys.Net.send_vectored2(sock, head, body)?
+        if n == 0 || n > header + last - c.file_at { return false }
+        c.sent += std.num.min(header, n)
+        if n > header { c.file_at += n - header }
+        c.deadline = std.sys.Clock.now() + DEADLINE
+        true
+    } catch { err => transient(err) }
 }
 
 // Yield to the poller after a bounded write. Slow readers retain a file
@@ -210,13 +237,13 @@ pub fn direct(routes: Routes, mut c: Connection, end: u64) -> bool needs { std.s
             let key = data_key(c.request.path)
             let .Some(data) = routes.files.get_view_str(key) else { return false }
             if data.build != file.build || data.target != file.target { return false }
-            return serve_file(data, mut c, end)
+            return serve_file(data, mut c, end, true)
         }
     } else if !file.target.is_empty() && !public_target(c.inbuf.view_range(0,end), file.target) { return false }
-    serve_file(file, mut c, end)
+    serve_file(file, mut c, end, false)
 }
 
-priv fn serve_file(file: StaticFile, mut c: Connection, end: u64) -> bool needs { std.sys.Fs } {
+priv fn serve_file(file: StaticFile, mut c: Connection, end: u64, json: bool) -> bool needs { std.sys.Fs } {
     let compressed = file.vary && c.request.gzip
     let disk = if compressed { !file.zipped.path.is_empty() } else { !file.raw.path.is_empty() }
     if disk {
@@ -246,6 +273,7 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64) -> bool needs 
     if c.request.close { c.to_client.push_str("Connection: close\r\n") }
     c.to_node.clear()
     c.phase = COMPLETE
+    let size = if disk { c.file_size } else if compressed { file.zipped.data.len() } else { file.raw.data.len() }
     if disk && (failed || cached || c.request.head_only || c.file_size == 0) { close_asset(mut c) }
     if failed { c.to_client.push_str("Content-Length: 0\r\n\r\n"); return true }
     if cached { c.to_client.push_str("\r\n"); return true }
@@ -254,10 +282,13 @@ priv fn serve_file(file: StaticFile, mut c: Connection, end: u64) -> bool needs 
     c.to_client.push_str("\r\n")
     if compressed { c.to_client.push_str("Content-Encoding: gzip\r\n") }
     c.to_client.push_str("Content-Length: ")
-    c.to_client.push_u64(if disk { c.file_size } else if compressed { file.zipped.data.len() } else { file.raw.data.len() })
+    c.to_client.push_u64(size)
     c.to_client.push_str("\r\n\r\n")
     if !disk && !c.request.head_only {
-        if compressed { c.to_client.push_bytes(file.zipped.data) } else { c.to_client.push_bytes(file.raw.data) }
+        if size > SLAB {
+            c.file_size = size
+            c.file_json = json
+        } else if compressed { c.to_client.push_bytes(file.zipped.data) } else { c.to_client.push_bytes(file.raw.data) }
     }
     true
 }

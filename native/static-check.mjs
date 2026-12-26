@@ -18,9 +18,9 @@ const zipped = gzipSync(body)
 const asset = dir + '/blue hour.js'
 const cache = 'public, max-age=31536000, immutable'
 const mime = 'text/javascript; charset=utf-8'
-const large = Buffer.alloc(2 * 1024 * 1024, 77)
 const movie = Buffer.alloc(4 * 1024 * 1024 + 41)
 for (let i = 0; i < movie.length - 4; i += 4) movie.writeUInt32LE(i, i)
+const large = movie.subarray(1,2 * 1024 * 1024 + 1)
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const args = [dir + '/unused.sock', manifest]
 const tag = '"' + 'a'.repeat(43) + '"'
@@ -34,6 +34,7 @@ try {
   await writeFile(asset, body)
   await writeFile(asset + '.gz', zipped)
   await writeFile(asset + '.big', large)
+  await writeFile(asset + '.big.gz', gzipSync(large))
   const disk = asset + '.movie'
   await writeFile(disk, movie)
   await writeFile(disk + '.gz', gzipSync(movie))
@@ -42,7 +43,7 @@ try {
     ['__public', 'public', '/record case.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate'],
     ['__public', 'public', '/tag.txt', asset, 'text/plain', 'public, max-age=0, must-revalidate',
       asset + '.gz', tag, await identity(asset), await identity(asset + '.gz')],
-    ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate'],
+    ['__public', 'public', '/large.bin', asset + '.big', 'application/octet-stream', 'public, max-age=0, must-revalidate', asset + '.big.gz'],
     ['__public', 'public', '/disk.bin', disk, 'application/octet-stream', 'public, max-age=0, must-revalidate',
       disk + '.gz', tag, await identity(disk), await identity(disk + '.gz')],
     ['r2', 'page', '/records/[slug]'],
@@ -108,7 +109,14 @@ try {
   assert.equal(failed.headers.get('cache-control'), 'no-store')
   assert.equal((await failed.arrayBuffer()).byteLength, 0)
   assert.equal((await request('/tag.txt', 'identity', 'GET', { 'If-Match':'*', 'If-None-Match':'*' })).status, 304)
-  assert.deepEqual(Buffer.from(await (await request('/large.bin')).arrayBuffer()), large)
+  const checkResident = async coding => {
+    const file = await request('/large.bin', coding)
+    assert.equal(file.status, 200)
+    assert.equal(file.headers.get('content-encoding'), coding === 'gzip' ? coding : null)
+    assert.equal(digest(Buffer.from(await file.arrayBuffer())), digest(large))
+  }
+  await checkResident('identity')
+  await checkResident('gzip')
   const checkMovie = async coding => {
     const file = await request('/disk.bin', coding)
     assert.equal(file.status, 200)
@@ -122,12 +130,20 @@ try {
   assert.equal((await diskHead.arrayBuffer()).byteLength, 0)
   const validate = () => request('/disk.bin', 'identity', 'GET', { 'If-None-Match': tag })
   assert.equal((await validate()).status, 304)
-  const pause = () => new Promise((resolve, reject) => {
-    get(origin + '/disk.bin', { agent:false, signal:AbortSignal.timeout(6000) }, res => {
+  const pause = (path = '/disk.bin') => new Promise((resolve, reject) => {
+    get(origin + path, { agent:false, signal:AbortSignal.timeout(10000) }, res => {
       res.pause()
       resolve(res)
     }).on('error', reject)
   })
+  const readers = await Promise.all(Array.from({length:8},()=>pause('/large.bin')))
+  for (const reader of readers.slice(0,4)) reader.destroy()
+  await checkResident('gzip')
+  await Promise.all(readers.slice(4).map(async reader=>{
+    const hash = createHash('sha256')
+    for await (const chunk of reader) hash.update(chunk)
+    assert.equal(hash.digest('hex'),digest(large))
+  }))
   const slow = await pause()
   assert.equal(slow.statusCode, 200)
   for (let i = 0; i < 8; i++) (await pause()).destroy()

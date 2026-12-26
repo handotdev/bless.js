@@ -32,7 +32,7 @@ const post = `
     const phase = process.env.SITE_PHASE
     appendFileSync('calls',phase+' '+params.slug+'\\n')
     return {name:phase+' '+params.slug,cookie:request.headers.get('cookie'),
-      target:new URL(request.url).pathname, payload:'x'.repeat(4096)}
+      target:new URL(request.url).pathname, payload:'x'.repeat(262145)}
   }
   export default function Page({data}:PageProps<typeof load>) {
     const [n,inc] = useState(0)
@@ -188,6 +188,8 @@ async function withoutRenderer(server) {
     assert.equal((await timed('/logo.txt',{'if-none-match':logo.headers.get('etag')})).status,304)
     assert.equal((await timed('/legacy')).status,308)
     assert.equal((await timed('/stories/fixed')).headers.get('location'),'/posts/fixed')
+    const large = await timed('/posts/one',{...nav,'accept-encoding':'identity'})
+    assert.equal((await large.json()).data.payload.length,262145)
     assert.deepEqual(await (await timed('/old.txt',nav)).json(),{redirect:'/posts/one?a=1#anchor'})
     for (const [path,headers] of [['/',{}],['/posts/one',nav],['/posts/caf%C3%A9',{}],['/docs/a/b',nav]]) {
       const response = await server.get(path,{headers,signal:AbortSignal.timeout(2000)})
