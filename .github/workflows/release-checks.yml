@@ -52,7 +52,18 @@ jobs:
       - run: npm run --if-present prime:npm
       - run: npm test
       - run: npm run check:production
-      - run: npm run pack:npm
+      # Use the same read-only version selection and dry runs as the release.
+      # Local packing alone uses a preview version unrelated to the registry.
+      - id: candidate
+        run: node tools/npm/release.mjs prepare
+      - run: node tools/npm/release.mjs check-runtimes
+      - name: Identify the archives under test
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: |
+          printf 'Vessel %s\n\nManifest SHA-256 (base64) `%s`\n' "$VERSION" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          node -e "for (const i of ['framework','generator']) { const p=require('./.work/npm-release/manifest.json')[i]; console.log(p.name,p.version,p.integrity) }"
       - run: bash .github/scripts/audit-release.sh
       - name: Check native dependencies against OSV
         run: node .github/scripts/native-inventory.mjs --audit > .work/npm-release/native-advisories.json
@@ -81,7 +92,8 @@ jobs:
             .work/npm-release/manifest.json
             .work/npm-release/receipt.json
             .work/npm-release/native-advisories.json
-            .work/npm-release/*.tgz
+            .work/npm-release/vessel-react-runtime-*.tgz
+            .work/npm-release/*-${{ steps.candidate.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 0
