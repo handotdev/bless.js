@@ -51,6 +51,22 @@ npm run pack:npm -- --preview
 
 The listener builds optimize for size and use full link-time optimization. The standalone V8 builds keep their own compiler settings. Each build writes a receipt under `standalone/evidence/vessel`. The final two steps record and verify the changes from the archived SDK. See [npm packaging](../tools/npm/README.md#release-prerequisites) for the separate runtime release process.
 
+### Refresh the listener only
+
+Use this shorter path when the compiler, embedded runtime and shared parser inputs are unchanged. Keep `runtime.patch.gz` and the standalone receipts pinned. Replace `my-listener` with a fresh run name.
+
+```sh
+node standalone/vessel/listeners.mjs my-listener all
+node native/prebuild.mjs my-listener --listeners-only
+node .github/scripts/native-inventory.mjs
+npm run pack:npm -- --preview
+node tests/native-supervisor.mjs --packed
+node tests/prerender.mjs --packed --browser
+node tests/linux-runtime.mjs
+```
+
+Commit the three listener receipts, `native/prebuilt/manifest.json` and `native/prebuilt/listeners.patch.gz` together. An inventory mismatch in the V8 host inputs requires a full rebuild. Before releasing, verify both preview installers and run `node tests/npm-install.mjs --browser`. These are local checks and do not publish packages.
+
 ### Linux arm64 with Docker BuildKit
 
 ```sh
@@ -80,11 +96,23 @@ Only these two platforms were exercised. The upstream Linux x86-64 toolchain tar
 
 ## What the process does
 
-1. It accepts IPv4 HTTP on `127.0.0.1` by default. The only explicit wider bind is `0.0.0.0`, used inside containers. A successful bind prints `READY <port>`, including the selected port for port zero. A failed bind exits nonzero.
+1. It accepts IPv4 HTTP on `127.0.0.1` by default. The only explicit wider bind is `0.0.0.0`, used inside containers. The production CLI prints the URL once the listener and renderer are ready. A directly launched listener prints `READY <port>`, including the selected port for port zero. A failed bind exits nonzero.
 2. [routes.blood](src/routes.blood) reads the compiler's sorted tab-separated table. Fields are public route ID, kind and URL pattern. Literal matches win. Parameterized paths run in manifest order. An optional final slash is ignored. Repeated slashes, malformed UTF-8 or percent escapes, encoded separators, dot segments, controls and raw fragments return 400. Each path segment decodes once. The original query travels to Node and does not enter matching. A miss gets a local 404 with a Home link. A dev table uses file identity and modification time to recognize atomic replacement before selecting a route.
 3. A production asset entry can specify a trusted absolute path, MIME type, cache policy, optional gzip sibling and the identity of each pinned file. [static.blood](src/static.blood) opens regular files with no-follow on the final component. It never joins a URL to a path. The listener preloads up to 2 MiB per file and 32 MiB overall. For larger files it checks the opened descriptor against the build before replying, then transfers at most 256 KiB per turn with socket backpressure. Public files share a weak validator across encodings. Both GET and HEAD honor If-Match and If-None-Match. Entries without a pinned identity that exceed the budget and development assets still use the renderer's allowlist.
 4. [http.blood](src/http.blood) validates framing and strips inbound `X-Bless-*` fields. [chunks.blood](src/chunks.blood) handles fragmented chunked uploads and tracks streamed responses. [transport.blood](src/transport.blood) forwards only matched requests to the private Unix stream. It places the route ID and two timing fields in the private request. Node validates the selected pattern and extracts parameters. The renderer sends ordinary HTTP back, preserving status and repeated cookie fields byte-for-byte.
-5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A dead renderer yields 502 before the response starts. After output has begun the listener can only close the incomplete response. The CLI owns restarts. SIGINT or SIGTERM stops new accepts and allows two seconds for active responses. An optional supervisor PID check also stops a listener whose parent disappeared.
+5. The single event loop uses Blood's `std.sys.Poll` over kqueue or epoll. A client has at most one reusable private connection. Partial writes suspend upstream reads. A disconnect closes its upstream. A lost renderer can yield 502 before the response starts. After output has begun the listener closes an incomplete response. It retries a stale upstream only when the first write accepted zero bytes.
+
+### Production ownership
+
+The regular CLI pins the build before replacing itself with Blood using `process.execve`. The listener keeps the CLI PID, the public port and the private listening socket. [The supervisor](src/supervisor.blood) passes that socket to one Node renderer. A replacement can accept queued connections on the same socket while files and public snapshots remain available. Three replacement attempts are allowed within 30 seconds. Further exits stop the server with a failure status. SIGINT and SIGTERM stop new accepts, allow two seconds for active responses and then stop the renderer and release the private build. If the parent disappears, the renderer also checks ownership before cleanup.
+
+Development, embedded callers, IPC launches and Node versions without `process.execve` retain the JavaScript supervisor. The direct Node adapter runs in one Node process. The standalone executable runs a different runtime with an embedded JavaScript engine.
+
+### Public pages in a live app
+
+The regular compiler reads an explicit `export const prerender = true` on each page. [The builder](../packages/blessjs/src/export.mjs) writes public snapshots and includes their contents in the build ID. The private table names the HTML and JSON files separately from route patterns. [The delivery check](src/prerender.blood) requires the exact target and an anonymous GET or HEAD. Credentials, custom fields, query strings and cache directives fall through to the renderer. A stale navigation uses the regular document reload contract. Literal redirects can also bypass React when the configured rule and target are known. Dynamic data caches stay with the renderer.
+
+Files in memory use vectored writes above 32 KiB. Each paused reader keeps its offsets while the route table owns the shared bytes. Files on disk use the same 256 KiB per-turn bound. The renderer connection can relay up to four 32 KiB reads per poll event for a fixed-length response. Partial writes, chunk boundaries and end-of-response checks take precedence over this limit.
 
 The private socket name can be relative to the common process directory. The shared 103-byte bound avoids platform truncation. The CLI creates a private directory and writes the manifest atomically. Only a trusted application and local operator may change generated files or the executable. Filesystem isolation between local users is part of that trust boundary.
 

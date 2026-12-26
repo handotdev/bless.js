@@ -50,6 +50,8 @@ The executable carries its own runtime. Neither serving nor a cache hit needs a 
 
 ## Release prerequisites
 
+For changes confined to the default Blood listener, follow the [listener-only rebuild](../../native/README.md#refresh-the-listener-only). The SDK reconstructs each listener from `listeners.patch.gz` and the archived SDK. The original `runtime.patch.gz` still supplies the standalone hosts. The inventory check verifies the two sets of source receipts independently. A shared parser change requires a full rebuild and a new runtime release if the host bytes change.
+
 The [active native manifest](../../native/prebuilt/manifest.json) pins Blood 0.0.23 and runtime version `0.2.0-alpha.3`. Runtime versions are independent of the SDK and CLI. To refresh them, update the compiler pin, archive digests, notices and runtime version, then [rebuild all six binaries](../../native/README.md#rebuild-the-npm-binaries). Review the new host hashes and confirm SQLite capabilities on every target before updating the advisory checks.
 
 The first lightweight SDK, `vessel-react@0.2.0-alpha.13`, uses the published `0.2.0-alpha.2` hosts. The [npm archive comparison](benchmarks/ALPHA13.md#sdk-download) covers the SDK and optional downloads separately. For a new runtime version, publish the exact reviewed archives from `.work/npm-release/manifest.json` in a separately authorized release before updating the SDK pins.

@@ -77,6 +77,10 @@ function checkGuide(app,env,bin) {
   assert.throws(()=>execute(bin,['export'],app,env),/action\(\) needs a server/)
   assert.equal(digest(page('plain')),published)
   execute(bin,['build'],app,env)
+  const pageInfo=explain(app,'/hello/Emi',env,bin).build.prerender
+  assert.equal(pageInfo.eligible,true)
+  assert(pageInfo.html.bytes>0 && pageInfo.json.bytes>0)
+  assert.equal(explain(app,'/hello/Unlisted',env,bin).build.prerender,undefined)
   const prefs=explain(app,'/preferences',env,bin).build
   assert(prefs.action)
   assert.equal(prefs.browser.mode,'html')

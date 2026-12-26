@@ -300,7 +300,15 @@ const pages: Record<string,Section[]> = {
         ["Custom error pages","Yes","HTML files","No"]
       ]
     }, after:"Vessel is in alpha. Use test data and keep the server behind the host’s HTTPS proxy. Review the [server settings](#part-3) before taking traffic." },
+    { id:"mixed-pages", title:"Serve public pages alongside live routes", text:[
+      "Preview feature in source builds after `0.2.0-alpha.18`. On alpha.18, prerendering applies to [static export](#prerender).",
+      "In the regular server build, add `export const prerender = true` to a public page. Use a literal boolean. For `app/posts/[slug]/page.tsx`, also export `generateStaticParams()` and return a list such as `[{ slug: \"hello\" }]`. Without the opt-in, the page stays dynamic even if it ships zero JavaScript.",
+      "Run `npm run build` and `npm start`. Anonymous visitors to `/posts/hello` get the generated HTML or navigation JSON. Other slugs still run `load()`. Use `npx vessel explain /posts/hello` to see both sizes. Rebuild and restart to refresh the public copy.",
+      "Treat the entire loader result as public, including fields absent from the HTML. Set `VESSEL_ORIGIN` for build-time requests. Keep actions, streams, timed caches and loaders that set response headers on live pages.",
+      "Only GET and HEAD requests to the exact public URL qualify. Cookies, authorization, custom identity headers, cache directives, ranges and query strings use the live path. On a built response, look for `X-Bless-Cache: prerender`. The server keeps `Cache-Control: private, no-store` on these pages."
+    ] },
     { id:"prerender", title:"Prerender pages and feeds", text:[
+      "Use `npm run export` when the whole site can live in `dist/`. A static host has no live fallback for an unlisted path.",
       "For a fixed page with a public loader, add `export const prerender = true`. Its result appears in the HTML. For a dynamic page, export `generateStaticParams()` and return an array with one object per path.",
       "Use `{ slug: \"blue-hour\" }` for `[slug]` or `{ slug: [\"guides\", \"routing\"] }` for `[...slug]`. Each [catch-all entry](/routing#catch-all) needs a non-empty array of segments. Exported pages start any interactive controls in place and use ordinary links between documents.",
       "For a static feed, export `prerender = true` and a single GET in `app/rss.xml/route.ts`. Return a 200 response with only a Content-Type header. Set `VESSEL_ORIGIN` for build-time requests.",
@@ -309,7 +317,7 @@ const pages: Record<string,Section[]> = {
     ] },
     { id:"part-2", title:"Choose an engine", text:[
       "Run `npm run build` to create the private server build in `.vessel/build/`. Use `npm start` to serve it. For a hosted service, push the app and `package-lock.json` to GitHub and set the service root to the folder containing `package.json`.",
-      "Blood serves static files directly and matches requests such as `/records/blue-hour` to their routes. In a regular production build it sends page requests to a separate Node.js process that runs the loaders and renders React. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
+      "Blood serves static files and [prerendered pages](#mixed-pages) directly. It matches requests such as `/records/blue-hour` and sends live routes to a separate Node.js process that runs loaders and renders React. The production listener can replace a crashed renderer while continuing to serve files. Use a process manager to recover from repeated crashes or a stopped listener. Vessel bundles Blood for Apple silicon Macs and glibc Linux on ARM64 and x64. Blood is experimental. Keep it on a trusted network behind a mature proxy.",
       "If the first request after a few idle seconds sometimes returns a 502 on Blood, [upgrade Vessel](/start#upgrade) and restart the server. Starting in alpha.16, Blood manages the idle timeout on its connection to the renderer. Active request deadlines stay in place.",
       "For the direct Node adapter, use `npm start -- --engine node`. Both listeners use the same build. There is no automatic switch. A running process keeps its own release when a new build succeeds. Start a new process to serve the update."
     ], examples:[shell("npm run build\nnpm start", "Local production server")] },
