@@ -20,6 +20,10 @@ Use the [Container preset](https://vercel.com/docs/functions/runtimes/container)
 
 The starter runs the [regular server](https://vesseljs.com/deployment#part-2). Blood listens on port 80 by default. Node.js runs React, loaders, actions and API handlers. Set `VESSEL_ORIGIN` to your public HTTPS origin for form submissions. Keep runtime packages in `dependencies` and persistent data outside the container. If an older Dockerfile passes `--standalone`, replace it with the new starter file to use Node.js.
 
+Give slow operations a deadline. The Container preset can keep a request open after the browser disconnects. Pass `AbortSignal.any([request.signal, AbortSignal.timeout(5000)])` to a fetch that should stop after five seconds. Vercel’s [request cancellation setting](https://vercel.com/docs/functions/functions-api-reference#cancel-requests) applies to its Node.js runtime.
+
+Check `X-Bless-Cache` on the deployed URL. A protected preview can render a public page live because the proxy adds headers. Keep the privacy checks in place.
+
 To deploy without Git, run the [Vercel CLI](https://vercel.com/docs/cli/deploying-from-cli) from the app root. A new project’s first deployment goes to production. Later runs create previews unless you add `--prod`.
 
 ```sh
