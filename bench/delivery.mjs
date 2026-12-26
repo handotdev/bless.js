@@ -618,9 +618,17 @@ async function measure(dir,{framework,rounds,includeReference,includeStandalone,
         assert.equal(tree.processes.length,expected[id])
         idle.push({round:i+1,id,rss:tree.rssMiB,processes:tree.processes.length,
           main:tree.processes.find(row=>row[0]===server.pid)[2]/1048576})
-        for (const lane of rotate(chosen,i)) {
+        // For one workload, compare its first measured block with later
+        // blocks on the very same processes. Keep all warmups and probes.
+        const sequence=framework.passes?Array(framework.passes).fill(chosen[0]):rotate(chosen,i)
+        for (const [index,lane] of sequence.entries()) {
           const result=await block(server,id,lane,meter)
           assert.equal(result.processes,tree.processes.length)
+          if (framework.passes) {
+            const pids=sample=>sample.processes.map(proc=>proc[0]).sort()
+            assert.deepEqual(pids(snapshot(server.pid,meter)),pids(tree))
+            result.pass=index+1
+          }
           rows.push({round:i+1,id,...result})
           console.error(i+1,id,result.name,result.status,result.bytes,result.p50.toFixed(3),result.p95.toFixed(3))
         }
@@ -697,6 +705,9 @@ async function main() {
     matched?competition:site?website:routing?configured:loaders?reads:api?handlers:lanes
   const chosen=selection?selection.split(',').map(name=>suite.find(l=>l[0]===name)):suite
   assert(chosen.length && chosen.every(Boolean) && chosen.length===new Set(chosen).size)
+  const passes=Number(process.env.VESSEL_BENCH_PASSES??1)
+  assert(Number.isInteger(passes) && passes>=1 && passes<=16)
+  assert(passes===1 || chosen.length===1,'Select just one workload for repeated passes on each process')
   const area=join(root,'.work/delivery')
   mkdirSync(area,{recursive:true})
   const dir=mkdtempSync(join(area,'trial-'))
@@ -730,7 +741,7 @@ async function main() {
     const skipped=api?manifest.routes.filter(r=>r.omitGetRequest).map(r=>r.pattern).sort():undefined
     if (api) assert.deepEqual(skipped,['/api/album/[id]','/api/list','/api/pulse'])
     const framework={version:sdk.version,integrity:sdk.framework.integrity,build:manifest.id,routing,site,matched,loaders,
-      skipped,
+      skipped,passes:passes===1?undefined:passes,
       archive:archive?archiveSRI:undefined,compression:compression||undefined,ioPressure:ioPressure||undefined,
       revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
       driver:hash(readFileSync(import.meta.filename)),reference:includeReference?referenceSRI:undefined,
