@@ -83,6 +83,18 @@ function openBrowser(url) {
   }
 }
 
+function readyMessage(dev, engine, host, port) {
+  const url = 'http://127.0.0.1:' + port
+  const binding = host === '0.0.0.0' ? host + ':' + port : ''
+  if (out.interactive) {
+    const rows = out.rows([['Local', out.bold(url)], ...(binding ? [['Listening', binding]] : [])])
+    const timing = port === '@port@' ? '' : out.muted(' in ' + elapsed(performance.now() - started))
+    return rows + '\n\n  ' + out.rose('✓') + ' ' + out.bold('Ready') + timing + '\n  ' + out.muted('Ctrl+C to stop') + '\n'
+  }
+  return '✦ Vessel · ' + (dev ? 'dev' : 'production') + ' · ' + engine + '\n  ' + url +
+    (binding ? ' (listening on ' + binding + ')' : '')
+}
+
 async function server(dev, values) {
   const port = values.port ?? process.env.PORT
   const host = values.host ?? '127.0.0.1', engine = values.engine ?? 'blood'
@@ -90,20 +102,11 @@ async function server(dev, values) {
   if (!['blood','node'].includes(engine)) throw Error('Select --engine blood or --engine node.')
   header(dev ? labels.dev : labels.start, engine === 'blood' ? 'Blood' : 'Node.js')
   const { serve } = await import('../src/serve.mjs')
-  const bound = await serve({ root, dev, port, host, engine, debug: values.debug, noOpen: values['no-open'] })
+  const bound = await serve({ root, dev, port, host, engine, debug: values.debug, noOpen: values['no-open'],
+    nativeReady: readyMessage(dev, engine, host, '@port@') })
   if (!bound) return // Interrupted before the server became ready.
-  const url = 'http://127.0.0.1:' + bound
-  const binding = host === '0.0.0.0' ? host + ':' + bound : ''
-  if (out.interactive) {
-    out.write(out.rows([['Local', out.bold(url)], ...(binding ? [['Listening', binding]] : [])]))
-    out.write('')
-    out.success('Ready', performance.now() - started)
-    out.write('  ' + out.muted('Ctrl+C to stop') + '\n')
-  } else {
-    console.log('✦ Vessel · ' + (dev ? 'dev' : 'production') + ' · ' + engine + '\n  ' + url +
-      (binding ? ' (listening on ' + binding + ')' : ''))
-  }
-  if (dev && !values['no-open']) openBrowser(url)
+  out.write(readyMessage(dev, engine, host, bound))
+  if (dev && !values['no-open']) openBrowser('http://127.0.0.1:' + bound)
 }
 
 function routeSummary({ routes, assets }) {

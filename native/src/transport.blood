@@ -212,15 +212,18 @@ priv fn body_ready(mut c: Connection) -> bool fails { Refusal } {
     c.inbuf.len() >= c.request.body_len
 }
 
-priv fn dispatch(runtime: Runtime, mut c: Connection)
-        needs { std.sys.Clock, std.sys.Net, std.sys.Fs, std.os.Libc, DarwinClock } fails { Refusal } {
-    if direct(runtime.routes, mut c) { return }
-    if c.upstream < 0 {
-        let .Some(sock) = (try std.os.unix_connect_nonblocking(runtime.socket)).ok() else {
-            fail Refusal { status: 502 }
-        }
-        c.upstream = std.os.into_raw(move sock)
+priv fn connect_renderer(socket: str, mut c: Connection) needs { std.os.Libc } fails { Refusal } {
+    let .Some(sock) = (try std.os.unix_connect_nonblocking(socket)).ok() else {
+        fail Refusal { status: 502 }
     }
+    c.upstream = std.os.into_raw(move sock)
+}
+
+priv fn dispatch(runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
+        needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Fs, std.os.Libc, DarwinClock } fails { Refusal } {
+    if direct(runtime.routes, mut c) { return }
+    let reused = c.upstream >= 0
+    if !reused { connect_renderer(runtime.socket, mut c)? }
     c.to_node.push_str("X-Bless-Route-Us: ")
     c.to_node.push_u64(c.route_ns / 1000)
     c.to_node.push_str("\r\nX-Bless-Sent-Us: ")
@@ -236,7 +239,15 @@ priv fn dispatch(runtime: Runtime, mut c: Connection)
     }
     c.phase = WAIT
     c.deadline = start + DEADLINE
-    if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
+    if !send(c.upstream, mut c.to_node, mut c.sent) {
+        // A private keep-alive can close between poll and the first write.
+        // Reconnect only if this syscall accepted zero bytes. Never retry a
+        // partial write or a request with an unknown application outcome.
+        if !reused || c.sent != 0 { fail Refusal { status: 502 } }
+        detach(mut p, mut c)
+        connect_renderer(runtime.socket, mut c)?
+        if !send(c.upstream, mut c.to_node, mut c.sent) { fail Refusal { status: 502 } }
+    }
 }
 
 priv fn new_cycle(mut c: Connection, now: u64) {
@@ -255,8 +266,8 @@ priv fn new_cycle(mut c: Connection, now: u64) {
 }
 
 // Drive to the next I/O boundary. Never read ahead of a blocked downstream.
-pub fn advance(mut runtime: Runtime, mut c: Connection)
-        -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Fs, std.os.Libc, DarwinClock } {
+pub fn advance(mut runtime: Runtime, mut c: Connection, mut p: std.sys.Poller)
+        -> bool needs { std.sys.Clock, std.sys.Net, std.sys.Poll, std.sys.Fs, std.os.Libc, DarwinClock } {
     while true {
         if c.phase == WAIT { return true }
         if c.to_client.len() > 0 {
@@ -282,7 +293,7 @@ pub fn advance(mut runtime: Runtime, mut c: Connection)
         if c.phase == UPLOAD && c.to_client.len() == 0 {
             let waiting = try {
                 if body_ready(mut c)? {
-                    dispatch(runtime, mut c)?
+                    dispatch(runtime, mut c, mut p)?
                     false
                 } else { true }
             } catch { err => { refuse(mut c, err.status); false } }
@@ -372,7 +383,7 @@ pub fn handle_event(mut runtime: Runtime, mut p: std.sys.Poller, mut c: Connecti
             if c.to_client.len() > 0 { return true }
         }
     }
-    advance(mut runtime, mut c)
+    advance(mut runtime, mut c, mut p)
 }
 
 pub fn timeout(mut c: Connection) needs { std.sys.Net } {

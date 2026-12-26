@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
@@ -41,7 +41,7 @@ async function stopChild(child) {
   clearTimeout(timer)
 }
 
-export async function serve({ root, dev, engine, port: requestedPort, host, debug = false, noOpen = false }) {
+export async function serve({ root, dev, engine, port: requestedPort, host, debug = false, noOpen = false, nativeReady }) {
   let port = Number(requestedPort ?? 3000)
   if (requestedPort !== undefined && (!/^\d+$/.test(requestedPort) || port > 65535))
     throw new Error('Use a port from 0 to 65535.')
@@ -141,6 +141,20 @@ export async function serve({ root, dev, engine, port: requestedPort, host, debu
     if (engine === 'blood') nativeRoutes = writeNativeRoutes(table, directory, manifest, nativeRoutes)
     if (runtime) return runtime.update(manifest,activation)
     if (engine === 'blood' && !dev) {
+      // Only the dedicated CLI may hand its PID to Blood. Keep the JS
+      // supervisor for embedded callers and older Node releases.
+      if (nativeReady && typeof process.execve === 'function' && !process.connected) {
+        accessSync(binary, constants.X_OK)
+        writeFileSync(join(run,'active'), 'build')
+        writeFileSync(join(run,'owner'), String(process.pid))
+        // Flush the CLI header and deliver any interrupt queued during pinning.
+        await new Promise(resolve => process.stdout.write('', resolve))
+        await new Promise(resolve => setTimeout(resolve, 5))
+        if (cancelled) return
+        process.execve(binary, [binary, '--supervise', requestedPort === undefined ? 'auto' : String(port),
+          host, relative(root, run), process.execPath, join(here,'renderer.mjs'), nativeReady], process.env)
+        throw new Error('Could not transfer control to the Blood listener.')
+      }
       await startWorker()
     } else {
       const { startRuntime } = await import('./runtime.mjs')

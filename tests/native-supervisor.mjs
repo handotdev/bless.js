@@ -1,0 +1,160 @@
+// Exercise the real CLI, socket handoff and process tree. Only signal a
+// PID identified by this test's own API and independently checked parent.
+import assert from 'node:assert/strict'
+import { spawn, spawnSync, execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+import { build, cli, eventually, root } from './support.mjs'
+import { testSDK } from './test-sdk.mjs'
+
+const app = mkdtempSync(join(root,'.work/supervisor-'))
+const packed = process.argv.includes('--packed')
+const out = join(app, packed ? '.vessel' : '.bless')
+const binary = packed ? testSDK(app) : cli
+const token = randomUUID()
+const runDirs = () => readdirSync(out).filter(s => s.startsWith('run-'))
+const ps = (pid, field) => process.platform === 'linux'
+  ? (field === 'ppid' ? readFileSync('/proc/'+pid+'/status','utf8').match(/^PPid:\s*(\d+)/m)[1]
+    : readFileSync('/proc/'+pid+'/cmdline','utf8').replaceAll('\0',' '))
+  : execFileSync('ps',['-p',String(pid),'-o',field+'='],{encoding:'utf8'}).trim()
+
+async function launch({ legacy = false, port = 0 } = {}) {
+  let log = ''
+  const args = [binary,'start','--port',String(port)]
+  if (legacy) args.unshift('--import','data:text/javascript,process.execve=undefined')
+  const child = spawn(process.execPath,args,{cwd:app,stdio:['ignore','pipe','pipe'],
+    env:{...process.env, SUPERVISION_TEST:token}})
+  const closed = once(child,'close')
+  for (const stream of [child.stdout,child.stderr]) stream.on('data', part => { log += part })
+  const stop = async (signal='SIGTERM') => {
+    if (child.exitCode == null && !child.signalCode) child.kill(signal)
+    const timer = setTimeout(() => child.kill('SIGKILL'),6500).unref()
+    try { return await closed } finally { clearTimeout(timer) }
+  }
+  try {
+    const url = await Promise.race([
+      eventually(() => log.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0],15000),
+      closed.then(() => { throw Error('Startup failed\n'+log) })
+    ])
+    const get = (path,init) => fetch(url+path,{signal:AbortSignal.timeout(5000),...init})
+    const worker = async () => {
+      const response = await get('/identity')
+      assert.equal(response.status,200,'Renderer status ' + response.status + '\n' + log)
+      const result = await response.json()
+      assert.equal(result.token, token)
+      assert.equal(result.ppid, child.pid)
+      assert.equal(Number(ps(result.pid,'ppid')),child.pid)
+      assert.match(ps(result.pid,'command'),/\/renderer\.mjs\s/)
+      return result.pid
+    }
+    return {child,closed,stop,logs:()=>log,get,worker,port:Number(new URL(url).port)}
+  } catch (error) {
+    await stop()
+    throw error
+  }
+}
+
+async function stopped(pid) {
+  await eventually(() => {
+    try { process.kill(pid,0) } catch (error) { return error.code === 'ESRCH' }
+    // An orphan in a minimal Linux container can await reaping by PID 1.
+    return process.platform === 'linux' && /^State:\s*Z/m.test(readFileSync('/proc/'+pid+'/status','utf8'))
+  })
+}
+
+async function restart() {
+  const server = await launch()
+  const {child,worker,closed,logs,get} = server
+  try {
+    assert.match(ps(child.pid,'command'),/\/(?:bless|vessel)-(?:darwin|linux)-(?:arm64|x64) --supervise /)
+    assert.equal(runDirs().length,1)
+    const conflict = spawnSync(process.execPath,[binary,'start','--port',String(server.port)],
+      {cwd:app,encoding:'utf8',timeout:10000})
+    assert.equal(conflict.status,1,conflict.stderr)
+    assert.ok(conflict.stderr.includes('Port ' + server.port + ' is busy.'),conflict.stderr)
+    assert.equal(conflict.stderr.trim().split('\n').at(-1),'npm start -- --port 0')
+    assert.equal(runDirs().length,1)
+    const socket = join(out,runDirs()[0],'http.sock')
+    const first = statSync(socket)
+    assert.equal(first.mode & 0o077,0)
+    let current = await worker()
+    for (let i=0;i<3;i++) {
+      // Simulate a write committed just before a crash. A lost reply must
+      // not turn into a duplicate submission on a different worker.
+      const pending = i === 0 ? get('/identity',{method:'POST',body:'once'}) : null
+      if (pending) await eventually(() => readFileSync(join(app,'writes'),'utf8') === 'once')
+      assert.equal(Number(ps(current,'ppid')),child.pid)
+      process.kill(current,'SIGKILL')
+      if (pending) assert.equal((await pending).status,502)
+      await stopped(current)
+      // The listener must keep serving files and queue a new request on
+      // its original socket while the replacement worker comes up.
+      assert.equal(await (await get('/native.txt')).text(),token)
+      const next = await worker()
+      assert.notEqual(next,current)
+      if (process.platform === 'darwin') {
+        const owner = execFileSync('lsof',['-nP','-tiTCP:'+server.port,'-sTCP:LISTEN'],{encoding:'utf8'})
+        assert.equal(owner.trim(),String(child.pid),'Replacement inherited a public socket')
+      }
+      assert.equal(statSync(socket).ino,first.ino)
+      assert.equal(readFileSync(join(app,'writes'),'utf8'),'once')
+      current = next
+    }
+    assert.equal(Number(ps(current,'ppid')),child.pid)
+    process.kill(current,'SIGKILL')
+    const result = await Promise.race([closed,wait(5500,null,{ref:false})])
+    assert.deepEqual(result,[1,null],logs())
+    assert.equal(logs().match(/Restarting/g)?.length,3)
+    assert.match(logs(),/exited repeatedly/)
+    assert.deepEqual(runDirs(),[])
+    console.log('Blood owned the CLI PID and socket, restarted three renderers, then stopped a crash loop')
+  } finally { await server.stop() }
+  const again = await launch({port:server.port})
+  let pid
+  try {
+    pid = await again.worker()
+    assert.deepEqual(await again.stop('SIGINT'),[0,null],again.logs())
+    await stopped(pid)
+    assert.deepEqual(runDirs(),[])
+  } finally { await again.stop() }
+  const orphan = await launch({port:server.port})
+  try {
+    pid = await orphan.worker()
+    assert.deepEqual(await orphan.stop('SIGKILL'),[null,'SIGKILL'])
+    await stopped(pid)
+    console.log('Reused the port, drained on interrupt and exited after abrupt parent loss')
+  } finally { await orphan.stop() }
+}
+
+try {
+  mkdirSync(join(app,'app/identity'),{recursive:true})
+  mkdirSync(join(app,'public'))
+  copyFileSync(join(root,'tests/fixture/tsconfig.json'),join(app,'tsconfig.json'))
+  writeFileSync(join(app,'app/page.tsx'),'export default function Page(){ return <p>ok</p> }')
+  writeFileSync(join(app,'app/identity/route.ts'),`
+    import { appendFileSync } from 'node:fs'
+    export async function POST(request:Request) {
+      appendFileSync('writes',await request.text())
+      await new Promise(resolve => setTimeout(resolve,3000))
+      return new Response('ok')
+    }
+    export function GET() {
+      return Response.json({pid:process.pid,ppid:process.ppid,token:process.env.SUPERVISION_TEST})
+    }
+  `)
+  writeFileSync(join(app,'public/native.txt'), token)
+  build(app,process.env,binary)
+  const fallback = await launch({legacy:true})
+  try {
+    assert.doesNotMatch(ps(fallback.child.pid,'command'),/ --supervise /)
+    await fallback.worker()
+  } finally { assert.deepEqual(await fallback.stop(),[0,null],fallback.logs()) }
+  assert.deepEqual(runDirs(),[])
+  console.log('CLI still supports Node runtimes without process.execve')
+  if (typeof process.execve === 'function') await restart()
+} finally {
+  rmSync(app,{recursive:true,force:true})
+}

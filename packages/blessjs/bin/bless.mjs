@@ -67,7 +67,8 @@ async function main() {
   if (!['127.0.0.1','0.0.0.0'].includes(host)) throw new Error('Use --host 127.0.0.1, or 0.0.0.0 inside a container.')
   if (!['blood','node'].includes(engine)) throw new Error('Select --engine blood or --engine node.')
   const { serve } = await import('../src/serve.mjs')
-  await serve({ root, dev: command === 'dev', port, host, engine, debug: values.debug })
+  await serve({ root, dev: command === 'dev', port, host, engine, debug: values.debug,
+    nativeReady: '✦ Bless · production · blood\n  http://' + host + ':@port@' })
 }
 
 main().catch(error => {
