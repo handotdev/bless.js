@@ -45,7 +45,7 @@ export function ChartGrid({ metrics, frameworks, reduction, paused }: {
         <div>
           <strong className="multiplier">{reduction.toFixed(1) + "%"}</strong>
           <h3>Lower median response time</h3>
-          <p>vs. {frameworks.next.name} · Fresh HTML</p>
+          <p>Vessel standalone vs. {frameworks.next.name} · Fresh HTML</p>
         </div>
         <Chart metric={metric} frameworks={frameworks} />
       </article>
@@ -55,7 +55,7 @@ export function ChartGrid({ metrics, frameworks, reduction, paused }: {
 
 type Props = ReturnType<typeof highlights> & { paused: boolean }
 
-export function BenchmarkHighlights({ metrics, frameworks, headline, paused }: Props) {
+export function BenchmarkHighlights({ metrics, frameworks, headline, replication, archive, paused }: Props) {
   return (
     <section className="wrap" id="benchmarks" aria-labelledby="benchmark-title">
       <div className="benchmarkHeading">
@@ -81,10 +81,31 @@ export function BenchmarkHighlights({ metrics, frameworks, headline, paused }: P
             <path fill="#42242e" d="M10 14h5v1h-5z" />
             <path fill="#c13e5c" d="M3 13.75h1.5v1.5H3z" />
           </svg>
-          100-page catalog · Apple M4 Pro
+          Alpha.15 · 100-page catalog · Apple M4 Pro
         </p>
       </div>
       <ChartGrid metrics={metrics} frameworks={frameworks} reduction={headline.reduction} paused={paused} />
+      <div className="cloudFinding">
+        <div>
+          <span className="cloudCount">{replication.passed} / {replication.pairs}</span>
+          <span>Cloud pairs</span>
+        </div>
+        <div>
+          <h3>Alpha.15 on AWS and Google Cloud</h3>
+          <p>
+            Vessel standalone beat all four React configurations by more than {replication.margin}% in median response time on {replication.passed} of {replication.pairs} pairs.
+            Each server rendered fresh HTML for {replication.clients} clients on a separate machine.
+            Counting all {replication.flagged} pairs with a timing warning as failures leaves {replication.cleanPasses} passes, below the target of {replication.threshold}.
+            {" "}<Link href="/benchmarks#cloud">See the cloud results</Link>
+          </p>
+          <p>
+            <Link href="/benchmarks#server-modes">Compare the server modes</Link>
+          </p>
+          <p>
+            <Link href="/benchmarks#package-versions">Vessel {archive.version}</Link> ships an SDK archive of {format(archive.bytes, 0)} bytes, {archive.change}% smaller than alpha.15.
+          </p>
+        </div>
+      </div>
       <div className="method">
         <span>Medians · Lower is better</span>
         <Link href={benchmarkPage.path}>See all benchmarks <span aria-hidden="true">→</span></Link>

@@ -19,6 +19,7 @@ const navigation = 'application/vnd.vessel+json'
 // Publish individual files only. The working studies also contain private logs.
 export const reportFiles = [
   'report.css', 'report.js', 'field.js', 'archive.css', 'comparison.css', 'runtime.css',
+  'alpha-15.html', 'alpha-15.css', 'alpha-15.js',
   'index.html', 'launch.html', 'history.html', 'shop.html',
   'frameworks.html', 'drivers.html', 'runtime.html', 'engines.html',
   'arrivals.html', 'builds.html', 'endurance.html',
@@ -35,7 +36,7 @@ const markdown = new Set([...guides, benchmarkPage.path].map(path => path + '.md
 const studyFiles = new Set(studies.flatMap(study => [study.download, study.cloudDownload].filter(Boolean)))
 const publicFiles = [
   /^\/llms\.txt$/,
-  /^\/(apple-touch-icon\.png|benchmarks\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
+  /^\/(apple-touch-icon\.png|benchmarks\.json|benchmark-cloud\.json|delivery\.json|favicon\.ico|favicon\.svg|og\.png|record-picker\.zip|star\.svg)$/,
   /^\/create-bless-0\.1\.0-alpha\.1\.tgz$/,
   /^\/vessel-static-export\.zip$/,
   /^\/brands\/(?:nextjs-(?:black|white)|react-router-(?:dark|light)|tanstack|astro-(?:dark|light)|svelte|nuxt|vite)\.svg$/,

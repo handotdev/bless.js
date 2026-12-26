@@ -34,15 +34,22 @@ test('the App Router comparison matches the pinned SDK, dependencies, template a
   }
 })
 
-const study=json(join(root,'examples/docs/public/delivery.json'))
-test('the release study uses the npm tarball, public runtime and same applications for both runs',()=>{
+const current=json(join(root,'examples/docs/public/delivery.json'))
+const archived=read('release-13')
+const history=[
+  ['0.2.0-alpha.12',56782081],['0.2.0-alpha.13',908085],
+  ['0.2.0-alpha.14',909546],['0.2.0-alpha.15',912391]
+]
+for (const [release,study,count,integrity] of [
+  [13,archived,2,'sha512-ZSoN1h6eWdJOwSYNkdfgUqmh1WLMzKhx2AUSrYukqxrXbKDah2ul1qwLgWrik4qWymWellK8hBkMEpazbhHa3w=='],
+  [15,current,4,'sha512-BYi1uYaOXlSz8GZgSmk13f5JkG5owG6t28v32o4p8tc8LVYmB0YPtvD1AIThLyxUZF4lE0O+ziY8RZYRxpShFw==']
+]) test('alpha.'+release+' uses the published npm tarball, runtime and identical applications for both runs',()=>{
   assert.equal(study.runs.length,2)
   assert.notDeepEqual(study.runs[0].http,study.runs[1].http)
-  assert.deepEqual(study.packages.map(p=>[p.version,p.compressed]),
-    [['0.2.0-alpha.12',56782081],['0.2.0-alpha.13',908085]])
-  const pkg=study.packages[1]
-  assert.equal(pkg.integrity,'sha512-ZSoN1h6eWdJOwSYNkdfgUqmh1WLMzKhx2AUSrYukqxrXbKDah2ul1qwLgWrik4qWymWellK8hBkMEpazbhHa3w==')
-  const doc=text(join(bench,'ALPHA13.md'))
+  assert.deepEqual(study.packages.map(p=>[p.version,p.compressed]),history.slice(0,count))
+  const pkg=study.packages.at(-1)
+  assert.equal(pkg.integrity,integrity)
+  const doc=text(join(bench,'ALPHA'+release+'.md'))
   for (const run of study.runs) {
     assert.ok(doc.includes(recordTables(run).server))
     const {name,version,integrity,size}=run.sdk
@@ -109,8 +116,8 @@ function checkReads(recorded) {
   }
 }
 
-for (const [index,run] of [recorded,...study.runs].entries()) {
-  const label=index===0?'Preview':'Release run '+index
+for (const [index,run] of [recorded,...archived.runs,...current.runs].entries()) {
+  const label=index===0?'Preview':'Alpha.'+(index<3?'13':'15')+' run '+(1+(index-1)%2)
   test(label+' - every visit renders the same record and confirms both native POSTs',()=>checkBrowser(run))
   test(label+' - the read study is balanced and all measured blocks are present',()=>checkReads(run))
 }

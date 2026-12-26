@@ -2,7 +2,7 @@ import { useLayoutEffect } from "react"
 import { Link, type PageProps } from "vessel-react"
 import { benchmarkReport, type BenchmarkSection } from "../../lib/benchmarks.server"
 import { ChartGrid } from "../benchmark-charts"
-import { Delivery, ResultsTable, Trials } from "../trials"
+import { CloudTable, Delivery, ReleaseTable, ResultsTable, SizeTable, Trials } from "../trials"
 import { studies, studyDate } from "../../lib/studies"
 import { Metadata } from "../metadata"
 import { prose } from "../prose"
@@ -16,9 +16,29 @@ export function load() {
 type Report = PageProps<typeof load>["data"]
 
 function Results({ section, data }: { section: BenchmarkSection, data: Report }) {
+  const comparison = section.comparison
+  const columns = comparison?.short ?? comparison?.headings.slice(1) ?? []
   const contents = <>
     {section.text?.map(line => <p key={line}>{prose(line)}</p>)}
     {section.charts && <ChartGrid metrics={section.charts} frameworks={data.frameworks} reduction={data.reduction} />}
+    {section.sizes && <SizeTable panels={section.sizes} frameworks={data.trials.frameworks} />}
+    {section.changes && <ReleaseTable groups={section.changes} />}
+    {section.cloud && <CloudTable cloud={data.cloud} frameworks={data.trials.frameworks} />}
+    {comparison && <div className="facts workload">
+      <div className="table-scroll" role="region" tabIndex={0} aria-label={comparison.label}>
+        <table role="table" data-columns={columns.length}>
+          <thead role="rowgroup"><tr role="row">
+            {comparison.headings.map(column => <th role="columnheader" scope="col" key={column}>{column}</th>)}
+          </tr></thead>
+          <tbody role="rowgroup">{comparison.rows.map(([version, ...values]) => (
+            <tr role="row" key={version + "-" + values[0]}>
+              <th role="rowheader" scope="row">{version}</th>
+              {values.map((value, i) => <td role="cell" data-label={columns[i]} key={columns[i]}>{value}</td>)}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>}
     {section.explorer && <Trials data={data.trials} />}
     {section.study && <Delivery study={section.study} release={data.trials.release} />}
     {section.table && <ResultsTable data={data.trials} workload={section.table} />}
@@ -59,7 +79,9 @@ export default function Benchmarks({ data }: PageProps<typeof load>) {
       <link rel="alternate" type="text/markdown" href="/benchmarks.md" />
       <main className="wrap benchmarkPage">
         <h1>{data.title}</h1>
-        <p className="benchmarkIntro">{data.hint}</p>
+        <p className="benchmarkIntro">
+          {data.hint} See the <a href="#cloud">30-pair cloud study</a> or <a href="#history">historical studies</a>.
+        </p>
         {data.groups.map(group => (
           <section key={group.id} id={group.id} aria-labelledby={group.id + "-heading"}>
             <div className="benchmarkHeading">

@@ -5,17 +5,27 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
   const latency = metrics.find(m => m.key === 'latency')
   const series = [
     ['vessel', 'favicon', 27],
+    ['default', 'favicon', 27],
+    ['next', 'brands/nextjs-white', 23],
+    ['pages', 'brands/nextjs-white', 23],
     ['start', 'brands/tanstack', 22],
     ['router-node', 'brands/react-router-dark', 27],
-    ['next', 'brands/nextjs-white', 23]
+    ['astro', 'brands/astro-light', 22],
+    ['nuxt', 'brands/nuxt', 24],
+    ['svelte', 'brands/svelte', 22],
+    ['vite', 'brands/vite', 24]
   ]
   const rows = series.map(([id, asset, size]) => {
     const name = id === 'router-node' ? 'React Router' : frameworks[id].name
     const value = latency.values.find(row => row.id === id).value
     const icon = readFileSync('examples/docs/public/' + asset + '.svg', 'utf8').trim()
+      .replace(/^[\s\S]*?<svg /, '<svg ')
       .replace(/ width="\d+" height="\d+"/, '')
+      .replace(' x="0px" y="0px"', '')
+      .replace(/(id="|url\(#)([\w-]+)/g, '$1' + id + '-$2')
       .replace('<svg ', `<svg x="${42 - size / 2}" y="${-size / 2}" width="${size}" height="${size}" `)
-      .replace(/<style>.*?<\/style>/, '').replace('#b10b32', '#ff7789')
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/, '').replace('class="st0"', 'fill="#FF3E00"')
+      .replace('#b10b32', '#ff7789')
     return { id, name, value, icon }
   })
   const max = Math.ceil(Math.max(...rows.map(row => row.value)) / 4) * 4
@@ -24,7 +34,7 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
   const alt = 'Median response time across ' + latency.count + ' rounds. Lower is faster. ' +
     results.slice(0, -1).join(', ') + ' and ' + results.at(-1) + '.'
   const width = mobile ? 400 : 810
-  const height = mobile ? 338 : 284
+  const height = mobile ? 106 + rows.length * 58 : 108 + rows.length * 44
   const barWidth = mobile ? 344 : 408
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 1.5}" height="${height * 1.5}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title desc">
   <title id="title">Fresh HTML response time</title>
@@ -38,8 +48,8 @@ export function responseChart({ metrics, frameworks }, mobile = false) {
     <text x="${mobile ? 29 : 780}" y="${mobile ? 58 : 39}" font-size="16" text-anchor="${mobile ? 'start' : 'end'}" fill="#dabfc7">Lower is faster ↓</text>
     <path d="${mobile ? 'M29 73H372' : 'M29 62H781'}" stroke="#432e37"/>
 ${mobile ? '' : Array.from({ length: 5 }, (_, i) => `    <g transform="translate(${260 + i * 102} 0)">
-      <path d="M0 76V244" stroke="#49313a"${i ? ' stroke-dasharray="3 4"' : ''}/>
-      <text y="266" fill="#c3aab4" font-size="14" text-anchor="middle">${max * i / 4}</text>
+      <path d="M0 76V${height - 40}" stroke="#49313a"${i ? ' stroke-dasharray="3 4"' : ''}/>
+      <text y="${height - 18}" fill="#c3aab4" font-size="14" text-anchor="middle">${max * i / 4}</text>
     </g>`).join('\n')}
 ${rows.map(({ id, name, icon, value }, i) => `    <g transform="translate(0 ${mobile ? 102 + i * 58 : 94 + i * 44})">
       ${icon}

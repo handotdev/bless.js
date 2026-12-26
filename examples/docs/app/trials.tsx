@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { release as studyResults } from "../lib/delivery.server"
+import type { CloudResults, ReleaseMetric, SdkChanges } from "../lib/cloud-results"
 import type measurements from "../public/benchmarks.json"
 import { format, median } from "../lib/trial-stats"
 import { FrameworkLabel } from "./framework-label"
@@ -91,6 +92,237 @@ export function Delivery({ study, release }: { study: "scripts" | "timing" | "pa
         </table>
       </div>
       <p className="footnote" aria-live="polite">{label} · Time to the last byte in milliseconds. At p95, 95% of reads finished in that time or less.</p>
+    </div>
+  )
+}
+
+type Sizes = { panels: typeof measurements.sizes; frameworks: Results["frameworks"] }
+
+export function SizeTable({ panels, frameworks }: Sizes) {
+  const [id, setId] = useState(panels[0].id)
+  const panel = panels.find(view => view.id === id)!
+  return (
+    <div className="facts">
+      <div className={styles.panel}>
+        <div className={styles.pickers}>
+          <label className={styles.full}>Size comparison
+            <select value={id} onChange={e => setId(e.target.value)}>
+              {panels.map(p => <option key={p.id} value={p.id}>{p.label + " (" + p.unit + ")"}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className={styles.cloudTable}>
+          <div className="table-scroll" role="region" aria-label={panel.label} tabIndex={0}>
+            <table role="table">
+              <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col">Configuration</th>
+                {panel.columns.map(name => <th key={name} scope="col">{name} {panel.unit}</th>)}
+              </tr></thead>
+              <tbody role="rowgroup">{panel.rows.map(row => (
+                <tr role="row" key={row.id}>
+                  <th role="rowheader" scope="row">
+                    <FrameworkLabel id={row.id}>
+                      {frameworks[row.id].name} <small className={styles.version}>v{frameworks[row.id].version}</small>
+                    </FrameworkLabel>
+                  </th>
+                  {row.values.map((bytes, i) => <td role="cell" data-label={panel.columns[i] + " " + panel.unit} key={panel.columns[i]}>{format(bytes / panel.divisor, 3)}</td>)}
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="footnote" aria-live="polite">
+            {panel.unit === "kB"
+              ? "Each column is a median over 12 Chrome visits on macOS, in decimal kB. We compressed each resource at gzip level 6. Scripts are external files. HTML includes inline data. Other covers stylesheets and fetch or XHR responses. Headers and images are excluded."
+              : "Decimal MB. Package is the main npm archive. The archive total includes that package and each distinct installed dependency, including development tools. We exclude the separate Vessel runtime download. Installed counts files in node_modules. Build counts the output directory. Both React Router servers use the same build."}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const releaseMeasures = {
+  p50: measures.median,
+  p95: measures.end,
+  p99: measures.tail,
+  cpu: measures.cpu,
+}
+
+export function ReleaseTable({ groups }: { groups: SdkChanges[] }) {
+  const [id, setId] = useState(groups[0].id)
+  const test = groups.find(g => g.id === id)!
+  const [metric, setMetric] = useState<ReleaseMetric>("p50")
+  const [caption, units, precision] = releaseMeasures[metric]
+  return (
+    <div className="facts">
+      <div className={styles.panel}>
+        <div className={styles.pickers}>
+          <label>SDK configuration
+            <select value={id} onChange={e => setId(e.target.value)}>
+              {groups.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+            </select>
+          </label>
+          <label>Release metric
+            <select value={metric} onChange={e => setMetric(e.target.value as ReleaseMetric)}>
+              {Object.entries(releaseMeasures).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className={styles.cloudTable}>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={test.label + " · " + caption}>
+            <table role="table">
+              <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col">Workload</th><th role="columnheader" scope="col">Clients</th>
+                <th role="columnheader" scope="col">α14 {units}</th><th role="columnheader" scope="col">α15 {units}</th>
+                <th role="columnheader" scope="col">Savings</th><th role="columnheader" scope="col">Wins</th>
+              </tr></thead>
+              <tbody role="rowgroup">{test.rows.map(row => (
+                <tr role="row" key={row.id}>
+                  <th role="rowheader" scope="row">{row.label}</th><td role="cell" data-label="Clients">{row.clients}</td>
+                  <td role="cell" data-label={"α14 " + units}>{format(row.values[metric].before, precision)}</td>
+                  <td role="cell" data-label={"α15 " + units}>{format(row.values[metric].after, precision)}</td>
+                  <td role="cell" data-label="Savings">{signed(row.values[metric].paired)}</td><td role="cell" data-label="Wins">{row.values[metric].wins} / 12</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="footnote" aria-live="polite">
+            {test.label} · {caption} · A win means alpha.15 had the lower value in that round.{" "}
+            {id.endsWith("-load")
+              ? "Follow-up to the Gzip test. Each server warmed up for 384 requests, then compressed 3,072 fresh HTML responses per round. The field contains 256 KiB of catalog text or base64 before compression."
+              : id.endsWith("-cache")
+              ? "Each launch used 512 warmups and 2,560 requests for 64 KiB of catalog data over gzip. In the last row, 80% of requests went to 32 popular records."
+              : id.endsWith("-gzip")
+              ? "These tests compress every response. Sizes refer to the data field before compression. Base64 encodes pseudo-random bytes."
+              : id.endsWith("node")
+              ? "The repeat file request received a 304 response in alpha.15 and the full file in alpha.14."
+              : "The default server returned the full file on repeat requests in both releases."}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const experiments = {
+  registered: "React servers",
+  expanded: "Additional frameworks",
+  defaultPair: "Vessel default by release"
+} as const
+type Experiment = keyof typeof experiments
+
+export function CloudTable({ cloud, frameworks }: { cloud: CloudResults; frameworks: Results["frameworks"] }) {
+  const [mode, setMode] = useState<Experiment>("registered")
+  const [display, setDisplay] = useState("times")
+  const [group, setGroup] = useState("all")
+  const test = cloud[mode]
+  const view = test.cells.find(c => c.key === group) ?? test.cells[0]
+  const changes = view.changes.filter(row => row.current === display)
+  const paired = display !== "times"
+  const focus = display === "default" ? "Vessel default" : "Vessel standalone"
+  const conditions = experiments[mode] + " · " + view.label + (paired ? " · " + focus + " paired differences" : " · Response times")
+  function identify(id: string) {
+    const prior = id === "prior"
+    const brand = prior ? mode === "expanded" ? "vessel" : "default" : id
+    const app = frameworks[brand]
+    return (
+      <FrameworkLabel id={brand}>
+        {app.name} <small className={styles.version}>v{prior ? cloud.previous : app.version}</small>
+      </FrameworkLabel>
+    )
+  }
+  function signed(value: number, places: number) {
+    if (value === 0) return format(0, places)
+    return Math.abs(value) < 0.5 * 10 ** -places ? "≈0" : (value > 0 ? "+" : "") + format(value, places)
+  }
+  const hint = mode === "expanded"
+    ? "Vite powers a custom React SSR server. Astro loads a React island. Both Vessel versions use one standalone worker."
+    : mode === "defaultPair"
+      ? "Both versions use the default server, with Blood handling HTTP and Node.js rendering React."
+      : "The default Vessel server is a secondary measurement. This table shows the median across pairs of each server’s within-pair median."
+  return (
+    <div className="facts" data-cloud={mode} data-view={display} data-group={view.key}>
+      <div className={styles.panel}>
+        <div className={styles.pickers}>
+          <label>Cloud test
+            <select value={mode} onChange={e => {
+              const next = e.target.value as Experiment
+              setMode(next)
+              setDisplay("times")
+              if (!cloud[next].cells.some(c => c.key === group)) setGroup("all")
+            }}>
+              {Object.entries(experiments).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select>
+          </label>
+          <label>Server group
+            <select value={view.key} onChange={e => setGroup(e.target.value)}>
+              {test.cells.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+          </label>
+          <label className={styles.cloudMeasure}>Cloud measure
+            <select value={display} onChange={e => setDisplay(e.target.value)}>
+              <option value="times">Response times and throughput</option>
+              {mode !== "defaultPair" && <option value="vessel">Paired changes for Vessel standalone</option>}
+              {mode !== "expanded" && <option value="default">Paired changes for Vessel default</option>}
+            </select>
+          </label>
+        </div>
+        <div className={styles.cloudTable}>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={conditions}>
+            {paired ? (
+              <table role="table">
+                <thead role="rowgroup"><tr role="row">
+                  <th role="columnheader" scope="col">Compared with</th>
+                  <th role="columnheader" scope="col">p50 reduction</th>
+                  <th role="columnheader" scope="col">ms saved</th>
+                  <th role="columnheader" scope="col">Pairs faster</th>
+                  <th role="columnheader" scope="col">{view.pairs === 30 ? "Median bounds" : "Observed range"}</th>
+                </tr></thead>
+                <tbody role="rowgroup">{changes.map(row => (
+                  <tr role="row" key={row.other} data-cloud-peer={row.other}>
+                    <th role="rowheader" scope="row">{identify(row.other)}</th>
+                    <td role="cell" data-label="p50 reduction">{signed(row.pct, 1)}%</td>
+                    <td role="cell" data-label="ms saved">{signed(row.ms, 3)}</td>
+                    <td role="cell" data-label="Pairs faster">{row.improved} / {view.pairs}</td>
+                    <td role="cell" data-label={view.pairs === 30 ? "Median bounds" : "Observed range"}>{signed(row.lower, 1)}% to {signed(row.upper, 1)}%</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            ) : (
+              <table role="table">
+                <thead role="rowgroup"><tr role="row">
+                  <th role="columnheader" scope="col">Server</th>
+                  <th role="columnheader" scope="col">p50 ms</th>
+                  <th role="columnheader" scope="col">p95 ms</th>
+                  <th role="columnheader" scope="col">p99 ms</th>
+                  <th role="columnheader" scope="col">Req/s</th>
+                </tr></thead>
+                <tbody role="rowgroup">{view.servers.map(row => (
+                  <tr role="row" key={row.id} data-cloud-server={row.id}>
+                    <th role="rowheader" scope="row">{identify(row.id)}</th>
+                    <td role="cell" data-label="p50 ms">{format(row.p50, 3)}</td>
+                    <td role="cell" data-label="p95 ms">{format(row.p95, 3)}</td>
+                    <td role="cell" data-label="p99 ms">{format(row.p99, 3)}</td>
+                    <td role="cell" data-label="Req/s">{format(row.rate, 0)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </div>
+          <p className="footnote" aria-live="polite">
+            {view.label} · {view.pairs} pairs · {test.rounds} rounds · {test.seconds} seconds per server per round.{" "}
+            {paired
+              ? "Positive values mean " + focus + " took less time. Counts include every pair with a positive reduction. " +
+                (view.pairs === 30 ? "The bounds estimate uncertainty across machines." : "The range spans the smallest and largest observed changes.")
+              : hint}
+            {view.flaggedPairs
+              ? " We kept " + view.flaggedBlocks + (view.flaggedBlocks === 1 ? " flagged block on " : " flagged blocks on ") +
+                view.flaggedPairs + (view.flaggedPairs === 1 ? " pair." : " pairs.")
+              : " No diagnostic warnings in this group."}
+          </p>
+        </div>
+      </div>
+      <p><a href="/benchmark-cloud.json" download>Download the cloud measurements and method (JSON)</a></p>
     </div>
   )
 }

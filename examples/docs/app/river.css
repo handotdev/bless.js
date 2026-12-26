@@ -476,6 +476,10 @@
 .frameworkLogo[data-brand="next"] {
   background-image: url("/brands/nextjs-black.svg");
 }
+.frameworkLogo[data-brand="astro"] { background-image: url("/brands/astro-dark.svg") }
+.frameworkLogo[data-brand="nuxt"] { background-image: url("/brands/nuxt.svg") }
+.frameworkLogo[data-brand="svelte"] { background-image: url("/brands/svelte.svg") }
+.frameworkLogo[data-brand="vite"] { background-image: url("/brands/vite.svg") }
 /* The headline chart keeps its dark background in both themes. */
 :is(:root:not(.light), .trials .lead) .frameworkLogo[data-brand="router"] {
   background-image: url("/brands/react-router-dark.svg");
@@ -483,6 +487,7 @@
 :is(:root:not(.light), .trials .lead) .frameworkLogo[data-brand="next"] {
   background-image: url("/brands/nextjs-white.svg");
 }
+:is(:root:not(.light), .trials .lead) .frameworkLogo[data-brand="astro"] { background-image: url("/brands/astro-light.svg") }
 .trials .lead .frameworkLogo svg {
   color: #ff7789;
 }
@@ -1124,4 +1129,34 @@
   .trials .result code {
     font-size: 13px;
   }
+}
+.river .cloudFinding {
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  gap: 28px;
+  align-items: center;
+  margin-top: 32px;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--rv-rule);
+  font: 400 14px/1.55 Inter, sans-serif;
+  color: var(--rv-body);
+}
+.river .cloudFinding p + p { margin-top: 6px }
+.river .cloudFinding a,
+.river .cloudCount {
+  color: var(--rv-accent);
+}
+.river .cloudFinding h3 {
+  font: 500 18px/1.35 Inter, sans-serif;
+  margin: 0 0 6px;
+}
+.river .cloudCount {
+  display: block;
+  font: 500 31px/1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+}
+@media (max-width: 650px) {
+  .river .cloudFinding { grid-template-columns: 1fr; gap: 12px }
+  .river .cloudCount { display: inline-block; margin-right: 12px }
 }

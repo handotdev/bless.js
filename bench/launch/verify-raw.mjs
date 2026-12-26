@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-const data = JSON.parse(readFileSync(process.env.BENCHMARK_JSON??'examples/docs/public/benchmarks.json'))
+const data = JSON.parse(readFileSync(process.env.BENCHMARK_JSON??'examples/docs/reports/evidence/published.json'))
 const q = (xs, p) => xs[Math.ceil(p*xs.length)-1]
 const sources = [...new Set(data.studies.map(s=>s.source))]
 let timed=0, raw=0, missing=0

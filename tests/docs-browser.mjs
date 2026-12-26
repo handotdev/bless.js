@@ -194,15 +194,26 @@ async function checkBenchmarks(page, origin) {
   await page.locator('html[data-bless-ready=true]').waitFor()
   const home = page.locator('#benchmarks')
   assert.equal(await home.locator('.trial').count(), 5)
+  for (const id of ['vessel', 'default', 'astro', 'vite', 'nuxt', 'svelte']) {
+    assert.equal(await home.locator('[data-metric="latency"] [data-series="' + id + '"]').count(), 1)
+  }
   const token = await page.evaluate(() => window.benchmarkSession = Math.random())
   await home.getByRole('link', { name: 'See all benchmarks' }).click()
   await page.waitForURL(origin + '/benchmarks')
   await page.getByRole('heading', { level: 1, name: 'Benchmarks' }).waitFor()
   assert.equal(await page.locator('main nav, main [role="tablist"]').count(), 0)
-  assert.equal(await page.locator('main .trial:visible').count(), 15)
+  assert.equal(await page.locator('main .trial:visible').count(), 17)
   assert.equal(await page.locator('#topbar [aria-current]').innerText(), 'Benchmarks')
   await checkSelectArrows(page)
   await checkDisclosure(page.locator('#methodology details > summary').first())
+  await checkDisclosure(page.locator('#cloud-method summary'))
+  const cloud = page.locator('#cloud')
+  await cloud.getByRole('combobox', { name: 'Cloud test' }).selectOption('expanded')
+  await cloud.getByRole('combobox', { name: 'Cloud measure' }).selectOption('vessel')
+  for (const [key, wins] of [['arm64', '16 / 16'], ['x64', '1 / 14']]) {
+    await cloud.getByRole('combobox', { name: 'Server group' }).selectOption(key)
+    assert.equal(await cloud.locator('[data-cloud-peer="vite"] td').nth(2).textContent(), wins)
+  }
   await checkDisclosure(page.locator('#part-2 > details > summary'))
   for (const { path, topic, download } of studies) {
     await page.locator('#history a[href="' + path + '"]').click()
@@ -368,7 +379,8 @@ export async function checkBrowser(origin, paths, boot) {
       if (path === '/cache') await checkOutline(page)
       if (path === '/' || path.startsWith('/benchmarks')) {
         await page.locator('main details').evaluateAll(details => details.forEach(d => { d.open = true }))
-        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]')
+        // The SDK changes and static export tables label workloads and versions instead of frameworks.
+        const labels = page.locator('.result[data-series], [data-engine], .facts th[scope="row"]:not(#release th, #static-export th, #package-versions th)')
         const marks = await labels.evaluateAll(rows => rows.map(row => {
           const logo = row.querySelector('.frameworkLogo[aria-hidden="true"]')
           if (!logo || !logo.offsetWidth || !logo.offsetHeight) return null
@@ -376,7 +388,7 @@ export async function checkBrowser(origin, paths, boot) {
           return logo.dataset.brand
         }))
         assert.ok(marks.length && marks.every(Boolean), 'Missing benchmark logo on ' + path)
-        if (path === '/') assert.deepEqual(new Set(marks), new Set(['vessel', 'start', 'router', 'next']))
+        if (path === '/') assert.deepEqual(new Set(marks), new Set(['vessel', 'start', 'router', 'next', 'svelte', 'nuxt', 'astro', 'vite']))
       }
       if (path === '/start') {
         assert.equal(await page.locator('aside a[href="/deployment"], #part-5 a[href="/deployment"]').count(), 2)

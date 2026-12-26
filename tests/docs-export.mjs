@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, relative } from 'node:path'
+import { verifyPublic } from '../tools/verify-benchmarks.mjs'
 import { studies } from '../examples/docs/lib/studies.ts'
 import { benchmarkPage, chapters, command, quickStart } from '../examples/docs/lib/contents.ts'
 import { benchmarkMarkdown, guideMarkdown, guideIndex as expectedGuideIndex } from '../tools/docs-markdown.mjs'
@@ -35,14 +36,16 @@ assert.ok(!paths.includes('/from-next'))
 const report = json(join(dist, 'benchmarks.json'))
 const delivery = json(join(dist, 'delivery.json'))
 const released = delivery.runs[0]
-function checkInitial(initial) {
+verifyPublic(report, delivery, json(join(dist, 'benchmark-cloud.json')))
+function checkInitial(initial, observation = delivery) {
+  const first = observation.runs[0]
   assert.deepEqual(initial.map(m => m.key), ['initial-form', 'initial-control'])
   for (const chart of initial) {
     assert.deepEqual(chart.values.map(v => v.id), ['vessel', 'next'])
     for (const row of chart.values) {
       const next = row.id === 'next'
-      assert.equal(row.version, next ? released.versions.next : released.sdk.version)
-      const visits = delivery.runs.flatMap(run => run.wire.filter(v =>
+      assert.equal(row.version, next ? first.versions.next : first.sdk.version)
+      const visits = observation.runs.flatMap(run => run.wire.filter(v =>
         v.javaScriptEnabled && 'initial-' + v.variant === chart.key && (v.engine === 'next') === next))
       assert.equal(visits.length, next ? 6 : 18)
       for (const visit of visits) {
@@ -57,10 +60,50 @@ const median = values => {
   const list = values.toSorted((a, b) => a - b)
   return (list[Math.floor((list.length - 1) / 2)] + list[Math.floor(list.length / 2)]) / 2
 }
+const { paths: releasePaths, starter: creation } = report.releaseChecks
+const sdkModes = ['linux-blood', 'linux-node', 'mac-blood', 'mac-node']
+assert.deepEqual(releasePaths.map(p => p.id), [...sdkModes, ...sdkModes.map(id => id + '-gzip'), ...sdkModes.map(id => id + '-cache'), ...sdkModes.map(id => id + '-load')])
+assert.deepEqual(creation.map(r => r.version), delivery.packages.map(p => p.version))
+for (const batch of creation) {
+  for (const [key, values] of Object.entries(batch)) {
+    if (key === 'version') continue
+    assert.equal(values.length, 12)
+    assert.ok(values.every(n => Number.isFinite(n) && n >= 0))
+  }
+  assert.deepEqual(batch.install_bytes.map((n, i) => n + batch.runtime_bytes[i]), batch.total_bytes)
+}
+for (const group of releasePaths) {
+  const total = group.id.endsWith('-cache') ? 4 : 12
+  assert.equal(new Set(group.rows.map(row => row.id)).size, total)
+  assert.equal(new Set(group.rows.map(row => row.label + row.clients)).size, total)
+  if (group.id.endsWith('-gzip')) {
+    for (const type of ['catalog', 'opaque']) {
+      const [hit, fresh] = ['warm', 'uncached'].map(s => group.rows.find(r => r.id === type + '-' + s))
+      assert.equal(hit.clients, 32)
+      assert.equal(fresh.clients, hit.clients)
+      assert.equal(hit.count, fresh.count)
+    }
+  }
+  for (const entry of group.rows) {
+    assert.equal(entry.current.version, released.sdk.version)
+    assert.equal(entry.prior.version, delivery.packages.at(-2).version)
+    for (const arm of [entry.current, entry.prior]) {
+      for (const metric of ['p50', 'p95', 'p99', 'cpu']) {
+        assert.equal(arm[metric].length, 12)
+        assert.ok(arm[metric].every(n => Number.isFinite(n) && n > 0))
+      }
+      assert.ok(arm.p50.every((n, i) => n > 0 && n <= arm.p95[i] && arm.p95[i] <= arm.p99[i]))
+    }
+    const diffs = entry.current.p50.map((n, i) => 100 * (1 - n / entry.prior.p50[i]))
+    assert.ok(Math.abs(entry.paired - median(diffs)) < 1e-6)
+    assert.equal(entry.wins, diffs.filter(x => x > 0).length)
+    assert.equal(entry.current.status, entry.id === 'repeat' && group.id.endsWith('node') ? 304 : entry.prior.status)
+  }
+}
 for (const study of report.studies) {
   assert.equal(study.series[0].id, 'vessel')
   for (const row of study.series) {
-    assert.notEqual(row.id, 'node')
+    if (row.id === 'node') assert.ok(study.key.endsWith('shop'))
     assert.ok(report.frameworks[row.id].version)
     for (const name of Object.keys(report.units)) {
       assert.equal(row[name].length, study.rounds)
@@ -68,18 +111,109 @@ for (const study of report.studies) {
     }
   }
 }
-assert.equal(new Set(report.metrics.map(m => m.key)).size, 13)
+assert.equal(new Set(report.metrics.map(m => m.key)).size, 15)
 assert.deepEqual([...new Set(report.metrics.map(m => m.group))], ['lead', 'Browser', 'Server', 'Development'])
 for (const chart of report.metrics) {
   assert.ok(['ms', 'µs', 's', 'kB', 'MiB'].includes(chart.unit), 'Every bar must be lower-is-better')
   for (const row of chart.values) assert.ok(report.frameworks[row.id].version)
 }
-// All 12 visits in the launch browser study gave the same gzip byte counts.
+// Keep every displayed number reproducible from the downloadable observations.
+assert.equal(report.frameworks.vessel.version, released.sdk.version)
+assert.equal(released.sdk.version, '0.2.0-alpha.15')
+assert.equal(released.sdk.integrity, delivery.packages.at(-1).integrity)
+assert.equal(report.studies.length, 21)
+assert.equal(new Set(report.studies.map(s => s.key + '/' + s.clients)).size, 21)
+const current = ['vessel', 'default', 'next', 'pages', 'start', 'router-node', 'router', 'astro', 'nuxt', 'svelte', 'vite']
+const samples = { catalog: [12, 10000], shop: [16, 10240] }
+for (const study of report.studies) {
+  const shop = study.key.endsWith('shop')
+  const extended = study.key.endsWith('wide-shop')
+  assert.equal(study.vesselVersion, released.sdk.version)
+  assert.ok([1, 32].includes(study.clients))
+  assert.deepEqual([study.rounds, study.samples], extended ? [12, 10240] : shop ? samples.shop : samples.catalog)
+  assert.deepEqual(study.series.map(r => r.id), study.key === 'pages' ? ['vessel', 'pages']
+    : extended ? ['vessel', 'default', 'node', ...current.slice(2).filter(id => id !== 'router')]
+    : shop ? ['vessel', 'default', 'node', 'next', 'pages', 'start', 'router-node'] : current)
+  for (const row of study.series) {
+    assert.ok(row.median.every((p50, i) => p50 <= row.end[i] && row.end[i] <= row.tail[i]))
+  }
+}
+const sources = new Set(report.sources.map(s => s.id))
+assert.equal(sources.size, report.sources.length)
+for (const source of report.sources) {
+  assert.match(source.sha256, /^[0-9a-f]{64}$/)
+  assert.ok(Date.parse(source.started) < Date.parse(source.ended ?? source.lastTrialStarted))
+}
+for (const data of [...report.studies, ...report.metrics]) assert.ok(sources.has(data.source))
+const supplemental = report.metrics.filter(m => ['Browser', 'Development'].includes(m.group))
+assert.deepEqual(Object.keys(report.observations), supplemental.map(m => m.key))
+for (const chart of supplemental) {
+  const values = report.observations[chart.key]
+  const ids = chart.values.map(r => r.id)
+  assert.deepEqual(Object.keys(values), ids)
+  if (chart.group === 'Browser') assert.deepEqual(ids, current)
+  if (chart.source === 'build-catalog') assert.deepEqual(ids, current.filter(id => id !== 'router-node'))
+  assert.equal(chart.count, chart.key === 'edit' ? 120 : chart.source === 'resident' ? 36 : 12)
+  if (['startup', 'edit'].includes(chart.key)) {
+    assert.equal(chart.source, 'dev-ready')
+    const field = chart.key === 'edit' ? 'valid_series' : 'click_ok'
+    assert.deepEqual(ids, Object.keys(report.development).filter(id => report.development[id][field] === 12))
+    for (const id of ids) {
+      assert.deepEqual(values[id], report.development[id].observations.map(row => row[chart.key]))
+    }
+  }
+  for (const row of chart.values) {
+    const rounds = values[row.id]
+    assert.equal(row.version, report.frameworks[row.id].version)
+    assert.equal(rounds.length, 12)
+    assert.ok(rounds.every(n => Number.isFinite(n) && n > 0))
+    assert.equal(Number(median(rounds).toFixed(5)), row.value, chart.key + ' ' + row.id)
+  }
+}
+assert.deepEqual(Object.keys(report.firstDevelopment), Object.keys(report.development))
+assert.equal(report.firstDevelopment.astro.click_ok, 11)
+for (const trial of [...Object.values(report.development), ...Object.values(report.firstDevelopment)]) {
+  assert.equal(trial.observations.length, 12)
+  assert.deepEqual(trial.observations.map(o => o.round), Array.from({length: 12}, (_, i) => i + 1))
+  assert.equal(trial.observations.filter(o => o.status === 'passed').length, trial.valid_series)
+  assert.equal(trial.observations.reduce((n, o) => n + o.kept, 0), trial.retained)
+  assert.equal(trial.observations.reduce((n, o) => n + o.edits, 0), trial.edits)
+  assert.ok(trial.retained <= trial.edits && trial.edits <= 120)
+}
+// All 12 visits per configuration produced the same gzip byte totals.
 const js = report.metrics.find(m => m.key === 'js')
-assert.deepEqual([js.source, js.count, js.unit, js.values[0].version], ['launch-browser', 12, 'kB', '0.2.0-alpha.6'])
+assert.deepEqual([js.source, js.count, js.unit, js.values[0].version], ['browser-paired', 12, 'kB', released.sdk.version])
 assert.ok(report.sources.some(source => source.id === js.source))
 const bytes = Object.fromEntries(js.values.map(({ id, value }) => [id, Math.round(value * 1000)]))
-assert.deepEqual(bytes, { vessel: 73840, 'router-node': 112790, start: 118583, pages: 125526, next: 140865 })
+assert.deepEqual(bytes, {
+  vessel: 73789, default: 73789, next: 140865, pages: 125526, start: 118583, 'router-node': 112790, router: 112790,
+  astro: 75085, nuxt: 80586, svelte: 38424, vite: 73263
+})
+for (const [id, values] of Object.entries(report.observations.js)) {
+  assert.ok(values.every(kb => Math.round(kb * 1000) === bytes[id]))
+}
+assert.deepEqual(report.sizes.map(p => p.id), ['blue-hour', 'index', 'darwin', 'linux'])
+for (const panel of report.sizes) {
+  const browser = ['index', 'blue-hour'].includes(panel.id)
+  assert.deepEqual([panel.unit, panel.divisor], browser ? ['kB', 1000] : ['MB', 1000000])
+  assert.deepEqual(panel.rows.map(r => r.id), browser ? current : current.filter(k => k !== 'router-node'))
+  for (const { id, values } of panel.rows) {
+    assert.equal(values.length, panel.columns.length)
+    assert.ok(values.every(n => Number.isFinite(n) && n >= 0))
+    const [primary, second, third, fourth] = values
+    if (browser) {
+      assert.ok(primary + second <= fourth)
+      if (panel.id === 'blue-hour') assert.equal(primary, bytes[id])
+    } else {
+      assert.ok(primary <= second && third > 0 && fourth > 0)
+      if (['vessel', 'default'].includes(id)) assert.equal(primary, delivery.packages.at(-1).compressed)
+    }
+  }
+  if (!browser) {
+    assert.deepEqual(panel.rows[0].values.slice(0, 3), panel.rows[1].values.slice(0, 3))
+    assert.equal(panel.rows[0].values[3], panel.id === 'darwin' ? 48566704 : 54182042)
+  }
+}
 const jsReduction = (100 * (1 - bytes.vessel / bytes.next)).toFixed(1)
 assert.ok(js.detail.includes(jsReduction + '% less than ' + report.frameworks.next.name))
 const at32 = key => report.studies.find(s => s.key === key && s.clients === 32)
@@ -109,13 +243,13 @@ for (const [key, study, measure] of [
   })))
 }
 
-// Both views use one React Router series. Only the full browser report includes Pages Router.
+// Both views use one React Router series. The full report also includes Pages Router and the direct Node control.
 function checkCatalogCharts(charts, highlights) {
   for (const chart of charts) {
     const source = report.metrics.find(m => m.key === chart.key)
     assert.ok(source, chart.key)
     const adapter = source.values.some(row => row.id === 'router-node')
-    const values = source.values.filter(row => (!adapter || row.id !== 'router') && (!highlights || row.id !== 'pages'))
+    const values = source.values.filter(row => (!adapter || row.id !== 'router') && (!highlights || !['pages', 'node'].includes(row.id)))
       .map(row => row.id === 'router-node' ? { ...row, id: 'router' } : row)
       .sort((a, b) => a.value - b.value)
     assert.deepEqual(chart.values, values, chart.key)
@@ -262,8 +396,10 @@ try {
     markdownPages.set(path, body)
   }
   const results = markdownPages.get('/benchmarks')
-  assert.ok(results.includes('| 42,130 | 0.69 | 1.19 |'), 'The Markdown guide includes the Linux catalog medians')
-  assert.ok(results.includes('| 2 | 16 | Blood + V8 | 21,164 |'), 'The repeat run is readable without scripts')
+  assert.ok(results.includes('| Vessel standalone 0.2.0-alpha.15 | 2.583 | 3.016 | 3.209 |'))
+  assert.ok(results.includes('/benchmark-cloud.json)'))
+  assert.ok(results.includes('| 37,931 | 0.77 | 1.22 |'), 'The Markdown guide includes the Linux catalog medians')
+  assert.ok(results.includes('| 2 | 16 | Blood + V8 | 22,400 |'), 'The repeat run is readable without scripts')
   assert.doesNotMatch(results, /\b(?:NaN|undefined)\b/)
   const agentGuide = await get('/start.md', 'text/markdown')
   assert.equal(agentGuide.status, 200)
@@ -410,7 +546,8 @@ try {
         }
       }
       if (result.kind === 'record') {
-        checkInitial(result.release.initial)
+        checkInitial(result.release.initial, snapshot)
+        assert.deepEqual(result.release.packages, snapshot.packages.map(({ version, compressed }) => ({ version, compressed })))
         assert.equal(snapshot.runs[0].sdk.version, edition.version)
       } else {
         assert.equal(snapshot.frameworks.vessel.version, edition.version)
@@ -446,6 +583,7 @@ try {
     if (path === '/changelog') {
       const versions = releases.map(release => release.version)
       assert.equal(versions[0], sdk.version, 'Keep the latest changelog entry and the docs SDK in sync')
+      assert.ok(versions.includes(released.sdk.version), 'Benchmark version is missing from the changelog')
       assert.equal(new Set(versions).size, versions.length)
       assert.deepEqual(state.data.releases.map(release => release.version), versions)
       const entries = document.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
@@ -475,8 +613,13 @@ try {
       assert.doesNotMatch(document, /React Router (?:Serve|Node)|router-node|Next.js Pages Router/)
       assert.deepEqual(metrics.map(m => m.key), ['latency', 'memory', 'js', 'build', 'edit'])
       assert.deepEqual(state.data.benchmarks.headline, { median: headline.median, reduction: headline.reduction })
-      assert.deepEqual(Object.keys(state.data.benchmarks).sort(), ['frameworks', 'headline', 'metrics'])
+      assert.deepEqual(Object.keys(state.data.benchmarks).sort(), ['archive', 'frameworks', 'headline', 'metrics', 'replication'])
       checkCatalogCharts(metrics, true)
+      const r = report.cloud.registered
+      assert.deepEqual(state.data.benchmarks.replication, {
+        passed: r.passed, pairs: r.pairs, margin: r.margin, flagged: r.flaggedPairs,
+        cleanPasses: r.cleanPasses, threshold: r.threshold, clients: report.cloud.clients
+      })
       const charts = document.match(/<section\b[^>]*\bid="benchmarks"[^>]*>(.*?)<footer\b/s)?.[1]
       assert.ok(charts, 'Missing benchmark section')
       assert.doesNotMatch(charts, /\bNode(?:\.js)?\b|download|<button\b|role="(?:button|tab|tablist)"/)
@@ -486,6 +629,15 @@ try {
       assert.equal(charts.match(/>React Router\b/g)?.length, metrics.length)
       assert.equal(charts.match(/href="\/benchmarks"/g)?.length, 1)
       assert.ok(charts.includes('See all benchmarks'))
+      assert.ok(charts.includes('href="/benchmarks#package-versions"'))
+      assert.deepEqual(state.data.benchmarks.archive, {
+        version: '0.2.0-alpha.17', bytes: 882674,
+        change: (100 * (1 - 882674 / delivery.packages.at(-1).compressed)).toFixed(1)
+      })
+      assert.ok(charts.includes('href="/benchmarks#cloud"'))
+      assert.ok(charts.includes('href="/benchmarks#server-modes"'))
+      assert.ok(charts.includes('Vessel standalone vs. '))
+      assert.ok(charts.includes('timing warning'))
       assert.doesNotMatch(document, /Signed-in record shop|JSON API|p95 response time/)
       assert.ok(charts.includes(headline.reduction.toFixed(1) + '%'))
       assert.match(charts, /lower median response time/i)
@@ -518,11 +670,64 @@ try {
         }
       }
       assert.ok(document.includes('href="/delivery.json" download'))
-      assert.deepEqual(state.data.trials.frameworks, {
-        ...report.frameworks, 'router-node': { ...report.frameworks['router-node'], name: 'React Router' },
-      })
-      assert.deepEqual(state.data.groups.map(g => g.id), ['server', 'browser', 'development', 'methodology'])
+      assert.deepEqual(state.data.trials.frameworks, report.frameworks)
+      assert.deepEqual(state.data.groups.map(g => g.id), ['server', 'machines', 'browser', 'development', 'releases', 'methodology'])
       const sections = state.data.groups.flatMap(g => g.sections)
+      assert.deepEqual(sections.find(s => s.id === 'sizes').sizes, report.sizes)
+      const modes = sections.find(s => s.id === 'server-modes').text.join(' ')
+      for (const phrase of ['Blood for HTTP', 'separate Node.js process', 'embedded V8', 'npm run build -- --standalone']) assert.ok(modes.includes(phrase))
+      const controls = sections.find(s => s.id === 'release').changes
+      assert.deepEqual(controls, releasePaths.map(({ id, label, rows }) => ({
+        id, label, rows: rows.map(row => ({
+          id: row.id, label: row.label, clients: row.clients,
+          values: Object.fromEntries(['p50', 'p95', 'p99', 'cpu'].map(metric => {
+            const a = row.prior[metric], b = row.current[metric]
+            return [metric, {
+              before: median(a), after: median(b),
+              paired: median(a.map((prev, i) => 100 * (1 - b[i] / prev))),
+              wins: a.filter((prev, i) => b[i] < prev).length
+            }]
+          }))
+        }))
+      })))
+      const releaseText = sections.find(s => s.id === 'release').text.join(' ')
+      const linuxSdk = id => controls.find(group => group.id === 'linux-blood-' + id)
+      const large = linuxSdk('load').rows.find(row => row.id === 'opaque-c64').values
+      assert.equal(large.p50.wins, 12)
+      assert.equal(large.p95.wins, 0)
+      const full = releasePaths.find(group => group.id === 'linux-blood-load').rows.find(row => row.id === 'opaque-c64')
+      assert.ok(full.current.p95.every((n, i) => n > full.prior.p95[i]))
+      for (const item of [large.p50, large.p95, linuxSdk('load').rows.find(row => row.id === 'opaque-c32').values.p95,
+        linuxSdk('gzip').rows.find(row => row.id === 'opaque-high').values.p95]) {
+        assert.ok(releaseText.includes(Math.abs(item.paired).toFixed(1) + (item.paired > 0 ? '% less' : '% more')))
+      }
+      const timing = sections.find(s => s.id === 'static-export')
+      assert.deepEqual(timing.comparison.rows, report.releaseChecks.exports.map(item => [
+        'α' + item.version.split('.').at(-1), String(item.concurrency),
+        ...[item.immediate, item.delayed].map(t => median(t).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ms')
+      ]))
+      const setup = creation.at(-1)
+      const build = sections.find(s => s.id === 'first-build').text.join(' ')
+      for (const field of ['install_bytes', 'total_bytes', 'external_bytes', 'executable_bytes']) {
+        assert.ok(build.includes(median(setup[field]).toLocaleString('en-US')))
+      }
+      assert.deepEqual(state.data.cloud, report.cloud)
+      assert.ok(document.includes('href="/benchmark-cloud.json" download'))
+      assert.ok(document.includes('data-cloud="registered"'))
+      assert.ok(!document.includes('registrationSHA256'))
+      const { passed, pairs } = report.cloud.registered
+      assert.ok(document.includes(passed + ' of ' + pairs + ' server and driver pairs'))
+      const archive = json(join(dist, 'studies/alpha-15.json'))
+      assert.deepEqual(archive.observations, report.observations)
+      assert.deepEqual(archive.studies, report.studies)
+      const oldCloud = json(join(dist, 'studies/alpha-15-cloud.json'))
+      const detailed = json(join(dist, 'benchmark-cloud.json'))
+      assert.equal(oldCloud.registrationSHA256, detailed.registrationSHA256)
+      const oldColumns = oldCloud.columns.map(c => detailed.columns.indexOf(c))
+      assert.ok(oldColumns.every(i => i >= 0))
+      for (const [key, blocks] of Object.entries(detailed.blocks)) {
+        assert.deepEqual(blocks.map(row => oldColumns.map(i => row[i])), oldCloud.blocks[key])
+      }
       const metrics = sections.flatMap(s => s.charts ?? [])
       assert.deepEqual(metrics.map(m => m.key).sort(), [...initial, ...report.metrics].map(m => m.key).sort())
       checkCatalogCharts(metrics.filter(m => !m.key.startsWith('initial-')), false)
@@ -539,7 +744,7 @@ try {
         assert.equal(document.split('id="' + section.id + '"').length - 1, 1, section.id)
       assert.deepEqual(state.data.trials.studies, report.studies)
       for (const [, reduction] of reductions) assert.ok(document.includes(reduction.toFixed(1) + '%'))
-      assert.doesNotMatch(document, /Vessel on Node|Higher is better/)
+      assert.ok(document.includes('Vessel on Node') && document.includes('Vessel default'))
     }
     if (path === '/start') {
       assert.match(document, /rel="alternate" type="text\/markdown" href="\/start\.md"/)

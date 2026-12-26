@@ -86,7 +86,7 @@ export function guideMarkdown(page) {
 
 export function benchmarkMarkdown(page) {
   const url = siteOrigin + page.path
-  const absolute = line => line.replaceAll('](/', '](' + siteOrigin + '/')
+  const absolute = line => line.replaceAll('](/', '](' + siteOrigin + '/').replaceAll('](#', '](' + url + '#')
   const blocks = [
     '# ' + page.title, page.hint,
     '[Interactive report](' + url + ') · [All guides](' + siteOrigin + '/llms.txt)',
@@ -108,6 +108,28 @@ export function benchmarkMarkdown(page) {
       if (section.explorer) {
         blocks.push('[Compare workloads and individual rounds](' + url + '#' + section.id + ')')
       }
+      if (section.comparison) blocks.push(table(section.comparison.headings, section.comparison.rows))
+      if (section.cloud) {
+        for (const name of ['registered', 'expanded', 'defaultPair']) {
+          const panel = page.cloud[name]
+          const primary = panel.cells.find(c => c.key === 'all')
+          const server = row => {
+            const id = row.id === 'prior' ? (name === 'defaultPair' ? 'default' : 'vessel') : row.id
+            const framework = page.trials.frameworks[id]
+            const version = row.id === 'prior' ? page.cloud.previous : framework.version
+            return [framework.name + ' ' + version, ...['p50', 'p95', 'p99'].map(k => format(row[k], 3)), format(row.rate, 0)]
+          }
+          blocks.push('#### ' + ({ registered: 'React servers', expanded: 'Additional frameworks', defaultPair: 'Vessel default by release' })[name],
+            panel.pairs + ' pairs · ' + panel.rounds + ' rounds · ' + panel.seconds + ' seconds per server per round',
+            table(['Server', 'p50 ms', 'p95 ms', 'p99 ms', 'Req/s'], primary.servers.map(server)))
+        }
+        blocks.push('[Download anonymous cloud results (JSON)](' + siteOrigin + '/benchmark-cloud.json)')
+      }
+      if (section.sizes) for (const panel of section.sizes) {
+        blocks.push('#### ' + panel.label, table(['Configuration', ...panel.columns.map(c => c + ' ' + panel.unit)],
+          panel.rows.map(r => [page.trials.frameworks[r.id].name, ...r.values.map(v => format(v / panel.divisor, 3))])))
+      }
+      if (section.changes) blocks.push('[Explore matched release comparisons](' + url + '#' + section.id + ')')
       if (section.study || section.table) blocks.push(measurements(section, page.trials))
       if (section.after) blocks.push(absolute(section.after))
     }
