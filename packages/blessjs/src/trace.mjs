@@ -50,6 +50,7 @@ export function traceLog(directory, id) {
   const inode = statSync(manifest, { throwIfNoEntry:false })?.ino
   let queue
   const entries = new Map()
+  const literals = new WeakMap()
   function flush() {
     if (!queue) return
     clearTimeout(queue)
@@ -75,10 +76,21 @@ export function traceLog(directory, id) {
       entry.interrupted = true
       if (!queue) queue = setTimeout(flush, 35).unref()
     },
-    record(target, facts) {
-      const digest = key(target)
+    record(target, entry, route) {
+      // Only the exact, immutable pattern can share a key across requests.
+      // Never retain a query, encoded spelling or parameter value as a key.
+      let digest
+      if (route && route.pattern === target && !target.includes('[')) {
+        digest = literals.get(route)
+        if (!digest) {
+          digest = key(target)
+          literals.set(route, digest)
+        }
+      } else digest = key(target)
       entries.delete(digest)
-      const entry = { ...facts, at: new Date().toISOString() }
+      // The caller hands over a fresh record. JSON.stringify formats only
+      // the timestamps that survive until the next flush.
+      entry.at = new Date()
       entries.set(digest, entry)
       if (entries.size > 128) entries.delete(entries.keys().next().value)
       if (!queue) queue = setTimeout(flush, 35).unref()

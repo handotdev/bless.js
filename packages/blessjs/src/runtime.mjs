@@ -25,6 +25,7 @@ import { devFailure, failureDetails } from './dev-diagnostics.mjs'
 import { defaultBodyBytes, responseDeadline, serverLimits, uploadBudget } from './server-limits.mjs'
 import { shutdownScope } from './shutdown.mjs'
 
+const timingFields = ['routing', 'ingress', 'modules', 'load', 'render', 'handler', 'compilation']
 const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const MAX_TARGET = 8192
 const skipped = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'upgrade', 'te', 'trailer', 'expect'])
@@ -356,14 +357,17 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     }
     if (!res.headersSent) {
       let header = ''
-      for (const key of Object.keys(timings)) {
+      for (const key of timingFields) {
         const value = timings[key]
         if (value != null) header += (header ? ', ' : '') + key + ';dur=' + value
       }
       res.setHeader('Server-Timing', header)
       res.setHeader('X-Bless-Cache', reuse.decision)
     }
-    traced = app.log.record(req.url, { route: route.id, engine, method:req.method, status, stoppedAt, kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse })
+    traced = app.log.record(req.url, {
+      route: route.id, engine, method:req.method, status, stoppedAt,
+      kind: route.kind === 'api' ? 'api' : navigation(req) ? 'data' : 'html', timings, reuse
+    }, route)
     if (access) access.trace = traced
   }
   // Record before aborting even if application code never settles. A late
@@ -555,7 +559,8 @@ async function handle(req, res, current, engine, signal, changes, observation, d
     if (signal.aborted || res.destroyed || res.writableEnded) return
     const encodingMs = encoded.encoding === 'gzip' ? roundMs(performance.now() - phaseStart) : undefined
     record(status)
-    traced.reply = { ...sendBody(req, res, status, encoded, wantsJSON), dataBytes }
+    traced.reply = sendBody(req, res, status, encoded, wantsJSON) ?? {}
+    traced.reply.dataBytes = dataBytes
     if (encodingMs !== undefined) {
       traced.timings.encode = encodingMs
       traced.reply.reusedGzip = !!encoded.reused
