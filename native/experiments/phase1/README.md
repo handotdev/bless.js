@@ -6,6 +6,7 @@ The production CLI lets Blood serve files, known redirects and [explicitly publi
 
 | Question | Evidence |
 | --- | --- |
+| Do 256 new connections still encounter 502 responses? | [52 launches per build, including all warmups](burst/README.md) |
 | Where does the preview lead or trail other servers? | [Eight production configurations on Linux, 24 rounds](peers/README.md) |
 | How much does the private path depend on earlier traffic? | [Website, files and equal warmup on two platforms](candidate/README.md) |
 | Which API handlers can avoid building a Request? | [5.2 million JSON responses and a cookie control](api/README.md) |

@@ -6,6 +6,37 @@ import { scaleReport, validateScale } from '../native/experiments/phase1/scale.m
 import { catalogReport } from '../native/experiments/phase1/catalog.mjs'
 import { checkClock, checkHost } from '../bench/peers/clock.mjs'
 import { peerReport, validatePeers } from '../native/experiments/phase1/peers.mjs'
+import { burstReport, validateBurst } from '../native/experiments/phase1/burst.mjs'
+
+test('all connection attempts count, including warmups, recovery and reused sockets',()=>{
+  const data=load('burst/attempts')
+  assert.equal(burstReport(data),readFileSync(new URL('../native/experiments/phase1/burst/RESULTS.md',import.meta.url),'utf8'))
+  const summary=validateBurst(data)
+  assert.equal(summary.reference.open256.failed,2002)
+  assert.equal(summary.api.warm256.failed,4673)
+  const groups=Object.values(summary.fixed)
+  assert.equal(groups.reduce((n,b)=>n+b.total,0),1908736)
+  assert.ok(groups.every(b=>b.failed===0))
+  const warm=d=>d.blocks.find(b=>b.id==='fixed' && b.clients===256).warm
+  for (const change of [
+    d=>{d.waves[0].batches[0].runs[0][1][0]=200},
+    d=>{d.waves[2].batches[0].runs[0][0][0]+=1024},
+    d=>{d.waves[7].batches.pop()},
+    d=>{d.blocks.splice(d.blocks.findIndex(b=>b.recovery),1)},
+    d=>{warm(d).runs[0].pop()},
+    d=>{warm(d).valid--},
+    d=>{d.blocks[3].pid++},
+    d=>{d.blocks[3].after.processes[0][1]++},
+    d=>{d.blocks[4].complete.p95=0},
+    d=>{d.blocks[6].costs.rss++},
+    d=>{d.builds.fixed.listener=d.builds.api.listener},
+    d=>{d.clock[1].wall+=2000},
+  ]) {
+    const run=structuredClone(data)
+    change(run)
+    assert.throws(()=>validateBurst(run),assert.AssertionError)
+  }
+})
 
 test('the Linux launch study retains every process, ordered block and checked workload',()=>{
   const data=load('peers/summary')
