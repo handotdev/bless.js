@@ -13,7 +13,7 @@ import { partition } from './nav-index.mjs'
 import { inventory } from './assets.mjs'
 import { clientBoundary, preparePages, serverOnly, styles } from './compile-plugins.mjs'
 import { delivery, checkBudgets } from './delivery.mjs'
-import { contentVerifier, verifiedWidgets } from './widget-plan.mjs'
+import { contentVerifier, widgetVerifier } from './widget-plan.mjs'
 import { buildModeDefines, omitsGetRequest } from './split.mjs'
 
 const source = dirname(fileURLToPath(import.meta.url))
@@ -145,12 +145,13 @@ function assemble(root, dir, manifest, dev, policies, browser, node, memory, pri
     const verify = contentVerifier(browser.inputs,prepared.sources)
     for (const [file,policy] of policies) if (verify(file,policy)) plain.add(file)
   }
+  const verifyWidgets = !dev && widgetVerifier(browser.inputs,prepared.sources,sdk)
   if (!dev) for (const route of manifest.routes) {
     if (route.kind !== 'page' || !route.layouts.every(file=>plain.has(file))) continue
     const policy = policies.get(route.file)
     if (policy?.stream) continue
     if (plain.has(route.file)) html.add(route.file)
-    else if (!route.special && verifiedWidgets(policy?.widgets,route.file,browser.inputs,prepared.sources,sdk)) {
+    else if (!route.special && verifyWidgets(route.file,policy?.widgets)) {
       const entry = clientGraph.entries.get('vessel-widget:' + route.id)
       if (entry) islands.set(route.file,entry)
     }

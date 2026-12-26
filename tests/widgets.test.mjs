@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { exportSite } from '../packages/blessjs/src/export.mjs'
 import { compiler } from '../packages/blessjs/src/build.mjs'
 import { parsePage, splitPage } from '../packages/blessjs/src/split.mjs'
-import { widgetPlan } from '../packages/blessjs/src/widget-plan.mjs'
+import { widgetPlan, widgetVerifier } from '../packages/blessjs/src/widget-plan.mjs'
 import { root, text, json } from './support.mjs'
 
 const counter = `import { useState } from 'react'
@@ -144,4 +144,41 @@ test('export writes the real host, its own bootstrap, CSS and a props-only state
     const bytes=text(join(dir,'dist',asset.path))
     assert.doesNotMatch(bytes,/OMIT_THIS_DATA|SHELL_ONLY/)
   }
+})
+
+test('pages sharing a component file hydrate it alone only when that file is safe', async t => {
+  mkdirSync(join(root,'.work'),{recursive:true})
+  const dir = mkdtempSync(join(root,'.work/shared-widgets-'))
+  t.after(() => rmSync(dir,{recursive:true,force:true}))
+  const put = (path,code) => {
+    mkdirSync(dirname(join(dir,path)),{recursive:true})
+    writeFileSync(join(dir,path),code)
+  }
+  const safe = counter.replace('function Like','export function Like') + '\nexport default function Other() { return <b>Other</b> }'
+  put('components/safe.tsx',safe)
+  put('components/unsafe.tsx','globalThis.ran = true;\n' + safe)
+  put('app/page.tsx','export default () => <p>Home</p>')
+  put('app/safe-named/page.tsx',page(host,'import { Like } from "../../components/safe"'))
+  put('app/safe-default/page.tsx',page(host,'import Like from "../../components/safe"'))
+  put('app/unsafe-first/page.tsx',page(host,'import { Like } from "../../components/unsafe"'))
+  put('app/unsafe-second/page.tsx',page(host,'import { Like } from "../../components/unsafe"'))
+  const build = compiler(dir,join(dir,'.bless/build'))
+  t.after(() => build.dispose())
+  const { routes } = await build.run()
+  assert.deepEqual(Object.fromEntries(routes.map(r => [r.pattern,r.delivery.mode])), {
+    '/':'html', '/safe-named':'islands', '/safe-default':'islands', '/unsafe-first':'full', '/unsafe-second':'full'
+  })
+})
+
+test('read a shared component once per build and still check the names each page imports', () => {
+  const jsx = { path:'node_modules/react/jsx-runtime.js', kind:'import-statement', original:'react/jsx-runtime' }
+  const shared = { path:'components/buy.tsx', kind:'import-statement', original:'./buy' }
+  const inputs = { 'components/buy.tsx':{ imports:[jsx] }, 'app/page.tsx':{ imports:[jsx,shared] } }
+  let reads = 0
+  const verify = widgetVerifier(inputs,{ get() { reads++; return 'export function Buy() { return <button>Buy</button> }' } })
+  const imports = name => ({ imports:new Map([['./buy',[name]]]) })
+  assert.equal(verify('app/page.tsx',imports('Buy')),true)
+  assert.equal(verify('app/page.tsx',imports('Missing')),false)
+  assert.equal(verify('app/page.tsx',imports('Buy')),true)
+  assert.equal(reads,1)
 })

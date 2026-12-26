@@ -136,11 +136,11 @@ export function widgetPlan(ast, code, flags) {
 // An imported island must come from a local, side-effect-free component
 // module. Resolve the import through the actual browser graph first. No
 // barrel files, custom runtimes or components with top-level effects.
-function independent(code, path, bindings) {
-  if (!code || !/\.[jt]sx$/.test(path) || /@jsx/i.test(code)) return false
+function independentExports(code, path) {
+  if (!code || !/\.[jt]sx$/.test(path) || /@jsx/i.test(code)) return
   let ast
-  try { ast = parsePage(code,path) } catch { return false }
-  if (ast.program.directives.length) return false
+  try { ast = parsePage(code,path) } catch { return }
+  if (ast.program.directives.length) return
   const exposed = new Set()
   for (const item of ast.program.body) {
     if (erased(item) || styles(item) || react(item) || hydration(item)) continue
@@ -149,18 +149,27 @@ function independent(code, path, bindings) {
       continue
     }
     const name = binding(item.declaration ?? item)
-    if (!name || !component(name)) return false
+    if (!name || !component(name)) return
     if (item.type === 'ExportNamedDeclaration') exposed.add(name)
   }
-  return bindings.every(name => exposed.has(name))
+  return exposed
 }
 
-export function verifiedWidgets(plan, file, inputs, sources, sdk) {
-  if (!plan || !standardInputs(inputs[file], plan.imports, sdk)) return false
-  for (const [specifier,bindings] of plan.imports) {
-    const path = inputs[file].imports.find(item => item.original === specifier)?.path
-    if (!path || path.startsWith('../') || path.includes('node_modules/') ||
-        !standardInputs(inputs[path], new Map(), sdk) || !independent(sources.get(path),path,bindings)) return false
+export function widgetVerifier(inputs, sources, sdk) {
+  const cache = new Map()
+  function exportsOf(path) {
+    if (!cache.has(path)) cache.set(path,
+      !path.startsWith('../') && !path.includes('node_modules/') && standardInputs(inputs[path], new Map(), sdk)
+        ? independentExports(sources.get(path),path) : undefined)
+    return cache.get(path)
   }
-  return true
+  return (file,plan) => {
+    if (!plan || !standardInputs(inputs[file], plan.imports, sdk)) return false
+    for (const [specifier,bindings] of plan.imports) {
+      const path = inputs[file].imports.find(item => item.original === specifier)?.path
+      const exposed = path && exportsOf(path)
+      if (!exposed || !bindings.every(name => exposed.has(name))) return false
+    }
+    return true
+  }
 }
